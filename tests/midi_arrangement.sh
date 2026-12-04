@@ -7,7 +7,8 @@ cd "$(dirname "$0")/.."
 O=app/build/midi_arrangement
 H=app/build/host/choppah_host
 mkdir -p "$O" app/build/scenarios
-python3 tools/cu_frames.py --out "$O/source.bin" breaks/classics/lyn_collins_think_about_it.wav 113.78 "P MIDI TEST" >/dev/null
+python3 tests/make_fixture_wav.py "$O/source.wav" --bpm 113.78 --bars 4
+python3 tools/cu_frames.py --out "$O/source.bin" "$O/source.wav" 113.78 "P MIDI TEST" >/dev/null
 
 node --input-type=module - "$O" <<'NODE'
 import { readFileSync, writeFileSync } from "node:fs";

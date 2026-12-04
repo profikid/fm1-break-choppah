@@ -12,7 +12,6 @@ set -e
 cd "$(dirname "$0")/.."
 O=app/build/pack_sound
 H=app/build/host/choppah_host
-C=breaks/classics
 mkdir -p "$O"
 [ -f app/build/recorder/rec.img ] || tests/recorder.sh > /dev/null
 get() {   # GETSND (15) of the whole sound, GETREC (12) of the recordings: script lines
@@ -64,7 +63,8 @@ P
 $H "$O/a.txt" "$O" > "$O/a.out" 2>&1 || { grep -E "FAIL|host:" "$O/a.out"; exit 1; }
 read "$O/a.log" "$O/fresh.snd" "$O/fresh.rec"
 # 2. the pack: the sound changed, the take's patterns; and one without them
-python3 tools/cu_frames.py --out "$O/v1.bin" $C/the_winstons_amen_brother.wav 136.9 "P AMEN" > /dev/null
+python3 tests/make_fixture_wav.py "$O/amen.wav" --bpm 136.9 --bars 4
+python3 tools/cu_frames.py --out "$O/v1.bin" "$O/amen.wav" 136.9 "P AMEN" > /dev/null
 node --input-type=module - "$O" <<'N'
 const P = await import(process.cwd() + "/app/site/chpk.js");
 import { readFileSync, writeFileSync } from "node:fs";

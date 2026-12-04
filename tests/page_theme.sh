@@ -17,7 +17,10 @@ cp tests/page_theme/run.js tests/page_send/fake_fm1.js "$O/"
 mkdir -p "$O/www/breaks"
 cp app/site/*.html app/site/*.js app/site/*.css "$O/www/breaks/" 2>/dev/null || true
 cp tests/page_theme/emu_stub.js "$O/www/emu/parts/port_client.js"
-[ -f "$O/pack.chb" ] || python3 tools/cu_frames.py --out "$O/pack.chb" breaks/classics/the_winstons_amen_brother.wav 141.82 AMEN > /dev/null
+if [ ! -f "$O/pack.chb" ]; then
+  python3 tests/make_fixture_wav.py "$O/amen.wav" --bpm 141.82 --bars 4
+  python3 tools/cu_frames.py --out "$O/pack.chb" "$O/amen.wav" 141.82 AMEN > /dev/null
+fi
 PORT=8771
 python3 -m http.server $PORT -d "$O/www" >/dev/null 2>&1 &
 SRV=$!

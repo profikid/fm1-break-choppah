@@ -11,9 +11,10 @@ set -e
 cd "$(dirname "$0")/.."
 O=app/build/pack_tab
 mkdir -p "$O"
-C=breaks/classics
 H=app/build/host/choppah_host
-python3 tools/cu_frames.py --out "$O/v1.bin" $C/lyn_collins_think_about_it.wav 113.78 "P THINK" $C/the_winstons_amen_brother.wav 141.82 "P AMEN" > /dev/null
+python3 tests/make_fixture_wav.py "$O/think.wav" --bpm 113.78 --bars 4
+python3 tests/make_fixture_wav.py "$O/amen.wav" --bpm 141.82 --bars 4
+python3 tools/cu_frames.py --out "$O/v1.bin" "$O/think.wav" 113.78 "P THINK" "$O/amen.wav" 141.82 "P AMEN" > /dev/null
 node --input-type=module - "$O" <<'N'
 const P = await import(process.cwd() + "/app/site/chpk.js");
 import { readFileSync, writeFileSync } from "node:fs";

@@ -122,11 +122,9 @@ computer.</p>
 
 <section class="card" aria-labelledby="h-load">
   <h2 id="h-load">2. A sample</h2>
-  <p class="sub">Load a drum loop of your own, or pick one of Cyberworm's Amens from the library. Two bars are used; a one-bar loop is
-  played twice.</p>
+  <p class="sub">Load a drum loop of your own, or choose a saved sample from your hub library. Two bars are used; a one-bar loop is played twice.</p>
   <div class="row" role="tablist" aria-label="Where the sample comes from">
     <button role="tab" id="tabFile" aria-selected="true" aria-controls="fileBox">Your own file</button>
-    <button role="tab" id="tabLib" aria-selected="false" aria-controls="libBox">From the library</button>
     <button role="tab" id="tabHub" aria-selected="false" aria-controls="hubBox" class="hidden">From your hub library</button>
   </div>
   <div id="hubBox" role="tabpanel" aria-labelledby="tabHub" class="hidden">
@@ -135,12 +133,6 @@ computer.</p>
     <h3 class="hubh">Starred breaks</h3><div class="grid hubgrid" id="hubBreaks"></div>
     <h3 class="hubh">Your packs</h3><div class="grid hubgrid" id="hubPacks"></div>
     <span class="state" id="hubState" role="status"></span>
-  </div>
-  <div id="libBox" role="tabpanel" aria-labelledby="tabLib" class="hidden">
-    <div class="row"><label class="f">Find<input type="search" id="libFind" placeholder="175, jungle, tape…" spellcheck="false"></label>
-      <button id="libAll" disabled>Add these to the pack</button>
-      <span class="state" id="libState" role="status"></span></div>
-    <div id="lib"></div>
   </div>
   <div id="fileBox" role="tabpanel" aria-labelledby="tabFile">
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a sample, or drop one here">
@@ -750,75 +742,12 @@ function retime(f) {                     /* ×2, ÷2: the tempo, and the bars th
   make();
 }
 
-/* ---------------------------------------------------------------- the library: breaks/ in the repository */
-let lib = null, libShown = [], libBusy = false;
-async function loadLib() {
-  try {
-    lib = await (await fetch("lib/index.json")).json();
-  } catch (e) {
-    $("libState").textContent = "The library can't be read here.";
-    return;
-  }
-  showLib();
-}
-function showLib() {
-  const q = $("libFind").value.trim().toLowerCase(), box = $("lib");
-  box.innerHTML = "";
-  libShown = [];
-  for (const [g, title] of [["amens", "Cyberworm's Amens, royalty-free"]]) {
-    const items = lib.filter((b) => b.group === g && (!q || (b.name + " " + b.record + " " + b.bpm).toLowerCase().includes(q)));
-    if (!items.length) continue;
-    libShown.push(...items);
-    box.insertAdjacentHTML("beforeend", `<h3>${title}</h3>`);
-    const grid = document.createElement("div");
-    grid.className = "grid";
-    for (const b of items) {
-      const k = document.createElement("button");
-      k.innerHTML = `${b.name}<small>${b.bpm} BPM · ${b.bars} bar${b.bars > 1 ? "s" : ""}${b.builtin ? " · built in" : ""}${b.record ? "<br>" + b.record : ""}</small>`;
-      k.onclick = () => pickLib(b, k);
-      grid.appendChild(k);
-    }
-    box.appendChild(grid);
-  }
-  $("libState").textContent = q ? "" : `${lib.length} breaks`;
-  showLibAll();
-}
-function showLibAll() {                  /* the breaks found, all into the pack (as many as it has room for) */
-  const room = 16 - pack.length, n = Math.min(room, libShown.length), b = $("libAll");
-  b.disabled = libBusy || !n;
-  b.textContent = libBusy ? "Adding…" : !room ? "The pack is full" : !libShown.length ? "Add these to the pack" :
-    n < libShown.length ? `Add the first ${n} to the pack` : `Add ${n === 1 ? "it" : "these " + n} to the pack`;
-}
-$("libAll").onclick = async () => {
-  const todo = libShown.slice(0, 16 - pack.length);
-  libBusy = true; showLibAll();
-  let n = 0;
-  for (const b of todo) {
-    $("libState").textContent = `Making ${b.name}… (${n + 1} of ${todo.length})`;
-    try {
-      const s = await decodeAudio(await (await fetch(b.file)).arrayBuffer()), [bars, bpm] = guessTempo(s, b);
-      const k = await makeBreak(s, { name: b.name, bpm, bars, startBar: 0, level: true, snap: true });
-      if (addToPack({ name: k.name, bpm, rate: k.rate, len: k.pcm.length, slices: k.slices, data: adpcmEncode(k.pcm), pcm: k.pcm })) n++;
-    } catch (e) { /* that one left out */ }
-  }
-  libBusy = false;
-  $("libState").textContent = `${n} added to the pack` + (n < todo.length ? ` (${todo.length - n} couldn't be loaded)` : "") + ".";
-  showLibAll();
+$("tabFile").onclick = () => {
+  $("tabFile").setAttribute("aria-selected", "true");
+  $("tabHub").setAttribute("aria-selected", "false");
+  $("fileBox").classList.remove("hidden");
+  $("hubBox").classList.add("hidden");
 };
-async function pickLib(b, k) {
-  document.querySelectorAll("#lib .grid button").forEach((x) => x.removeAttribute("aria-current"));
-  k.setAttribute("aria-current", "true");
-  $("libState").textContent = "Loading " + b.name + "…";
-  try {
-    await loadAudio(await (await fetch(b.file)).arrayBuffer(), b.file, b);
-    $("libState").textContent = b.name + (b.record ? ", " + b.record : "");
-  } catch (e) { $("libState").textContent = b.name + " can't be loaded (" + e.message + ")."; }
-}
-for (const [t, box, other, obox] of [["tabLib", "libBox", "tabFile", "fileBox"], ["tabFile", "fileBox", "tabLib", "libBox"]])
-  $(t).onclick = () => {
-    $(t).setAttribute("aria-selected", "true"); $(other).setAttribute("aria-selected", "false");
-    $(box).classList.remove("hidden"); $(obox).classList.add("hidden");
-  };
 let making = 0;
 async function make() {                  /* the sample -> the break, as prep_breaks.py would make it */
   if (!src) return;
@@ -1179,7 +1108,6 @@ function refresh(store = true) {         /* the list, the meters, the send butto
     el.querySelectorAll("button").forEach((bt) => { bt.onclick = () => { fills.splice(i, 1); refresh(); }; });
     fl.appendChild(el);
   });
-  showLibAll();
   if (store) { clearTimeout(saving); saving = setTimeout(keep, 300); }
 }
 async function packDo(a, i) {
@@ -1426,8 +1354,6 @@ drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && loadFile(e.dataTransfer.files[0]); };
 $("half").onclick = () => retime(0.5);
 $("dbl").onclick = () => retime(2);
-$("libFind").oninput = () => lib && showLib();
-loadLib();
 $("bars").onchange = () => { fillStart(); $("bpm").value = (240 * +$("bars").value / src.dur).toFixed(2); make(); };
 for (const id of ["start", "bpm", "snap", "level"]) $(id).onchange = make;
 $("play").onclick = () => { audio().resume(); player.on ? player.stop() : player.start(); };
@@ -1872,12 +1798,12 @@ $("keep").onclick = async () => {
 };
 
 /* --- your hub library as a source --- */
-for (const t of ["tabFile", "tabLib"]) {
+for (const t of ["tabFile"]) {
   const plain = $(t).onclick;
   $(t).onclick = () => { plain(); $("tabHub").setAttribute("aria-selected", "false"); $("hubBox").classList.add("hidden"); };
 }
 $("tabHub").onclick = () => {
-  for (const [t, b] of [["tabFile", "fileBox"], ["tabLib", "libBox"]]) { $(t).setAttribute("aria-selected", "false"); $(b).classList.add("hidden"); }
+  for (const [t, b] of [["tabFile", "fileBox"]]) { $(t).setAttribute("aria-selected", "false"); $(b).classList.add("hidden"); }
   $("tabHub").setAttribute("aria-selected", "true"); $("hubBox").classList.remove("hidden");
 };
 const tile = (title, sub) => { const b = document.createElement("button"); b.innerHTML = `${esc(title)}<small>${sub}</small>`; return b; };

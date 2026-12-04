@@ -1,8 +1,9 @@
-// node tests/beats.test.mjs: the pack builder's ears (app/site/beats.js) on the classic breaks in breaks/classics:
+// node tests/beats.test.mjs: beat analysis and stem separation on generated synthetic drum fixtures.
 // each loop's tempo, a made-up track (a pad, then a break eight times over it) found and cut, the stems split.
 import * as B from "../app/site/beats.js";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 
 function readWav(path) {                  /* mono Float32 from PCM 16/24 or float 32 */
   const b = readFileSync(path), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -21,21 +22,26 @@ function readWav(path) {                  /* mono Float32 from PCM 16/24 or floa
   }
   return { x, rate: fmt.rate };
 }
-const cat = readFileSync(new URL("../breaks/breaks.txt", import.meta.url), "utf8").split("\n")
-  .filter((l) => /^[*-]\s+classics\//.test(l)).map((l) => { const f = l.trim().split(/\s+/); return { file: f[1], bpm: +f[2], of: +f[4] }; });
+const fixturePath = "app/build/beats-fixture.wav";
+mkdirSync("app/build", { recursive: true });
+execFileSync("python3", ["tests/make_fixture_wav.py", fixturePath, "--bpm", "99.81", "--bars", "4"]);
+const cat = [{ file: fixturePath, bpm: 99.81, of: 4 }];
 
-/* 1. each classic loop: the tempo (its length is whole bars) and the octave */
-for (const c of cat) {
-  const { x, rate } = readWav(new URL("../breaks/" + c.file, import.meta.url));
+/* 1. a synthetic loop: tempo and bar alignment */
+for (const item of cat) {
+  const { x, rate } = readWav(item.file);
   const a = B.analyse(x, rate);
-  const err = Math.abs(a.bpm - c.bpm) / c.bpm;
-  assert.ok(err < 0.015, `${c.file}: ${a.bpm} BPM, the catalogue says ${c.bpm}`);
+  const err = Math.abs(a.bpm - item.bpm) / item.bpm;
+  assert.ok(err < 0.015, `${item.file}: ${a.bpm} BPM, want ${item.bpm}`);
 }
-console.log(`beats: ${cat.length} classic loops, each tempo within 1.5 %`);
+console.log("beats: generated synthetic loop tempo within 1.5 %");
 
+/* 2. a track: 3.37 s of pad, then the synthetic 4-bar loop twice over it, then the pad alone */
+{
+  const { x: drum, rate } = readWav(fixturePath);
 /* 2. a track: 3.37 s of pad, then FUNKY DRUMMER's 4 bars twice over the pad, then the pad alone */
 {
-  const { x: drum, rate } = readWav(new URL("../breaks/classics/james_brown_funky_drummer.wav", import.meta.url));
+  const { x: drum, rate } = readWav(fixturePath);
   const pad = (n, t0) => Float32Array.from({ length: n }, (_, i) => { const t = (i + t0) / rate; return 0.08 * (Math.sin(2 * Math.PI * 220 * t) + Math.sin(2 * Math.PI * 277.2 * t) + Math.sin(2 * Math.PI * 329.6 * t)); });
   const intro = Math.round(3.37 * rate), outro = Math.round(4 * rate), n = intro + 2 * drum.length + outro;
   const x = pad(n, 0);

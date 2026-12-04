@@ -13,11 +13,12 @@ ln -sfn "$(pwd)/$P/node_modules" "$O/node_modules"
 cp tests/page_pack/run.mjs "$O/page_pack.mjs"
 cp app/site/*.html app/site/*.js app/site/*.css "$O/www/breaks/" 2>/dev/null || true
 cp tests/page_theme/emu_stub.js "$O/www/emu/parts/port_client.js"
-python3 - "$O/track.wav" <<'P'
+python3 tests/make_fixture_wav.py "$O/source.wav" --bpm 99.81 --bars 4
+python3 - "$O/track.wav" "$O/source.wav" <<'P'
 import sys, math, struct
 sys.path.insert(0, "tools")
 import prep_breaks as pb
-x, rate = pb.read_wav("breaks/classics/james_brown_funky_drummer.wav")
+x, rate = pb.read_wav(sys.argv[2])
 intro, outro = int(3.37 * rate), int(4 * rate)
 n = intro + 2 * len(x) + outro
 y = [0.08 * (math.sin(2 * math.pi * 220 * i / rate) + math.sin(2 * math.pi * 277.2 * i / rate) + math.sin(2 * math.pi * 329.6 * i / rate)) for i in range(n)]

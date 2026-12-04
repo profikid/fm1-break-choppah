@@ -9,22 +9,26 @@ set -e
 cd "$(dirname "$0")/.."
 O=app/build/parity
 mkdir -p "$O"
+python3 tests/make_fixture_wav.py "$O/life-could.wav" --bpm 99.81 --bars 4
+python3 tests/make_fixture_wav.py "$O/think.wav" --bpm 113.78 --bars 4
+python3 tests/make_fixture_wav.py "$O/amen.wav" --bpm 141.82 --bars 4
+python3 tests/make_fixture_wav.py "$O/worm.wav" --bpm 109.79 --bars 4
 python3 - "$O" <<'P'
 import argparse, json, sys
 sys.path.insert(0, "tools")
 import prep_breaks as pb
 o = sys.argv[1]
-x, rate = pb.read_wav("breaks/classics/rotary_connection_life_could.wav")
+x, rate = pb.read_wav(f"{o}/life-could.wav")
 bpm = 99.81
 x = x[:int(round(rate * 240.0 / bpm * 2))]
 lv, _, _ = pb.level(x, rate, -16.0)
 args = argparse.Namespace(bars=2, slices=16, break_slices=16, rate=22050, transients=True, loudness=-16.0, name_prefix="")
-s = pb.prepare(f"breaks/classics/rotary_connection_life_could.wav:{bpm}:2:LIFE COULD", args)
+s = pb.prepare(f"{o}/life-could.wav:{bpm}:2:LIFE COULD", args)
 img = pb.build_bank([s])
 import cu_frames
-three = [pb.prepare(f"breaks/classics/{w}:{b}:2:{n}", args) for w, b, n in
-         [("lyn_collins_think_about_it.wav", 113.78, "P THINK"), ("the_winstons_amen_brother.wav", 141.82, "P AMEN"),
-          ("jimmy_mcgriff_the_worm.wav", 109.79, "P WORM")]]
+three = [pb.prepare(f"{o}/{w}:{b}:2:{n}", args) for w, b, n in
+         [("think.wav", 113.78, "P THINK"), ("amen.wav", 141.82, "P AMEN"),
+          ("worm.wav", 109.79, "P WORM")]]
 multi = pb.build_bank(three)
 json.dump({"x": x[::1], "rate": rate, "level": lv, "pcm": s["pcm"], "slices": s["slices"], "bpm": bpm,
            "hex": img.hex(), "multi": [{"name": t["name"], "bpm": t["bpm"], "rate": t["rate"], "pcm": t["pcm"],

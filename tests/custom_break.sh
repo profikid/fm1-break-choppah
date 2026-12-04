@@ -8,7 +8,8 @@ set -e
 cd "$(dirname "$0")/.."
 O=app/build/custom
 mkdir -p "$O"
-W=breaks/classics/rotary_connection_life_could.wav
+W="$O/life-could.wav"
+python3 tests/make_fixture_wav.py "$W" --bpm 99.81 --bars 4
 python3 tools/cu_frames.py --bank "$W" 99.81 "LIFE COULD" "$O/bank.bin"
 N=$(wc -c < "$O/bank.bin")
 {
