@@ -120,14 +120,38 @@ wait 200
 expect pk_section 1
 expect pk_nav 1
 expect arp_kind 3
-# ALGORITHM walks each section's entries; ARP changes the selected section's control page.
+# ALGORITHM traverses actual accordion sections and nested pages.
+# THEMES has two entries before OVERLAY.
 turn ALGO 1
 wait 100
 expect pk_section 1
 turn ALGO 1
 wait 100
 expect pk_section 2
-turn ALGO 2
+
+# OVERLAY: L1 and L2 each expose MAIN and MORE.
+turn ALGO 1
+wait 100
+expect pk_section 2
+turn ALGO 1
+wait 100
+expect pk_section 2
+turn ALGO 1
+wait 100
+expect pk_section 2
+turn ALGO 1
+wait 100
+expect pk_section 3
+
+# FX PADS: the first populated pad exposes MAIN, MORE and MOD;
+# the remaining ten factory pads are empty single-stop entries.
+turn ALGO 1
+wait 100
+expect pk_section 3
+turn ALGO 1
+wait 100
+expect pk_section 3
+turn ALGO 1
 wait 100
 expect pk_section 3
 turn ALGO 1
@@ -143,10 +167,29 @@ turn ALGO 1
 turn ALGO 1
 wait 100
 expect pk_section 4
-tap ARP
+
+# SLICES: MAIN and SLICE FX are separate pages for each of the 16 slices.
+turn ALGO 1
 wait 100
-tap ARP
+expect pk_section 4
+turn ALGO 1
 wait 100
+expect pk_section 4
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
+turn ALGO 1
 turn ALGO 1
 turn ALGO 1
 turn ALGO 1
@@ -165,12 +208,29 @@ turn ALGO 1
 turn ALGO 1
 wait 100
 expect pk_section 5
+
+# Empty/read-only content sections must still be reachable and wrap cleanly.
 turn ALGO 1
 wait 100
 expect pk_section 6
 turn ALGO 1
 wait 100
 expect pk_section 7
+turn ALGO 1
+wait 100
+expect pk_section 0
+
+# Reverse traversal returns through the same section order.
+turn ALGO -1
+wait 100
+expect pk_section 7
+turn ALGO -1
+wait 100
+expect pk_section 6
+turn ALGO -1
+wait 100
+expect pk_section 5
+
 tap ARP
 wait 100
 expect pk_nav 0

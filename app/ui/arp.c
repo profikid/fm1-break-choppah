@@ -345,28 +345,64 @@ static uint32_t pk_item_count(uint32_t section)
 }
 
 /* ALGORITHM on ARP: the key shown (and edited), without playing it: the pack, then the black keys in their order */
+static void pk_entry_step(int32_t d)
+{
+    uint32_t count = pk_item_count(pk_section);
+    if (d > 0) {
+        if ((uint32_t)pk_item + 1u < count)
+            pk_item++;
+        else {
+            pk_section = (uint8_t)((pk_section + 1u) % 8u);
+            pk_item = 0u;
+        }
+        ly_part = 0u;
+        pfx_part = 0u;
+    } else {
+        if (pk_item)
+            pk_item--;
+        else {
+            pk_section = (uint8_t)((pk_section + 7u) % 8u);
+            pk_item = (uint8_t)(pk_item_count(pk_section) - 1u);
+        }
+        /* Reverse traversal enters the previous item's last nested page. */
+        if (pk_section == 2u && pk_nloops())
+            ly_part = 1u;
+        else if (pk_section == 3u && pk_pads) {
+            pfx_sel = (uint8_t)(pk_item % NPFX);
+            pfx_part = (uint8_t)(fx_npages(pfx_at(pfx_sel)->type) - 1u);
+        } else if (pk_section == 4u && n_user)
+            ly_part = 1u;
+        else {
+            ly_part = 0u;
+            pfx_part = 0u;
+        }
+    }
+}
+
 static void arp_select(int32_t d)
 {
     uint32_t pk = n_user != 0u, n = pk + NPFX, at;
     if (pk && arp_kind == AK_PACK && pk_nav && ui.page == PG_ARP) {
-        uint32_t count = pk_item_count(pk_section);
-        if (d > 0) {
-            if ((uint32_t)pk_item + 1u < count)
-                pk_item++;
-            else {
-                pk_section = (uint8_t)((pk_section + 1u) % 8u);
-                pk_item = 0u;
-                ly_part = 0u;
-                pfx_part = 0u;
-            }
-        } else if (pk_item) {
-            pk_item--;
-        } else {
-            pk_section = (uint8_t)((pk_section + 7u) % 8u);
-            pk_item = (uint8_t)(pk_item_count(pk_section) - 1u);
-            ly_part = 0u;
-            pfx_part = 0u;
-        }
+        if (pk_section == 2u && pk_nloops()) {
+            if ((d > 0 && !ly_part) || (d < 0 && ly_part))
+                ly_part = (uint8_t)(d > 0);
+            else
+                pk_entry_step(d);
+        } else if (pk_section == 3u && pk_pads) {
+            uint32_t pages;
+            pfx_sel = (uint8_t)(pk_item % NPFX);
+            pages = fx_npages(pfx_at(pfx_sel)->type);
+            if ((d > 0 && (uint32_t)pfx_part + 1u < pages) || (d < 0 && pfx_part))
+                pfx_part = (uint8_t)((int32_t)pfx_part + (d > 0 ? 1 : -1));
+            else
+                pk_entry_step(d);
+        } else if (pk_section == 4u && n_user) {
+            if ((d > 0 && !ly_part) || (d < 0 && ly_part))
+                ly_part = (uint8_t)(d > 0);
+            else
+                pk_entry_step(d);
+        } else
+            pk_entry_step(d);
         page_say();
         ui.redraw |= RG_BLOCKS | RG_FOOT;
         return;
@@ -387,17 +423,8 @@ static void arp_select(int32_t d)
 static void arp_next_part(void)          /* ARP again: leave PACK accordion for the key map; otherwise next part */
 {
     if (arp_kind == AK_PACK) {
-        if (pk_section == 2u && pk_nloops()) {
-            ly_part ^= 1u;
-        } else if (pk_section == 3u && pk_pads) {
-            pfx_sel = (uint8_t)(pk_item % NPFX);
-            pfx_part = (uint8_t)((pfx_part + 1u) % fx_npages(pfx_at(pfx_sel)->type));
-        } else if (pk_section == 4u && n_user) {
-            ly_part ^= 1u;
-        } else {
-            pk_nav = 0u;
-            app_say("PACK", "KEY MAP");
-        }
+        pk_nav = 0u;
+        app_say("PACK", "KEY MAP");
     } else if (arp_kind == AK_FILL || arp_kind == AK_OFF)
         ;
     else if (arp_kind != AK_PAD)
@@ -407,7 +434,6 @@ static void arp_next_part(void)          /* ARP again: leave PACK accordion for 
     page_say();
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
-
 /* the shown loop's or shot's knobs: MAIN, MORE (docs/PRD_LAYER.md 3.3) */
 static const char *const LYQ_NAME[LYQ_N] = {"NOW", "BEAT", "BAR", "LOOP"};
 static const char *const SHQ_NAME[SHQ_N] = {"OFF", "1/16", "BEAT"};
@@ -931,32 +957,40 @@ static void pk_section_detail(uint32_t section)
         break;
     }
 }
-/* The PACK view owns the complete content viewport between the fixed header
- * (row 28) and the shared performance footer (row 192). It deliberately has
- * no break waveform, slicer strip or remnants from another page. The canvas
- * pool is 240x60, so render the eight full-width accordion rows in two strips. */
+/* The PACK view owns the same 44..191 viewport as the FX accordion. It deliberately
+ * has no break waveform, slicer strip or remnants from another page. The open
+ * section takes 70 px; its seven folded neighbours take 11 px each across strips. */
+/* Compact PACK section: one line, like a folded FX slot. */
 static void pk_draw_row(uint32_t i, int32_t y)
 {
     const char *hint = i == 0u ? "INFO" : i == 1u ? (pk_them_n ? "THEMES" : "DEFAULT") :
         i == 2u ? (pk_nloops() ? "L1-L4" : "EMPTY") : i == 3u ? (pk_pads ? "READY" : "EMPTY") :
-        i == 4u ? "WHITE KEYS" : i == 5u ? (pk_scne ? "SCENES" : "EMPTY") :
+        i == 4u ? "WHITE KEYS" : i == 5u ? (pk_patn ? "READY" : "EMPTY") :
         i == 6u ? (pk_midi && !pk_midi_invalid ? "READY" : "EMPTY") : "NO DATA";
-    uint32_t active = i == pk_section;
-    cv_rect(2, y, 236, 11, active ? C_BLOCK : C_BLACK);
-    if (active) {
-        cv_rect(2, y, 3, 11, C_HI);
-        cv_rect(7, y + 10, 229, 1, C_HI);
-    } else
-        cv_rect(7, y + 10, 229, 1, C_LINE);
-    cv_text(11, y + 1, &FONT_XS, PK_SECTION[i], active ? C_WHITE : C_GRAY);
-    if (active) {
-        char item[20] = "ITEM ";
-        int_text((int32_t)pk_item + 1, item + 5);
-        text_cat(item, "/");
-        int_text((int32_t)pk_item_count(i), item + text_len(item));
-        cv_text(234 - text_w(&FONT_XS, item), y + 2, &FONT_XS, item, C_HI);
-    } else
-        cv_text(234 - text_w(&FONT_XS, hint), y + 2, &FONT_XS, hint, C_DIM);
+    cv_rect(2, y, 236, 10, C_BLACK);
+    cv_text(8, y, &FONT_T, PK_SECTION[i], C_GRAY);
+    cv_text(234 - text_w(&FONT_T, hint), y, &FONT_T, hint, C_DIM);
+    cv_rect(7, y + 10, 229, 1, C_LINE);
+}
+
+/* The expanded PACK section gets the same 70 px footprint as an open FX slot.
+ * Its four real controls are shown in the lower part; folded neighbours stay 11 px. */
+static void pk_draw_controls(void)
+{
+    uint32_t i, any = 0u;
+    char v[48];
+    for (i = 0; i < 4u; i++) {
+        const char *name = ly_knob_name(i);
+        int32_t x = 5 + (int32_t)i * 60;
+        if (name && name[0]) {
+            any++;
+            ly_value(i, v);
+            cv_text(x, 1, &FONT_T, name, C_GRAY);
+            cv_text(x, 10, &FONT_XS, v[0] ? v : "-", C_WHITE);
+        }
+    }
+    if (!any)
+        cv_text(6, 5, &FONT_T, "NO EDITABLE CONTROLS IN THIS SECTION", C_DIM);
 }
 
 static void draw_pack(void)
@@ -966,8 +1000,7 @@ static void draw_pack(void)
     pk_name(t);
     if (!t[0]) text_cat(t, n_user ? "YOUR BREAKS" : "NO PACK");
 
-    /* The selected section is the expanded accordion item. Its neighbours
-     * stay compact below it, like the FX chain; no separate detail panel. */
+    /* Open item: 52 px of identity/detail plus 18 px of live knob context = 70 px. */
     cv_begin(240, 52, C_BLACK);
     cv_rect(0, 0, 240, 52, C_BLACK);
     cv_rect(0, 0, 3, 52, C_HI);
@@ -989,21 +1022,21 @@ static void draw_pack(void)
     text_cat(item, "/");
     int_text((int32_t)pk_item_count(pk_section), item + text_len(item));
     cv_text(234 - text_w(&FONT_XS, item), 25, &FONT_XS, item, C_HI);
-    cv_rect(8, 51, 228, 1, C_HI);
     cv_blit(0, 44u);
 
-    /* Seven compact neighbours: selected section is promoted to the open row. */
+    /* Finish the open row (18 px), then three folded neighbours. */
     cv_begin(240, 52, C_BLACK);
+    pk_draw_controls();
     for (i = 0; i < 8u; i++)
-        if (i != pk_section && n < 4u)
-            pk_draw_row(i, (int32_t)n++ * 12);
+        if (i != pk_section && n < 3u)
+            pk_draw_row(i, 18 + (int32_t)n++ * 11);
     cv_blit(0, 96u);
 
+    /* The remaining four folded neighbours complete the same 147 px stack as FX. */
     cv_begin(240, 44, C_BLACK);
-    n = 0u;
     for (i = 0; i < 8u; i++)
-        if (i != pk_section && n++ >= 4u)
-            pk_draw_row(i, (int32_t)(n - 5u) * 12);
+        if (i != pk_section && n < 7u)
+            pk_draw_row(i, (int32_t)(n++ - 3u) * 11);
     cv_blit(0, 148u);
 }
 /* black key i as the key map shows it, into t: "S3 BOMBA", "L1 OVERLAY", "A RISER", "REVERB", "-" */
