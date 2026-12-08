@@ -12,7 +12,7 @@ This document consolidates the product direction and the interaction conventions
 
 This is the single authority for current product identity, shared interaction rules, visual language and control-map conventions. Documentation must describe the firmware that exists, not an earlier release, an abandoned proposal or an assumed implementation.
 
-The source-verified page-by-page implementation audit is [`docs/CHOPPAH_PAGE_AUDIT_2026-12-08.md`](CHOPPAH_PAGE_AUDIT_2026-12-08.md). It records current behavior, confirmed gaps and implementation priorities; it is an audit record, not a second specification.
+The source-verified page-by-page implementation audit is [`docs/audits/FIRMWARE_PAGE_UX_AUDIT_2026-12-08.md`](CHOPPAH_PAGE_AUDIT_2026-12-08.md). It records current behavior, confirmed gaps and implementation priorities; it is an audit record, not a second specification.
 
 - **This design system:** product identity, shared UI grammar, visual/animation rules and the canonical control contract.
 - **`docs/PRD.md`:** current product scope, goals, non-goals and feature requirements.
