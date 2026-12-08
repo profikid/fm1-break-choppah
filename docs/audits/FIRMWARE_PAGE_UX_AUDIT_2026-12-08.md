@@ -1,7 +1,7 @@
 # CHOPPAH firmware page UX audit
 
 **Date:** 8 December 2026  
-**Baseline:** `main`, after PR #152 (explicit LINK approval flow)  
+**Baseline:** current `main` on 8 December 2026, after the explicit LINK approval-flow implementation (PR #152)  
 **Design authority:** [CHOPPAH Design System](../CHOPPAH_DESIGN_SYSTEM.md)  
 **User manual:** [Firmware manual](../../app/docs/MANUAL.md)
 
@@ -72,20 +72,20 @@ This is a source-backed audit of the actual firmware screens and their input/ren
 
 ### GLOBAL
 **Purpose:** system accordion: CONNECT (MIDI/CHANNEL/LINK), PLAY (PITCH/VOICES), SYSTEM.  
-**LINK flow (current main after PR #152):** the page discovers nearby CHOPPAHs by alternating scan/advertise; it does not auto-connect. Sender presses SEL on a discovered device; receiver gets a dedicated request screen and must press SEL to approve or HOME to decline. The connection is one-to-one, with lead/follow negotiated after approval; a computer Bluetooth connection blocks LINK. Physical two-device approval/disconnect remains unverified.  
+**LINK flow:** the page discovers nearby CHOPPAHs by alternating scan/advertise; it does not auto-connect. Sender presses SEL on a discovered device; receiver gets a dedicated request screen and must press SEL to approve or HOME to decline. The connection is one-to-one, with lead/follow negotiated after approval; a computer Bluetooth connection blocks LINK. LINK has no K1–K4 actions: SEL starts/disconnects or approves, HOME declines. Physical two-device approval/disconnect remains unverified.  
 **Findings:** body and footer OFF/NONE styling still need a full control-by-control pass; unused K4 on PITCH/VOICES is correctly blank. Retain RESET ALL confirmation and keep MIDI clock source explicit.  
 **Sources:** `app/ui/global.c:link_poll/link_input/glo_link/link_agree/global_value/global_turn/glo_midi/glo_chan/glo_pitch/glo_voices/glo_system`; `app/ui/main.c:foot_knob_state/draw_foot`; `tests/scenarios/link.txt`.
 
 ### EDIT — SESSION / PATTERN / BAR / EVENT
 **Purpose:** hierarchical editor for recorded performance events.  
 **Controls:** SESSION (QUANT/NEXT/TOOLS; K3 unused), PATTERN (BARS/NEXT/QUANT/TOOLS), BAR (SHIFT; SEL+K3 tools), EVENT varies by event lane.  
-**Resolved on current main:** EVENT/MOVES K1 is blank (no false MOVE label); K2 SHIFT and K4 VALUE remain. SESSION K3 is intentionally unused. The current editor exposes SEL-dependent labels for destructive actions; retain explicit normal/SEL mappings as the contract. The session-editor PRD still assigned MIDI OUT to K3 and is being corrected separately. The current SEQ lane-name table uses an empty sentinel, not a visible TAKE lane.  
+**Resolved on current main:** EVENT/MOVES K1 is blank (no false MOVE label); K2 SHIFT and K4 VALUE remain. SESSION K3 is intentionally unused. The current editor exposes SEL-dependent labels for destructive actions; retain explicit normal/SEL mappings as the contract. The session-editor PRD still assigned MIDI OUT to K3 and is being corrected separately. Both `app/ui/seq.c` and `app/ui/main.c` now use an empty `SL_SHOTS` sentinel label; no TAKE lane is exposed.  
 **Sources:** `app/ui/edit.c:405-425` (`ed_knob`); `app/ui/edit.c:619-764` (`ed_turn`); `app/ui/main.c:foot_knob/draw_foot`; `docs/PRD.md:R-06`.
 
 ### SEQ
 **Purpose:** pattern step sequencer for break hits and kick/snare/hat role lanes.  
 **Reachable lanes:** HITS 1–16, HITS 17–32, KICK, SNARE, HAT. HITS: SLICE/NUDGE/QUANT/DELETE. Drum lanes: FILL/ROTATE/CLEAR-4X4/COPY.  
-**Resolved on current main:** `SL_SHOTS` remains the upper-bound sentinel and its `SEQ_LANE_NAME` entry is blank; no TAKE lane is exposed. `docs/PRD.md` R-06 explicitly states there is no TAKE lane. Keep lane indices and sentinel unchanged. HITS K4 deletes on left-turn; K1 adds on an empty step on right-turn—ensure help keeps these directional semantics explicit.  
+**Resolved on current main:** `SL_SHOTS` remains the upper-bound sentinel and both `SEQ_LANE_NAME` and the page-announcement `SEQL` entry are blank; no TAKE label is exposed. `docs/PRD.md` R-06 explicitly states there is no TAKE lane. Keep lane indices and sentinel unchanged. HITS K4 deletes on left-turn; K1 adds on an empty step on right-turn—ensure help keeps these directional semantics explicit.  
 **Sources:** `app/ui/seq.c:5-7`; `app/ui/main.c:SEQL/page_say`; `app/ui/rec.c:seq_value/seq_turn/seq_clear/draw_seq`; `docs/PRD.md:R-06`.
 
 ### MIXER (LFO page)
