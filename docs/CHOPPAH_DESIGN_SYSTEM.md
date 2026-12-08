@@ -337,7 +337,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | EDIT / EVENT HIT | SLICE | NUDGE | LENGTH | VELOCITY | SEL changes nudge/delete/copy semantics |
 | EDIT / EVENT PAD | PAD | NUDGE | LENGTH | inactive | |
 | EDIT / EVENT LAYER | SOUND | NUDGE | LENGTH | VELOCITY | |
-| EDIT / EVENT MOVE | PARAM | SHIFT | THIN | VALUE | |
+| EDIT / EVENT MOVE | — | SHIFT | — | VALUE | K1 and K3 are unassigned until implemented |
 | SEQ / HITS | SLICE | NUDGE | QUANT | DELETE | K4 left deletes |
 | SEQ / KICK, SNARE, HAT | FILL | ROTATE | LANE (left clear / right 4×4) | COPY previous pattern lane | Same operation on each role lane |
 | TAP | TEMPO | FINE | HALF / DOUBLE | CLICK LEVEL | External clock locks tempo editing |
