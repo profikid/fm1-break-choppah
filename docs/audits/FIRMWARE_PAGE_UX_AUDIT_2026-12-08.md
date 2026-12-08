@@ -29,8 +29,7 @@ This is a source-backed audit of the actual firmware screens and their input/ren
 ### HOME — PERFORM
 **Purpose:** default live performance surface; sixteen break slices remain primary.  
 **Knobs:** K1 GATE, K2 DJ FILTER, K3 FX wet, K4 GENERATOR COMPLEXITY.  
-**Finding:** footer values are always white. GATE reports OFF at its full/open state and DJ FILTER has a neutral/off point, but neither gets consistent OFF styling.  
-**Improvements:** dim label and value when those features are off, without locking knobs; distinguish held slice from currently sounding slice. Do not displace the slice surface.  
+**Resolved in the shared footer:** GATE and DJ FILTER report explicit OFF values, and `foot_knob_state` dims both label and value while leaving the knobs editable. Verify the neutral/off boundary on device; distinguish held slice from currently sounding slice. Do not displace the slice surface.  
 **Sources:** `app/ui/main.c:1513-1629` (`foot_knob`, `draw_foot`); `app/ui/main.c:knob_turn/knob_value`; `app/ui/screen.c:home_chips/draw_home`.
 
 ### HOME — SPLIT
