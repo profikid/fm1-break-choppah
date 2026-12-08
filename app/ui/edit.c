@@ -418,7 +418,7 @@ static const char *ed_knob(uint32_t i)   /* the knob's name */
         static const char *const KE[EF_N][4] = {{"", "", "", ""}, {"SLICE", "NUDGE", "LENGTH", "VELOCITY"},
                                                 {"PAD", "NUDGE", "LENGTH", "DEL COPY"},
                                                 {"SOUND", "NUDGE", "LENGTH", "DEL COPY"},
-                                                {"MOVE", "SHIFT", "", "VALUE"}};
+                                                {"", "SHIFT", "", "VALUE"}};
         if (i == 2u && !ed_held(e->op))
             return "";
         return KE[l][i & 3u];
