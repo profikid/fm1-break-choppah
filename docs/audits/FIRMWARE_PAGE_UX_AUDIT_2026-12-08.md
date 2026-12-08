@@ -72,9 +72,9 @@ This is a source-backed audit of the actual firmware screens and their input/ren
 
 ### GLOBAL
 **Purpose:** system accordion: CONNECT (MIDI/CHANNEL/LINK), PLAY (PITCH/VOICES), SYSTEM.  
-**Findings:** body dims several disabled states, but footer values remain white. Unused K4 on PITCH/VOICES is correctly blank.  
-**Improvements:** unify body/footer OFF styling without dimming unrelated controls; clarify link peer/role and MIDI clock source; retain RESET ALL confirmation.  
-**Sources:** `app/ui/global.c:global_value/global_turn/glo_midi/glo_chan/glo_link/glo_pitch/glo_voices/glo_system`; `app/ui/main.c:foot_knob/draw_foot`.
+**LINK flow (current main after PR #152):** the page discovers nearby CHOPPAHs by alternating scan/advertise; it does not auto-connect. Sender presses SEL on a discovered device; receiver gets a dedicated request screen and must press SEL to approve or HOME to decline. The connection is one-to-one, with lead/follow negotiated after approval; a computer Bluetooth connection blocks LINK. Physical two-device approval/disconnect remains unverified.  
+**Findings:** body and footer OFF/NONE styling still need a full control-by-control pass; unused K4 on PITCH/VOICES is correctly blank. Retain RESET ALL confirmation and keep MIDI clock source explicit.  
+**Sources:** `app/ui/global.c:link_poll/link_input/glo_link/link_agree/global_value/global_turn/glo_midi/glo_chan/glo_pitch/glo_voices/glo_system`; `app/ui/main.c:foot_knob_state/draw_foot`; `tests/scenarios/link.txt`.
 
 ### EDIT — SESSION / PATTERN / BAR / EVENT
 **Purpose:** hierarchical editor for recorded performance events.  
