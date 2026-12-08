@@ -94,7 +94,7 @@ SELECT walks to the bar's next event (only in the lane in focus); the overview a
 | Hit | SLICE (or a white key) | NUDGE (SEL + K2: snap to the 16th) | LENGTH (held) | VELOCITY | Left: delete · right: copy to the next 16th |
 | Pad | PAD (or SEL + black key) | NUDGE | LENGTH | — | as hit |
 | Layer | SOUND | NUDGE | LENGTH | VELOCITY | as hit |
-| Move | PARAM (which moves) | SHIFT | THIN (30 / 15 / 8 / 4 a second) | VALUE (the whole move up / down) | Left: delete the move in this bar · right: copy to the next bar |
+| Move | — | SHIFT | — | VALUE (the whole move up / down) | Left: delete the move in this bar · right: copy to the next bar |
 
 An empty 16th (BAR, then EDIT): K1 **adds** a hit there (the slice used last), SEL + black key adds a pad.
 Stopped, landing on a hit plays it.
