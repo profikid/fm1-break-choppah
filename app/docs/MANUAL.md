@@ -1067,7 +1067,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | EDIT / EVENT HIT | Slice | Nudge | Length | Velocity |
 | EDIT / EVENT PAD | Pad | Nudge | Length | Inactive |
 | EDIT / EVENT LAYER | Sound | Nudge | Length | Velocity |
-| EDIT / EVENT MOVE | Parameter | Shift | Thin | Value |
+| EDIT / EVENT MOVE | — | Shift | — | Value |
 | SEQ / HITS | Slice | Nudge | Quant | Delete |
 | SEQ / KICK, SNARE, HAT | Fill | Rotate | Lane clear / 4×4 | Copy |
 | TAP | Tempo | Fine | Half / double | Click level |
