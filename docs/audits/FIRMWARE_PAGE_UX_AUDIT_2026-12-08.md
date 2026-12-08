@@ -1,7 +1,7 @@
 # CHOPPAH firmware page UX audit
 
 **Date:** 8 December 2026  
-**Baseline:** `main`, after PR #145 (global ALGORITHM break selection)  
+**Baseline:** `main`, after PR #152 (explicit LINK approval flow)  
 **Design authority:** [CHOPPAH Design System](../CHOPPAH_DESIGN_SYSTEM.md)  
 **User manual:** [Firmware manual](../../app/docs/MANUAL.md)
 
@@ -50,21 +50,18 @@ This is a source-backed audit of the actual firmware screens and their input/ren
 ### HOME — LOOP
 **Purpose:** edit the loop window/settings belonging to the loaded pack break.  
 **Knobs:** K1 LENGTH, K2 FROM, K3 PITCH, K4 GAIN; SEL + knob restores the pack value.  
-**P0 confirmed defect:** built-in breaks have no editable pack-loop state; `loop_turn` exits with `PACK BREAKS ONLY`, while the footer still presents active-looking values.  
-**Improvements:** on built-in breaks dim all four controls, mark them unavailable and reject edits; on pack breaks restore active styling. Keep reset-to-pack behavior.  
+**Resolved on current main:** built-in breaks show the LOOP controls as unavailable (dimmed label and value); `loop_turn` rejects edits without mutating state. Pack breaks retain editable values and SEL + knob restores the pack value. Keep this behavior covered by a host scenario.  
 **Sources:** `app/ui/global.c:loop_value/loop_turn/loop_body`; `app/ui/main.c:knob_turn/foot_knob/draw_foot`.
 
 ### FX — chain and effect slot
 **Purpose:** six-slot master effects chain, with per-slot MAIN/MORE/MOD (MB COMP has six parts).  
 **Navigation:** SELECT walks chain/slot/part; PRESETS chooses effect type; SEL + FX toggles populated slot; chain knobs control slot mixes.  
-**Findings:** bypassed slot labels dim but values remain bright; MORE parameters can display OFF without matching dim treatment; MOD depth OFF does not dim RATE/DEPTH/TARGET.  
-**Improvements:** apply one state treatment to label, value and indicator; bypassed settings remain editable; MOD K4 MIX remains separate. Distinguish empty, bypassed and active slots.  
+**Resolved in the shared footer:** bypassed/empty FX slots and explicit OFF values dim both knob labels and values through `foot_knob_state`; bypassed settings remain editable. The MOD body also displays its OFF state distinctly. Remaining refinement: verify every effect-specific MORE/OFF indicator against the same state contract, especially MB COMP subpages.  
 **Sources:** `app/ui/fx.c:x_value/x_knob_turn/fx_open/draw_mbcomp/draw_xview/st_slot/draw_stack`; `app/ui/main.c:draw_tabs/foot_knob/draw_foot`.
 
 ### ARP — pad performance and PACK
 **Purpose:** black-key effect/loop/shot performance plus a separate pack configuration accordion; white keys remain slices.  
-**Findings:** effect pads already use MAIN/MORE/MOD. Pack editor loop/shot items already have parts. Directly selected loop/shot views do not persistently show MAIN + MORE together, so the extra bank is not discoverable until cycling. OFF values (AUTO, CHOKE, CHROMA, DECAY) lack consistent footer styling.  
-**Implemented (P2):** the PACK header crumb now identifies section, selected item and parameter bank; section-specific hints describe the next navigation action and available banks. The earlier MAIN + MORE direct loop/shot tabs are in place. Keep empty pad positions blank; dim only affected OFF controls and keep re-enable knobs editable. Preserve chromatic shot MAIN as ATTACK/DECAY/SUSTAIN/RELEASE.  
+**Resolved on current main:** loop/shot items expose their MAIN + MORE banks directly; PACK header crumb identifies section, selected item and parameter bank, with section-specific navigation hints. The shared footer dims explicit OFF/NONE values without locking controls that must remain editable. Remaining refinement: check every AUTO, CHOKE, CHROMA and DECAY state in the body renderer, not just the footer. Preserve chromatic shot MAIN as ATTACK/DECAY/SUSTAIN/RELEASE.  
 **Sources:** `app/ui/arp.c:arp_next_part/ly_knob_name/ly_value/ly_turn/pk_parts/pk_body/pk_open/draw_pack/draw_layer`; `app/ui/main.c:foot_knob/draw_foot`; `app/ui/fx.c:draw_xview`.
 
 ### Held black-key pads
@@ -82,45 +79,39 @@ This is a source-backed audit of the actual firmware screens and their input/ren
 ### EDIT — SESSION / PATTERN / BAR / EVENT
 **Purpose:** hierarchical editor for recorded performance events.  
 **Controls:** SESSION (QUANT/NEXT/TOOLS; K3 unused), PATTERN (BARS/NEXT/QUANT/TOOLS), BAR (SHIFT; SEL+K3 tools), EVENT varies by event lane.  
-**P0 confirmed defect:** EVENT/MOVES displays K1 `MOVE`, but `ed_turn` has no K1 action for that lane. This violates the no-dead-controls rule.  
-**Fix selected:** remove the misleading K1 label until a concrete move operation is specified; keep K2 SHIFT and K4 VALUE. Do not invent a new event-edit gesture in this cleanup.  
-**Other findings:** SESSION K3 is intentionally blank; PRD R-06 incorrectly describes TAKE as a SEQ lane. EVENT PAD/LAYER K4 and BAR K3 are modifier-dependent, but labels do not consistently reveal the SEL requirement.  
-**Improvements:** show normal/SEL mappings explicitly; keep destructive delete/copy operations discoverable and unambiguous.  
+**Resolved on current main:** EVENT/MOVES K1 is blank (no false MOVE label); K2 SHIFT and K4 VALUE remain. SESSION K3 is intentionally unused. The current editor exposes SEL-dependent labels for destructive actions; retain explicit normal/SEL mappings as the contract. The session-editor PRD still assigned MIDI OUT to K3 and is being corrected separately. The current SEQ lane-name table uses an empty sentinel, not a visible TAKE lane.  
 **Sources:** `app/ui/edit.c:405-425` (`ed_knob`); `app/ui/edit.c:619-764` (`ed_turn`); `app/ui/main.c:foot_knob/draw_foot`; `docs/PRD.md:R-06`.
 
 ### SEQ
 **Purpose:** pattern step sequencer for break hits and kick/snare/hat role lanes.  
 **Reachable lanes:** HITS 1–16, HITS 17–32, KICK, SNARE, HAT. HITS: SLICE/NUDGE/QUANT/DELETE. Drum lanes: FILL/ROTATE/CLEAR-4X4/COPY.  
-**Findings:** `SL_SHOTS` is used as the upper-bound sentinel, but `SEQ_LANE_NAME` contains an unreachable TAKE label. PRD R-06 also describes TAKE as a current lane. HITS K4 deletes only when turned left; K1 adds on an empty step only when turned right.  
-**Improvements:** remove stale TAKE label/claim without changing lane indices or the sentinel; clarify directional actions in help/feedback.  
+**Resolved on current main:** `SL_SHOTS` remains the upper-bound sentinel and its `SEQ_LANE_NAME` entry is blank; no TAKE lane is exposed. `docs/PRD.md` R-06 explicitly states there is no TAKE lane. Keep lane indices and sentinel unchanged. HITS K4 deletes on left-turn; K1 adds on an empty step on right-turn—ensure help keeps these directional semantics explicit.  
 **Sources:** `app/ui/seq.c:5-7`; `app/ui/main.c:SEQL/page_say`; `app/ui/rec.c:seq_value/seq_turn/seq_clear/draw_seq`; `docs/PRD.md:R-06`.
 
 ### MIXER (LFO page)
 **Purpose:** LEVELS, ROUTE (BREAK/LOOPS/SHOTS/MASTER), GROOVE.  
-**Findings:** LEVELS body dims absent loops/shots and shows NONE, but footer values remain bright. Source routing may still be configurable for a future pack, so zero send/wet is not automatically unavailable.  
-**Implemented (P2):** ROUTE now draws directional arrows toward OUT and a WET / DRY legend distinguishing the processed path through the FX chain from the dry path around it. Preserve route-editing semantics and SEL route-row focus.  
+**Resolved in the shared footer:** absent LOOP/SHOT sources report NONE and dim both label and value; zero SEND/WET remains a valid editable routing value and must not be styled as unavailable. ROUTE directional arrows and WET/DRY legend are implemented. Preserve route-editing semantics and SEL route-row focus.  
 **Sources:** `app/ui/mixer.c:mix_value/draw_levels/draw_mixer_view`; `app/ui/main.c:knob_turn/foot_knob/draw_foot`.
 
 ### TAP
 **Purpose:** dedicated tempo and metronome screen.  
 **Knobs:** K1 TEMPO, K2 FINE, K3 HALF/X2, K4 CLICK. White keys and ENV tap tempo.  
-**Findings:** external clock blocks K1-K3 in `tap_knob`, but footer does not dim those controls. K4 remains usable.  
-**Improvements:** dim and disable only K1-K3 under external clock; leave K4 active; clearly identify external source. BPM stays off shared header.  
+**Resolved on current main:** external clock marks K1-K3 unavailable in the footer and `tap_knob` rejects their edits; K4 CLICK remains active. Keep BPM off the shared header and identify the external source.  
 **Sources:** `app/ui/main.c:12-39` (`tap_knob`), `app/ui/main.c:foot_knob/draw_foot`; `app/ui/screen.c:draw_tap`.
 
 ## Prioritized implementation plan
 
 ### P0 — correctness / misleading controls
-1. EDIT EVENT/MOVES K1: remove the false MOVE label until a concrete operation is specified.
-2. HOME LOOP on built-in break: visibly unavailable and non-interactive.
-3. Establish shared per-control state metadata for active, OFF, bypassed, zero, unavailable and unused; render label/value/indicator consistently.
+1. **Done:** EDIT EVENT/MOVES K1 is blank until a real operation exists.
+2. **Done:** HOME LOOP on built-in breaks is visibly unavailable and rejects edits.
+3. **Partial:** shared footer state metadata distinguishes active, OFF, bypassed, NONE and unavailable, with paired label/value styling. Continue auditing body indicators and control-specific states.
 
 ### P1 — navigation and state consistency
-4. Direct ARP loop/shot views: persistent MAIN + MORE tabs.
-5. EDIT: dynamic normal/SEL labels for modifier-dependent actions.
-6. FX, ARP, pads, GLOBAL, MIXER: consistent OFF/NONE styling.
-7. TAP: external-clock state on K1-K3 and keep K4 CLICK editable.
-8. Remove stale TAKE UI/documentation residue without changing SEQ indices.
+4. **Done:** direct ARP loop/shot views expose persistent MAIN + MORE banks.
+5. **Mostly done:** EDIT shows modifier-dependent labels; verify all destructive actions remain explicit.
+6. **Partial:** footer OFF/NONE styling is shared; body-level OFF states still need a full pass across FX, ARP, pads and GLOBAL.
+7. **Done:** TAP external-clock state disables/dims K1-K3 while K4 CLICK remains active.
+8. **Done in UI:** no TAKE label is exposed and SEQ indices are unchanged; reconcile remaining feature-PRD wording.
 
 ### P2 — refinement
 9. **Done:** SPLIT A/B status (LIVE / SOLO / MUTED / OFF / WAIT) and queued NEXT BAR feedback.
