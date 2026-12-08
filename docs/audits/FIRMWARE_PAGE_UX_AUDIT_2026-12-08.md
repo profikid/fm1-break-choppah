@@ -42,8 +42,7 @@ This is a source-backed audit of the actual firmware screens and their input/ren
 ### HOME — GENERATOR
 **Purpose:** rearrange the currently loaded break without changing its sample source.  
 **Knobs:** K1 COMPLEXITY, K2 ANCHOR, K3 ROLL, K4 FILL.  
-**Finding:** zero ROLL/FILL may mean inactive, but footer state is not consistently communicated.  
-**Improvements:** apply OFF styling only where zero truly disables the feature; keep re-enable knobs editable. Do not add a fifth control.  
+**Resolved on current main:** zero ROLL and FILL report `OFF`; the shared footer dims their labels and values together. Both knobs remain editable to re-enable them. COMPLEXITY and ANCHOR remain numeric, including zero.  
 **Sources:** `app/ui/main.c:knob_turn/knob_value/foot_knob`.
 
 ### HOME — LOOP
@@ -65,8 +64,7 @@ This is a source-backed audit of the actual firmware screens and their input/ren
 
 ### Held black-key pads
 **Purpose:** contextual overlay for rolls, reverse, glitch, half/double, tape stop/scratch, gate, random, filter and dub.  
-**Findings:** mapping is pad- and mode-specific; unused positions correctly return no label. OFF values such as roll DECAY are not consistently dimmed.  
-**Improvements:** dim only the affected parameter; do not mute unrelated controls. Keep held/latch/release states distinct. SCRATCH overrides ALGORITHM only while that pad is held.  
+**Resolved in the shared footer:** OFF values such as roll DECAY dim their own label and value without muting unrelated controls; the knob remains editable. Unused positions return no label. Keep held/latch/release states distinct. SCRATCH overrides ALGORITHM only while that pad is held.  
 **Sources:** `app/ui/pads.c:pad_knob_name/pad_knob_value/pad_knob_turn`; `app/ui/main.c:foot_knob/draw_foot/break_turn`.
 
 ### GLOBAL
