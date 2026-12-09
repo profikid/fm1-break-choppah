@@ -906,8 +906,8 @@ static void ed_turn(int i, int32_t d)
 #define ED_TRACK_BODY (ED_TRACK_BOTTOM - ED_TRACK_TOP - ED_TRACK_HEAD_OPEN - 2 * ED_TRACK_HEAD_CLOSED)
 #define ED_GRID_X 34
 #define ED_GRID_W 200
-#define ED_OV_X 28
-#define ED_OV_W 206
+#define ED_OV_X 20
+#define ED_OV_W 214
 #define ED_OV_HEAD 14
 #define ED_OV_GAP 4
 static const char *const ED_OV_LANE[EF_N] = {"ALL", "FX", "SL", "AUTO"};
@@ -1364,7 +1364,7 @@ static void ed_draw_session_overview(void)
             row_h[lane] = h;
             name = ED_OV_LANE[lane];
             c = lane == ed.focus ? C_WHITE : ed_row_color(lane - 1u);
-            ed_micro_text(2, y + (h - 5) / 2, name, c);
+            ed_micro_text(ED_OV_X - (int32_t)(text_len(name) * 4u) - 2, y + (h - 5) / 2, name, c);
         }
     }
     for (p = 0; p < NPAT; p++) {
