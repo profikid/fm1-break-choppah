@@ -171,7 +171,6 @@
       algo: "Its parts and items, under the waveform (SPLIT: MAIN, B)", presets: "Pattern", keys: "slices",
       notes: [["SEL", "Pressed alone: every combination"], ["SEL + PRESETS", "The pattern (ARP: shown effect / loop / shot)"], ["ARP", "Effects on the black keys"], ["MIDI 48–63 · 64–74", "Slices · black-key pads"]] },
     { id: "arp", btn: "ARP", name: "PERFORMANCE PADS", sub: "Effects, loops and one-shots on the black keys; white keys remain slices", again: "the shown object's controls", part: true, subs: [
-      { n: "PACK", k: ["ACTIVE", "THEME", "AUTO", ""], strip: "THE PACK'S SECTIONS AS AN ACCORDION", note: "with a pack in, SELECT walks PACK, THEMES, LOOPS, SHOTS, FX PADS, SLICES, PATTERNS and MIDI as present" },
       { n: "EFFECT MAIN", k: ["PARAM 1", "PARAM 2", "PARAM 3", "MIX"], strip: "THE SHOWN EFFECT PAD · EFFECT RESPONSE · IN / OUT", note: "current firmware: SELECT cycles MAIN / MORE / MOD; design-system target: keep MAIN and MORE visible together" },
       { n: "EFFECT MORE", k: ["EXTRA 1", "EXTRA 2", "EXTRA 3", "EXTRA 4 / MIX"], strip: "THE SHOWN EFFECT PAD · EFFECT RESPONSE · IN / OUT", note: "K4 is effect-specific: fourth extra where defined, otherwise MIX; current firmware uses SELECT to change banks" },
       { n: "EFFECT MOD", k: ["RATE", "DEPTH", "TARGET", "MIX"], strip: "THE SHOWN EFFECT PAD · MODULATOR CYCLE · IN / OUT", note: "PRESETS selects SHAPE" },
@@ -190,14 +189,15 @@
       notes: [["SEL + FX", "The slot on (opens) or bypassed (folds)"], ["FX held + ALGO", "Move the slot along the chain"], ["Key held + FX", "That key's slice effect on K1–K4"],
               ["MB COMP on", "SELECT steps AMOUNT · LOW · MID · HIGH · GAIN · X-OVER, then the next slot"],
               ["MB COMP · band", "THRESH · RATIO · ATTACK · RELEASE"], ["MB COMP · GAIN / X-OVER", "LOW MID HIGH SOLO · LOW X HIGH X KNEE OUTPUT"]] },
-    { id: "glo", btn: "GLO", name: "GLOBAL", sub: "An accordion: CONNECT, PLAY, SYSTEM", again: "next section (3)", subs: [
+    { id: "glo", btn: "GLO", name: "GLOBAL", sub: "CONNECT, PLAY, SYSTEM, PACK", again: "next section (4)", subs: [
       { n: "MIDI", k: ["CLOCK IN", "CLOCK OUT", "BLUETOOTH", "MIDI TO"], strip: "CONNECT: USB · BT · TRS TILES, LIT AS MIDI PASSES · CLOCK IN / OUT WITH THE BEATS", note: "an amber edge: MIDI TO sends there; BT's state: READY, PAIRING, COMPUTER, LINKED, OFF; a pack's MIDI arrangement, when it has one" },
       { n: "CHANNEL", k: ["CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"], strip: "CONNECT: THE MIDI MAP, A ROW A KIND, LIT WHILE IT GOES OUT", note: "OMNI or 1–16; each out off by default" },
       { n: "LINK", k: ["DEVICE", "LINK", "ROLE", "AUTO"], strip: "CONNECT: THIS FM-1 AND THE OTHER, THE LINK BETWEEN · THE DEVICES HEARD", note: "another CHOPPAH over Bluetooth, no computer between: open LINK on both and they link by themselves, the first one there leading; K1 + K2 right link one by hand, K2 left lets go; ROLE LEAD, FOLLOW, OWN; AUTO links again at power-on" },
       { n: "PITCH", k: ["PITCH", "GRAIN", "SNAP", ""], strip: "PLAY: THE PITCH NOW · A SLICE AS IT WAS AND AS IT PLAYS · WHERE A KEY LANDS", note: "GLO again" },
       { n: "VOICES", k: ["LOOPS", "SHOTS", "HOLD", ""], strip: "PLAY: THE LAYER'S VOICES · THE HOLD · THE AUDIO'S LOAD", note: "" },
-      { n: "SYSTEM", k: ["", "", "", "RESET ALL"], strip: "SYSTEM: THE VERSION · THIS FM-1'S BLUETOOTH NAME · RESET ALL", note: "GLO a third time. K4: turn twice within 3 s" } ],
-      algo: "The parts in order: MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM", presets: "Pattern", keys: "slices", notes: [
+      { n: "SYSTEM", k: ["", "", "", "RESET ALL"], strip: "SYSTEM: THE VERSION · THIS FM-1'S BLUETOOTH NAME · RESET ALL", note: "GLO a third time. K4: turn twice within 3 s" },
+      { n: "PACK", k: ["ACTIVE", "THEME", "AUTO", ""], strip: "THE PACK'S SECTIONS AS AN ACCORDION", note: "full screen; SELECT walks pack sections and items, SEL + SELECT changes parts; a new pack opens here" } ],
+      algo: "The parts in order: MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM, PACK", presets: "Pattern (SEL: selected pack pad effect)", keys: "slices", notes: [
         ["CC 20–23 · 24–39, 102–109", "K1–K4 · the chain's slots"], ["PC 0–15 · 16–31", "Pattern · break"], ["Notes 24–35", "Breaks 1–12"]] },
     { id: "edit", btn: "EDIT", name: "SESSION EDITOR", sub: "Everything recorded, zoomed into: SESSION > PATTERN > BAR > EVENT", again: "zoom in (SEL + EDIT: out)", part: true, subs: [
       { n: "REC", k: ["SOURCE", "MODE", "LANES", "COUNT-IN"], strip: "SESSION'S FIRST ITEM: HOW THE NEXT RECORDING GOES", note: "SOURCE: BOTH, PANEL, MIDI; MODE: NEW, MERGE, REPLACE; LANES: ALL, FOCUS, one; COUNT-IN: OFF, 1 or 2 bars" },

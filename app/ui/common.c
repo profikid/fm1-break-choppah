@@ -9,6 +9,8 @@
 /* the pages (their numbers kept: the scenarios' "expect page"). PG_EDIT: EDIT's own (MATHCORE until 6 Dec 2026; the
  * session editor next, PRD_TAKE_EDITOR), where the drums' design was; page 7 was the snare and hat's, gone with them (22 Nov 2026); since 1.7 it is HOME's LOOP */
 enum { PG_HOME, PG_GEN, PG_FX, PG_GLOBAL, PG_EDIT, PG_MIX, PG_SEQ, PG_LOOP, PG_TAP, PG_ARP, PG_SPLIT, NPAGES };
+/* GLOBAL's sections and parts are shared with the earlier FX helpers for its embedded PACK editor. */
+enum { GP_MIDI, GP_PITCH, GP_CHAN, GP_VOICES, GP_SYS, GP_LINK, GP_PACK };
 static const char *const PAD_NAME[BRK_NPADS] = {"R8", "R16", "R32", "REV", "GLT", "HLF", "STP", "GAT", "RND",
                                                 "FLT", "DUB"};
 static const uint8_t WK[16] = PLAT_WHITE_KEYS, BK[11] = PLAT_BLACK_KEYS;
@@ -66,6 +68,15 @@ static struct {
 } ui;
 /* the white keys play slices (or, on SEQ, steps; on TAP, taps) */
 static void page_say(void);              /* the header: the page's button and part, as its tabs (main.c) */
+/* GLO's PACK section keeps its controls beside the pack pages while ARP remains the live performance view. */
+static void arp_pack_enter(int32_t d);
+static void arp_pack_select(int32_t d);
+static void arp_pack_next_part(void);
+static const char *arp_pack_knob_name(uint32_t i);
+static void arp_pack_knob_value(uint32_t i, char *t);
+static void arp_pack_knob_turn(uint32_t i, int32_t d);
+static void arp_pack_label(char *t);
+static void arp_pack_draw(void);
 static int slices_page(void) { return ui.page != PG_SEQ && ui.page != PG_TAP; }
 static int pads_page(void) { return ui.page != PG_ARP; }   /* the black keys are the pads (not ARP's) */
 static int home_page(void) { return ui.page == PG_HOME || ui.page == PG_GEN || ui.page == PG_SPLIT || ui.page == PG_LOOP; }

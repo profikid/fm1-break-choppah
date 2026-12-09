@@ -6,7 +6,7 @@
 
 Needs ./build.sh --host (with --release X.Y, so the screens carry the version). Runs each tests/scenarios/*.txt in
 the host simulator into a folder of its own, converts the shots to JPEG (scenario/shot.jpg in the zip), adds the
-manual's pictures that don't come from a scenario (the update loader's screen, the demo, the PACK tab, ARP's keys)
+manual's pictures that don't come from a scenario (the update loader's screen, the demo, GLO > PACK, ARP's keys)
 under docs/, and a list of what is in it. A scenario that fails fails the run: no release of a build that crashes.
 After LOAF BREAKER's screens step (FLEXOR-R/loaf-breaker, MPL-2.0).
 """
@@ -22,7 +22,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOST = os.path.join(ROOT, "app/build/host/choppah_host")
 SCEN = os.path.join(ROOT, "tests/scenarios")
-DOC_ONLY = ["screen-updating", "screen-demo", "screen-pack-tab", "screen-arp-keys"]   # tools/doc_shots.py's "not from
+DOC_ONLY = ["screen-updating", "screen-demo", "screen-global-pack", "screen-arp-keys"]   # tools/doc_shots.py's "not from
                                                                                        # the scenarios"
 
 

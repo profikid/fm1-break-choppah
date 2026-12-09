@@ -1,10 +1,11 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
-# ARP's PACK tab (docs/PRD_LAYER.md 3.7) in the host simulator: a pack with two themes, two loops (the overlay as L1),
-# shots and its own pads comes in. When "PACK LOADED" goes, ARP shows its PACK tab; the pack is on: its overlay plays
+# GLO > PACK (docs/PRD_LAYER.md 3.4a) in the host simulator: a pack with two themes, two loops (the overlay as L1),
+# shots and its own pads comes in. When "PACK LOADED" goes, GLO shows PACK; ARP remains on its performance page.
+# The pack is on: its overlay plays
 # from PLAY with no key (L1's AUTO), and its theme, pads and overlay stay on under a built-in break too. K2 picks its
 # second theme, K1 turns the whole pack off (the FM-1's own colours and pads, no layer) and on again, and both are
-# kept through SAVE and a reboot. Pressing ARP from another page opens on the PACK tab; SELECT walks on to the keys.
+# kept through SAVE and a reboot. GLO opens PACK; its SELECT stops at the last pack item. ARP SELECT walks keys.
 # Needs ./build.sh --host first.
 #   tests/pack_tab.sh
 set -e
@@ -49,8 +50,8 @@ expect n_user 2
 expect ly_nl 2
 expect pk_themes 2
 wait 2700
-expect page 9
-expect arp_kind 3
+expect page 3
+expect gpage 6
 expect pk_on 1
 expect pk_theme 0
 expect th_pack 1
@@ -92,7 +93,16 @@ wait 300
 tap ARP
 wait 200
 expect page 9
-expect arp_kind 3
+tap GLO
+wait 100
+tap GLO
+wait 100
+tap GLO
+wait 100
+tap GLO
+wait 200
+expect page 3
+expect gpage 6
 turn K2 1
 wait 200
 expect pk_theme 1
@@ -126,10 +136,16 @@ expect pk_theme 1
 expect th_pack 0
 tap HOME
 wait 200
-tap ARP
+tap GLO
+wait 100
+tap GLO
+wait 100
+tap GLO
+wait 100
+tap GLO
 wait 200
-expect page 9
-expect arp_kind 3
+expect page 3
+expect gpage 6
 turn K1 1
 wait 200
 expect pk_on 1
@@ -137,9 +153,8 @@ expect pk_theme 1
 expect th_pack 1
 wait 1500
 shot pack_tab.png
-# The PACK tab is an accordion (PRD_LAYER 3.4a): SELECT walks every item of the sections the pack brings (PACK,
-# THEMES 2, LOOPS 2, SHOTS 1, FX PADS 11, SLICES 16), then on to the black keys and back; ARP steps the open item's
-# parts; K1-K4 are the cursor item's own.
+# GLO > PACK is an accordion (PRD_LAYER 3.4a): SELECT walks every item of the sections the pack brings (PACK,
+# THEMES 2, LOOPS 2, SHOTS 1, FX PADS 11, SLICES 16); SEL + SELECT changes an item's part; K1-K4 edit the item.
 turn SELECT 1
 wait 100
 expect pk_section 1
@@ -167,8 +182,6 @@ turn SELECT 4
 wait 100
 expect pk_section 4
 expect pk_item 3
-tap ARP
-wait 100
 shot pack_tab_pads.png
 turn SELECT 8
 wait 100
@@ -180,20 +193,27 @@ expect pk_item 4
 shot pack_tab_slices.png
 turn SELECT 11
 wait 100
-expect arp_kind 3
+expect page 3
+expect gpage 6
 expect pk_item 15
 turn SELECT 1
 wait 100
-expect arp_kind 1
+expect pk_item 15
+tap ARP
+wait 100
+expect page 9
+# ARP keeps its key focus across page changes; choose key 1 before checking SELECT's wrap.
+key b0 down
+wait 40
+key b0 up
+wait 100
 expect arp_key 0
 turn SELECT -1
 wait 100
-expect arp_kind 3
-expect pk_section 5
-expect pk_item 15
+expect arp_key 10
 turn SELECT 1
 wait 100
-expect arp_kind 1
+expect arp_key 0
 
 # The same guide must include its optional pack path when a pack is active.
 press SEL
@@ -280,4 +300,4 @@ S
 } > "$O/s.txt"
 $H "$O/s.txt" app/build/scenarios > "$O/run.log" 2>&1 || { grep -E "FAIL|host:" "$O/run.log"; exit 1; }
 grep -q "EXPECTATIONS FAILED" "$O/run.log" && { grep FAIL "$O/run.log"; exit 1; }
-echo "pack_tab: a pack with two themes comes in; the PACK tab an accordion (PACK, THEMES, LOOPS, SHOTS, FX PADS, SLICES), ALGORITHM through every item onto the black keys and back, K1 a theme's USE; SAVE and reboot keep its theme and active state"
+echo "pack_tab: a pack with two themes comes in to GLO > PACK; the pack accordion and settings stay there, ARP remains the performance page; SAVE and reboot keep its theme and active state"

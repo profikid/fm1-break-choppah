@@ -7,7 +7,7 @@
 
 > **Historical compatibility note:** MATHCORE, its scenes / chain / editor and the old SCNE / CHAN / GRUV / EVNT / GROO chunks were removed from current product behaviour on 6 Dec 2026. Any remaining references to those names or scene data in this older PRD describe historical formats or migration only; they are not current firmware, pack-builder or Hub features. A pack carrying legacy chunks may still be read while those chunks are ignored. §6 and §10.9 are retained for the record only.
 **Status (30 Nov 2026): each firmware requirement's state is in [STATUS.md](STATUS.md) (issue #12).** The FM-1 side
-(PK, PS, PT, PM, PO, PE) has been built since **CHOPPAH 1.7**: pack v2, the slot settings and HOME's LOOP, the theme, the overlay, GETSET, held by host tests; 1.8 / 1.9 grew it (the layer, the PACK tab, a pack on
+(PK, PS, PT, PM, PO, PE) has been built since **CHOPPAH 1.7**: pack v2, the slot settings and HOME's LOOP, the theme, the overlay, GETSET, held by host tests; 1.8 / 1.9 grew it (the layer, GLO > PACK, a pack on
 everywhere, several themes, the key map). Open on the firmware side: the overlay's render cost on the device (PO-002,
 #9) and the builder's emulator preview (PT-004). The hub is **live on choppah.app** (§10, the PH-* rows; repo
 `profikid/choppah-hub`, its own release checklist), with the `.chpk` file (PK-010, PK-011), the builder (PB-*) and

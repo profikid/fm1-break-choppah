@@ -10,14 +10,12 @@
  * middle the key map, the shown key's own. The engine has BRK_PAD_V pad voices: a key pressed gets one (a free one,
  * else the oldest let go, else the oldest), a key let go keeps its voice while it fades or its tail rings.
  * ARP held on another page gives its black keys while held (LY-024). The pads are the pack's when it brought its own
- * (pfx_at).
- * The PACK tab (the first thing ARP shows when a pack is in, and after one comes in): an accordion of what the pack
- * brings (below, PRD_LAYER 3.4a), the cursor's section open; SELECT walks it, then on to the black keys.
+ * (pfx_at). Pack pages and their settings live under GLO > PACK; ARP stays on the live keys and their performance.
  * (Part of app.c's unity: included there in order; the pads' state is in fx.c, which draws them.) */
 
-enum { AK_PAD, AK_LOOP, AK_SHOT, AK_PACK, AK_OFF };
+enum { AK_PAD, AK_LOOP, AK_SHOT, AK_OFF };
 static uint8_t arp_kind, arp_li, arp_si, ly_part;   /* the key ARP shows (a pad: pfx_sel), its part (MAIN, MORE) */
-static uint8_t pk_section, pk_item, pk_nav = 1u;   /* the PACK tab's cursor: its section (PS_*), the item in it */
+static uint8_t pk_section, pk_item;         /* GLO > PACK's cursor: its section (PS_*), the item in it */
 static uint8_t arp_key;                  /* the black key shown (0..10) */
 static uint8_t arp_kk[NPFX], arp_kx[NPFX];   /* what each black key played as it went down */
 static uint8_t shot_pending[NPFX], shot_config[NPFX];
@@ -183,9 +181,7 @@ static void ly_frame(uint32_t now)       /* every input: a loop key held long en
 static void arp_show(uint32_t i)
 {
     uint32_t x, k = bk_kind(i % NPFX, &x);
-    if (arp_kind == AK_PACK)             /* (the PACK tab had the rows the waveform takes back) */
-        ui.redraw |= RG_ALL;
-    if (arp_key != i || arp_kind == AK_PACK)
+    if (arp_key != i)
         ly_part = 0u;
     arp_key = (uint8_t)(i % NPFX);
     if (k == BKK_LOOP) {
@@ -329,13 +325,13 @@ static void pack_apply(void)
     ui.redraw |= RG_ALL;
 }
 
-/* -------------------------------------------- the PACK tab: an accordion --- */
-/* (PRD_LAYER 3.4a) The PACK tab is an accordion, as the FX page: the pack's sections one under another in the rows
+/* --------------------------------------------- GLO > PACK: an accordion --- */
+/* (PRD_LAYER 3.4a) GLO > PACK is an accordion, as the FX page: the pack's sections one under another in the rows
  * 44..191, each on a slim line with its count and a small live picture of it; the cursor's section is open where it
  * stands, laid out for what it holds (the pack's name, its themes' colours, the loops' and shots' rows, the pads and
  * the shown one's curve, the break cut at its sixteen slices, the patterns), its parts as tabs at its foot. A section
- * the pack doesn't bring isn't there (the pack off: PACK alone). SELECT walks every item of every section, then on
- * to the black keys (and back); ARP steps the open item's parts; K1-K4 are always the cursor's item's own. */
+ * the pack doesn't bring isn't there (the pack off: PACK alone). SELECT walks every item of every section; SEL +
+ * SELECT steps the open item's parts; K1-K4 are always the cursor's item's own. ARP remains the performance page. */
 enum { PS_PACK, PS_THEME, PS_LOOPS, PS_SHOTS, PS_PADS, PS_SLICES, PS_PATS, PS_MIDI, PS_N };
 static const char *const PK_SECTION[PS_N] = {"PACK", "THEMES", "LOOPS", "SHOTS", "FX PADS", "SLICES", "PATTERNS",
                                              "MIDI"};
@@ -383,7 +379,6 @@ static void pk_fix(void)                 /* the cursor on a section there is, it
     }
     if (ly_part >= pk_parts(pk_section))
         ly_part = 0u;
-    pk_nav = 1u;
 }
 static int pk_walk(int32_t d)            /* one stop along the accordion; 1 / -1: past its end / its start */
 {
@@ -406,13 +401,32 @@ static int pk_walk(int32_t d)            /* one stop along the accordion; 1 / -1
     pk_fix();
     return 0;
 }
-static void pk_enter(int32_t d)          /* onto the PACK tab: its first stop, or (back from key 1) its last */
+static void arp_pack_select(int32_t d)    /* SELECT on GLO > PACK: sections and items, stopping at either end */
+{
+    int32_t n = d < 0 ? -d : d, dir = d < 0 ? -1 : 1;
+    if (n > 32)
+        n = 32;
+    while (n-- && !pk_walk(dir))
+        ;
+    page_say();
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
+}
+static void arp_pack_next_part(void)      /* SEL + SELECT on GLO > PACK: the selected item's next part */
+{
+    pk_fix();
+    if (pk_section == PS_PADS)
+        pfx_part = (uint8_t)((pfx_part + 1u) % pk_parts(PS_PADS));
+    else if (pk_parts(pk_section) > 1u)
+        ly_part ^= 1u;
+    page_say();
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
+}
+static void arp_pack_enter(int32_t d)    /* GLO > PACK: its first stop, or the last when entering backwards */
 {
     uint32_t s = PS_PACK;
     if (d < 0)
         for (s = PS_N - 1u; s && !pk_has(s); s--)
             ;
-    arp_kind = AK_PACK;
     pk_section = (uint8_t)s;
     pk_item = (uint8_t)(d < 0 ? pk_item_count(s) - 1u : 0u);
     ly_part = pfx_part = 0u;
@@ -434,38 +448,22 @@ static void pk_back(const uint8_t *sv)
     arp_si = sv[2];
 }
 
-/* SELECT on ARP: one list, without playing anything: the PACK tab's items (a pack in), then the black keys in
- * their order, round */
+/* SELECT on ARP: its black keys in order, round. Pack selection is in GLO > PACK. */
 static void arp_select(int32_t d)
 {
     int32_t n = d < 0 ? -d : d, dir = d < 0 ? -1 : 1;
     if (n > 32)
         n = 32;
     while (n--) {
-        if (arp_kind == AK_PACK) {
-            int r = pk_walk(dir);
-            if (r)
-                arp_show(r > 0 ? 0u : NPFX - 1u);
-        } else {
-            uint32_t at = (arp_kind == AK_PAD ? pfx_sel : arp_key) % NPFX;
-            if (n_user && (dir > 0 ? at == NPFX - 1u : at == 0u))
-                pk_enter(dir);
-            else
-                arp_show((at + (dir > 0 ? 1u : NPFX - 1u)) % NPFX);
-        }
+        uint32_t at = (arp_kind == AK_PAD ? pfx_sel : arp_key) % NPFX;
+        arp_show((at + (dir > 0 ? 1u : NPFX - 1u)) % NPFX);
     }
     page_say();
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 static void arp_next_part(void)          /* ARP again: the shown item's next part, round */
 {
-    if (arp_kind == AK_PACK) {
-        pk_fix();
-        if (pk_section == PS_PADS)
-            pfx_part = (uint8_t)((pfx_part + 1u) % pk_parts(PS_PADS));
-        else if (pk_parts(pk_section) > 1u)
-            ly_part ^= 1u;
-    } else if (arp_kind == AK_OFF)
+    if (arp_kind == AK_OFF)
         ;
     else if (arp_kind != AK_PAD)
         ly_part ^= 1u;
@@ -481,26 +479,6 @@ static const char *const SHQ_NAME[SHQ_N] = {"OFF", "1/16", "BEAT"};
 static const char *const SHM_NAME[SHM_N] = {"ONE", "GATE", "LOOP"};
 static const char *ly_knob_name(uint32_t i)
 {
-    if (arp_kind == AK_PACK) {           /* the cursor's item's own knobs */
-        static const char *const P[4] = {"ACTIVE", "THEME", "AUTO", ""};
-        pk_fix();
-        switch (pk_section) {
-        case PS_PACK: return n_user ? P[i & 3u] : "";
-        case PS_THEME: return i ? "" : "USE";
-        case PS_LOOPS:
-        case PS_SHOTS: {
-            uint8_t sv[3];
-            const char *r;
-            pk_as_key(sv);
-            r = ly_knob_name(i);
-            pk_back(sv);
-            return r;
-        }
-        case PS_PADS: return pfx_at(pfx_sel)->type == FXT_EMPTY ? "" : fx_param_name(fxk(), (int)i);
-        case PS_SLICES: return (ly_part ? SLX_KNOB : KEY_KNOB)[i & 3u];
-        default: return "";
-        }
-    }
     if (arp_kind == AK_OFF)              /* (nothing to turn) */
         return "";
     static const char *const N[4][4] = {{"LEVEL", "FILTER", "QUANT", "AUTO"}, {"BARS", "FROM", "GROUP", ""},
@@ -511,40 +489,32 @@ static const char *ly_knob_name(uint32_t i)
     }
     return N[(arp_kind == AK_SHOT) * 2u + ly_part][i & 3u];
 }
+static const char *arp_pack_knob_name(uint32_t i)
+{
+    static const char *const P[4] = {"ACTIVE", "THEME", "AUTO", ""};
+    pk_fix();
+    switch (pk_section) {
+    case PS_PACK: return n_user ? P[i & 3u] : "";
+    case PS_THEME: return i ? "" : "USE";
+    case PS_LOOPS:
+    case PS_SHOTS: {
+        uint8_t sv[3];
+        const char *r;
+        pk_as_key(sv);
+        r = ly_knob_name(i);
+        pk_back(sv);
+        return r;
+    }
+    case PS_PADS: return pfx_at(pfx_sel)->type == FXT_EMPTY ? "" : fx_param_name(fxk(), (int)i);
+    case PS_SLICES: return (ly_part ? SLX_KNOB : KEY_KNOB)[i & 3u];
+    default: return "";
+    }
+}
 static void ly_value(uint32_t i, char *t)
 {
     t[0] = 0;
     if (arp_kind == AK_OFF)
         return;
-    if (arp_kind == AK_PACK) {           /* the cursor's item's own knobs */
-        pk_fix();
-        if (pk_section == PS_LOOPS || pk_section == PS_SHOTS) {
-            uint8_t sv[3];
-            pk_as_key(sv);
-            ly_value(i, t);
-            pk_back(sv);
-        } else if (pk_section == PS_PADS) {
-            if (pfx_at(pfx_sel)->type != FXT_EMPTY)
-                fx_value(fxk(), (int)i, t);
-        } else if (pk_section == PS_SLICES)
-            (ly_part ? slx_knob_value : key_knob_value)((int)pk_item, (int)i, t);
-        else if (pk_section == PS_THEME) {
-            if (!i)
-                text_cat(t, pk_item == pk_theme() ? "ON" : "OFF");
-        } else if (pk_section == PS_PACK && n_user) {
-            if (i == 0u)
-                text_cat(t, pack_on() ? "ON" : "OFF");
-            else if (i == 1u && pk_them_n > 1u) {
-                int_text((int32_t)pk_theme() + 1, t);
-                text_cat(t, "/");
-                int_text((int32_t)pk_them_n, t + text_len(t));
-            } else if (i == 1u)
-                text_cat(t, pk_them ? "1" : "-");
-            else if (i == 2u)
-                text_cat(t, !pk_nloops() ? "-" : mq.lset[0].au ? "ON" : "OFF");
-        }
-        return;
-    }
     if (arp_kind == AK_LOOP) {
         const ly_lset_t *l = &mq.lset[arp_li % BRK_LY_LOOPS];
         int32_t v = ly_part ? (i == 0u ? (int32_t)(l->wbars ? l->wbars : lyL[arp_li].bars) : (int32_t)l->wstart + 1)
@@ -603,71 +573,42 @@ static void ly_value(uint32_t i, char *t)
             text_cat(t, h->cut ? "CUT" : "OVER");
     }
 }
+static void arp_pack_knob_value(uint32_t i, char *t)
+{
+    t[0] = 0;
+    pk_fix();
+    if (pk_section == PS_LOOPS || pk_section == PS_SHOTS) {
+        uint8_t sv[3];
+        pk_as_key(sv);
+        ly_value(i, t);
+        pk_back(sv);
+    } else if (pk_section == PS_PADS) {
+        if (pfx_at(pfx_sel)->type != FXT_EMPTY)
+            fx_value(fxk(), (int)i, t);
+    } else if (pk_section == PS_SLICES)
+        (ly_part ? slx_knob_value : key_knob_value)((int)pk_item, (int)i, t);
+    else if (pk_section == PS_THEME) {
+        if (!i)
+            text_cat(t, pk_item == pk_theme() ? "ON" : "OFF");
+    } else if (pk_section == PS_PACK && n_user) {
+        if (i == 0u)
+            text_cat(t, pack_on() ? "ON" : "OFF");
+        else if (i == 1u && pk_them_n > 1u) {
+            int_text((int32_t)pk_theme() + 1, t);
+            text_cat(t, "/");
+            int_text((int32_t)pk_them_n, t + text_len(t));
+        } else if (i == 1u)
+            text_cat(t, pk_them ? "1" : "-");
+        else if (i == 2u)
+            text_cat(t, !pk_nloops() ? "-" : mq.lset[0].au ? "ON" : "OFF");
+    }
+}
 static int32_t step_to(int32_t v, int32_t d, int32_t lo, int32_t hi) { return clamp(v + (d > 0 ? 1 : -1), lo, hi); }
 static void ly_turn(uint32_t i, int32_t d)
 {
     char t[16];
     if (arp_kind == AK_OFF)
         return;
-    if (arp_kind == AK_PACK) {           /* the cursor's item's own knobs */
-        pk_fix();
-        if (pk_section == PS_LOOPS || pk_section == PS_SHOTS) {
-            uint8_t sv[3];
-            pk_as_key(sv);
-            ly_turn(i, d);
-            pk_back(sv);
-            return;
-        }
-        if (pk_section == PS_PADS) {
-            if (pfx_at(pfx_sel)->type != FXT_EMPTY)
-                fx_knob_turn(fxk(), (int)i, d);
-            ui.redraw |= RG_BLOCKS | RG_FOOT;
-            return;
-        }
-        if (pk_section == PS_SLICES) {
-            if (ly_part)
-                slx_knob_turn((int)pk_item, (int)i, d);
-            else {
-                uint8_t key_layer = ui.key_layer;
-                ui.key_layer = 0u;       /* (MAIN edits the slice's loop, not its effect layer) */
-                key_knob_turn((int)pk_item, (int)i, d);
-                ui.key_layer = key_layer;
-            }
-            ui.redraw |= RG_BLOCKS | RG_FOOT;
-            return;
-        }
-        if (pk_section == PS_THEME) {    /* K1 USE: the cursor's theme on */
-            if (!i && d > 0 && pk_item != pk_theme()) {
-                mq.ly_rsv[1] = (uint8_t)pk_item;
-                theme_apply(pack_on());
-                app_say("THEME", "ON");
-                changed();
-                ui.redraw |= RG_ALL;
-            }
-            return;
-        }
-        if (pk_section != PS_PACK || !n_user)
-            return;
-        if (i == 0u) {
-            if ((d > 0) == pack_on())
-                return;
-            mq.ly_rsv[2] = (uint8_t)(d > 0 ? mq.ly_rsv[2] & ~PK_OFF : mq.ly_rsv[2] | PK_OFF);
-            pack_apply();
-        } else if (i == 1u && pk_them_n > 1u) {
-            mq.ly_rsv[1] = (uint8_t)step_to((int32_t)pk_theme(), d, 0, (int32_t)pk_them_n - 1);
-            theme_apply(pack_on());
-            ui.redraw |= RG_ALL;
-        } else if (i == 2u && pk_nloops()) {
-            mq.lset[0].au = d > 0;
-            brk_ly_loop_cfg(0, ly_lcfg(0));
-        } else
-            return;
-        ly_value(i, t);
-        app_say(ly_knob_name(i), t);
-        changed();
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
-        return;
-    }
     if (arp_kind == AK_LOOP) {
         ly_lset_t *l = &mq.lset[arp_li % BRK_LY_LOOPS], p;
         int32_t bars = (int32_t)lyL[arp_li].bars;
@@ -755,6 +696,67 @@ static void ly_turn(uint32_t i, int32_t d)
     }
     ly_value(i, t);
     app_say(ly_knob_name(i), t);
+    changed();
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
+}
+
+static void arp_pack_knob_turn(uint32_t i, int32_t d)
+{
+    char t[16];
+    pk_fix();
+    if (pk_section == PS_LOOPS || pk_section == PS_SHOTS) {
+        uint8_t sv[3];
+        pk_as_key(sv);
+        ly_turn(i, d);
+        pk_back(sv);
+        return;
+    }
+    if (pk_section == PS_PADS) {
+        if (pfx_at(pfx_sel)->type != FXT_EMPTY)
+            fx_knob_turn(fxk(), (int)i, d);
+        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        return;
+    }
+    if (pk_section == PS_SLICES) {
+        if (ly_part)
+            slx_knob_turn((int)pk_item, (int)i, d);
+        else {
+            uint8_t key_layer = ui.key_layer;
+            ui.key_layer = 0u;           /* MAIN edits the slice's loop, not its effect layer */
+            key_knob_turn((int)pk_item, (int)i, d);
+            ui.key_layer = key_layer;
+        }
+        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        return;
+    }
+    if (pk_section == PS_THEME) {        /* K1 USE: the cursor's theme on */
+        if (!i && d > 0 && pk_item != pk_theme()) {
+            mq.ly_rsv[1] = (uint8_t)pk_item;
+            theme_apply(pack_on());
+            app_say("THEME", "ON");
+            changed();
+            ui.redraw |= RG_ALL;
+        }
+        return;
+    }
+    if (pk_section != PS_PACK || !n_user)
+        return;
+    if (i == 0u) {
+        if ((d > 0) == pack_on())
+            return;
+        mq.ly_rsv[2] = (uint8_t)(d > 0 ? mq.ly_rsv[2] & ~PK_OFF : mq.ly_rsv[2] | PK_OFF);
+        pack_apply();
+    } else if (i == 1u && pk_them_n > 1u) {
+        mq.ly_rsv[1] = (uint8_t)step_to((int32_t)pk_theme(), d, 0, (int32_t)pk_them_n - 1);
+        theme_apply(pack_on());
+        ui.redraw |= RG_ALL;
+    } else if (i == 2u && pk_nloops()) {
+        mq.lset[0].au = d > 0;
+        brk_ly_loop_cfg(0, ly_lcfg(0));
+    } else
+        return;
+    arp_pack_knob_value(i, t);
+    app_say(arp_pack_knob_name(i), t);
     changed();
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
@@ -1208,15 +1210,39 @@ static void draw_pack(void)
         y = yo + open + 1 + (int32_t)na * (PK_ROW + 1);
         if (y + 14 <= PK_H) {            /* section-aware help: name the object and its available parameter bank */
             static const char *const HINT[PS_N] = {
-                "SELECT: SECTION  ARP: PARTS", "SELECT: THEME",
-                "SELECT: LOOP  ARP: MAIN / MORE", "SELECT: SHOT  ARP: MAIN / MORE",
-                "SELECT: PAD  ARP: EFFECT PARTS", "SELECT: SLICE  ARP: MAIN / FX",
+                "SELECT: ITEM  SEL+SELECT: PARTS", "SELECT: THEME",
+                "SELECT: LOOP  SEL+SELECT: MAIN / MORE", "SELECT: SHOT  SEL+SELECT: MAIN / MORE",
+                "SELECT: PAD  SEL+SELECT: EFFECT PARTS", "SELECT: SLICE  SEL+SELECT: MAIN / FX",
                 "SELECT: PATTERN", "SELECT: TRACK"};
             const char *hint = n == 1u ? "K1 PUTS THE PACK BACK ON" : HINT[pk_section];
             cv_text(6, y + 2 - oy, &FONT_T, hint, C_DIM);
         }
         cv_blit(0, (uint32_t)(PK_TOP + oy));
     }
+}
+static void arp_pack_draw(void) { draw_pack(); }
+static void arp_pack_label(char *t)     /* GLO's header: the pack, or its selected section, item and part */
+{
+    pk_fix();
+    t[0] = 0;
+    if (pk_section == PS_PACK) {
+        pk_name(t);
+        if (!t[0])
+            text_cat(t, n_user ? "YOUR BREAKS" : "NO PACK");
+    } else {
+        text_cat(t, PK_SECTION[pk_section]);
+        if (pk_item_count(pk_section) > 1u) {
+            text_cat(t, " ");
+            int_text((int32_t)pk_item + 1, t + text_len(t));
+        }
+        if (pk_section == PS_PADS && FXPG) {
+            text_cat(t, " ");
+            text_cat(t, fx_part_name());
+        } else if (pk_parts(pk_section) > 1u)
+            text_cat(t, ly_part ? (pk_section == PS_SLICES ? " FX" : " MORE") : " MAIN");
+    }
+    if (n_user && !pack_on())
+        text_cat(t, " OFF");
 }
 /* black key i as the key map shows it, into t: "S3 BOMBA", "L1 OVERLAY", "A RISER", "REVERB", "-" */
 static const char *const KK_TAG[BKK_N] = {"", "L", "S", "", ""};
@@ -1234,74 +1260,112 @@ static void key_label(uint32_t i, char *t)
     else
         text_cat(t, BRK_FXT_NAME[pfx_at(i)->type % BRK_NFXT]);
 }
-/* the ARP page's picture with a loop, a shot or an empty key shown (88..191). Above: the key map, the eleven
- * black keys and what each plays (lit as it sounds, the shown one white); below: the shown key, its state */
+/* ARP's performance view: the key strip names all eleven black keys; loop lanes show live phase, while a shot or empty
+ * key keeps its own view. Active loops can stay visible above a shot without floating over its envelope. */
+static void draw_loop_lanes(const brk_ly_status_t *ls, int compact)
+{
+    static const uint8_t wave[30] = {2, 4, 7, 10, 8, 3, 5, 9, 14, 10, 5, 7, 12, 15, 8,
+                                     4, 6, 11, 9, 3, 5, 13, 10, 7, 4, 9, 12, 6, 3, 5};
+    static const char *const slot[BRK_LY_LOOPS] = {"L1", "L2", "L3", "L4"};
+    uint32_t bands = compact ? 1u : 2u, rows = compact ? BRK_LY_LOOPS : 2u, band;
+    for (band = 0; band < bands; band++) {
+        uint32_t r;
+        int32_t oy = (int32_t)band * 52;
+        cv_begin(240, 52, C_BLACK);       /* opaque redraw: no trails across another lane or page */
+        for (r = 0; r < rows; r++) {
+            uint32_t li = compact ? r : band * 2u + r, b;
+            uint32_t on = ls->on >> li & 1u, pending = ls->pend >> li & 1u;
+            uint32_t head = (uint32_t)ls->ph[li] * 30u / 256u;
+            int selected = !compact && arp_kind == AK_LOOP && arp_li == li;
+            int32_t h = compact ? 12 : 18;
+            int32_t y = (compact ? 1 + (int32_t)r * 13 : 5 + (int32_t)r * 25);
+            int32_t mid = y + h / 2;
+            uint16_t signal = pending ? C_AMB : on ? C_HI : C_LINE;
+            cv_rect(8, y, 28, h, on ? C_BLOCK_HI : C_BLOCK);
+            cv_text(13, y + (compact ? 0 : 4), &FONT_T, slot[li], on ? C_WHITE : pending ? C_AMB : C_GRAY);
+            if (selected)
+                cv_frame(7, y - 1, 30, h + 2, C_WHITE);
+            else if (!compact && pending)
+                cv_frame(7, y - 1, 30, h + 2, C_AMB);
+            cv_rect(36, mid, 8, 1, signal); /* the signal leaves its L1–L4 source tag */
+            cv_rect(44, mid, 180, 1, C_BLOCK);
+            for (b = 0; b < 30u; b++) {
+                int32_t x = 45 + (int32_t)b * 6;
+                int32_t hh = compact ? 1 + (int32_t)(wave[b] * 6u / 15u) : (int32_t)wave[b];
+                uint16_t color = on && b < head ? C_HI : on ? C_BLOCK_HI : C_BLOCK;
+                cv_rect(x, mid - hh / 2, 4, hh, color);
+                if (on && b == head)
+                    cv_rect(x + 1, y, 1, h, C_WHITE);
+            }
+        }
+        cv_blit(0, (uint32_t)(88 + oy));
+    }
+}
 static void draw_layer(void)
 {
     brk_ly_status_t ls;
-    uint32_t i, mid, lit;
-    char t[24];
-    if (arp_kind == AK_PACK) {
-        draw_pack();
-        return;
-    }
+    uint32_t i;
     brk_ly_status(&ls);
-    lit = arp_lit(&mid);
-    cv_begin(240, 52, C_BLACK);
-    for (i = 0; i < NPFX; i++) {         /* three columns of four rows: 1-4, 5-8, 9-11 */
-        int32_t x = (int32_t)(i / 4u) * 80, y = (int32_t)(i % 4u) * 13;
-        uint32_t k, at;
-        int sel = arp_key == i && arp_kind != AK_PAD;
-        k = bk_kind(i, &at);
-        int_text((int32_t)i + 1, t);
-        cv_text(x + 2, y, &FONT_T, t, sel ? C_WHITE : C_DIM);
-        key_label(i, t);
-        cv_text(x + 16, y, &FONT_T, t, lit >> i & 1u ? C_HI : sel ? C_WHITE : k == BKK_FX ? C_DIM : C_GRAY);
-        if (sel)
-            cv_rect(x + 16, y + 11, 60, 1, C_WHITE);
-    }
-    cv_blit(0, 88u);
-    cv_begin(240, 52, C_BLACK);
-    t[0] = 0;
-    text_cat(t, "KEY ");
-    int_text((int32_t)arp_key + 1, t + 4);
-    cv_text(4, 0, &FONT_XS, t, C_DIM);
-    key_label(arp_key, t);
-    cv_text(40, 0, &FONT_T, t, C_WHITE);
-    if (arp_kind == AK_LOOP) {           /* its place in its window, and whether it waits for its point */
-        uint32_t on = ls.on >> arp_li & 1u, pe = ls.pend >> arp_li & 1u;
-        int_text((int32_t)lyL[arp_li].bars, t);
-        text_cat(t, " BARS");
-        cv_text(4, 18, &FONT_XS, t, C_DIM);
-        cv_rect(60, 22, 110, 6, C_BLOCK);
-        if (on)
-            cv_rect(60 + (int32_t)(ls.ph[arp_li] * 110u / 256u), 21, 2, 8, C_HI);
-        {
-            const char *w = pe ? "NEXT" : ly_lat >> arp_li & 1u ? "LATCHED" : on ? "HELD" : "TAP OR HOLD";
-            cv_text(236 - text_w(&FONT_XS, w), 18, &FONT_XS, w, pe ? C_AMB : on ? C_HI : C_DIM);
+    if (ui.shown < 0) {                  /* held keys keep their live view above the performance lanes */
+        cv_begin(240, 44, C_BLACK);
+        if (arp_kind == AK_LOOP) {
+            uint32_t on = ls.on >> arp_li & 1u, pe = ls.pend >> arp_li & 1u;
+            cv_rect(8, 10, 3, 24, pe ? C_AMB : on ? C_HI : C_LINE);
+            cv_text(20, 9, &FONT_B, lyL[arp_li].name, C_WHITE);
+            cv_rect(222, 18, 7, 7, pe ? C_AMB : on ? C_HI : ly_lat >> arp_li & 1u ? C_AMB : C_LINE);
+        } else if (arp_kind == AK_SHOT) {
+            const ly_sset_t *h = &mq.sset[arp_si % BRK_LY_SHOTS];
+            uint32_t on = ls.shots >> arp_si & 1u;
+            uint16_t c = h->cut ? C_AMB : on ? C_HI : C_LINE;
+            cv_rect(8, 10, 3, 24, c);
+            cv_text(20, 9, &FONT_B, lyS[arp_si].name, C_WHITE);
+            cv_rect(222, 18, 7, 7, c);
+        } else {
+            cv_rect(8, 10, 3, 24, C_LINE);
+            cv_frame(20, 12, 24, 20, C_LINE);
+            cv_rect(25, 21, 14, 1, C_DIM);
         }
-    } else if (arp_kind == AK_SHOT) {
-        const ly_sset_t *h = &mq.sset[arp_si % BRK_LY_SHOTS];
-        cv_text(4, 18, &FONT_XS, h->cut ? "CUTS THE BREAK" : SHM_NAME[h->mode % SHM_N], h->cut ? C_AMB : C_DIM);
-        if (ls.shots >> arp_si & 1u)
-            cv_text(186, 18, &FONT_XS, "ON", C_HI);
-    } else
-        cv_text(4, 18, &FONT_XS, "NOTHING ON THIS KEY", C_DIM);
-    cv_text(4, 36, &FONT_XS, arp_kind == AK_SHOT && set.transition_fill == arp_si ? "BREAK FILL SELECTED" :
-            "WHITE KEYS: THE SLICES", C_DIM);
-    /* Keep the selected layer's OFF/ON state visible in the body as well as in the knob footer. */
-    if (arp_kind == AK_LOOP) {
-        const ly_lset_t *l = &mq.lset[arp_li % BRK_LY_LOOPS];
-        const char *state = l->au ? "AUTO ON" : "AUTO OFF";
-        cv_text(236 - text_w(&FONT_XS, state), 36, &FONT_XS, state, l->au ? C_HI : C_DIM);
-    } else if (arp_kind == AK_SHOT) {
-        const ly_sset_t *h = &mq.sset[arp_si % BRK_LY_SHOTS];
-        const ly_shex_t *x = &ly_shex[arp_si % BRK_LY_SHOTS];
-        const char *state = x->chromatic ? "CHROMA ON" : !h->decay ? "DECAY OFF" : "CHROMA OFF";
-        uint16_t color = x->chromatic ? C_HI : C_DIM;
-        cv_text(236 - text_w(&FONT_XS, state), 36, &FONT_XS, state, color);
+        cv_rect(8, 40, 224, 1, C_LINE);
+        cv_blit(0, 44u);
     }
-    cv_blit(0, 140u);
+    if (arp_kind == AK_LOOP) {
+        draw_loop_lanes(&ls, 0);
+    } else if (arp_kind == AK_SHOT) {
+        const ly_sset_t *h = &mq.sset[arp_si % BRK_LY_SHOTS];
+        uint32_t on = ls.shots >> arp_si & 1u, loops = ls.on | ls.pend;
+        uint32_t bands = loops ? 1u : 2u;
+        uint16_t color = h->cut ? C_AMB : on ? C_HI : C_BLOCK_HI;
+        if (loops)
+            draw_loop_lanes(&ls, 1);      /* the live overlay gets its own strip above the shot */
+        for (i = 0; i < bands; i++) {
+            uint32_t b;
+            int32_t oy = loops ? 0 : (int32_t)i * 52;
+            int32_t mid = loops ? 26 : 52;
+            cv_begin(240, 52, C_BLACK);
+            if (loops)
+                cv_rect(8, 0, 224, 1, C_LINE);
+            else if (i == 1u)
+                cv_rect(8, 0, 224, 1, C_LINE);
+            for (b = 0; b < 32u; b++) {
+                uint32_t amp = h->mode == SHM_LOOP ? 32u : h->mode == SHM_GATE && b < 24u ? 30u : 32u - b;
+                uint32_t level = amp * (uint32_t)h->level / 100u;
+                int32_t x = 10 + (int32_t)b * 7, hh = 3 + (int32_t)level;
+                int32_t top = mid - hh / 2, bot = top + hh;
+                int32_t a = top > oy ? top : oy, z = bot < oy + 52 ? bot : oy + 52;
+                if (z > a)
+                    cv_rect(x, a - oy, 4, z - a, color);
+            }
+            cv_blit(0, (uint32_t)(loops ? 140 : 88 + oy));
+        }
+    } else {
+        for (i = 0; i < 2u; i++) {
+            int32_t oy = (int32_t)i * 52;
+            cv_begin(240, 52, C_BLACK);
+            cv_frame(76, 6, 88, 40, C_LINE);
+            cv_rect(108, 25, 24, 2, C_DIM);
+            cv_blit(0, (uint32_t)(88 + oy));
+        }
+    }
 }
 static const char *pfx_short(uint32_t i) /* the foot's label: the key's effect in three letters (FILTER its mode) */
 {
