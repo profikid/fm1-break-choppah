@@ -20,7 +20,7 @@
 
 | Control | Job on EDIT |
 | --- | --- |
-| **SELECT** | **Walks the items of the level you're on**, left to right, stopping at the ends: SESSION its items (REC, P1, P2 …), PATTERN its bars, BAR its 16ths, EVENT the bar's events one by one (in time order). The item SELECT is on is framed white, on the screen and in the overview strip |
+| **SELECT** | **Walks the items of the level you're on** at its full-item view: SESSION items (REC, P1, P2 …), PATTERN bars, BAR 16ths, EVENTs in time order. Once zoom is tighter than a selected pattern (or bar at BAR/EVENT), SELECT pans left/right; zooming back to the full-item view restores navigation. The footer shows `SEL NAV` or `SEL PAN`; SEL + SELECT still changes track focus |
 | **SEL + SELECT** | **The lane in focus:** ALL → HITS → PADS → LAYER → MOVES. The focused lane is drawn big, the others shrink to a line (the accordion). It also decides what EVENT walks and what an overdub records |
 | **EDIT** | **Zoom in** to the item SELECT is on (SESSION → PATTERN → BAR → EVENT, then round to SESSION, as a page button again goes to its next part). The breadcrumb under the title shows where you are: `SESSION > P2 > BAR 1 > HIT 4/9` |
 | **SEL + EDIT** | **Zoom out** one level |
@@ -30,12 +30,12 @@
 | **PLAY** | Plays the session from the start of the item selected (its pattern). **SEL + PLAY loops the selection** (the pattern or the bar), to listen while you edit |
 | **REC** | Arms / ends recording (§5). Playing back on EDIT, REC starts an **overdub** |
 | **SEL + REC** | **Punch** the selection: the bar or pattern selected records the next time playback passes it, in and out by itself |
-| ALGORITHM | Next / previous break (quantised while playing) |
+| ALGORITHM | Horizontal timeline zoom on EDIT: 16 → 8 → 4 → 2 patterns, selected-pattern detail, then bars through 16ths and a final SUPERZOOM with the header and effect-pad strip removed; elsewhere, next / previous break (quantised while playing) |
 | PRESETS / SEL + PRESETS | Which pattern or take to open |
 | SAVE / SEL + SAVE | Save / undo–redo (an edit, a tool, an overdub pass) |
 | SEL alone | The page's SEL combinations (B-47) |
 
-**In short:** SELECT left / right, SEL + SELECT up / down, EDIT in, SEL + EDIT out, knobs change what's framed.
+**In short:** SELECT navigates at wide zoom and pans at close zoom; SEL + SELECT changes track focus, EDIT in, SEL + EDIT out, knobs change what's framed.
 
 **Follow:** while playing, the view follows the playhead (the selection moves with it). Turning SELECT holds the view
 where you walk to; the next PLAY lets go.

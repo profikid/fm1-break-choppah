@@ -151,7 +151,7 @@ static void break_ask(uint32_t i)
     ui.redraw |= RG_HEAD | RG_FOOT;      /* (its name at once: the header and HOME's tab; the rest when it's in) */
 }
 
-/* ALGORITHM's break on every page. A split's (PRD S-033): the break of the half looping
+/* ALGORITHM's break where a page does not override it. A split's (PRD S-033): the break of the half looping
  * alone, B with bar 2 latched, else A; in at the next bar, as any break change */
 static void break_turn(int32_t d)
 {
@@ -1032,10 +1032,12 @@ static void input(void)
             ui.fx_turned = 1u;           /* (FX + a knob: not the next slot) */
         if (!(btn & 1u << B_SEL))
             ui.help = 0u;                /* (a knob closes the card) */
-        if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
+        if (k == EN_ALGO && ui.page == PG_EDIT)
+            ed_zoom_turn(d);             /* EDIT repurposes ALGORITHM as the horizontal timeline zoom */
+        else if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
             rc_jog(d);                   /* SCRATCH: ALGORITHM is the hand on the record */
         else if (k == EN_ALGO) {
-            break_turn(d);               /* every page: the next / previous break, including under EXT clock */
+            break_turn(d);               /* other pages: the next / previous break, including under EXT clock */
         } else if (k == EN_SELECT) {     /* SELECT: the page's menu, what the page edits */
             if (ui.page == PG_FX && btn & 1u << B_FX)
                 fx_algo(d, 1u);          /* FX held: the slot moves along the chain */
@@ -1045,6 +1047,8 @@ static void input(void)
                 global_walk(d);
             else if (ui.page == PG_EDIT && btn & 1u << B_SEL)
                 ed_lane_turn(d);         /* EDIT: SEL + SELECT opens a track; SELECT walks its patterns, bars and events */
+            else if (ui.page == PG_EDIT && ed_pan_mode())
+                ed_pan_turn(d);          /* zoomed past a pattern: SELECT pans the visible timeline */
             else if (ui.page == PG_EDIT)
                 ed_walk(d);
             else if (ui.page == PG_SEQ) {   /* SEQ: the lane its keys edit */
@@ -1300,9 +1304,12 @@ static const char *const SEQL[NSEQL] = {"1-16", "17-32", "KICK", "SNARE", "HAT",
 static void draw_tabs(void)
 {
     uint32_t i;
-    int32_t x;
+    int32_t x, room, mode_w;
     char part[20];
+    const char *select_mode;
     part[0] = 0;
+    select_mode = ui.page == PG_EDIT ? ed_pan_mode() ? "SEL PAN" : "SEL NAV" : 0;
+    mode_w = select_mode ? text_w(&FONT_T, select_mode) + 6 : 0;
     cv_begin(240, 14, C_BLACK);
     x = ui.page == PG_MIX ? 4 : cv_text(4, 1, &FONT_T, BTN[ui.page % NPAGES], C_WHITE) + 6;
     if (home_page()) {                   /* HOME: the part open (its parts are the accordion under the waveform),
@@ -1382,7 +1389,6 @@ static void draw_tabs(void)
     } else {                             /* EDIT: where you are, with the framed item alongside its path */
         char c[48];
         uint32_t l;
-        int32_t room;
         for (l = 0; l <= ed.lvl; l++) {
             c[0] = 0;
             if (l == 0u)
@@ -1405,8 +1411,18 @@ static void draw_tabs(void)
         if (ed.lvl == ED_SESSION) {
             if (ed.recit)
                 text_cat(c, "REC SETUP");
-            else
+            else if (!ed.zoom)
                 text_cat(c, "TOTAL / 16 PATTERNS");
+            else if (ed.zoom < 4u)
+                ed_zoom_name(c);
+            else {
+                char z[24];
+                c[0] = 'P';
+                int_text((int32_t)ed.pat + 1, c + 1);
+                text_cat(c, " / ");
+                ed_zoom_name(z);
+                text_cat(c, z);
+            }
             x += 8;
         } else {
             if (ed.lvl == ED_PATTERN) {
@@ -1421,12 +1437,14 @@ static void draw_tabs(void)
                 text_cat(c, "EMPTY");
             x = crumb_sep(x);
         }
-        room = 236 - x;
+        room = 236 - x - mode_w;
         while (text_len(c) > 1u && text_w(&FONT_T, c) > room)
             c[text_len(c) - 1u] = 0;
         if (room > 0 && c[0])
             crumb(x, c, ed.lvl == ED_EVENT);
     }
+    if (select_mode)
+        cv_text(236 - text_w(&FONT_T, select_mode), 1, &FONT_T, select_mode, ed_pan_mode() ? C_HI : C_GRAY);
     if (part[0]) {                       /* "< PART >": SELECT turns it */
         char t[24] = "< ";
         text_cat(t, part);
@@ -1518,6 +1536,8 @@ static void draw_help(void)
         cv_begin(240, 52, C_BLACK);
         for (i = band * 4u; i < band * 4u + 4u; i++) {
             const char *a = L[i][0], *b = L[i][1];
+            if (i == 1u && ui.page == PG_EDIT)
+                b = "ZOOM TIMELINE";
             if (i == 3u && ui.page == PG_SEQ)
                 b = "CLEAR LANE";
             if (ui.page == PG_ARP && i == 7u) {
@@ -1656,10 +1676,12 @@ static uint16_t foot_knob_value_color(uint8_t state)
 static void draw_foot(const brk_status_t *st)
 {
     uint32_t i, amid, alit = ui.page == PG_ARP ? arp_lit(&amid) : 0u;
+    int super = ui.page == PG_EDIT && ed_superzoom();
     char t[16];
-    draw_tabs();
-    cv_begin(240, 48, C_BLACK);
-    for (i = 0; i < 11u; i++) {          /* the pads; on ARP the keys' effects (latched: amber below, shown: white) */
+    if (!super)
+        draw_tabs();
+    cv_begin(240, super ? 28 : 48, C_BLACK);
+    if (!super) for (i = 0; i < 11u; i++) { /* the pads; on ARP the keys' effects (latched: amber below, shown: white) */
         int arp = ui.page == PG_ARP;
         int on = arp ? (int)(alit >> i & 1u) : (int)(st->pads >> i & 1u);
         const char *nm = PAD_NAME[i];
@@ -1704,11 +1726,11 @@ static void draw_foot(const brk_status_t *st)
              state != FOOT_UNAVAILABLE ?
              (state == FOOT_ACTIVE ? C_HI : foot_knob_name_color(state)) : foot_knob_name_color(state);
         vc = foot_knob_value_color(state);
-        cv_text(4 + (int32_t)i * 60, 18, &FONT_T, name, nc);
-        cv_text(4 + (int32_t)i * 60, 30, &FONT_XS,
+        cv_text(4 + (int32_t)i * 60, super ? 0 : 18, &FONT_T, name, nc);
+        cv_text(4 + (int32_t)i * 60, super ? 12 : 30, &FONT_XS,
                 state == FOOT_UNAVAILABLE ? (ui.page == PG_TAP ? "EXT CLOCK" : "PACK ONLY") : t, vc);
     }
-    cv_blit(0, 192);
+    cv_blit(0, super ? 212 : 192);
 }
 
 /* the screen reader (fm1-reader; fm1-base's announce.c sends it, the words file says it: words.tsv). Messages go
@@ -1741,7 +1763,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         sp_cat("SEL BUTTON COMBINATIONS: SEL WITH");
         for (i = 0; SELC[i][0]; i++) {
             sp_cat(i ? ", " : " ");
-            sp_cat(SELC[i]);
+            sp_cat(i == 0u && ui.page == PG_EDIT ? "ALGORITHM ZOOM" : SELC[i]);
         }
         sp_cat(".");
         return;

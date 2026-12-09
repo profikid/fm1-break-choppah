@@ -68,8 +68,8 @@ The slicer view, top to bottom:
 
 **Shared control rules.** Every page has four physical knobs, K1–K4, and their assignments are contextual. Read the labels on screen; never assume a knob keeps the same meaning on another page or tab. When a context has more than four meaningful parameters, its primary tab and **MORE** tab are shown together and remain visible; selecting MORE changes the K1–K4 bank, and returning restores the primary bank. The labels and values always describe the active bank. The shared footer greys both the label and value for explicit OFF, NONE, bypassed and unavailable states. Bypassed FX settings remain adjustable; OFF styling is not an automatic lock. Body-level indicators should follow the same distinction without dimming unrelated controls. The enable/bypass control remains available. A greyed control is not the same as a selected control or a parameter set to zero.
 
-**The rules.** **ALGORITHM changes the break** on every page; while the SCRATCH effect pad is held, it becomes
-the record's jog wheel. Tempo is set on the dedicated **TAP page**; it is not a shared-page header control.
+**The rules.** **ALGORITHM changes the break** on every page except EDIT, where it zooms the timeline; while the
+SCRATCH effect pad is held outside EDIT, it becomes the record's jog wheel. Tempo is set on the dedicated **TAP page**; it is not a shared-page header control.
 **SELECT is the page's menu**: it picks what you edit on the page (an FX slot, a SEQ lane,
 GLOBAL's part, HOME's parts, ARP's black keys). **PRESETS never changes the break**: it picks the FX effect,
 the MIXER route's IN AT, or a pattern on the other pages; with SEL held it keeps the pattern action, except on
@@ -130,7 +130,7 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 | --- | --- |
 | PLAY | Play / stop. HOME + PLAY: back to bar 1 |
 | White keys | Slices 1–16. Playing: at the next snap point (GLOBAL: 1 slice, an 8th on the 2-bar breaks, by default; OFF, 1/8 … 4 slices). Stopped: at once. Held: the key loops (below), playing or stopped |
-| ALGORITHM | Next / previous break on every page, including TAP; while the SCRATCH effect pad is held: jog the record (§4) |
+| ALGORITHM | Next / previous break on every page except EDIT (timeline zoom); while the SCRATCH effect pad is held outside EDIT: jog the record (§4) |
 | ENV | **Tap tempo**, a page of its own (below) |
 | SEL (pressed alone) | The combinations card: every SEL combination on the strip. SEL used with something else (SEL + a knob, SEL + PRESETS, SEL + REC…) does that instead |
 | SEL + PRESETS | The pattern; on ARP, the shown pad's effect or loop / shot selection instead |
@@ -472,6 +472,27 @@ empty tracks are hidden. The overview uses one downbeat guide per pattern and no
 into a pattern. SELECT also reaches the REC setup item before the patterns. The navigation line says **TOTAL / 16
 PATTERNS** beside SESSION.
 
+On EDIT, **ALGORITHM zooms the horizontal timeline**: the session overview narrows from 16 patterns to 8, 4 and 2,
+then opens the selected pattern and zooms from its full length down through bars, beats and 16ths. One final detent
+opens **SUPERZOOM**, which removes the page header, tabs, effect pads and their padding; the editor fills the display
+above a compact K1–K4 label strip. The selected lane header adds `PAN` so SELECT's mode stays visible in the editor.
+The ruler labels bars at the visible scale, and slice events show their waveforms
+once the view is at one bar or closer. Each waveform uses a bright complementary accent against its slice bar, so it
+stays distinct from both the fill and the black grid. The playhead stays in view when the active pattern is playing. On every other
+page ALGORITHM keeps its break-selection job.
+
+The footer shows **SEL NAV** while SELECT moves between patterns, bars and events. Once ALGORITHM zooms tighter than
+the selected pattern (or the selected bar at BAR/EVENT scale), SELECT changes to **SEL PAN** and shifts the timeline
+left or right. Zoom back to the full item view and SELECT returns to **SEL NAV**. The mode change is also announced.
+
+![EDIT SESSION: all 16 patterns](img/edit-zoom-overview.png "EDIT: 16 PATTERNS")
+![EDIT SESSION: four-pattern window](img/edit-zoom-4-patterns.png "EDIT: FOUR-PATTERN WINDOW")
+![EDIT SESSION: selected pattern with SEL NAV](img/edit-zoom-pattern.png "EDIT: PATTERN NAVIGATION")
+![EDIT SESSION: one-bar viewport with SEL PAN](img/edit-zoom-bar.png "EDIT: PAN MODE")
+![EDIT SESSION: viewport panned to bar 2](img/edit-zoom-pan-right.png "EDIT: PANNED TO BAR 2")
+![EDIT SLICES: close timeline with slice waveforms](img/edit-zoom-waveform.png "EDIT: WAVEFORM DETAIL")
+![EDIT SUPERZOOM: multiple slice events with populated FX and automation tracks above the knob labels](img/edit-zoom-super.png "EDIT: SUPERZOOM")
+
 While stopped, white keys 1–16 select P1–P16. While playing, tap another pattern to queue its launch; tap that flashing
 pattern again to cancel. Hold a queued pattern to latch it as a loop. Hold the looping pattern again to leave the loop
 at its next edge and continue through the route. The active pattern key stays lit, the queued key flashes, and patterns
@@ -480,9 +501,10 @@ order; tap a marked pattern again to remove it. Chain positions appear in the pa
 
 Zoom levels are **SESSION** > **PATTERN** (its bars) > **BAR** (its 16ths) > **EVENT** (one recorded event). At those
 closer levels, the three tracks use an accordion: **FX PADS** shows held effects as time blocks and effect-state
-changes as points, with four related brand-color groups across its pad rows; **SLICES** shows the 16 slices in slice
-order from bottom to top; **AUTOMATION** groups break, tempo, FX, pad, slice, filter, generator, layer and other
-changes on named rows. Automation row colors keep neighboring categories distinct. The grids show beat guides without
+changes as points, with four related brand-color groups across its pad rows; **SLICES** shows slice rows from bottom
+to top; at close zoom while stopped it folds rows with no visible hits to give the remaining hits more height. During
+playback, the used rows stay stable across the pattern. **AUTOMATION** groups break, tempo, FX, pad, slice, filter,
+generator, layer and other changes on named rows. Automation row colors keep neighboring categories distinct. The grids show beat guides without
 horizontal track gridlines. The open track uses the full track body; the other two headers compress.
 
 Slice labels use the Slice Map's KICK, SNARE, HAT or PERC roles instead of numbers; multiple roles get compact K/S/H/P
