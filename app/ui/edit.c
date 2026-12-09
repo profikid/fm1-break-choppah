@@ -941,34 +941,32 @@ static void ed_micro_text(int32_t x, int32_t y, const char *s, uint16_t c)
     }
 }
 
-/* Row identity uses the CHOPPAH amber, orange, brick and muted green. The event colours follow the loaded pack's
- * theme when one is active; the playhead and selection keep their shared warning/white meanings. */
+/* EDIT track identity uses the five fixed CHOPPAH accents. Keep these independent of pack themes so roles and
+ * automation lanes stay recognizable from one break to the next. */
 static uint16_t ed_row_color(uint32_t row)
 {
-    static const uint16_t BRAND[4] = {RGB(243, 205, 130), RGB(97, 148, 131), RGB(180, 76, 49), RGB(191, 95, 45)};
-    uint32_t hue = row & 3u, shade = row >> 2u;
-    uint16_t c = BRAND[hue];
-    if (th_pack)
-        c = hue == 0u ? C_HI : hue == 1u ? C_AMB : hue == 2u ? th_block_hi : C_GRAY;
-    return rgb_mix(c, th_block, shade > 3u ? 48u : shade * 16u);
+    static const uint16_t BRAND[5] = {
+        RGB(244, 181, 68), /* #F4B544 */ RGB(228, 119, 85), /* #E47755 */ RGB(121, 183, 162), /* #79B7A2 */
+        RGB(109, 159, 196), /* #6D9FC4 */ RGB(165, 140, 203) /* #A58CCB */
+    };
+    return BRAND[row % 5u];
 }
 static uint16_t ed_row_ink(uint16_t c) { return rgb_mix(c, C_WHITE, 48u); }
 static uint16_t ed_pad_color(uint32_t pad)
 {
-    static const uint8_t GROUP_HUE[4] = {0u, 2u, 1u, 3u}; /* amber, brick, green, orange: keep warm hues apart */
-    uint32_t group = (pad / 4u) & 3u, shade = pad & 3u;
-    return ed_row_color(GROUP_HUE[group] + shade * 4u);
+    static const uint8_t GROUP_HUE[4] = {0u, 2u, 4u, 3u}; /* each four-pad group keeps one distinct accent */
+    return ed_row_color(GROUP_HUE[(pad / 4u) & 3u]);
 }
 static uint16_t ed_auto_color(uint32_t row)
 {
-    /* The rows alternate through distinct brand hues; orange never sits next to brick red. */
-    static const uint8_t HUE[EA_N] = {0u, 1u, 2u, 0u, 3u, 1u, 2u, 0u, 3u};
-    return ed_row_color(HUE[row % EA_N] + row / 4u * 4u);
+    /* Spread the warmer accents apart; FILTER and GEN are deliberately easy to tell apart. */
+    static const uint8_t HUE[EA_N] = {0u, 2u, 1u, 3u, 4u, 0u, 2u, 1u, 3u};
+    return ed_row_color(HUE[row % EA_N]);
 }
 static uint32_t ed_slice_roles(uint32_t slice) { return roles_now[slice] & ((1u << N_ROLES) - 1u); }
 static uint16_t ed_role_color(uint32_t role)
 {
-    static const uint8_t ROW[N_ROLES] = {0u, 2u, 1u, 3u}; /* KICK amber, SNARE brick, HAT green, PERC orange */
+    static const uint8_t ROW[N_ROLES] = {0u, 3u, 2u, 4u}; /* KICK amber, SNARE blue, HAT green, PERC purple */
     return ed_row_color(ROW[role % N_ROLES]);
 }
 static uint16_t ed_slice_color(uint32_t slice)
