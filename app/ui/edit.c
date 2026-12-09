@@ -910,7 +910,7 @@ static void ed_turn(int i, int32_t d)
 #define ED_OV_W 206
 #define ED_OV_HEAD 14
 #define ED_OV_GAP 4
-static const char *const ED_OV_LANE[EF_N] = {"ALL", "FX", "SLICES", "AUTO"};
+static const char *const ED_OV_LANE[EF_N] = {"ALL", "FX", "SL", "AUTO"};
 enum { EA_BREAK, EA_TEMPO, EA_FX, EA_PADS, EA_SLICES, EA_FILTER, EA_GEN, EA_LAYER, EA_OTHER, EA_N };
 static const char *const ED_AUTO_NAME[EA_N] = {"BREAK", "TEMPO", "FX", "FX PADS", "SLICES", "FILTER", "GEN", "LAYER", "OTHER"};
 
