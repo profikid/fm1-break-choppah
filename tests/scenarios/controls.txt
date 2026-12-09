@@ -8,7 +8,7 @@ tap GLO
 wait 100
 expect page 3
 expect gpage 0
-# GLOBAL's accordion: CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM; SELECT stops at its ends, GLO
+# GLOBAL's accordion: CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM, PACK; SELECT stops at its ends, GLO
 # again opens the next section
 turn SELECT 1 10
 wait 100
@@ -41,6 +41,9 @@ expect gpage 1
 tap GLO
 wait 100
 expect gpage 4
+tap GLO
+wait 100
+expect gpage 6
 tap GLO
 wait 100
 expect gpage 0

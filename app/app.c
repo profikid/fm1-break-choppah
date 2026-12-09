@@ -1003,7 +1003,7 @@ static struct { const uint8_t *d; uint32_t len, rate, bpm; char name[9]; } lyS[B
 static uint32_t ly_nl, ly_ns;            /* loops, shots: the keys up to them have one */
 typedef struct { uint8_t chromatic, root, attack, decay, sustain, release; } ly_shex_t;
 static ly_shex_t ly_shex[BRK_LY_SHOTS];
-/* the pack on or off (ARP's PACK tab, K1) and which of its themes (K2), kept with the pack's own (mq.ly_rsv[2], [1]).
+/* the pack on or off (GLO > PACK, K1) and which of its themes (K2), kept with the pack's own (mq.ly_rsv[2], [1]).
  * On, the pack is the FM-1's whatever break plays, a built-in one too: its theme, its pads, its loops and shots. Off:
  * the FM-1's own theme and pads, no layer. A pack that comes in starts on, its first theme (ly_from_pack) */
 #define PK_OFF 1u

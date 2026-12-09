@@ -50,7 +50,7 @@ def build(out: Path) -> None:
     (out/"index.html").write_text(page,encoding="utf-8")
     (out/".nojekyll").write_text("",encoding="utf-8")
     assets=out/"assets"/"firmware";assets.mkdir(parents=True,exist_ok=True)
-    for name in ["screen-slicer.png","screen-fx-more.png","screen-arp.png","screen-mixer.png","screen-edit-session.png","screen-seq.png","screen-split.png","screen-tap.png","screen-pack-tab.png"]:
+    for name in ["screen-slicer.png","screen-fx-more.png","screen-arp.png","screen-mixer.png","screen-edit-session.png","screen-seq.png","screen-split.png","screen-tap.png","screen-global-pack.png"]:
         src=ROOT/"app"/"docs"/"img"/name
         if src.exists(): shutil.copy2(src,assets/name)
     for route,target in REDIRECTS.items():

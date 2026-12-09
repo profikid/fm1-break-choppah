@@ -16,7 +16,7 @@ CHOPPAH is a hands-on live breakbeat instrument for the M-VAVE FM-1. **The break
 4. The pads
 5. Patterns and the sequencer
 6. The FX chain
-7. GLOBAL: MIDI, Bluetooth, pitch, reset (and the MIDI map)
+7. GLOBAL: connections, packs, pitch, reset (and the MIDI map)
 8. The Slice Map: the break's kicks, snares and hats
 9. The mixer
 10. Pages and knobs
@@ -591,14 +591,14 @@ A pack can put more than effects on the black keys: **what each key plays is the
 alone, and every key without a pack), one of the pack's **loops** (L1–L4: tap it and it comes in on its point and
 stays, tap again and it goes; hold it and it plays while held, in time; SEL + the key: off at once), one of its
 **one-shots** (S1–S16: a shout over the break, or a fill that cuts it while it sounds), or **nothing**. (A key in an older pack with a removed key-map type falls back to its effect pad.)
-**The white keys are always the slices**, on ARP too. In the PACK accordion, the right-hand header crumb follows the selected hierarchy (section, item number and parameter bank); the open section's hint names the next SELECT action and the available ARP parameter bank.
+**The white keys are always the slices**, on ARP too. Pack pages and settings are under GLO > PACK; ARP remains the live performance page.
 
-ARP shows the map. The strip under the screen names each key as what it plays: its effect (DLY, LP), L1, S3; a mark
-above the box tells a loop or a shot from a pad, and the box lights while it
-sounds. Those keys glow on the panel too. Show a loop, a shot or an empty key (press it, or turn SELECT to
-it) and the middle of the screen lists all eleven keys with their names, the shown one underlined, and what it is
-doing below (a loop's place in its bars and LATCHED / NEXT, a shot's mode or CUTS THE BREAK). A loop
-or a shot shown takes K1–K4 (ARP again: MORE) as before; a fill and an empty key have nothing to turn.
+ARP keeps all eleven key assignments in the strip under the screen: each shows its effect (DLY, LP), loop (L1), shot
+(S3) or empty state; active keys light up and loop / shot assignments have a colored cap. Those keys glow on the panel
+too. The main view names the selected sound and gives L1–L4 dedicated waveform lanes, with a phase marker moving
+across each active loop. When a shot is selected while loops run, their compact lanes stay in the upper half and the
+shot envelope sits below them; the views do not overlap. K1–K4 edit the shown loop or shot (ARP again: MORE); an
+empty key has nothing to turn.
 
 | On a loop or a shot shown | |
 | --- | --- |
@@ -615,43 +615,7 @@ pack's loops and shots: a low-pass on the loops, the break untouched) or the **B
 pad's tabs say TO LAYER or TO BREAK while it isn't the mix. (With the overlay routed through the chain, GROOVE's OVL
 ROUTE, the chain's own sound on the layer stays in both.)
 
-The FM-1's own edits to a pack's loops, shots, pads and keys are the pack's: SAVE keeps them, another pack brings its
-own, and the pack builder's **Pull edits** takes them into the pack (CHOPPAH 1.9: GETSET).
-
 ![ARP: a pack's black keys, S3 shown](img/screen-arp-keys.png "ARP keys")
-
-#### The PACK tab (1.9)
-
-With a pack on the FM-1, **ARP opens on its PACK tab**, and the FM-1 goes there by itself when a pack has just come in
-(once PACK LOADED goes; a key pressed on PACK LOADED does what it does instead).
-
-**A pack is on as soon as it comes in**, and it stays the FM-1's whatever break plays, a built-in one too: its colours,
-its pads on the black keys and its overlay under the break. Its overlay (L1) starts by itself when PLAY starts, no key
-needed.
-
-The tab is an **accordion**, like the FX page: everything the pack brings, one section under another, each folded to a
-slim line with its count, its name and a small live picture of it (the theme's colours, the loops playing, the shots
-and pads lit as they sound, the slice that sounds). The section under the cursor is **open where it stands**, laid out
-for what it holds, with its parts as tabs at its foot:
-
-| Section | Open, it shows | Its items, its parts | K1–K4 |
-| --- | --- | --- | --- |
-| **PACK** | Its name large in its colours, who made it, its theme, what it holds | one | ACTIVE (the whole pack on or off: off is the FM-1's own colours and pads, no loops, no shots) · THEME · AUTO (L1 from PLAY by itself) |
-| **THEMES** (two or more) | Each theme as a tile of its eight colours, the one on marked | each theme | USE: turn right, this theme on |
-| **LOOPS** | Each loop on a row: its key, name, its bars with its window lit and where it plays, and its state (LATCH, NEXT, AUTO, its quantise) | each loop · MAIN, MORE | as on its black key: LEVEL FILTER QUANT AUTO · BARS FROM GROUP |
-| **SHOTS** | Each shot on a row, lit as it sounds: its mode, CUT, its level | each shot · MAIN, MORE | as on its black key |
-| **FX PADS** | The eleven pads (lit while on, latched underlined), the cursor's effect drawn as it sounds, its mix and TARGET | each pad · MAIN, MORE, MOD | the pad's own, as the FX page; **SEL + PRESETS** its effect |
-| **SLICES** | The break cut at its sixteen slices (the one sounding lit, a slice effect marked), the cursor's framed | each white key · MAIN, FX | LENGTH PITCH START MODE · EFFECT AMOUNT TONE LEVEL |
-| **PATTERNS**, **MIDI** | What the pack recorded, read only | each one | – |
-
-**SELECT walks one list**: every item of every section, top to bottom, then on to the black keys 1 to 11 (each as
-what it plays), and back again onto the tab's last item. **ARP again** steps the open item's parts. A section the pack
-doesn't bring isn't there; with many (more than six) the folded lines go two to a row, so the open one keeps its room.
-With the pack off, PACK alone is there: K1 puts it back on.
-
-SAVE keeps the pack on or off and its theme, with the pack's other settings.
-
-![ARP's PACK tab: an accordion of the pack's sections, PACK open: its name in its colours, its author, its theme, what it holds](img/screen-pack-tab.png "PACK")
 
 They follow the tempo playing (stopped, they keep time by themselves). SAVE keeps the amounts and the knobs.
 
@@ -828,23 +792,55 @@ whose part you are on.
 
 ![MB COMP's GAIN part with the low soloed: the rest of the spectrum falls away](img/screen-mbcomp-solo.png "MB COMP solo")
 
-## 7. GLOBAL: connections, pitch, system
+## 7. GLOBAL: connections, pack, pitch, system
 
-**GLO** opens the GLOBAL page, an accordion like FX and the MIXER: three sections one under another, the one you are in
-open, the others folded to a line that shows what they hold at a glance.
+**GLO** opens the GLOBAL page, an accordion like FX and the MIXER: CONNECT, PLAY, SYSTEM, then PACK. The first three
+sections keep their folded summaries and live views. PACK uses the full content area for the pack accordion.
 
 | Section | Its parts | |
 | --- | --- | --- |
 | **CONNECT** | MIDI · CHANNEL · LINK | The ports and the clock, the MIDI channel and what goes out (with the whole [MIDI map](#midi-map)), [another CHOPPAH over Bluetooth](#link). Folded, its line lights USB, BT and TRS as MIDI passes, and says LINKED or FOLLOWING |
 | **PLAY** | PITCH · VOICES | Keep length or speed, the grain and the snap; the pack's layer voices. Folded: the pitch mode and the pitch now |
 | **SYSTEM** | | RESET ALL, the version, this FM-1's Bluetooth name. Folded: the version |
+| **PACK** | pack sections and items | The pack's pages and settings; SELECT walks items and SEL + SELECT changes the selected item's part |
 
-**SELECT** walks every part in that order (MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM) and stops at the ends; **GLO
-again** opens the next section. The open part shows a live picture of itself; K1–K4 set it, their values in the foot
-(SAVE keeps them). ALGORITHM changes the break here, its name on the right of the tab row. The swing that GLOBAL
-used to have is the MIXER's GROOVE ([§9](#9-the-mixer)).
+**SELECT** walks every part in that order (MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM, PACK) and stops at the ends;
+**GLO again** opens the next section. In PACK, SELECT walks its section and item list, SEL + SELECT changes the
+selected item's part, and K1–K4 edit it. Press ARP from GLO > PACK to return to the live key-performance page.
+ALGORITHM changes the break here, its name on the right of the tab row. The swing that GLOBAL used to have is the
+MIXER's GROOVE ([§9](#9-the-mixer)).
 
 ![GLOBAL's CONNECT > MIDI, following a clock over USB](img/screen-global.png "The GLOBAL page")
+
+### GLO > PACK (the pack settings)
+
+When a pack is on the FM-1, use **GLO** to reach PACK (from another page, press GLO four times); after a pack loads,
+the FM-1 opens PACK automatically. The live black-key performance controls stay on ARP. **A pack is on as soon as it
+comes in**, and it stays the FM-1's whatever break plays, a built-in one too: its colours, its pads on the black keys
+and its overlay under the break. Its overlay (L1) starts by itself when PLAY starts, no key needed.
+
+PACK is an **accordion**, like the FX page: everything the pack brings, one section under another, each folded to a
+slim line with its count, its name and a small live picture of it (the theme's colours, the loops playing, the shots
+and pads lit as they sound, the slice that sounds). The section under the cursor is open where it stands, laid out for
+what it holds:
+
+| Section | Open, it shows | Its items, its parts | K1–K4 |
+| --- | --- | --- | --- |
+| **PACK** | Its name large in its colours, who made it, its theme, what it holds | one | ACTIVE (the whole pack on or off: off is the FM-1's own colours and pads, no loops, no shots) · THEME · AUTO (L1 from PLAY by itself) |
+| **THEMES** (two or more) | Each theme as a tile of its eight colours, the one on marked | each theme | USE: turn right, this theme on |
+| **LOOPS** | Each loop on a row: its key, name, its bars with its window lit and where it plays, and its state (LATCH, NEXT, AUTO, its quantise) | each loop · MAIN, MORE | as on its black key: LEVEL FILTER QUANT AUTO · BARS FROM GROUP |
+| **SHOTS** | Each shot on a row, lit as it sounds: its mode, CUT, its level | each shot · MAIN, MORE | as on its black key |
+| **FX PADS** | The eleven pads (lit while on, latched underlined), the cursor's effect drawn as it sounds, its mix and TARGET | each pad · MAIN, MORE, MOD | the pad's own, as the FX page; **SEL + PRESETS** its effect |
+| **SLICES** | The break cut at its sixteen slices (the one sounding lit, a slice effect marked), the cursor's framed | each white key · MAIN, FX | LENGTH PITCH START MODE · EFFECT AMOUNT TONE LEVEL |
+| **PATTERNS**, **MIDI** | What the pack recorded, read only | each one | – |
+
+**SELECT walks** every item of every section, top to bottom. **SEL + SELECT** steps the open item's parts. A section
+the pack doesn't bring isn't there; with many (more than six) the folded lines go two to a row, so the open one keeps
+its room. With the pack off, PACK alone is there: K1 puts it back on. SAVE keeps the pack on or off and its theme,
+with the pack's other settings. The pack builder's **Pull edits** takes the FM-1's saved loop, shot, pad and key
+settings into the pack (CHOPPAH 1.9: GETSET).
+
+![GLO > PACK: the pack accordion, with its name, author, theme and contents](img/screen-global-pack.png "GLO > PACK")
 
 **CONNECT > MIDI** (GLO):
 

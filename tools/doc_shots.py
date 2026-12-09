@@ -7,7 +7,7 @@
 #   tools/doc_shots.py            refresh them all
 #   tools/doc_shots.py --check    say which pictures differ from the shots, change nothing
 # Not from the scenarios (left alone): screen-demo.png (the demo's scenes side by side), screen-updating.png (the
-# update loader's screen), screen-pack-tab.png (tests/pack_tab.sh's pack_tab.png: a pack has to be sent first),
+# update loader's screen), screen-global-pack.png (the GLO > PACK capture: a pack has to be sent first),
 # screen-arp-keys.png (tests/layer.sh's layer_shot.png: a pack's key map, likewise).
 import os
 import subprocess

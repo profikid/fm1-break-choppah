@@ -71,7 +71,7 @@ frames a second while a slot is open): the device's frame time is not measured y
 | H-002 | P1 | SELECT walks HOME's parts and their items | HOST | `tests/scenarios/split.txt`, `home.txt`; 6 Dec 2026 (the fills out) |
 | H-007 | P1 | SELECT the menu; ALGORITHM changes break globally except EDIT (timeline zoom/SUPERZOOM; SELECT pans at close zoom); SCRATCH jog outside EDIT; tempo on TAP | HOST | `controls.txt`, EDIT zoom/pan/SUPERZOOM captures in `app/docs/img/edit-zoom-*.png`; 9 Dec 2026 |
 | H-008 | P1 | Superseded: PRESETS no longer changes breaks; its page-specific selection jobs remain | HOST | `controls.txt`, `arp.txt`, `tests/layer_controls.sh`; 8 Dec 2026 |
-| H-009 | P1 | GLOBAL as an accordion: CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM | HOST | `controls.txt`, `midi.txt`, `midimap.txt`, `link.txt`, `link_auto.txt`, `pitch.txt`, `snap.txt`, `reset.txt`, `tests/layer.sh`; 8 Dec 2026. LINK pairing now explicit with receiver approval; physical two-FM-1 verification pending |
+| H-009 | P1 | GLOBAL as an accordion: CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM, PACK | HOST | `controls.txt`, `midi.txt`, `midimap.txt`, `link.txt`, `link_auto.txt`, `pitch.txt`, `snap.txt`, `reset.txt`, `tests/layer.sh`; 8 Dec 2026. 9 Dec: pack accordion and settings moved to GLO > PACK; new packs open there, ARP remains the live performance page. LINK pairing now explicit with receiver approval; physical two-FM-1 verification pending |
 | H-003 | P1 | Superseded: global ALGORITHM break selection replaces PRESETS break selection | HOST | `controls.txt`, `split.txt`; 8 Dec 2026 |
 | H-004 | P1 | A split on PERFORM: the two halves full size, no top waveform, A / B labels, the latched half lit | HOST | `tests/scenarios/home.txt` (`home_perform_split.png`), `split.txt`; 6 Dec 2026 |
 | H-005 | P1 | A held key's view first; full screen with no waveform | HOST | `tests/scenarios/home.txt` (`home_split_key.png`), `keys.txt`, `keylen.txt`, `slicefx.txt`; 6 Dec 2026 |
@@ -216,7 +216,7 @@ plays the drum lanes, MIDI's drum notes, the split's ROLES and BAND GATE's SLICE
 ## Packs (PRD_PACKS.md): the firmware's rows
 
 The FM-1 side has been built since 1.7 (pack v2, slot settings, scenes per pack, the theme, the overlay, GETSET) and
-grown in 1.8 / 1.9 (the layer, the PACK tab, a pack on everywhere, the key map). The builder's (PB-*) and the hub's
+grown in 1.8 / 1.9 (the layer, the GLO > PACK accordion, a pack on everywhere, the key map). The builder's (PB-*) and the hub's
 (PH-*) rows are the hub's: held by choppah-hub's tests and its release checklist (`docs/release` there). HOST 29, OPEN 2, DEF 2, HUB 1 (2 Dec 2026: snapshots, SN-*).
 
 | ID | Pri | Requirement | Status | Evidence / what is left |
@@ -258,7 +258,7 @@ grown in 1.8 / 1.9 (the layer, the PACK tab, a pack on everywhere, the key map).
 
 ## The layer (PRD_LAYER.md)
 
-L1 (types and format), L2 (ARP plays the layer, 1.8) and the 1.9 additions (the PACK tab LY-110–116, the key map
+L1 (types and format), L2 (ARP plays the layer, 1.8) and the 1.9 additions (GLO > PACK LY-110–116, the key map
 LY-100–104) are built and held by host tests; LY-054's fade before a flash write is in (PR #16) and needs its
 no-pop check on the device; LY-053 (the render's cost on the device) is open. HOST 44, HUB 14, OPEN 4, DEF 4 (1 Dec 2026: LY-003, 004, 021, 022, 035, 039, 063 built; then LY-040, 041, 042: the layer in the pattern).
 
@@ -284,18 +284,18 @@ no-pop check on the device; LY-053 (the render's cost on the device) is open. HO
 | LY-024 | P0 | Hold ARP on any page and the keys are ARP's keys while it is held | HOST | `tests/layer.sh` |
 | LY-025 | P1 | MIDI | DEF | notes 64-74 press the black keys, which play the key map on ARP |
 | LY-030 | P0 | The page as drawn above; the screen reader speaks the shown key (L1 BASS LATCHED, S3 … | HOST | speech prefixes; `tools/sr_audit.sh` clean in CI; the device's reader: #7 |
-| LY-110 | – | ARP opens on PACK when a pack is in; SELECT walks PACK, then the black keys 1–11 … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
-| LY-111 | – | When a new pack comes in, the FM-1 shows ARP's PACK tab once PACK LOADED goes (a key … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
+| LY-110 | – | GLO opens PACK when a pack is in; SELECT walks pack sections/items; ARP SELECT walks black keys 1–11 … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
+| LY-111 | – | When a new pack comes in, the FM-1 shows GLO > PACK once PACK LOADED goes (a key … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-112 | – | The tab | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-113 | – | K1 ACTIVE, the pack on / off | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-114 | – | K2 THEME: one of the pack's themes (mq.ly_rsv[1]), the screen recoloured at once, kept | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-115 | – | K3 AUTO: L1 from PLAY by itself (on when the pack came in) | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-116 | – | The pack's theme, pads and overlay under a built-in break too, while the pack is on | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
-| LY-117 | – | The PACK tab as an accordion (FX page's layout): sections folded / open, SELECT through every item, ARP the parts (6 Dec 2026) | HOST | `tests/pack_tab.sh`, `tests/layer_controls.sh` |
+| LY-117 | – | GLO > PACK is an accordion (FX page's layout): SELECT through sections/items; SEL + SELECT changes the open item's part (9 Dec 2026) | HOST | `tests/pack_tab.sh`, `tests/layer_controls.sh` |
 | LY-100 | – | The white keys play the slices on ARP (and with ARP held on another page) | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-101 | – | Each black key plays its map's kind; a key mapped to something the pack hasn't got … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-102 | – | ARP shows the map | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
-| LY-103 | – | SELECT walks PACK, then black keys 1–11 in order, each shown as its kind; a key … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
+| LY-103 | – | On ARP, SELECT walks black keys 1–11 in order, each shown as its kind; a key … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-104 | – | The hub's builder sets the map by dragging a loop, a one-shot or a fill onto a key … | HUB | choppah-hub tests |
 | LY-035 | P1 | Each effect pad gets a TARGET | HOST | MIX / LAYER / BREAK (slot `rsv[0]`, PADS' byte 2, chpk.js `target`); SEL + FX on ARP's pad; engine `test_pad_fx` (a LAYER low-pass leaves the break, a BREAK one the layer); `tests/layer_controls.sh`, 1 Dec 2026 |
 | LY-036 | P0 | The MIXER's K2 OVERLAY fader becomes the loops' level (LOOPS); K3 the shots' level … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |

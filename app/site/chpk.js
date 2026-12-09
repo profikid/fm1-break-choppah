@@ -6,7 +6,7 @@
  *   header (16 B): magic "CHPK", u16 version 1, u16 chunks, u32 body length, u32 CRC-32 of the body
  *   body: chunks, each tag[4] u32 len data, zero-padded to 4 bytes
  *     META  UTF-8 JSON (required, first): id, name, author, created, updated, description, tags, theme, slots; themes
- *           (optional, 2..8 of them, the first = theme: the FM-1 1.9 chooses between them on ARP's PACK tab)
+ *           (optional, 2..8 of them, the first = theme: the FM-1 1.9 chooses between them on GLO > PACK)
  *     BANK  a CHB1 bank (app/dsp/brk_bank.h, version 1) of all the pack's breaks, 1..16 (required)
  *     (SCNE, CHAN, GRUV, EVNT, GROO  MATHCORE's scenes, chain and groove, removed 6 Dec 2026: a pack that still
  *           carries them is read, and sent on, without them)

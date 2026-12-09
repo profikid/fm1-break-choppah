@@ -181,7 +181,7 @@ console.log("chpk: all good");
   console.log("chpk: an old pack's MATHCORE is dropped");
 }
 
-/* themes (CHOPPAH 1.9: ARP's PACK tab, K2): a pack may bring up to 8, the first its theme; THEM holds them 16 bytes
+/* themes (CHOPPAH 1.9: GLO > PACK, K2): a pack may bring up to 8, the first its theme; THEM holds them 16 bytes
    each and then 16 zero bytes, so a pack of one theme is the 32 bytes 1.7 and 1.8 read, unchanged */
 {
   const id = P.uuid();
