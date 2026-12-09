@@ -61,10 +61,12 @@ expect ly_on 0
 wait 2700
 expect page 3
 expect gpage 6
+# GLO > PACK > PACK: K3 is L1 AUTO. Turn it off before the manual loop-key checks below.
+turn K3 -1
+wait 100
 tap ARP
 wait 200
 expect page 9
-turn K3 -1
 wait 100
 tap PLAY
 wait 600
@@ -139,7 +141,7 @@ expect arp_kind 0
 key b10 down
 wait 30
 key b10 up
-expect arp_kind 4
+expect arp_kind 3
 # LY-054: stop transport, then receive the same pack while its loop source is still resident.
 tap PLAY
 wait 100

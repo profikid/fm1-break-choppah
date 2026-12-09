@@ -148,7 +148,7 @@ typedef struct {
      * panel and MIDI, a new take, every lane, no count-in) */
     uint8_t rec_src;                     /* RS_*: what is recorded: BOTH, the PANEL, MIDI (the rest still plays) */
     uint8_t rec_mode;                    /* RM_*: NEW (a take), MERGE (overdub adds), REPLACE (overdub replaces) */
-    uint8_t rec_lanes;                   /* RL_ALL, RL_FOCUS (EDIT's lane in focus), or one lane (RL_FOCUS + lane) */
+    uint8_t rec_lanes;                   /* RL_ALL, RL_FOCUS (EDIT's track), or one legacy lane; AUTO combines LAYER + MOVES */
     uint8_t rec_count;                   /* the count-in: 0 none, 1 or 2 bars of clicks */
     /* (appended 7 Dec 2026: GLOBAL's LINK, another CHOPPAH over Bluetooth; older saves: none, no reconnecting) */
     uint8_t link_auto;                   /* reconnect to link_name at power-on and when the link is lost */
@@ -2245,6 +2245,13 @@ static void transport(int on, int restart)
 
 int app_ble_at_boot(void) { return !set.ble_off; }
 static void rc_poll(void);               /* (ui/rec.c: the recorder, every pass) */
+static uint32_t ed_session_segment_ticks(uint32_t pattern);
+static int ed_session_repeat(uint32_t pattern);
+static int ed_session_next(uint32_t current, uint32_t *next);
+static int ed_session_launch_due(uint32_t now, uint32_t *next);
+static void ed_session_launched(uint32_t next);
+static void ed_session_segment_done(uint32_t current, uint32_t next);
+static void ed_session_stopped(void);
 
 /* main loop, every pass: MIDI in. Clock ticks estimate tempo; every incoming edge disciplines the
  * audio-thread phase/frequency PLL. Start, Continue and Stop drive the transport. */

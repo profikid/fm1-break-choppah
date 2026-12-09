@@ -465,41 +465,52 @@ records nothing.
 other page the whole pattern. **SEL + SAVE undoes** a drum lane's edits (FILL, CLR / 4X4, COPY, a step); press it
 again to redo. SEL + ARP shuffles the loop's slices for now (record it to keep it). SAVE keeps all 16 patterns.
 
-### EDIT: the session editor
+### EDIT: the session roll
 
-**EDIT** opens everything recorded in one view, which you zoom into: **SESSION** (the 16 patterns) > **PATTERN** (its
-bars) > **BAR** (its 16ths) > **EVENT** (one thing you played). The tabs show where you are, "SESSION > P1 > BAR 1 >
-16TH 4". Under them: the 16 patterns (lit: recorded; the one framed white; the one playing underlined), then the
-recording's lanes stacked, **H** the slice keys (each held key a block with its slice's number), **P** the pads,
-**L** the layer (shots, loops, notes), **M** the moves (the knobs turned, the half, the scratch), the playhead red;
-under them the selection in words and the room left.
+**EDIT** opens on **SESSION**, an overview of all 16 patterns. Compact **SL**, **FX** and **AUTO** rows show activity;
+empty tracks are hidden. The overview uses one downbeat guide per pattern and no horizontal track gridlines. EDIT zooms
+into a pattern. SELECT also reaches the REC setup item before the patterns. The navigation line says **TOTAL / 16
+PATTERNS** beside SESSION.
 
-![EDIT: SESSION, pattern 1 framed, its hits, a pad and the DJ filter's moves along its two bars](img/screen-edit-session.png "EDIT: SESSION")
-![EDIT: EVENT, a hit framed in its bar, the HITS lane in focus](img/screen-edit-event.png "EDIT: EVENT")
+While stopped, white keys 1–16 select P1–P16. While playing, tap another pattern to queue its launch; tap that flashing
+pattern again to cancel. Hold a queued pattern to latch it as a loop. Hold the looping pattern again to leave the loop
+at its next edge and continue through the route. The active pattern key stays lit, the queued key flashes, and patterns
+with recordings or a place in a custom chain glow dimly. Hold SEL and tap white keys to add them to a custom chain in
+order; tap a marked pattern again to remove it. Chain positions appear in the pattern headers.
 
-| Control | On EDIT |
-| --- | --- |
-| SELECT | The level's next or previous item: on SESSION the REC item, then the patterns; a bar, a 16th, the bar's next event (stopping at the ends) |
-| SEL + SELECT | The lane in focus: ALL, HITS, PADS, LAYER, MOVES (drawn big; EVENT walks only its events) |
-| EDIT · SEL + EDIT | Zoom in to what is framed (from EVENT round to SESSION) · zoom out |
-| White keys | Jump to an item: a pattern (SESSION), a bar (PATTERN), a 16th (BAR); on a hit, its slice. Armed or recording, they play the slices as everywhere |
-| ALGORITHM · SEL + PRESETS | The break · the pattern |
-| REC · SEL + REC | Recording as the REC item says (below) · a punch on the bar framed (SESSION: the pattern), again: off |
+Zoom levels are **SESSION** > **PATTERN** (its bars) > **BAR** (its 16ths) > **EVENT** (one recorded event). At those
+closer levels, the three tracks use an accordion: **FX PADS** shows held effects as time blocks and effect-state
+changes as points, with four related brand-color groups across its pad rows; **SLICES** shows the 16 slices in slice
+order from bottom to top; **AUTOMATION** groups break, tempo, FX, pad, slice, filter, generator, layer and other
+changes on named rows. Automation row colors keep neighboring categories distinct. The grids show beat guides without
+horizontal track gridlines. The open track uses the full track body; the other two headers compress.
+
+Slice labels use the Slice Map's KICK, SNARE, HAT or PERC roles instead of numbers; multiple roles get compact K/S/H/P
+tags, and unassigned slices stay blank. Labels and colors follow the active break's Slice Map, refreshing when a
+recorded break change takes effect. EDIT zooms in and SEL + EDIT zooms out. **SEL + SELECT** chooses the open track.
+
+![EDIT SESSION: compact overview across all 16 patterns](img/edit-roll-overview.png "EDIT: SESSION OVERVIEW")
+![EDIT SESSION: queued P5 launch while P1 plays](img/edit-roll-launch.png "EDIT: QUEUED PATTERN LAUNCH")
+![EDIT FX PADS: effect rows grouped by color](img/edit-roll-fx-pads.png "EDIT: FX PADS")
+![EDIT SLICES: Slice Map labels and role-colored rows](img/edit-roll-slices.png "EDIT: SLICES")
+![EDIT AUTOMATION: named change rows](img/edit-roll-automation.png "EDIT: AUTOMATION")
 
 | Level | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
-| SESSION | QUANT (the pattern framed) | NEXT: the pattern after it (ITSELF: round again) | – | TOOLS: COPY (into the next empty pattern, chained after it), CLEAR; **SEL + K4** does it |
-| PATTERN | BARS: 1, 2, 4, 8 | NEXT | QUANT | TOOLS: DOUBLE (the bars again after themselves), CLEAR, BAKE QUANT (the QUANT's times written in), COPY; **SEL + K4** does it |
-| BAR | SHIFT: the bar's events (the lane in focus) earlier or later, a 12th of a 16th a detent | – | **SEL + K3**: left clears the bar (the lane in focus), right copies it into the next | – |
-| SESSION, the REC item | SOURCE: BOTH, PANEL, MIDI | MODE: NEW, MERGE, REPLACE | LANES: ALL, FOCUS, HITS, PADS, LAYER, MOVES | COUNT-IN: OFF, 1 BAR, 2 BARS |
-| EVENT, a hit | SLICE (or a white key) | NUDGE, a 12th of a 16th a detent (SEL: onto the 16th) | LENGTH: how long it was held | VELOCITY, 1 to 16 (its block's height); **SEL + K4**: left deletes it, right copies it a 16th later |
-| EVENT, a pad / the layer | PAD / SOUND | NUDGE | LENGTH | as a hit |
-| EVENT, a move | – | SHIFT | – | VALUE (a one-byte setting); SEL + left: away |
-| EVENT, an empty 16th | ADD HIT (the slice used last) | – | – | – |
+| SESSION | LAUNCH: NOW, BEAT, BAR | ROUTE: ORDER, LINKS, CHAIN | LOOP: 1 BAR, 2 BARS, 4 BARS, PATTERN | FX: temporary master wet mix; **SEL + K3** picks COPY / CLEAR TRACK / CLEAR PATTERN / CLEAR SESSION, **SEL + K4** runs it |
+| PATTERN | BARS: 1, 2, 4, 8 | NEXT | QUANT | TOOLS: DOUBLE, CLEAR TRACK, CLEAR PATTERN, BAKE QUANT, COPY; **SEL + K4** runs the selected tool |
+| BAR | SHIFT: its events earlier or later | – | **SEL + K3**: clear or copy the bar | – |
+| SESSION, REC item | SOURCE: BOTH, PANEL, MIDI | MODE: NEW, MERGE, REPLACE | LANES: ALL, FOCUS, SLICES, FX PADS, AUTOMATION | COUNT-IN: OFF, 1 BAR, 2 BARS |
+| EVENT, slice hit | SLICE (or a white key) | NUDGE | LENGTH | VELOCITY; **SEL + K4**: delete / copy |
+| EVENT, FX pad | PAD | NUDGE | LENGTH | **SEL + K4**: delete / copy |
+| EVENT, automation | PARAM | NUDGE | LENGTH when held | VALUE for a setting; **SEL + K4**: delete / copy |
+| EVENT, empty 16th | ADD HIT (the slice used last) | – | – | – |
 
-Stopped, changing a hit's slice plays it. While playing, SESSION and PATTERN follow the playhead until you turn
-SELECT (the next PLAY follows again). A take's opening state (how CHOPPAH was set when it began) isn't shown or
-edited.
+CLEAR TRACK removes the open track's events from the current pattern. CLEAR PATTERN also removes that pattern's
+recording settings; CLEAR SESSION removes recordings from all 16 patterns. SESSION FX changes the whole-chain wet mix
+temporarily and restores the saved mix when you leave EDIT. The SESSION route defaults to ORDER; LINKS follows the
+saved NEXT choice for each pattern, and CHAIN follows the custom key order. While playing, SESSION and PATTERN follow
+the playhead until SELECT is turned (the next PLAY follows again). A take's opening state isn't shown or edited.
 
 #### Recording: the REC item, overdub, punch
 
@@ -1069,7 +1080,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | GLOBAL / VOICES | Loop voices | Shot voices | Loop hold | Inactive |
 | GLOBAL / SYSTEM | Inactive | Inactive | Inactive | Reset all |
 | EDIT / SESSION REC | Source | Mode | Lanes | Count-in |
-| EDIT / SESSION | Quant | Next | Inactive | Tools |
+| EDIT / SESSION | Launch | Route | Loop | FX wet; SEL+K3: tool, SEL+K4: run |
 | EDIT / PATTERN | Bars | Next | Quant | Tools |
 | EDIT / BAR | Shift | Swing | Delete / copy | Punch |
 | EDIT / EVENT HIT | Slice | Nudge | Length | Velocity |
@@ -1080,7 +1091,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | SEQ / KICK, SNARE, HAT | Fill | Rotate | Lane clear / 4×4 | Copy |
 | TAP | Tempo | Fine | Half / double | Click level |
 
-**EDIT / SESSION K3 is intentionally unused.** MIDI session playback output is future scope in the [session editor PRD](../../docs/PRD_TAKE_EDITOR.md), not a current control or supported behavior.
+MIDI session playback output is future scope in the [session editor PRD](../../docs/PRD_TAKE_EDITOR.md), not a current control or supported behavior.
 
 ## 11. The control map
 

@@ -515,7 +515,7 @@ static void ab_toggle(void)
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
 }
 
-static const char *const GUIDE_SAY[20] = {"EDITS PATTERN AND SCENE", "WHITE KEY: SLICE", "HOLD WHITE KEY", "BLACK KEY: R8 ROLL",
+static const char *const GUIDE_SAY[20] = {"EDIT PAD, SLICE, AUTO", "WHITE KEY: SLICE", "HOLD WHITE KEY", "BLACK KEY: R8 ROLL",
                                             "HOLD KEY, FX, K1, FX", "TURN ALGORITHM", "PRESS SEQ", "SELECT STEP",
                                             "TURN K1", "PRESS SAVE", "PRESS EDIT", "PRESS REC",
                                             "PLAY WHITE KEYS", "PRESS REC AGAIN", "PRESS HOME", "HOLD BLACK KEY 2",
@@ -605,7 +605,7 @@ static void draw_guide(void)
                                          "11/19  OPEN THE TAKE", "12/19  ARM RECORDING", "13/19  PLAY INTO IT",
                                          "14/19  KEEP THE TAKE", "15/19  RETURN TO PERFORM", "16/19  HOLD R16 TO ROLL",
                                          "17/19  OPEN THE PACK", "18/19  TRIGGER THE PACK", "19/19  SAVE GROOVE", "COMPLETE"};
-    static const char *const BODY[20] = {"Edits pattern + take. PLAY if stopped.",
+    static const char *const BODY[20] = {"The roll shows pads, slice hits and automation.",
                                          "Press a white key to play one chop.",
                                          "Hold a white key for a moment to loop it.",
                                          "Press black key 1 (R8) for a live roll.",
@@ -714,9 +714,9 @@ static void input(void)
         }
         if (ed_keys()) {                 /* EDIT: the level's items (recording: the slices, as everywhere) */
             if (kdn >> WK[i] & 1u)
-                ed_key(i, 1);
+                ed_key(i, 1, !!(btn & 1u << B_SEL));
             if (kup >> WK[i] & 1u)
-                ed_key(i, 0);
+                ed_key(i, 0, !!(btn & 1u << B_SEL));
             continue;
         }
         if (kdn >> WK[i] & 1u) {
@@ -1044,7 +1044,7 @@ static void input(void)
             else if (ui.page == PG_GLOBAL)   /* GLOBAL: its parts; PACK: its sections and items */
                 global_walk(d);
             else if (ui.page == PG_EDIT && btn & 1u << B_SEL)
-                ed_lane_turn(d);         /* EDIT: SEL + SELECT, the lane in focus; SELECT, the level's items */
+                ed_lane_turn(d);         /* EDIT: SEL + SELECT opens a track; SELECT walks its patterns, bars and events */
             else if (ui.page == PG_EDIT)
                 ed_walk(d);
             else if (ui.page == PG_SEQ) {   /* SEQ: the lane its keys edit */
@@ -1136,6 +1136,7 @@ static void leds(void)
         for (i = 0; i < 16u; i++)
             if (m >> i & 1u)
                 k |= 1u << WK[i];
+        white_dim |= ed_dim();
     } else if (!slices_page()) {         /* a lane's page: its steps lit, the step playing flipped */
         uint32_t m = keys_lit(&st);
         for (i = 0; i < 16u; i++)
@@ -1378,9 +1379,10 @@ static void draw_tabs(void)
                 text_cat(part, fx_part_name());
             }
         }
-    } else {                             /* EDIT: where you are, "SESSION > P2 > BAR 1 > 16TH 5" */
-        char c[12];
+    } else {                             /* EDIT: where you are, with the framed item alongside its path */
+        char c[48];
         uint32_t l;
+        int32_t room;
         for (l = 0; l <= ed.lvl; l++) {
             c[0] = 0;
             if (l == 0u)
@@ -1399,6 +1401,31 @@ static void draw_tabs(void)
                 x = crumb_sep(x);
             x = crumb(x, c, l == ed.lvl);
         }
+        c[0] = 0;
+        if (ed.lvl == ED_SESSION) {
+            if (ed.recit)
+                text_cat(c, "REC SETUP");
+            else
+                text_cat(c, "TOTAL / 16 PATTERNS");
+            x += 8;
+        } else {
+            if (ed.lvl == ED_PATTERN) {
+                text_cat(c, "BAR ");
+                int_text((int32_t)ed.bar + 1, c + 4);
+            } else if (ed.lvl == ED_BAR) {
+                text_cat(c, "16TH ");
+                int_text((int32_t)ed.step + 1, c + 5);
+            } else if (ed_ev_ok())
+                ed_name(ed.pat, c, ed_at(ed.pat, (uint32_t)ed.ev));
+            else
+                text_cat(c, "EMPTY");
+            x = crumb_sep(x);
+        }
+        room = 236 - x;
+        while (text_len(c) > 1u && text_w(&FONT_T, c) > room)
+            c[text_len(c) - 1u] = 0;
+        if (room > 0 && c[0])
+            crumb(x, c, ed.lvl == ED_EVENT);
     }
     if (part[0]) {                       /* "< PART >": SELECT turns it */
         char t[24] = "< ";
@@ -1922,8 +1949,7 @@ void app_frame(void)
     b = brk_get_break();
     rc_frame();                          /* a take: the settings changed, the ARP keys' effects (ui/rec.c); the
                                           * patterns' turns are rc_poll's (every pass) */
-    if (ui.page == PG_EDIT)
-        ed_frame(&st);                   /* EDIT follows the playhead */
+    ed_frame(&st);                       /* EDIT follows the playhead and releases its temporary FX override */
     if (ui.page == PG_HOME && set.click && st.playing && st.bar16 >= 0) {
         uint32_t beat = st.bar * 4u + (uint32_t)st.bar16 / 4u;
         if ((st.bar16 & 3) == 0 && beat != wave_click_beat) {
