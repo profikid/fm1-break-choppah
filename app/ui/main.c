@@ -1047,10 +1047,8 @@ static void input(void)
                 global_walk(d);
             else if (ui.page == PG_EDIT && btn & 1u << B_SEL)
                 ed_lane_turn(d);         /* EDIT: SEL + SELECT opens a track; SELECT walks its patterns, bars and events */
-            else if (ui.page == PG_EDIT && ed_pan_mode())
-                ed_pan_turn(d);          /* zoomed past a pattern: SELECT pans the visible timeline */
             else if (ui.page == PG_EDIT)
-                ed_walk(d);
+                ed_walk(d);              /* overview: navigate items; timeline edit: select the next event and recenter */
             else if (ui.page == PG_SEQ) {   /* SEQ: the lane its keys edit */
                 ui.seq_lane = (uint8_t)((ui.seq_lane + (d > 0 ? 1u : SL_SHOTS - 1u)) % SL_SHOTS);
                 page_say();
@@ -1308,7 +1306,7 @@ static void draw_tabs(void)
     char part[20];
     const char *select_mode;
     part[0] = 0;
-    select_mode = ui.page == PG_EDIT ? ed_pan_mode() ? "SEL PAN" : "SEL NAV" : 0;
+    select_mode = ui.page == PG_EDIT ? ed_event_edit() ? "SEL EDIT" : "SEL NAV" : 0;
     mode_w = select_mode ? text_w(&FONT_T, select_mode) + 6 : 0;
     cv_begin(240, 14, C_BLACK);
     x = ui.page == PG_MIX ? 4 : cv_text(4, 1, &FONT_T, BTN[ui.page % NPAGES], C_WHITE) + 6;
@@ -1411,6 +1409,15 @@ static void draw_tabs(void)
         if (ed.lvl == ED_SESSION) {
             if (ed.recit)
                 text_cat(c, "REC SETUP");
+            else if (ed_event_edit()) {
+                c[0] = 'P';
+                int_text((int32_t)ed.pat + 1, c + 1);
+                text_cat(c, " / ");
+                if (ed_ev_ok())
+                    ed_name(ed.pat, c + text_len(c), ed_at(ed.pat, (uint32_t)ed.ev));
+                else
+                    text_cat(c, "EMPTY");
+            }
             else if (!ed.zoom)
                 text_cat(c, "TOTAL / 16 PATTERNS");
             else if (ed.zoom < 4u)
@@ -1425,7 +1432,9 @@ static void draw_tabs(void)
             }
             x += 8;
         } else {
-            if (ed.lvl == ED_PATTERN) {
+            if (ed_event_edit() && ed_ev_ok())
+                ed_name(ed.pat, c, ed_at(ed.pat, (uint32_t)ed.ev));
+            else if (ed.lvl == ED_PATTERN) {
                 text_cat(c, "BAR ");
                 int_text((int32_t)ed.bar + 1, c + 4);
             } else if (ed.lvl == ED_BAR) {
@@ -1441,10 +1450,10 @@ static void draw_tabs(void)
         while (text_len(c) > 1u && text_w(&FONT_T, c) > room)
             c[text_len(c) - 1u] = 0;
         if (room > 0 && c[0])
-            crumb(x, c, ed.lvl == ED_EVENT);
+            crumb(x, c, ed.lvl == ED_EVENT || ed_event_edit());
     }
     if (select_mode)
-        cv_text(236 - text_w(&FONT_T, select_mode), 1, &FONT_T, select_mode, ed_pan_mode() ? C_HI : C_GRAY);
+        cv_text(236 - text_w(&FONT_T, select_mode), 1, &FONT_T, select_mode, ed_event_edit() ? C_HI : C_GRAY);
     if (part[0]) {                       /* "< PART >": SELECT turns it */
         char t[24] = "< ";
         text_cat(t, part);
