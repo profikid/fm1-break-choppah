@@ -148,7 +148,7 @@ typedef struct {
      * panel and MIDI, a new take, every lane, no count-in) */
     uint8_t rec_src;                     /* RS_*: what is recorded: BOTH, the PANEL, MIDI (the rest still plays) */
     uint8_t rec_mode;                    /* RM_*: NEW (a take), MERGE (overdub adds), REPLACE (overdub replaces) */
-    uint8_t rec_lanes;                   /* RL_ALL, RL_FOCUS (EDIT's lane in focus), or one lane (RL_FOCUS + lane) */
+    uint8_t rec_lanes;                   /* RL_ALL, RL_FOCUS (EDIT's track), or one legacy lane; AUTO combines LAYER + MOVES */
     uint8_t rec_count;                   /* the count-in: 0 none, 1 or 2 bars of clicks */
     /* (appended 7 Dec 2026: GLOBAL's LINK, another CHOPPAH over Bluetooth; older saves: none, no reconnecting) */
     uint8_t link_auto;                   /* reconnect to link_name at power-on and when the link is lost */

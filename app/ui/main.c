@@ -505,7 +505,7 @@ static void ab_toggle(void)
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
 }
 
-static const char *const GUIDE_SAY[20] = {"EDITS PATTERN AND SCENE", "WHITE KEY: SLICE", "HOLD WHITE KEY", "BLACK KEY: R8 ROLL",
+static const char *const GUIDE_SAY[20] = {"EDIT PAD, SLICE, AUTO", "WHITE KEY: SLICE", "HOLD WHITE KEY", "BLACK KEY: R8 ROLL",
                                             "HOLD KEY, FX, K1, FX", "TURN PRESETS", "PRESS SEQ", "SELECT STEP",
                                             "TURN K1", "PRESS SAVE", "PRESS EDIT", "PRESS REC",
                                             "PLAY WHITE KEYS", "PRESS REC AGAIN", "PRESS HOME", "HOLD BLACK KEY 2",
@@ -595,7 +595,7 @@ static void draw_guide(void)
                                          "11/19  OPEN THE TAKE", "12/19  ARM RECORDING", "13/19  PLAY INTO IT",
                                          "14/19  KEEP THE TAKE", "15/19  RETURN TO PERFORM", "16/19  HOLD R16 TO ROLL",
                                          "17/19  OPEN THE PACK", "18/19  TRIGGER THE PACK", "19/19  SAVE GROOVE", "COMPLETE"};
-    static const char *const BODY[20] = {"Edits pattern + take. PLAY if stopped.",
+    static const char *const BODY[20] = {"The roll shows pads, slice hits and automation.",
                                          "Press a white key to play one chop.",
                                          "Hold a white key for a moment to loop it.",
                                          "Press black key 1 (R8) for a live roll.",
@@ -1041,7 +1041,7 @@ static void input(void)
             else if (ui.page == PG_GLOBAL)   /* GLOBAL: its accordion's parts, CONNECT's to SYSTEM */
                 global_walk(d);
             else if (ui.page == PG_EDIT && btn & 1u << B_SEL)
-                ed_lane_turn(d);         /* EDIT: SEL + SELECT, the lane in focus; SELECT, the level's items */
+                ed_lane_turn(d);         /* EDIT: SEL + SELECT opens a track; SELECT walks its patterns, bars and events */
             else if (ui.page == PG_EDIT)
                 ed_walk(d);
             else if (ui.page == PG_SEQ) {   /* SEQ: the lane its keys edit */

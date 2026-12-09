@@ -1,18 +1,14 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* CHOPPAH: EDIT, the session editor (docs/PRD_TAKE_EDITOR.md, 7 Dec 2026). One view of everything recorded, zoomed
- * into level by level: SESSION (the 16 patterns) > PATTERN (its bars) > BAR (its 16ths) > EVENT (one thing played).
- * SELECT walks the items of the level, SEL + SELECT the lane in focus (ALL, HITS, PADS, LAYER, MOVES), EDIT zooms in,
- * SEL + EDIT out, the white keys jump to an item, K1-K4 change what is framed (SEL + K3 / K4: the destructive ones).
+/* CHOPPAH: EDIT, the session editor (docs/PRD_TAKE_EDITOR.md). Its three tracks are FX PADS, the 16-slice piano roll,
+ * and AUTOMATION. SELECT walks patterns/bars/steps/events, SEL + SELECT opens a track (the accordion), EDIT zooms in,
+ * SEL + EDIT out, the white keys jump to an item, K1-K4 edit what is framed (SEL + K4: the clear/copy tools).
  * It edits the recorder's own events (ui/rec.c: rc_ev, pats), in place, then puts them back in time order (ed_sort).
  * (Part of app.c's unity: included after ui/rec.c.) */
 
 enum { ED_SESSION, ED_PATTERN, ED_BAR, ED_EVENT, ED_NLVL };
-enum { EF_ALL, EF_HITS, EF_PADS, EF_LAYER, EF_MOVES, EF_N };
+enum { EF_ALL, EF_PADS, EF_SLICES, EF_AUTO, EF_N };
 static const char *const ED_LVL[ED_NLVL] = {"SESSION", "PATTERN", "BAR", "EVENT"};
-static const char *const ED_LANE[EF_N] = {"ALL", "HITS", "PADS", "LAYER", "MOVES"};
-_Static_assert((int)EF_HITS == (int)RL_HITS && (int)EF_PADS == (int)RL_PADS && (int)EF_LAYER == (int)RL_LAYER &&
-               (int)EF_MOVES == (int)RL_MOVES,
-               "EDIT's lanes are the recorder's (ui/rec.c)");
+static const char *const ED_LANE[EF_N] = {"ALL", "FX PADS", "SLICES", "AUTOMATION"};
 static struct {
     uint8_t lvl, pat, bar, step;         /* the level, and what is framed at each */
     uint8_t focus;                       /* the lane in focus (EF_*) */
@@ -22,9 +18,13 @@ static struct {
     uint8_t slice;                       /* the slice a new hit gets: the one used last */
     int16_t ev;                          /* EVENT: the event's index in its pattern, -1 an empty 16th */
     uint8_t recit;                       /* SESSION: the REC item framed (its first item, before P1) */
-} ed = {ED_SESSION, 0u, 0u, 0u, EF_ALL, 0u, 0u, 0u, 0u, -1, 0u};
-static uint32_t ed_focus_mask(void) { return ed.focus == EF_ALL ? 0x1Eu : 1u << ed.focus; }   /* (REC's LANES: FOCUS) */
-static uint32_t ed_vel(const rc_ev_t *e) { return e->op == RC_KEY_DN ? 16u - (e->a >> 4) : 16u; }   /* a hit's, 1..16 */
+} ed = {ED_SESSION, 0u, 0u, 0u, EF_SLICES, 1u, 0u, 0u, 0u, -1, 0u};
+static uint32_t ed_focus_mask(void)    /* REC's FOCUS follows the three visible tracks */
+{
+    return ed.focus == EF_ALL ? 0x1Eu : ed.focus == EF_SLICES ? 1u << RL_HITS :
+           ed.focus == EF_PADS ? 1u << RL_PADS : (1u << RL_LAYER) | (1u << RL_MOVES);
+}
+static uint32_t ed_vel(const rc_ev_t *e) { return (e->op & (uint8_t)~RC_FRESH) == RC_KEY_DN ? 16u - (e->a >> 4) : 16u; }
 
 #define ED_BAR_T (16u * RC_TPS)          /* a bar's ticks */
 static rc_ev_t *ed_at(uint32_t p, uint32_t i) { return &rc_ev[pats.p[p].first + i]; }
@@ -32,12 +32,12 @@ static rc_ev_t *ed_at(uint32_t p, uint32_t i) { return &rc_ev[pats.p[p].first + 
 /* the lane an event shows in (its down: an up belongs to its down, a value to its setting), 0 none */
 static uint32_t ed_lane(const rc_ev_t *e)
 {
-    switch (e->op) {
-    case RC_KEY_DN: case RC_ROLE: return EF_HITS;
-    case RC_PAD_DN: case RC_PFX: return EF_PADS;
-    case RC_SHOT_DN: case RC_CHROM_DN: case RC_LOOP: return EF_LAYER;
-    case RC_HALF: case RC_JOG: return EF_MOVES;
-    default: return e->op >= RC_SET8 ? EF_MOVES : 0u;
+    switch (e->op & (uint8_t)~RC_FRESH) {
+    case RC_PAD_DN: case RC_PAD_UP: case RC_PFX: return EF_PADS;
+    case RC_KEY_DN: case RC_KEY_UP: return EF_SLICES;
+    case RC_SHOT_DN: case RC_SHOT_UP: case RC_CHROM_DN: case RC_CHROM_UP: case RC_LOOP:
+    case RC_HALF: case RC_JOG: case RC_ROLE: return EF_AUTO;
+    default: return e->op >= RC_SET8 ? EF_AUTO : 0u;
     }
 }
 static int ed_state(uint32_t p, const rc_ev_t *e)   /* part of a take's STATE (how the FM-1 was set): not shown */
@@ -50,11 +50,16 @@ static int ed_shown(uint32_t p, const rc_ev_t *e)   /* in the lane in focus, and
     uint32_t l = ed_lane(e);
     return l && (ed.focus == EF_ALL || ed.focus == l) && !ed_state(p, e);
 }
-static int ed_held(uint32_t op) { return op == RC_KEY_DN || op == RC_PAD_DN || op == RC_SHOT_DN || op == RC_CHROM_DN; }
+static int ed_held(uint32_t op)
+{
+    op &= (uint32_t)~RC_FRESH;
+    return op == RC_KEY_DN || op == RC_PAD_DN || op == RC_SHOT_DN || op == RC_CHROM_DN;
+}
 static uint32_t ed_k(const rc_ev_t *e)   /* what pairs a down with its up: the key, the pad, the shot, the note */
 {
-    return e->op == RC_CHROM_DN || e->op == RC_CHROM_UP ? e->a >> 4 & 15u : e->op == RC_PAD_DN || e->op == RC_PAD_UP
-           ? e->a : e->a & 15u;
+    uint32_t op = e->op & (uint8_t)~RC_FRESH;
+    return op == RC_CHROM_DN || op == RC_CHROM_UP ? e->a >> 4 & 15u : op == RC_PAD_DN || op == RC_PAD_UP ? e->a
+                                                                                                         : e->a & 15u;
 }
 static int ed_up(uint32_t p, uint32_t i) /* the up that goes with the down at i, -1 none */
 {
@@ -64,9 +69,11 @@ static int ed_up(uint32_t p, uint32_t i) /* the up that goes with the down at i,
         return -1;
     for (k = i + 1u; k < n; k += rc_len(ed_at(p, k))) {
         const rc_ev_t *e = ed_at(p, k);
-        if (e->op == d->op + 1u && ed_k(e) == ed_k(d))
+        uint32_t op = e->op & (uint8_t)~RC_FRESH;
+        uint32_t dop = d->op & (uint8_t)~RC_FRESH;
+        if (op == dop + 1u && ed_k(e) == ed_k(d))
             return (int)k;
-        if (e->op == d->op && ed_k(e) == ed_k(d))
+        if (op == dop && ed_k(e) == ed_k(d))
             break;
     }
     return -1;
@@ -209,21 +216,79 @@ static int ed_ev_ok(void)                /* EVENT on an event that is there */
 {
     return ed.lvl == ED_EVENT && ed.ev >= 0 && (uint32_t)ed.ev < pats.p[ed.pat].n;
 }
-static void ed_name(char *t, const rc_ev_t *e)   /* an event in words: "HIT 5", "PAD GLT", "SHOT 3", "MOVE @412" */
+static uint32_t ed_setting_off(const rc_ev_t *e)
 {
+    return ((uint32_t)(e->op & 15u) << 8) | e->a;
+}
+static uint32_t ed_setting_value(uint32_t p, uint32_t i)
+{
+    uint32_t v = ed_at(p, i + 1u)->t;
+    if (rc_len(ed_at(p, i)) == 3u)
+        v |= (uint32_t)ed_at(p, i + 2u)->t << 16;
+    return v;
+}
+static const char *ed_setting_name(uint32_t o)
+{
+    if (o == offsetof(settings_t, brk))
+        return "BREAK";
+    if (o >= offsetof(settings_t, tempo_x10) && o < offsetof(settings_t, tempo_x10) + sizeof set.tempo_x10)
+        return "TEMPO";
+    if (o == offsetof(settings_t, gate))
+        return "FILTER";
+    if (o >= offsetof(settings_t, gen) && o < offsetof(settings_t, gen) + sizeof set.gen)
+        return "GENERATOR";
+    if (o == offsetof(settings_t, fx) + offsetof(brk_fx_t, dj))
+        return "FILTER";
+    if (o >= offsetof(settings_t, fx) && o < offsetof(settings_t, fx) + sizeof set.fx)
+        return "FX";
+    if ((o >= offsetof(settings_t, pads) && o < offsetof(settings_t, pads) + sizeof set.pads) ||
+        (o >= offsetof(settings_t, pfx) && o < offsetof(settings_t, pfx) + sizeof set.pfx) ||
+        (o >= offsetof(settings_t, pfxx) && o < offsetof(settings_t, pfxx) + sizeof set.pfxx))
+        return "FX PADS";
+    if ((o >= offsetof(settings_t, keys) && o < offsetof(settings_t, keys) + sizeof set.keys) ||
+        (o >= offsetof(settings_t, slx) && o < offsetof(settings_t, slx) + sizeof set.slx))
+        return "SLICES";
+    if (o >= offsetof(settings_t, split) && o < offsetof(settings_t, split_rsv) + sizeof set.split_rsv)
+        return "SPLIT";
+    if (o >= offsetof(settings_t, rt_at) && o < offsetof(settings_t, rsv_fill_level) + sizeof set.rsv_fill_level)
+        return "ROUTE";
+    if (o >= offsetof(settings_t, ly_lv) && o < offsetof(settings_t, ly_hold) + sizeof set.ly_hold)
+        return "LAYER";
+    return "PARAM";
+}
+static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in words: "HIT 5", "PAD R8", "BREAK AMEN" */
+{
+    uint32_t op = e->op & (uint8_t)~RC_FRESH;
     t[0] = 0;
-    switch (e->op) {
+    switch (op) {
     case RC_KEY_DN: text_cat(t, "HIT "); int_text((int32_t)(e->a & 15u) + 1, t + 4); break;
-    case RC_ROLE: text_cat(t, "ROLE "); int_text(e->a, t + 5); break;
     case RC_PAD_DN: text_cat(t, "PAD "); text_cat(t, e->a < BRK_NPADS ? PAD_NAME[e->a] : "?"); break;
     case RC_PFX: text_cat(t, "KEY FX "); int_text((int32_t)(e->a & 15u) + 1, t + 7); break;
-    case RC_SHOT_DN: text_cat(t, "SHOT "); int_text((int32_t)(e->a & 15u) + 1, t + 5); break;
+    case RC_SHOT_DN: text_cat(t, "LAYER SHOT "); int_text((int32_t)(e->a & 15u) + 1, t + 11); break;
     case RC_CHROM_DN: text_cat(t, "NOTE S"); int_text((int32_t)(e->a & 15u) + 1, t + 6); break;
     case RC_LOOP: text_cat(t, "LOOP L"); int_text((int32_t)(e->a & 3u) + 1, t + 6); text_cat(t, e->a & 4u ? " ON" : " OFF");
         break;
-    case RC_HALF: text_cat(t, "HALF"); break;
+    case RC_HALF: text_cat(t, "HALF "); int_text((int32_t)e->a, t + 5); break;
     case RC_JOG: text_cat(t, "SCRATCH"); break;
-    default: text_cat(t, "MOVE @"); int_text((int32_t)((uint32_t)(e->op & 15u) << 8 | e->a), t + 6);
+    case RC_ROLE: text_cat(t, "ROLE "); int_text(e->a, t + 5); break;
+    default:
+        if (op >= RC_SET8) {
+            uint32_t o = ed_setting_off(e), v = ed_setting_value(p, (uint32_t)(e - ed_at(p, 0u)));
+            text_cat(t, ed_setting_name(o));
+            if (o == offsetof(settings_t, brk)) {
+                text_cat(t, " ");
+                text_cat(t, break_name(v & 255u));
+            } else if (o >= offsetof(settings_t, tempo_x10) && o < offsetof(settings_t, tempo_x10) + 2u) {
+                char bpm[12];
+                tenths_text((uint16_t)v, bpm);
+                text_cat(t, " ");
+                text_cat(t, bpm);
+            } else {
+                text_cat(t, " CHANGE");
+            }
+        } else
+            text_cat(t, "EVENT");
+        break;
     }
 }
 
@@ -236,11 +301,12 @@ static void ed_open(void)                /* EDIT from another page: SESSION, the
     ed.bar = ed.step = 0u;
     ed.ev = -1;
     ed.hold = 0u;
+    ed.tool = 1u;                        /* CLEAR TRACK is ready on K4 when EDIT opens */
     ui.page = PG_EDIT;
 }
 static void ed_say(void)                 /* where you are, said */
 {
-    char t[24];
+    char t[48];
     t[0] = 0;
     if (ed.lvl == ED_SESSION && ed.recit)
         text_cat(t, "REC");
@@ -254,7 +320,7 @@ static void ed_say(void)                 /* where you are, said */
         text_cat(t, "16TH ");
         int_text((int32_t)ed.step + 1, t + 5);
     } else if (ed_ev_ok())
-        ed_name(t, ed_at(ed.pat, (uint32_t)ed.ev));
+        ed_name(ed.pat, t, ed_at(ed.pat, (uint32_t)ed.ev));
     else
         text_cat(t, "EMPTY 16TH");
     app_say(ED_LVL[ed.lvl], t);
@@ -318,12 +384,12 @@ static void ed_walk(int32_t d)           /* SELECT: the level's next or previous
     }
     ed_say();
 }
-static void ed_lane_turn(int32_t d)      /* SEL + SELECT: the lane in focus */
+static void ed_lane_turn(int32_t d)      /* SEL + SELECT: the accordion track in focus */
 {
-    ed.focus = (uint8_t)((ed.focus + (d > 0 ? 1u : EF_N - 1u)) % EF_N);
+    ed.focus = (uint8_t)(((ed.focus - 1u + (d > 0 ? 1u : EF_N - 2u)) % (EF_N - 1u)) + 1u);
     if (ed.lvl == ED_EVENT && ed_ev_ok() && !ed_shown(ed.pat, ed_at(ed.pat, (uint32_t)ed.ev)))
         ed_into_event();
-    app_say("LANE", ED_LANE[ed.focus]);
+    app_say("TRACK", ED_LANE[ed.focus]);
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 
@@ -368,7 +434,8 @@ static void ed_key(uint32_t i, int down)
 }
 
 /* --- the knobs --- */
-static const char *const ED_TOOL_S[2] = {"COPY", "CLEAR"}, *const ED_TOOL_P[4] = {"DOUBLE", "CLEAR", "BAKE QUANT", "COPY"};
+static const char *const ED_TOOL_S[4] = {"COPY", "CLEAR TRACK", "CLEAR PATTERN", "CLEAR SESSION"};
+static const char *const ED_TOOL_P[5] = {"DOUBLE", "CLEAR TRACK", "CLEAR PATTERN", "BAKE QUANT", "COPY"};
 /* the REC item (docs/PRD_TAKE_EDITOR.md 5.1): K1 SOURCE, K2 MODE, K3 LANES, K4 COUNT-IN */
 static const char *const ED_REC_K[4] = {"SOURCE", "MODE", "LANES", "COUNT-IN"};
 static const char *const ED_SRC[RS_N] = {"BOTH", "PANEL", "MIDI"}, *const ED_MODE[RM_N] = {"NEW", "MERGE", "REPLACE"};
@@ -379,21 +446,30 @@ static void ed_rec_value(int i, char *t)
         text_cat(t, ED_SRC[set.rec_src % RS_N]);
     else if (i == 1)
         text_cat(t, ED_MODE[set.rec_mode % RM_N]);
-    else if (i == 2)
-        text_cat(t, set.rec_lanes == RL_ALL ? "ALL" : set.rec_lanes == RL_FOCUS ? "FOCUS"
-                    : ED_LANE[(set.rec_lanes - RL_FOCUS) % EF_N]);
+    else if (i == 2) {
+        if (set.rec_lanes == RL_ALL)
+            text_cat(t, "ALL");
+        else if (set.rec_lanes == RL_FOCUS)
+            text_cat(t, "FOCUS");
+        else if (set.rec_lanes == RL_FOCUS + RL_HITS)
+            text_cat(t, "SLICES");
+        else if (set.rec_lanes == RL_FOCUS + RL_PADS)
+            text_cat(t, "FX PADS");
+        else
+            text_cat(t, "AUTOMATION");
+    }
     else
         text_cat(t, ED_COUNT[set.rec_count % 3u]);
 }
 static void ed_rec_turn(int i, int32_t d)
 {
-    char t[24];
+    char t[48];
     if (i == 0)
         set.rec_src = (uint8_t)clamp((int32_t)set.rec_src + d, 0, RS_N - 1);
     else if (i == 1)
         set.rec_mode = (uint8_t)clamp((int32_t)set.rec_mode + d, 0, RM_N - 1);
-    else if (i == 2)                     /* ALL, FOCUS, HITS, PADS, LAYER, MOVES */
-        set.rec_lanes = (uint8_t)clamp((int32_t)set.rec_lanes + d, 0, (int32_t)(RL_FOCUS + RL_MOVES));
+    else if (i == 2)                     /* ALL, FOCUS, SLICES, FX PADS, AUTOMATION */
+        set.rec_lanes = (uint8_t)clamp((int32_t)set.rec_lanes + d, 0, (int32_t)(RL_FOCUS + RL_LAYER));
     else
         set.rec_count = (uint8_t)clamp((int32_t)set.rec_count + d, 0, 2);
     set_dirty = 1u;
@@ -415,10 +491,9 @@ static const char *ed_knob(uint32_t i)   /* the knob's name */
     {
         const rc_ev_t *e = ed_at(ed.pat, (uint32_t)ed.ev);
         uint32_t l = ed_lane(e);
-        static const char *const KE[EF_N][4] = {{"", "", "", ""}, {"SLICE", "NUDGE", "LENGTH", "VELOCITY"},
-                                                {"PAD", "NUDGE", "LENGTH", "DEL COPY"},
-                                                {"SOUND", "NUDGE", "LENGTH", "DEL COPY"},
-                                                {"MOVE", "SHIFT", "", "VALUE"}};
+        static const char *const KE[EF_N][4] = {{"", "", "", ""}, {"PAD", "NUDGE", "LENGTH", "DEL COPY"},
+                                                {"SLICE", "NUDGE", "LENGTH", "VELOCITY"},
+                                                {"PARAM", "NUDGE", "LENGTH", "VALUE"}};
         if (i == 2u && !ed_held(e->op))
             return "";
         return KE[l][i & 3u];
@@ -452,7 +527,7 @@ static void ed_value(int i, char *t)     /* the knob's value */
             int_text(q->quant, t);
             text_cat(t, "%");
         } else if (k == 3) {
-            text_cat(t, ed.lvl == ED_SESSION ? ED_TOOL_S[ed.tool % 2u] : ED_TOOL_P[ed.tool % 4u]);
+            text_cat(t, ed.lvl == ED_SESSION ? ED_TOOL_S[ed.tool % 4u] : ED_TOOL_P[ed.tool % 5u]);
         }
         return;
     }
@@ -472,17 +547,18 @@ static void ed_value(int i, char *t)     /* the knob's value */
     }
     {
         const rc_ev_t *e = ed_at(ed.pat, (uint32_t)ed.ev);
+        uint32_t op = e->op & (uint8_t)~RC_FRESH;
         int u = ed_up(ed.pat, (uint32_t)ed.ev);
         if (i == 0) {
-            if (e->op == RC_PAD_DN)
+            if (op == RC_PAD_DN)
                 text_cat(t, e->a < BRK_NPADS ? PAD_NAME[e->a] : "?");
-            else if (e->op == RC_KEY_DN)
+            else if (op == RC_KEY_DN)
                 int_text((int32_t)(e->a & 15u) + 1, t);
-            else if (e->op == RC_SHOT_DN || e->op == RC_CHROM_DN || e->op == RC_PFX) {
-                t[0] = e->op == RC_PFX ? 'K' : 'S';
+            else if (op == RC_SHOT_DN || op == RC_CHROM_DN || op == RC_PFX) {
+                t[0] = op == RC_PFX ? 'K' : 'S';
                 int_text((int32_t)(e->a & 15u) + 1, t + 1);
             } else
-                ed_name(t, e);
+                ed_name(ed.pat, t, e);
         } else if (i == 1) {             /* how far off its 16th (a 16th is 100 %) */
             int32_t x = ((int32_t)e->t - (int32_t)((e->t + RC_TPS / 2u) / RC_TPS * RC_TPS)) * 100 / (int32_t)RC_TPS;
             if (x > 0)
@@ -492,14 +568,11 @@ static void ed_value(int i, char *t)     /* the knob's value */
         } else if (i == 2 && u >= 0) {   /* held: in 16ths */
             tenths_text(((int32_t)ed_at(ed.pat, (uint32_t)u)->t - (int32_t)e->t) * 10 / (int32_t)RC_TPS, t);
             text_cat(t, " 16TH");
-        } else if (i == 3 && e->op == RC_KEY_DN) {   /* VELOCITY: 1..16 (SEL: away, copied) */
+        } else if (i == 3 && op == RC_KEY_DN) {   /* VELOCITY: 1..16 (SEL: away, copied) */
             int_text((int32_t)ed_vel(e), t);
             text_cat(t, "/16");
-        } else if (i == 3 && ed_lane(e) == EF_MOVES) {
-            if (e->op >= RC_SET8 && e->op < RC_SET32)
-                int_text((int32_t)ed_at(ed.pat, (uint32_t)ed.ev + 1u)->t, t);
-            else
-                text_cat(t, "-");
+        } else if (i == 3 && ed_lane(e) == EF_AUTO) {
+            ed_name(ed.pat, t, e);
         } else if (i == 3)
             text_cat(t, "SEL: L R");
     }
@@ -507,22 +580,70 @@ static void ed_value(int i, char *t)     /* the knob's value */
 static void ed_clear(uint32_t p)         /* a pattern's recording and its lanes away */
 {
     pat_t *q = &pats.p[p];
-    if (set.pattern % NPAT == p)
-        rp.on = 0u;
+    if (rp.on && set.pattern % NPAT == p)
+        rp_give_back();
     rc_cut(p);
     q->bars = 0u;
     q->next = RC_SELF;
     q->flags = q->quant = 0u;
     q->lane[LANE_KICK] = q->lane[LANE_SNARE] = q->lane[LANE_HAT] = 0u;
 }
+static void ed_clear_track(uint32_t p, uint32_t track)
+{
+    uint32_t i = 0u;
+    pat_t *q = &pats.p[p];
+    if (rp.on && set.pattern % NPAT == p)
+        rp_give_back();
+    while (i < q->n) {
+        rc_ev_t *e = ed_at(p, i);
+        uint32_t len = rc_len(e), lane = ed_lane(e);
+        if (lane && (track == EF_ALL || lane == track)) {
+            int u = ed_up(p, i);
+            if (u >= 0)
+                rc_remove(p, (uint32_t)u, 1u);
+            rc_remove(p, i, len);
+        } else
+            i += len;
+    }
+    ed.ev = -1;
+    rc_dirty = 1u;
+    set_dirty = 1u;
+}
+static void ed_clear_session(void)
+{
+    uint32_t p;
+    if (rp.on)
+        rp_give_back();
+    for (p = 0; p < NPAT; p++)
+        ed_clear(p);
+    ed.pat = 0u;
+    ed.bar = ed.step = 0u;
+    ed.ev = -1;
+    ed.recit = 0u;
+    rc_dirty = 1u;
+    set_dirty = 1u;
+    pat_apply();
+}
 static void ed_tool(void)                /* SEL + K4 on SESSION or PATTERN: the tool picked, done */
 {
     uint32_t p = ed.pat, i, k, n;
     pat_t *q = &pats.p[p];
-    const char *tl = ed.lvl == ED_SESSION ? ED_TOOL_S[ed.tool % 2u] : ED_TOOL_P[ed.tool % 4u];
-    if (tl[1] == 'L') {                  /* CLEAR */
+    const char *tl = ed.lvl == ED_SESSION ? ED_TOOL_S[ed.tool % 4u] : ED_TOOL_P[ed.tool % 5u];
+    uint32_t clear_tool = ed.lvl == ED_SESSION ? ed.tool == 1u ? 1u : ed.tool == 2u ? 2u : ed.tool == 3u ? 3u : 0u
+                                               : ed.tool == 1u ? 1u : ed.tool == 2u ? 2u : 0u;
+    if (clear_tool == 1u) {
+        ed_clear_track(p, ed.focus);
+        app_say("CLEAR", ED_LANE[ed.focus]);
+        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        return;
+    } else if (clear_tool == 2u) {
         ed_clear(p);
         pat_apply();
+    } else if (clear_tool == 3u) {
+        ed_clear_session();
+        app_say("CLEAR", "SESSION");
+        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        return;
     } else if (tl[0] == 'C') {           /* COPY: into the next empty pattern, chained after this one */
         uint32_t e = NPAT;
         for (k = 1u; k < NPAT && e >= NPAT; k++)
@@ -654,7 +775,8 @@ static void ed_turn(int i, int32_t d)
             ed_tool();
             return;
         } else
-            ed.tool = (uint8_t)((ed.tool + (d > 0 ? 1u : 3u)) % (ed.lvl == ED_SESSION ? 2u : 4u));
+            ed.tool = (uint8_t)((ed.tool + (d > 0 ? 1u : (ed.lvl == ED_SESSION ? 3u : 4u))) %
+                                (ed.lvl == ED_SESSION ? 4u : 5u));
         set_dirty = 1u;
         rc_dirty = 1u;
     } else if (ed.lvl == ED_BAR) {
@@ -694,18 +816,17 @@ static void ed_turn(int i, int32_t d)
         return;
     } else {
         rc_ev_t *e = ed_at(p, (uint32_t)ed.ev);
+        uint32_t op = e->op & (uint8_t)~RC_FRESH;
         uint32_t l = ed_lane(e);
         int u = ed_up(p, (uint32_t)ed.ev), r = ed.ev;
-        if (i == 0 && l != EF_MOVES) {   /* SLICE, PAD, SOUND: another (its up too) */
-            uint32_t a = e->a, lo = e->op == RC_LOOP ? 3u : e->op == RC_PAD_DN ? BRK_NPADS - 1u : 15u;
-            uint32_t m = e->op == RC_PAD_DN || e->op == RC_ROLE ? 0xFFu : e->op == RC_LOOP ? 3u : 15u;
-            if (e->op == RC_ROLE)
-                lo = 3u;
+        if (i == 0 && (l == EF_SLICES || (l == EF_PADS && op == RC_PAD_DN))) {
+            uint32_t a = e->a, lo = op == RC_PAD_DN ? BRK_NPADS - 1u : 15u;
+            uint32_t m = op == RC_PAD_DN ? 0xFFu : 15u;
             a = (a & ~m) | (uint32_t)clamp((int32_t)(a & m) + d, 0, (int32_t)lo);
             e->a = (uint8_t)a;
             if (u >= 0)
-                ed_at(p, (uint32_t)u)->a = (uint8_t)(e->op == RC_CHROM_DN ? a : (ed_at(p, (uint32_t)u)->a & ~m) | (a & m));
-            if (e->op == RC_KEY_DN) {
+                ed_at(p, (uint32_t)u)->a = (uint8_t)((ed_at(p, (uint32_t)u)->a & ~m) | (a & m));
+            if (op == RC_KEY_DN) {
                 ed.slice = (uint8_t)(a & 15u);
                 if (!playing_now()) {    /* (stopped: heard) */
                     brk_key((int)(a & 15u), 1);
@@ -722,7 +843,7 @@ static void ed_turn(int i, int32_t d)
         } else if (i == 2 && u >= 0) {   /* LENGTH: a 12th of a 16th a detent */
             int32_t l = (int32_t)ed_at(p, (uint32_t)u)->t - (int32_t)e->t + d * (int32_t)(RC_TPS / 12u);
             r = ed_shift(p, (uint32_t)ed.ev, 0, clamp(l, 1, (int32_t)ED_BAR_T * 8));
-        } else if (i == 3 && e->op == RC_KEY_DN && !sel) {   /* VELOCITY: a 16th of full a detent */
+        } else if (i == 3 && op == RC_KEY_DN && !sel) {   /* VELOCITY: a 16th of full a detent */
             uint32_t v = (uint32_t)clamp((int32_t)ed_vel(e) + d, 1, 16);
             e->a = (uint8_t)((e->a & 15u) | (16u - v) << 4);
             if (!playing_now()) {        /* (stopped: heard) */
@@ -730,8 +851,8 @@ static void ed_turn(int i, int32_t d)
                 brk_key((int)(e->a & 15u), 0);
             }
             rc_dirty = 1u;
-        } else if (i == 3 && l == EF_MOVES && !sel) {   /* VALUE: a byte's setting up or down */
-            if (e->op >= RC_SET8 && e->op < RC_SET32) {
+        } else if (i == 3 && l == EF_AUTO && !sel) {   /* VALUE: a byte's setting up or down */
+            if (op >= RC_SET8 && op < RC_SET32) {
                 rc_ev_t *v = ed_at(p, (uint32_t)ed.ev + 1u);
                 v->t = (uint16_t)clamp((int32_t)v->t + d, 0, 255);
                 rc_dirty = 1u;
@@ -763,222 +884,339 @@ static void ed_turn(int i, int32_t d)
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 
-/* --- the view (44..191: the overview, the lanes, the info line) --- */
-#define ED_OV_Y 46                       /* the overview strip: the 16 patterns */
-#define ED_LN_Y 66                       /* the lanes */
-#define ED_LN_H 98
-#define ED_INFO_Y 170                    /* the info line */
-static void ed_lanes_geo(uint32_t l, int32_t *y, int32_t *h)   /* lane l's rows (1..4) */
+/* --- the three-track roll (44..191). SELECT + SEL picks a track; its body opens between the other headers. --- */
+#define ED_TRACK_TOP 45
+#define ED_TRACK_BOTTOM 190
+#define ED_TRACK_HEAD 14
+#define ED_TRACK_BODY (ED_TRACK_BOTTOM - ED_TRACK_TOP - 3 * ED_TRACK_HEAD)
+#define ED_GRID_X 34
+#define ED_GRID_W 200
+enum { EA_BREAK, EA_TEMPO, EA_FX, EA_PADS, EA_SLICES, EA_FILTER, EA_GEN, EA_LAYER, EA_OTHER, EA_N };
+static const char *const ED_AUTO_NAME[EA_N] = {"BREAK", "TEMPO", "FX", "FX PADS", "SLICES", "FILTER", "GEN", "LAYER", "OTHER"};
+
+static void ed_track_geo(uint32_t track, int32_t *head_y, int32_t *body_y)
 {
-    if (ed.focus == EF_ALL) {
-        *h = ED_LN_H / 4 - 2;
-        *y = ED_LN_Y + (int32_t)(l - 1u) * (ED_LN_H / 4);
+    *head_y = ED_TRACK_TOP + (int32_t)(track - 1u) * ED_TRACK_HEAD + (track > ed.focus ? ED_TRACK_BODY : 0);
+    *body_y = *head_y + ED_TRACK_HEAD;
+}
+static uint32_t ed_view_span(uint32_t p) { return ed.lvl >= ED_BAR ? ED_BAR_T : pat_ticks(p); }
+static uint32_t ed_view_lo(void) { return ed.lvl >= ED_BAR ? (uint32_t)ed.bar * ED_BAR_T : 0u; }
+static int32_t ed_x_at(int32_t t, uint32_t lo, uint32_t span)
+{
+    return ED_GRID_X + ((t - (int32_t)lo) * ED_GRID_W) / (int32_t)span;
+}
+static uint32_t ed_auto_row(const rc_ev_t *e)
+{
+    uint32_t op = e->op & (uint8_t)~RC_FRESH, o;
+    if (op == RC_HALF || op == RC_JOG || op == RC_ROLE)
+        return EA_OTHER;
+    if (op == RC_LOOP || op == RC_SHOT_DN || op == RC_SHOT_UP || op == RC_CHROM_DN || op == RC_CHROM_UP)
+        return EA_LAYER;
+    if (op < RC_SET8)
+        return EA_OTHER;
+    o = ed_setting_off(e);
+    if (o == offsetof(settings_t, brk) || (o >= offsetof(settings_t, split) && o < offsetof(settings_t, split_rsv)))
+        return EA_BREAK;
+    if (o >= offsetof(settings_t, tempo_x10) && o < offsetof(settings_t, tempo_x10) + sizeof set.tempo_x10)
+        return EA_TEMPO;
+    if (o == offsetof(settings_t, gate) || o == offsetof(settings_t, fx) + offsetof(brk_fx_t, dj))
+        return EA_FILTER;
+    if ((o >= offsetof(settings_t, fx) && o < offsetof(settings_t, fx) + sizeof set.fx) ||
+        (o >= offsetof(settings_t, fx_ext) && o < offsetof(settings_t, fx_ext) + sizeof set.fx_ext) ||
+        (o >= offsetof(settings_t, mbc) && o < offsetof(settings_t, mbc) + sizeof set.mbc) ||
+        (o >= offsetof(settings_t, mbc_ext) && o < offsetof(settings_t, mbc_ext) + sizeof set.mbc_ext) ||
+        (o >= offsetof(settings_t, fxx) && o < offsetof(settings_t, fxx) + sizeof set.fxx) ||
+        (o >= offsetof(settings_t, fxx_ext) && o < offsetof(settings_t, fxx_ext) + sizeof set.fxx_ext))
+        return EA_FX;
+    if ((o >= offsetof(settings_t, pads) && o < offsetof(settings_t, pads) + sizeof set.pads) ||
+        (o >= offsetof(settings_t, pfx) && o < offsetof(settings_t, pfx) + sizeof set.pfx) ||
+        (o >= offsetof(settings_t, pfxx) && o < offsetof(settings_t, pfxx) + sizeof set.pfxx))
+        return EA_PADS;
+    if ((o >= offsetof(settings_t, keys) && o < offsetof(settings_t, keys) + sizeof set.keys) ||
+        (o >= offsetof(settings_t, slx) && o < offsetof(settings_t, slx) + sizeof set.slx))
+        return EA_SLICES;
+    if (o >= offsetof(settings_t, gen) && o < offsetof(settings_t, gen) + sizeof set.gen)
+        return EA_GEN;
+    return EA_OTHER;
+}
+static void ed_track_summary(uint32_t p, uint32_t track, char *t)
+{
+    uint32_t i, n = 0u, slices = 0u, pads = 0u, auto_mask = 0u, k, shown = 0u, pad_count = 0u, auto_count = 0u;
+    const pat_t *q = &pats.p[p];
+    t[0] = 0;
+    for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
+        const rc_ev_t *e = ed_at(p, i);
+        uint32_t lane = ed_lane(e), op = e->op & (uint8_t)~RC_FRESH;
+        if (ed_state(p, e) || lane != track)
+            continue;
+        n++;
+        if (track == EF_SLICES && op == RC_KEY_DN)
+            slices |= 1u << (e->a & 15u);
+        else if (track == EF_PADS && (op == RC_PAD_DN || op == RC_PFX))
+            pads |= 1u << (e->a & 15u);
+        else if (track == EF_AUTO)
+            auto_mask |= 1u << ed_auto_row(e);
+    }
+    int_text((int32_t)n, t);
+    text_cat(t, track == EF_AUTO ? " CHANGES" : " EVENTS");
+    if (track == EF_SLICES) {
+        for (k = 0; k < 16u; k++)
+            shown += (slices >> k) & 1u;
+        text_cat(t, " / ");
+        int_text((int32_t)shown, t + text_len(t));
+        text_cat(t, " SLICES");
+    } else if (track == EF_PADS) {
+        for (k = 0; k < NPFX; k++)
+            pad_count += (pads >> k) & 1u;
+        text_cat(t, " / ");
+        for (k = 0; k < NPFX && shown < 2u; k++)
+            if (pads >> k & 1u) {
+                if (shown++)
+                    text_cat(t, " ");
+                text_cat(t, PAD_NAME[k]);
+            }
+        if (!shown)
+            text_cat(t, "NO PADS");
+        if (pad_count > 2u)
+            text_cat(t, " +");
     } else {
-        int32_t k = (int32_t)l - 1, f = (int32_t)ed.focus - 1;
-        *h = l == ed.focus ? ED_LN_H - 3 * 8 - 2 : 6;
-        *y = ED_LN_Y + (k < f ? k * 8 : k == f ? k * 8 : (int32_t)(ED_LN_H - 3 * 8) + (k - 1) * 8);
+        for (k = 0; k < EA_N; k++)
+            auto_count += (auto_mask >> k) & 1u;
+        for (k = 0; k < EA_N && shown < 2u; k++)
+            if (auto_mask >> k & 1u) {
+                text_cat(t, " / ");
+                text_cat(t, ED_AUTO_NAME[k]);
+                shown++;
+            }
+        if (shown == 0u)
+            text_cat(t, " / NO MOVES");
+        else if (auto_count > 2u)
+            text_cat(t, " +");
     }
 }
-static void ed_scene(const brk_status_t *st)   /* everything, in screen rows (each strip draws its own rows) */
+static void ed_draw_header(uint32_t p, uint32_t track)
 {
-    uint32_t p = ed.pat, i, l, span, lo;
+    int32_t y, body;
+    char t[48];
+    ed_track_geo(track, &y, &body);
+    ed_track_summary(p, track, t);
+    cv_rect(4, y, 232, ED_TRACK_HEAD - 1, track == ed.focus ? C_BLOCK_HI : C_BLOCK);
+    cv_text(9, y + 3, &FONT_T, ED_LANE[track], track == ed.focus ? C_HI : C_GRAY);
+    cv_text(230 - text_w(&FONT_XS, t), y + 4, &FONT_XS, t, track == ed.focus ? C_WHITE : C_DIM);
+    if (track == ed.focus)
+        cv_frame(4, y, 232, ED_TRACK_HEAD - 1, C_WHITE);
+    (void)body;
+}
+static void ed_draw_time_base(uint32_t p, int32_t body_y, int32_t body_h,
+                              int32_t *grid_y, int32_t *grid_h, uint32_t *lo, uint32_t *span)
+{
+    uint32_t i, steps;
+    int32_t x;
+    char t[48];
+    *span = ed_view_span(p);
+    *lo = ed_view_lo();
+    *grid_y = body_y + 12;
+    *grid_h = body_h - 14;
+    cv_rect(4, body_y, 232, body_h, C_BLACK);
+    t[0] = 0;
+    if (ed.lvl == ED_SESSION) {
+        t[0] = 'P';
+        int_text((int32_t)p + 1, t + 1);
+        text_cat(t, "  /  ");
+        int_text((int32_t)pat_bars(p), t + text_len(t));
+        text_cat(t, pat_bars(p) == 1u ? " BAR" : " BARS");
+    } else if (ed.lvl == ED_PATTERN) {
+        text_cat(t, "PATTERN  P");
+        int_text((int32_t)p + 1, t + text_len(t));
+        text_cat(t, "  /  BAR ");
+        int_text((int32_t)ed.bar + 1, t + text_len(t));
+    } else {
+        text_cat(t, "BAR ");
+        int_text((int32_t)ed.bar + 1, t + text_len(t));
+        text_cat(t, "  /  16TH ");
+        int_text((int32_t)ed.step + 1, t + text_len(t));
+    }
+    cv_text(7, body_y + 2, &FONT_XS, t, C_GRAY);
+    if (ed.lvl == ED_EVENT && ed_ev_ok()) {
+        ed_name(p, t, ed_at(p, (uint32_t)ed.ev));
+        cv_text(232 - text_w(&FONT_XS, t), body_y + 2, &FONT_XS, t, C_HI);
+    }
+    cv_rect(ED_GRID_X, *grid_y, ED_GRID_W, *grid_h, C_BLACK);
+    steps = *span / RC_TPS;
+    for (i = 0; i <= steps; i++) {
+        x = ED_GRID_X + (int32_t)(i * ED_GRID_W / steps);
+        cv_rect(x, *grid_y, 1, *grid_h, (i % 16u) == 0u ? C_LINE : (i % 4u) == 0u ? C_BLOCK : C_BLACK);
+    }
+    if (ed.lvl == ED_PATTERN) {
+        int32_t a = ED_GRID_X + (int32_t)((uint32_t)ed.bar * ED_BAR_T * ED_GRID_W / *span);
+        int32_t b = ED_GRID_X + (int32_t)(((uint32_t)ed.bar + 1u) * ED_BAR_T * ED_GRID_W / *span);
+        cv_frame(a, *grid_y, b - a > 1 ? b - a : 2, *grid_h, C_WHITE);
+    } else if (ed.lvl >= ED_BAR) {
+        int32_t a = ED_GRID_X + (int32_t)((uint32_t)ed.step * ED_GRID_W / 16u);
+        cv_frame(a, *grid_y, ED_GRID_W / 16 + 1, *grid_h, C_WHITE);
+    }
+}
+static void ed_draw_playhead(const brk_status_t *st, uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
+{
+    int32_t now = rp.run && set.pattern % NPAT == p ? rc_tick(st) - (int32_t)rp.t0 : -1;
+    if (now >= (int32_t)lo && (uint32_t)now < lo + span)
+        cv_rect(ed_x_at(now, lo, span), gy, 1, gh, th_warn);
+}
+static void ed_draw_pads(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
+{
+    uint32_t i;
+    int32_t row_h = gh / (int32_t)NPFX, y;
     const pat_t *q = &pats.p[p];
-    int32_t x, y, h, now = rp.run && set.pattern % NPAT == p ? rc_tick(st) - (int32_t)rp.t0 : -1;
-    int32_t held[16 + NPFX + 16];
-    char t[40];
-    /* the overview: the 16 patterns, a cell each (recorded: lit, its events as ticks), the one framed white, the one
-     * playing underlined */
-    for (i = 0; i < NPAT; i++) {
-        const pat_t *r = &pats.p[i];
-        x = (int32_t)i * 15;
-        cv_rect(x + 1, ED_OV_Y, 13, 14, r->bars ? C_BLOCK : C_BLACK);
-        if (!r->bars)
-            cv_frame(x + 1, ED_OV_Y, 13, 14, C_LINE);
-        else
-            cv_rect(x + 2, ED_OV_Y + 12 - (int32_t)(r->n > 110u ? 11u : r->n / 10u), 11,
-                    1 + (int32_t)(r->n > 110u ? 11u : r->n / 10u), C_DIM);
-        t[0] = 0;
-        int_text((int32_t)i + 1, t);
-        cv_text(x + 1 + (13 - text_w(&FONT_XS, t)) / 2, ED_OV_Y + 2, &FONT_XS, t, r->bars ? C_HI : C_DIM);
-        if (i == p && !(ed.recit && ed.lvl == ED_SESSION))
-            cv_frame(x, ED_OV_Y - 1, 15, 16, C_WHITE);
-        if (rp.run && set.pattern % NPAT == i)
-            cv_rect(x + 1, ED_OV_Y + 15, 13, 2, rc.on ? th_warn : C_AMB);
-        if (rc.punch && rc.punch_p == i) /* (a punch armed there: a red corner) */
-            cv_rect(x + 10, ED_OV_Y + 1, 3, 3, th_warn);
+    for (i = 0; i < NPFX; i++) {
+        y = gy + (int32_t)i * row_h;
+        cv_text(3, y + 1, &FONT_XS, PAD_NAME[i], C_DIM);
+        cv_rect(ED_GRID_X, y + row_h - 1, ED_GRID_W, 1, C_BLOCK);
     }
-    if (ed.lvl == ED_SESSION && ed.recit) {   /* the REC item: how recording goes, in words */
-        static const char *const LB[EF_N] = {"", "H", "P", "L", "M"};
-        uint32_t m = rc_lanes_now();
-        cv_frame(4, ED_LN_Y - 2, 232, ED_LN_H + 2, C_WHITE);
-        t[0] = 0;
-        text_cat(t, "REC: ");
-        text_cat(t, ED_MODE[set.rec_mode % RM_N]);
-        text_cat(t, set.rec_mode == RM_NEW ? " TAKE" : " OVERDUB");
-        cv_text(12, ED_LN_Y + 4, &FONT_T, t, C_HI);
-        t[0] = 0;
-        text_cat(t, set.rec_mode == RM_NEW ? "REC, THEN PLAY OR MIDI START" : "PLAYING: REC RECORDS AT ONCE");
-        cv_text(12, ED_LN_Y + 24, &FONT_XS, t, C_GRAY);
-        t[0] = 0;
-        text_cat(t, "FROM ");
-        text_cat(t, ED_SRC[set.rec_src % RS_N]);
-        text_cat(t, "  MIDI CH ");
-        if (set.midi_ch)
-            int_text(set.midi_ch, t + text_len(t));
-        else
-            text_cat(t, "ALL");
-        cv_text(12, ED_LN_Y + 38, &FONT_XS, t, C_GRAY);
-        cv_text(12, ED_LN_Y + 52, &FONT_XS, "NOTES 48-63 SLICES, 64-74 PADS", C_DIM);
-        for (l = 1u; l < EF_N; l++) {    /* the lanes armed, lit */
-            x = 12 + (int32_t)(l - 1u) * 22;
-            cv_rect(x, ED_LN_Y + 68, 18, 16, m >> l & 1u ? C_AMB : C_BLOCK);
-            cv_text(x + 5, ED_LN_Y + 72, &FONT_XS, LB[l], m >> l & 1u ? C_BLACK : C_DIM);
-        }
-        t[0] = 0;
-        if (set.rec_count) {
-            text_cat(t, "COUNT-IN ");
-            text_cat(t, ED_COUNT[set.rec_count % 3u]);
-        }
-        cv_text(110, ED_LN_Y + 72, &FONT_XS, t, C_GRAY);
-        t[0] = 0;
-        if (rc.punch) {
-            text_cat(t, "PUNCH: P");
-            int_text((int32_t)rc.punch_p + 1, t + text_len(t));
-            if ((uint32_t)(rc.punch_hi - rc.punch_lo) <= ED_BAR_T) {
-                text_cat(t, " BAR ");
-                int_text((int32_t)(rc.punch_lo / ED_BAR_T) + 1, t + text_len(t));
-            }
-        } else
-            text_cat(t, "SEL + REC ON A BAR: PUNCH");
-        cv_text(6, ED_INFO_Y, &FONT_XS, t, C_GRAY);
-        return;
+    for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
+        const rc_ev_t *e = ed_at(p, i);
+        uint32_t op = e->op & (uint8_t)~RC_FRESH, pad;
+        int32_t x0, x1, by, rh = row_h - 2;
+        int u;
+        if (ed_state(p, e) || (op != RC_PAD_DN && op != RC_PFX))
+            continue;
+        pad = e->a & 15u;
+        if (pad >= NPFX)
+            continue;
+        x0 = ed_x_at(e->t, lo, span);
+        by = gy + (int32_t)pad * row_h;
+        u = op == RC_PAD_DN ? ed_up(p, i) : -1;
+        x1 = u >= 0 ? ed_x_at(ed_at(p, (uint32_t)u)->t, lo, span) : x0 + 2;
+        if (x1 <= x0)
+            x1 = x0 + 2;
+        if (x0 < ED_GRID_X)
+            x0 = ED_GRID_X;
+        if (x1 > ED_GRID_X + ED_GRID_W)
+            x1 = ED_GRID_X + ED_GRID_W;
+        if (x0 >= ED_GRID_X + ED_GRID_W || x1 <= ED_GRID_X)
+            continue;
+        cv_rect(x0, by + 1, x1 - x0, rh > 2 ? rh : 2,
+                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : op == RC_PFX ? C_AMB : C_HI);
     }
-    /* the lanes: the time shown (SESSION / PATTERN: the pattern; BAR / EVENT: the bar) */
-    span = ed.lvl >= ED_BAR ? ED_BAR_T : pat_ticks(p);
-    lo = ed.lvl >= ED_BAR ? (uint32_t)ed.bar * ED_BAR_T : 0u;
-    for (l = 1u; l < EF_N; l++) {
-        static const char *const LN[EF_N] = {"", "H", "P", "L", "M"};
-        ed_lanes_geo(l, &y, &h);
-        cv_rect(10, y, 230, h, ed.focus == l ? C_BLOCK : C_BLACK);
-        if (h >= 8)
-            cv_text(1, y + (h - 8) / 2, &FONT_T, LN[l], ed.focus == l ? C_HI : C_DIM);
-    }
-    if (ed.lvl >= ED_BAR)                /* the 16ths (the one framed white), or the bars */
-        for (i = 0; i < 16u; i++) {
-            x = 10 + (int32_t)(i * 230u / 16u);
-            cv_rect(x, ED_LN_Y - 2, 1, ED_LN_H + 2, (i & 3u) ? C_BLACK : C_LINE);
-            if (i == ed.step && ed.lvl == ED_BAR)
-                cv_frame(x, ED_LN_Y - 2, 230 / 16 + 1, ED_LN_H + 2, C_WHITE);
+}
+static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
+{
+    uint32_t i;
+    int32_t row_h = gh / 16, y;
+    const pat_t *q = &pats.p[p];
+    for (i = 0; i < 16u; i++) {
+        uint32_t slice = 15u - i;
+        y = gy + (int32_t)i * row_h;
+        {
+            char t[8];
+            int_text((int32_t)slice + 1, t);
+            cv_text(8, y, &FONT_XS, t, slice == 0u ? C_AMB : C_DIM);
         }
+        cv_rect(ED_GRID_X, y + row_h - 1, ED_GRID_W, 1, C_BLOCK);
+    }
+    for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
+        const rc_ev_t *e = ed_at(p, i);
+        uint32_t op = e->op & (uint8_t)~RC_FRESH, slice;
+        int32_t x0, x1, row;
+        int u;
+        if (ed_state(p, e) || op != RC_KEY_DN)
+            continue;
+        slice = e->a & 15u;
+        row = 15 - (int32_t)slice;
+        x0 = ed_x_at(e->t, lo, span);
+        u = ed_up(p, i);
+        x1 = u >= 0 ? ed_x_at(ed_at(p, (uint32_t)u)->t, lo, span) : x0 + 2;
+        if (x1 <= x0)
+            x1 = x0 + 2;
+        if (x0 < ED_GRID_X)
+            x0 = ED_GRID_X;
+        if (x1 > ED_GRID_X + ED_GRID_W)
+            x1 = ED_GRID_X + ED_GRID_W;
+        if (x0 >= ED_GRID_X + ED_GRID_W || x1 <= ED_GRID_X)
+            continue;
+        y = gy + row * row_h;
+        cv_rect(x0, y + 1, x1 - x0, row_h > 2 ? row_h - 1 : 1,
+                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : C_HI);
+    }
+}
+static void ed_draw_auto(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
+{
+    uint32_t i;
+    int32_t row_h = gh / EA_N, y;
+    const pat_t *q = &pats.p[p];
+    for (i = 0; i < EA_N; i++) {
+        y = gy + (int32_t)i * row_h;
+        cv_text(2, y + 1, &FONT_XS, ED_AUTO_NAME[i], C_DIM);
+        cv_rect(ED_GRID_X, y + row_h - 1, ED_GRID_W, 1, C_BLOCK);
+    }
+    for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
+        const rc_ev_t *e = ed_at(p, i);
+        uint32_t op = e->op & (uint8_t)~RC_FRESH, row = ed_auto_row(e);
+        int32_t x0, x1, yy, rh = row_h - 2;
+        int u;
+        if (ed_state(p, e) || ed_lane(e) != EF_AUTO || op == RC_SHOT_UP || op == RC_CHROM_UP)
+            continue;
+        x0 = ed_x_at(e->t, lo, span);
+        u = ed_held(op) ? ed_up(p, i) : -1;
+        x1 = u >= 0 ? ed_x_at(ed_at(p, (uint32_t)u)->t, lo, span) : x0 + 2;
+        if (x1 <= x0)
+            x1 = x0 + 2;
+        if (x0 < ED_GRID_X)
+            x0 = ED_GRID_X;
+        if (x1 > ED_GRID_X + ED_GRID_W)
+            x1 = ED_GRID_X + ED_GRID_W;
+        if (x0 >= ED_GRID_X + ED_GRID_W || x1 <= ED_GRID_X)
+            continue;
+        yy = gy + (int32_t)row * row_h + 1;
+        cv_rect(x0, yy, x1 - x0, rh > 2 ? rh : 2,
+                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : op >= RC_SET8 ? C_AMB : C_HI);
+    }
+}
+static void ed_draw_rec_card(int32_t y, int32_t h)
+{
+    uint32_t i;
+    char value[24];
+    static const uint8_t X[4] = {8u, 124u, 8u, 124u}, Y[4] = {18u, 18u, 54u, 54u};
+    cv_text(8, y + 2, &FONT_T, "RECORDING SETUP", C_HI);
+    for (i = 0; i < 4u; i++) {
+        value[0] = 0;
+        ed_rec_value((int)i, value);
+        cv_rect(X[i], y + Y[i], 106, 29, C_BLOCK);
+        cv_text(X[i] + 4, y + Y[i] + 2, &FONT_XS, ED_REC_K[i], C_DIM);
+        cv_text(X[i] + 4, y + Y[i] + 13, &FONT_T, value, C_WHITE);
+    }
+    cv_text(8, y + h - 10, &FONT_XS, set.rec_mode == RM_NEW ? "REC, THEN PLAY OR MIDI START" : "REC OVERDUBS WHILE PLAYING", C_GRAY);
+}
+static void ed_draw_body(const brk_status_t *st, uint32_t p, uint32_t track)
+{
+    int32_t head, by, gy, gh;
+    uint32_t lo, span;
+    ed_track_geo(track, &head, &by);
+    ed_draw_time_base(p, by, ED_TRACK_BODY, &gy, &gh, &lo, &span);
+    if (ed.lvl == ED_SESSION && ed.recit)
+        ed_draw_rec_card(by, ED_TRACK_BODY);
+    else if (track == EF_PADS)
+        ed_draw_pads(p, gy, gh, lo, span);
+    else if (track == EF_SLICES)
+        ed_draw_slices(p, gy, gh, lo, span);
     else
-        for (i = 0; i < pat_bars(p); i++) {
-            x = 10 + (int32_t)(i * 230u / pat_bars(p));
-            cv_rect(x, ED_LN_Y - 2, 1, ED_LN_H + 2, C_LINE);
-            if (i == ed.bar && ed.lvl == ED_PATTERN)
-                cv_frame(x, ED_LN_Y - 2, (int32_t)(230u / pat_bars(p)) + 1, ED_LN_H + 2, C_WHITE);
-        }
-    for (i = 0; i < sizeof held / sizeof held[0]; i++)
-        held[i] = -1;
-    for (i = 0; i < q->n; i += rc_len(&rc_ev[q->first + i])) {   /* the events */
-        const rc_ev_t *e = &rc_ev[q->first + i];
-        int32_t ex, s = e->op < RC_NOPS ? rc_hit_slot(e->op, e->a) : -1;
-        uint32_t ln = ed_lane(e);
-        int fr = ed.lvl == ED_EVENT && (int32_t)i == ed.ev;
-        uint16_t c;
-        if (ed_state(p, e))
-            continue;
-        ex = (int32_t)e->t - (int32_t)lo;
-        x = 10 + (ex < 0 ? -1 : ex >= (int32_t)span ? 230 : ex * 230 / (int32_t)span);
-        if (s >= 0 && !ed_held(e->op)) { /* an up: its down's block, from down to up */
-            if (held[s] >= 0) {
-                uint32_t dl = e->op == RC_KEY_UP ? EF_HITS : e->op == RC_PAD_UP ? EF_PADS : EF_LAYER;
-                int32_t x0 = held[s] & 0xFFFF, f = held[s] >> 16 & 1, vh;
-                ed_lanes_geo(dl, &y, &h);
-                vh = (h - 2) * (int32_t)(held[s] >> 17 & 31) / 16;   /* (its velocity: how tall) */
-                if (vh < 2)
-                    vh = 2;
-                if (x0 <= 239 && x >= 10) {
-                    int32_t a = x0 < 10 ? 10 : x0, w = (x > 239 ? 239 : x) - a + 1;
-                    cv_rect(a, y + 1 + (h - 2 - vh), w, vh, f ? C_WHITE : dl == ed.focus || ed.focus == EF_ALL ? C_AMB : C_DIM);
-                    if (dl == EF_HITS && w >= 9 && h >= 10) {   /* its slice's number */
-                        t[0] = 0;
-                        int_text((int32_t)(e->a & 15u) + 1, t);
-                        cv_text(a + 2, y + (h - 8) / 2, &FONT_XS, t, C_BLACK);
-                    }
-                }
-                held[s] = -1;
-            }
-            continue;
-        }
-        if (!ln)
-            continue;
-        if (s >= 0) {                    /* a down: where its block begins */
-            held[s] = (x < 0 ? 0 : x) | fr << 16 | (int32_t)ed_vel(e) << 17;
-            if (x < 10 || x > 239)
-                continue;
-        } else if (x < 10 || x > 239)
-            continue;
-        ed_lanes_geo(ln, &y, &h);
-        c = fr ? C_WHITE : ln == ed.focus || ed.focus == EF_ALL ? C_HI : C_GRAY;
-        cv_rect(x, y, fr ? 2 : 1, h, c);
-        if (fr)
-            cv_frame(x - 2, y - 2, 6, h + 4, C_WHITE);
-    }
-    if (now >= 0 && (uint32_t)now >= lo && (uint32_t)now < lo + span)   /* the playhead */
-        cv_rect(10 + (now - (int32_t)lo) * 230 / (int32_t)span, ED_LN_Y - 2, 1, ED_LN_H + 2, th_warn);
-    /* the info line: the selection in words, then what it holds */
-    {
-        uint32_t by[EF_N] = {0u, 0u, 0u, 0u, 0u}, n;
-        int32_t from = ed.lvl == ED_SESSION || ed.lvl == ED_PATTERN ? (ed.lvl == ED_PATTERN ? (int32_t)ed.bar * (int32_t)ED_BAR_T : 0)
-                       : (int32_t)lo + (int32_t)ed.step * (int32_t)RC_TPS;
-        int32_t to = ed.lvl == ED_SESSION ? (int32_t)pat_ticks(p) : ed.lvl == ED_PATTERN ? from + (int32_t)ED_BAR_T
-                     : from + (int32_t)RC_TPS;
-        t[0] = 0;
-        if (ed.lvl == ED_EVENT) {
-            if (ed_ev_ok()) {
-                ed_name(t, ed_at(p, (uint32_t)ed.ev));
-                text_cat(t, " AT 16TH ");
-                int_text((int32_t)ed.step + 1, t + text_len(t));
-            } else
-                text_cat(t, "EMPTY 16TH: K1 ADDS A HIT");
-        } else {
-            n = ed_count(p, from, to, by);
-            if (ed.lvl == ED_SESSION) {
-                t[0] = 'P';
-                int_text((int32_t)p + 1, t + 1);
-            } else {
-                text_cat(t, ed.lvl == ED_PATTERN ? "BAR " : "16TH ");
-                int_text(ed.lvl == ED_PATTERN ? (int32_t)ed.bar + 1 : (int32_t)ed.step + 1, t + text_len(t));
-            }
-            text_cat(t, ": ");
-            if (ed.lvl == ED_SESSION && !q->bars)
-                text_cat(t, "NOTHING RECORDED");
-            else {
-                int_text((int32_t)n, t + text_len(t));
-                text_cat(t, n == 1u ? " EVENT" : " EVENTS");
-                for (l = 1u; l < EF_N; l++)
-                    if (by[l] && (ed.focus == EF_ALL || ed.focus == l)) {
-                        static const char *const LB[EF_N] = {"", " H", " P", " L", " M"};
-                        text_cat(t, LB[l]);
-                        int_text((int32_t)by[l], t + text_len(t));
-                    }
-            }
-        }
-        cv_text(6, ED_INFO_Y, &FONT_XS, t, C_GRAY);
-        t[0] = 0;                        /* right: the lane in focus, the room */
-        text_cat(t, ED_LANE[ed.focus]);
-        text_cat(t, "  ");
-        int_text((int32_t)pats.nev, t + text_len(t));
-        text_cat(t, "/");
-        int_text((int32_t)RC_SLOTS, t + text_len(t));
-        cv_text(234 - text_w(&FONT_XS, t), ED_INFO_Y + 10, &FONT_XS, t, C_DIM);
-    }
+        ed_draw_auto(p, gy, gh, lo, span);
+    if (!(ed.lvl == ED_SESSION && ed.recit))
+        ed_draw_playhead(st, p, gy, gh, lo, span);
+    (void)head;
+}
+static void ed_scene(const brk_status_t *st)
+{
+    uint32_t track, p = ed.pat;
+    for (track = 1u; track < EF_N; track++)
+        ed_draw_header(p, track);
+    if (ed.focus != EF_ALL)
+        ed_draw_body(st, p, ed.focus);
 }
 static void draw_edit(const brk_status_t *st)
 {
     static const uint8_t TOP[3] = {44u, 104u, 164u}, H[3] = {60u, 60u, 28u};
     uint32_t b;
-    for (b = 0; b < 3u; b++) {           /* (three strips of the canvas, the same picture: each its rows) */
+    for (b = 0; b < 3u; b++) {
         cv_begin(240, H[b], C_BLACK);
         cv_oy = -(int32_t)TOP[b];
         ed_scene(st);
@@ -988,6 +1226,7 @@ static void draw_edit(const brk_status_t *st)
 }
 static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow the playhead (SESSION, PATTERN) */
 {
+    static uint32_t drawn_at;
     int run = rp.run != 0u;
     if (run && !ed.ran)
         ed.hold = 0u;                    /* (PLAY lets the view follow again) */
@@ -1003,6 +1242,10 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
                 ed.bar = (uint8_t)bar;
             ui.redraw |= RG_BLOCKS | RG_FOOT;
         }
+    }
+    if (run && ed.pat == set.pattern % NPAT && (uint32_t)(plat_ms() - drawn_at) >= 33u) {
+        drawn_at = plat_ms();
+        ui.redraw |= RG_BLOCKS;           /* the piano-roll playhead moves with playback, about 30 fps */
     }
 }
 static int ed_keys(void) { return ui.page == PG_EDIT && !rc.on && !ui.rec; }   /* the white keys edit (recording:

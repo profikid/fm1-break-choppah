@@ -173,7 +173,13 @@ static uint32_t rc_lane_of(uint32_t op)  /* the lane an event records into (an u
 static uint32_t rc_lanes_now(void)       /* REC's LANES, as bits RL_* */
 {
     uint32_t l = set.rec_lanes;
-    return l == RL_ALL || l > RL_FOCUS + RL_MOVES ? 0x1Eu : l == RL_FOCUS ? ed_focus_mask() : 1u << (l - RL_FOCUS);
+    if (l == RL_ALL || l > RL_FOCUS + RL_MOVES)
+        return 0x1Eu;
+    if (l == RL_FOCUS)
+        return ed_focus_mask();
+    if (l == RL_FOCUS + RL_LAYER)    /* the editor's AUTOMATION track combines layer and setting moves */
+        return (1u << RL_LAYER) | (1u << RL_MOVES);
+    return 1u << (l - RL_FOCUS);     /* 5 remains readable as the legacy MOVES-only recording choice */
 }
 static int rc_src_ok(void)               /* REC's SOURCE takes what is played now (the panel's, or MIDI's) */
 {

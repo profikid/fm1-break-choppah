@@ -1,7 +1,7 @@
 # CHOPPAH — EDIT becomes the SESSION editor (MATHCORE out)
 
-**Spec v3** · 6 Dec 2026 · Status: the editor's levels and edits built 7 Dec 2026 (§11 step 3; each requirement's state in docs/STATUS.md) · Mockups: `EDIT_session_editor_v2.png`
-(v1, the five-tab design, is replaced by this one. v3: MATHCORE removed everywhere, packs and MIDI decided, §8–§10.)
+**Spec v4** · 9 Dec 2026 · Status: the recorder and editor are built; the firmware view uses the three-track accordion in §12. See docs/STATUS.md for requirement state.
+(v1, the five-tab design, is replaced by v3. v4 updates the firmware's track view; MATHCORE, packs and MIDI decisions remain in §8–§10.)
 
 ## 1. What changes
 
@@ -217,3 +217,13 @@ Flash and RAM come back (the release notes say how much); the editor is paid for
 4. Recording: overdub, punch, loop overdub, MIDI in sources, velocity (§5, §6.1).
 5. MIDI out of sessions and the LAYER channel (§6.2, §10.3).
 6. Packs with sessions and the MIDI lane; the hub's session editor and MCP tools (§10.1–10.2).
+
+## 12. Firmware view update (9 Dec 2026)
+
+This section supersedes the stacked-lane layout and focus control in §§2–3. EDIT keeps its SESSION → PATTERN → BAR → EVENT zoom levels, but shows three named tracks in fixed order:
+
+1. **FX PADS** at the top. Each held pad is a time block on its named pad row; effect state changes appear as points.
+2. **SLICES** in the middle. A piano-roll grid shows all 16 slices from bottom to top, with slice 1 at the bottom and the playhead moving across time during playback.
+3. **AUTOMATION** at the bottom. Break, tempo, FX, pad, slice, filter, generator, layer and other changes appear on named rows; selecting an event shows its value or break name.
+
+The selected track opens its body and the other track headers compress around it. **SEL + SELECT** cycles the open track; SELECT still walks the current pattern, bar, step or event. K4 defaults to **CLEAR TRACK**. Its tool menu also offers **CLEAR PATTERN** and **CLEAR SESSION**; hold SEL while turning K4 to run the displayed tool. CLEAR SESSION removes recordings from all 16 patterns. Track clears remove the selected track's events from the current pattern.
