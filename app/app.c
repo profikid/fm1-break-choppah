@@ -2245,6 +2245,13 @@ static void transport(int on, int restart)
 
 int app_ble_at_boot(void) { return !set.ble_off; }
 static void rc_poll(void);               /* (ui/rec.c: the recorder, every pass) */
+static uint32_t ed_session_segment_ticks(uint32_t pattern);
+static int ed_session_repeat(uint32_t pattern);
+static int ed_session_next(uint32_t current, uint32_t *next);
+static int ed_session_launch_due(uint32_t now, uint32_t *next);
+static void ed_session_launched(uint32_t next);
+static void ed_session_segment_done(uint32_t current, uint32_t next);
+static void ed_session_stopped(void);
 
 /* main loop, every pass: MIDI in. Clock ticks estimate tempo; every incoming edge disciplines the
  * audio-thread phase/frequency PLL. Start, Continue and Stop drive the transport. */

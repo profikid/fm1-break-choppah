@@ -736,6 +736,7 @@ static void rc_poll(void)
                 ui.redraw |= RG_ALL;
             }
             rc.back = RC_SELF;
+            ed_session_stopped();
         }
         return;
     }
@@ -808,56 +809,84 @@ static void rc_poll(void)
             rp.i = (uint16_t)(rp.i + rc_len(e));
         }
     rp_settle();
-    if ((uint32_t)(now - (int32_t)rp.t0) >= pat_ticks(set.pattern)) {   /* its end: the next pattern */
-        uint32_t cur = set.pattern % NPAT, nx;
-        int chained;
-        rp.t0 += pat_ticks(cur);
-        rc_unmark(cur);
-        if (rc.on && rc.dub) {           /* an overdub: its held let go at the end; a punch out there */
-            rc_let_go(pat_ticks(cur) - 1u);
-            if (rc.punch) {
-                rc_end();
-                rc.punch = 0u;
-            }
+    {
+        uint32_t launch;
+        if (ed_session_launch_due((uint32_t)now, &launch)) {
+            uint32_t cur = set.pattern % NPAT;
+            rc_unmark(cur);
+            rp_release();
+            pat_next = -1;
+            set.pattern = (uint8_t)launch;
+            pat_apply();
+            rp.t0 = (uint32_t)now;
+            rp_begin(launch, 1);
+            ed_session_launched(launch);
+            midi_send3(0xC0u, launch, 0u, MO_PC);
+            ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
+            return;
         }
-        if (rc.on && !rc.dub) {          /* a take runs on into the next pattern, if there is one */
-            rc_let_go(pat_ticks(cur) - 1u);
-            if (cur + 1u >= NPAT) {
-                app_warn("REC", "LAST PATTERN: TAKE ENDED");
-                rc_end();
+    }
+    {
+        uint32_t segment = pat_ticks(set.pattern), shorter = ed_session_segment_ticks(set.pattern);
+        if (shorter && shorter < segment)
+            segment = shorter;
+        if ((uint32_t)(now - (int32_t)rp.t0) >= segment) {   /* its end: the next pattern or loop segment */
+            uint32_t cur = set.pattern % NPAT, nx;
+            int chained;
+            rp.t0 += segment;
+            rc_unmark(cur);
+            if (rc.on && rc.dub) {       /* an overdub: its held let go at the end; a punch out there */
+                rc_let_go(pat_ticks(cur) - 1u);
+                if (rc.punch) {
+                    rc_end();
+                    rc.punch = 0u;
+                }
+            }
+            if (rc.on && !rc.dub) {      /* a take runs on into the next pattern, if there is one */
+                rc_let_go(pat_ticks(cur) - 1u);
+                if (cur + 1u >= NPAT) {
+                    app_warn("REC", "LAST PATTERN: TAKE ENDED");
+                    rc_end();
+                    nx = cur;
+                } else {
+                    q->next = (uint8_t)(cur + 1u);
+                    nx = cur + 1u;
+                    set.pattern = (uint8_t)nx;
+                    rc_open(nx);
+                    pat_apply();
+                    ui.redraw |= RG_ALL;
+                    return;
+                }
+            }
+            if (pat_next >= 0)
+                nx = (uint32_t)pat_next;
+            else if (ed_session_repeat(cur))
                 nx = cur;
-            } else {
-                q->next = (uint8_t)(cur + 1u);
-                nx = cur + 1u;
+            else if (!ed_session_next(cur, &nx))
+                nx = q->bars && q->next < NPAT ? q->next : cur;
+            chained = pat_next < 0;
+            pat_next = -1;
+            ed_session_segment_done(cur, nx);
+            if (ui.rec && !rc.on && set.rec_mode == RM_NEW && !rc.punch) {   /* REC armed while playing: the take from
+                                          * the pattern coming */
                 set.pattern = (uint8_t)nx;
-                rc_open(nx);
                 pat_apply();
+                rp_release();
+                rc_begin(nx);
                 ui.redraw |= RG_ALL;
                 return;
             }
-        }
-        nx = pat_next >= 0 ? (uint32_t)pat_next : q->bars && q->next < NPAT ? q->next : cur;
-        chained = pat_next < 0;
-        pat_next = -1;
-        if (ui.rec && !rc.on && set.rec_mode == RM_NEW && !rc.punch) {   /* REC armed while playing: the take from
-                                          * the pattern coming */
+            if (nx != cur)
+                midi_send3(0xC0u, nx, 0u, MO_PC);
             set.pattern = (uint8_t)nx;
             pat_apply();
-            rp_release();
-            rc_begin(nx);
-            ui.redraw |= RG_ALL;
-            return;
+            rp_begin(nx, !chained && nx != cur);
+            if (rc.dub) {                /* (an overdub on into it: its moves from the settings it plays with) */
+                rc_fold_all();
+                rc.dub_k = 0u;
+            }
+            ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
         }
-        if (nx != cur)
-            midi_send3(0xC0u, nx, 0u, MO_PC);
-        set.pattern = (uint8_t)nx;
-        pat_apply();
-        rp_begin(nx, !chained && nx != cur);
-        if (rc.dub) {                    /* (an overdub on into it: its moves from the settings it plays with) */
-            rc_fold_all();
-            rc.dub_k = 0u;
-        }
-        ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
     }
 }
 

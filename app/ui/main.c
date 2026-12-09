@@ -714,9 +714,9 @@ static void input(void)
         }
         if (ed_keys()) {                 /* EDIT: the level's items (recording: the slices, as everywhere) */
             if (kdn >> WK[i] & 1u)
-                ed_key(i, 1);
+                ed_key(i, 1, !!(btn & 1u << B_SEL));
             if (kup >> WK[i] & 1u)
-                ed_key(i, 0);
+                ed_key(i, 0, !!(btn & 1u << B_SEL));
             continue;
         }
         if (kdn >> WK[i] & 1u) {
@@ -1136,6 +1136,7 @@ static void leds(void)
         for (i = 0; i < 16u; i++)
             if (m >> i & 1u)
                 k |= 1u << WK[i];
+        white_dim |= ed_dim();
     } else if (!slices_page()) {         /* a lane's page: its steps lit, the step playing flipped */
         uint32_t m = keys_lit(&st);
         for (i = 0; i < 16u; i++)
@@ -1971,8 +1972,7 @@ void app_frame(void)
     b = brk_get_break();
     rc_frame();                          /* a take: the settings changed, the ARP keys' effects (ui/rec.c); the
                                           * patterns' turns are rc_poll's (every pass) */
-    if (ui.page == PG_EDIT)
-        ed_frame(&st);                   /* EDIT follows the playhead */
+    ed_frame(&st);                       /* EDIT follows the playhead and releases its temporary FX override */
     if (ui.page == PG_HOME && set.click && st.playing && st.bar16 >= 0) {
         uint32_t beat = st.bar * 4u + (uint32_t)st.bar16 / 4u;
         if ((st.bar16 & 3) == 0 && beat != wave_click_beat) {

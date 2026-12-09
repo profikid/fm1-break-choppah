@@ -24,7 +24,7 @@
 | **SEL + SELECT** | **The lane in focus:** ALL → HITS → PADS → LAYER → MOVES. The focused lane is drawn big, the others shrink to a line (the accordion). It also decides what EVENT walks and what an overdub records |
 | **EDIT** | **Zoom in** to the item SELECT is on (SESSION → PATTERN → BAR → EVENT, then round to SESSION, as a page button again goes to its next part). The breadcrumb under the title shows where you are: `SESSION > P2 > BAR 1 > HIT 4/9` |
 | **SEL + EDIT** | **Zoom out** one level |
-| **White keys** | Jump straight to an item of the level: SESSION patterns 1–16, PATTERN bars 1–8, BAR the 16ths (each column right above its key). EVENT on a hit: **a white key swaps the hit's slice** (and plays it) |
+| **White keys** | SESSION: stopped, select P1–P16; playing, tap to queue/cancel a pattern, hold to latch/exit its loop; SEL + key adds/removes a custom-chain pattern. PATTERN bars 1–8, BAR the 16ths (each column right above its key). EVENT on a hit: **a white key swaps the hit's slice** (and plays it) |
 | **K1–K4** | Edit the item SELECT is on (§4). Destructive tools only act on **SEL + K4** |
 | Black keys | The pads, as on every page. EVENT on a pad: SEL + black key swaps the pad |
 | **PLAY** | Plays the session from the start of the item selected (its pattern). **SEL + PLAY loops the selection** (the pattern or the bar), to listen while you edit |
@@ -63,11 +63,17 @@ Waveforms in one colour; only what changes is redrawn (selection, playhead, the 
 The take's patterns side by side, every lane over all of them. SELECT walks **REC** (the recording setup, §5.1),
 then **P1, P2, P3 …**; EDIT on REC opens its settings, on a pattern zooms into it.
 
-| K1 QUANT | K2 NEXT | K3 UNUSED | K4 TOOLS (SEL + K4 does it) |
+| K1 LAUNCH | K2 ROUTE | K3 LOOP | K4 FX |
 | --- | --- | --- | --- |
-| 0–100 % for the pattern framed, as it plays | What follows it: ITSELF, P1 … P16 | Reserved; no action is assigned in the current firmware | COPY (into the next empty pattern, chained after) · CLEAR · NEW STATE (starts with how the FM-1 is set now) · THIN MOVES |
+| NOW · BEAT · BAR: when a queued pattern starts | ORDER · LINKS · CHAIN | 1 BAR · 2 BARS · 4 BARS · PATTERN | Temporary whole-chain wet mix; restored when leaving EDIT |
 
-Info line: the pattern, its bars, what follows, ROOM (events used of 1,916).
+**SEL + K3** cycles COPY, CLEAR TRACK, CLEAR PATTERN and CLEAR SESSION; **SEL + K4** runs the displayed tool. While stopped, keys 1–16 select P1–P16.
+While playing, tap another pattern to queue it for the next launch point; tap it again to cancel. Hold a queued key to
+latch that pattern as a loop. Hold the loop key again to leave at its next loop edge. The active pattern key is solid,
+the pending key flashes, and recorded or custom-chain patterns glow dimly. Hold SEL and tap keys to build a custom chain
+in tap order; tap a chain member again to remove it. Chain positions appear in pattern headers. ORDER advances through
+P1–P16, LINKS follows each pattern's saved NEXT destination, and CHAIN follows the custom order. The loop length is
+set by K3.
 
 ### 4.2 PATTERN — one pattern, its bars
 
@@ -232,4 +238,4 @@ At SESSION, show a compact overview across all 16 pattern sections rather than a
 2. **SLICES** in the middle. The piano-roll grid follows slice order from bottom to top. It shows Slice Map role labels (KICK, SNARE, HAT, PERC; compact initials when a slice has multiple roles), never slice numbers; an unassigned slice's label stays empty. Labels and row colors follow the active break's Slice Map and refresh when a recorded break change takes effect. The playhead moves across time during playback.
 3. **AUTOMATION** at the bottom. Break, tempo, FX, pad, slice, filter, generator, layer and other changes appear on named rows; selecting an event shows its value or break name.
 
-The selected track opens its body and the other track headers compress around it. Its grid fills the body; the navigation line carries the selected pattern, bar, step and event, with the current pattern and bar count beside SESSION at the session level. **SEL + SELECT** cycles the open track; SELECT still walks the current pattern, bar, step or event. K4 defaults to **CLEAR TRACK**. Its tool menu also offers **CLEAR PATTERN** and **CLEAR SESSION**; hold SEL while turning K4 to run the displayed tool. CLEAR SESSION removes recordings from all 16 patterns. Track clears remove the selected track's events from the current pattern.
+The selected track opens its body and the other track headers compress around it. Its grid fills the body; the navigation line carries the selected pattern, bar, step and event, with the current pattern and bar count beside SESSION at the session level. **SEL + SELECT** cycles the open track; SELECT still walks the current pattern, bar, step or event. K4 defaults to **CLEAR TRACK**. Its tool menu also offers **CLEAR PATTERN** and **CLEAR SESSION**; **SEL + K3** cycles the displayed tool and **SEL + K4** runs it. CLEAR SESSION removes recordings from all 16 patterns. Track clears remove the selected track's events from the current pattern.
