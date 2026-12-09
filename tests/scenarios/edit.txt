@@ -46,7 +46,11 @@ turn SELECT 1 10
 wait 50
 expect ed_rec 0
 expect ed_pat 0
-# K2 NEXT on SESSION (the take ended: round to P1)
+# PATTERN: its bars; NEXT is edited here (SESSION's K2 selects the playback route)
+tap EDIT
+wait 100
+expect ed_lvl 1
+expect ed_bar 0
 expect ed_next 0
 turn K2 1 10
 wait 50
@@ -54,11 +58,6 @@ expect ed_next 1
 turn K2 -1 10
 wait 50
 expect ed_next 0
-# PATTERN: its bars
-tap EDIT
-wait 100
-expect ed_lvl 1
-expect ed_bar 0
 shot ed_pattern.png
 tapkey w1
 wait 50
@@ -71,12 +70,8 @@ tap EDIT
 wait 100
 expect ed_lvl 2
 shot ed_bar.png
-# the lane in focus: HITS
-press SEL
-turn SELECT 1 10
-release SEL
-wait 50
-expect ed_focus 1
+# the default track in focus is SLICES (the former HITS lane)
+expect ed_focus 2
 shot ed_bar_hits.png
 # EVENT: the 16th framed (empty), then SELECT to the bar's first hit after it
 tap EDIT

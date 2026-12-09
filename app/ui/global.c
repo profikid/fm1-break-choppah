@@ -1372,7 +1372,8 @@ static void global_walk(int32_t d)       /* SELECT on GLOBAL: d parts along the 
         return;
     }
     int32_t p = (int32_t)g_pos(ui.gpage) + d;
-    global_part(G_ORDER[clamp(p, 0, (int32_t)GPARTS - 1)]);
+    int32_t last = (int32_t)G_SEC_AT[GSECS - 1u] - 1; /* PACK opens with GLO; SYSTEM remains SELECT's last part */
+    global_part(G_ORDER[clamp(p, 0, last)]);
 }
 static void global_button(void)          /* GLO: GLOBAL (CONNECT's MIDI); again, the next section */
 {
