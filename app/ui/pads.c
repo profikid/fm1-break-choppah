@@ -328,6 +328,36 @@ static void fx_slice(int32_t s, int32_t x, int32_t w, float h, uint16_t c)
     fx_slice_at(s, x, w, FX_MID, 28, h, c == C_DIM || c == C_LINE);
 }
 
+/* one echo's waveform, tinted to its ping-pong side and dimmed with its feedback */
+static void fx_echo_slice(int32_t s, int32_t x, int32_t w, int32_t cy, int32_t scale, float h, uint16_t c)
+{
+    int32_t i;
+    int32_t raw = pv_raw;
+    if (s < 0 || s >= (int32_t)blk_n || w < 1)
+        return;
+    if (pv_num != 256 && !pv_raw)
+        scale = (scale * pv_num + 128) / 256;
+    cy = pv_y(cy);
+    pv_raw = 1;
+    for (i = 0; i < w; i++) {
+        uint32_t wi = blk_wave_x(brk_get_break(), (uint32_t)s, (uint32_t)i * BLK_W / (uint32_t)w);
+        uint32_t peak = (uint32_t)((float)wave_px[wi] * h);
+        uint32_t low = (uint32_t)((float)wave_lo[wi] * h);
+        uint32_t mid = (uint32_t)((float)wave_mid[wi] * h);
+        uint32_t high = (uint32_t)((float)wave_hi[wi] * h);
+        int32_t p;
+        if (low > peak) peak = low;
+        if (mid > peak) peak = mid;
+        if (high > peak) peak = high;
+        p = (int32_t)(peak * (uint32_t)scale / 24u);
+        if (p < 1 && peak) p = 1;
+        cv_rect(x + i, cy, 1, 1, C_LINE);
+        if (p > 0)
+            cv_rect(x + i, cy - p, 1, 2 * p + 1, c);
+    }
+    pv_raw = raw;
+}
+
 /* SCRATCH: the record from above. The break's waveform goes round it once (its spokes), turning as the record does,
  * the part under the needle lit; the amber label with its cue line on bar 1; the tonearm; the speed and the way
  * round; the fader, flicked shut on a cut */
@@ -758,19 +788,39 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         cv_text(234 - text_w(&FONT_XS, t), 2, &FONT_XS, t, C_WHITE);
         break;
     }
-    case PAD_DUB: {                      /* DUB: echoes marching out, each one fainter and darker */
+    case PAD_DUB: {                      /* DUB: two coloured lanes, the echoes bouncing left to right */
         static const uint8_t SP[BRK_DUB_DIVS] = {2, 3, 4, 6};
         float tempo = (float)set.tempo_x10 * 0.1f, step_ms = 60000.0f / (tempo * 4.0f);
         float per = step_ms * (float)SP[f->dub_div % BRK_DUB_DIVS], ph = (float)(held % (uint32_t)per) / per;
         int32_t sp = 26 + 8 * (int32_t)SP[f->dub_div % BRK_DUB_DIVS] / 2;
+        int32_t echo_x[10], count = 0;
         float g = 1.0f;
+        cv_rect(18, 42, 218, 1, C_LINE);
+        cv_rect(18, 76, 218, 1, C_LINE);
+        cv_text(5, 37, &FONT_XS, "L", C_DUB);
+        cv_text(5, 71, &FONT_XS, "R", C_ICE);
         for (i = 0; i < 10; i++) {
-            int32_t x = 6 + i * sp + (int32_t)(ph * (float)sp);
+            int32_t x = 20 + i * sp + (int32_t)(ph * (float)sp);
             if (x > 236)
                 break;
-            fx_slice(s, x, 18, g, g > 0.6f ? C_DUB : g > 0.3f ? C_GRAY : C_LINE);
+            echo_x[count++] = x;
             g *= f->dub_fb;
             if (g > 1.0f)                /* (over 100 %: they don't fade) */
+                g = 1.0f;
+        }
+        g = 1.0f;
+        for (i = 0; i < count; i++) {
+            int32_t cy = i & 1 ? 76 : 42;
+            uint16_t side = i & 1 ? C_ICE : C_DUB;
+            uint32_t shade = g >= 1.0f ? 0u : (uint32_t)((1.0f - g) * 208.0f);
+            uint16_t col = rgb_mix(side, C_BLACK, shade);
+            if (i + 1 < count) {
+                int32_t next_cy = i & 1 ? 42 : 76;
+                fx_line(echo_x[i] + 18, cy, echo_x[i + 1], next_cy, rgb_mix(col, C_BLACK, 64u));
+            }
+            fx_echo_slice(s, echo_x[i], 18, cy, 14, g, col);
+            g *= f->dub_fb;
+            if (g > 1.0f)
                 g = 1.0f;
         }
         break;
