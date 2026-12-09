@@ -26,7 +26,7 @@ static struct {
     int8_t queued, loop_pat, press_pat;
     uint8_t loop_exit, press_long, chain_len, chain[NPAT];
     uint32_t queue_at, press_at;
-} ed = {.lvl = ED_SESSION, .focus = EF_SLICES, .tool = 1u, .ev = -1};
+} ed = {.lvl = ED_SESSION, .focus = EF_SLICES, .tool = 1u, .ev = -1, .queued = -1, .loop_pat = -1, .press_pat = -1};
 static uint32_t ed_focus_mask(void)    /* REC's FOCUS follows the three visible tracks */
 {
     return ed.focus == EF_ALL ? 0x1Eu : ed.focus == EF_SLICES ? 1u << RL_HITS :
