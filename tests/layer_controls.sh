@@ -182,6 +182,13 @@ turn K3 -1 10
 wait 100
 tap ARP
 wait 100
+# Earlier key-map checks latched both loops; a stop clears those latches before AUTO is checked.
+tap PLAY
+wait 300
+tap PLAY
+wait 300
+expect ly_on 0
+expect ly_lat 0
 tap PLAY
 wait 500
 expect ly_on 1

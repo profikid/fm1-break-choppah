@@ -202,6 +202,12 @@ expect pk_item 15
 tap ARP
 wait 100
 expect page 9
+# ARP keeps its key focus across page changes; choose key 1 before checking SELECT's wrap.
+key b0 down
+wait 40
+key b0 up
+wait 100
+expect arp_key 0
 turn SELECT -1
 wait 100
 expect arp_key 10
