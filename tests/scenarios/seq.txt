@@ -49,9 +49,10 @@ tap EDIT
 wait 100
 expect page 4
 expect ed_lvl 0
+# In the session overview K2 selects the playback route; it does not set a one-off pattern link.
 turn K2 1 10
 wait 100
-expect pat_next_pat 0
+expect pat_next_pat -1
 shot q_take.png
 tap PLAY
 wait 50

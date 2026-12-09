@@ -10,7 +10,11 @@ expect page 4
 turn SELECT -1 10
 wait 50
 expect ed_rec 1
-# COUNT-IN: 1 BAR
+# Start from known REC settings: BOTH, NEW, ALL, no count-in. COUNT-IN: 1 BAR.
+turn K1 -10 10
+turn K2 -10 10
+turn K3 -10 10
+turn K4 -10 10
 turn K4 1 10
 wait 50
 shot rec_item.png
