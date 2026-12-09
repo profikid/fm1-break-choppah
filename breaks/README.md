@@ -17,7 +17,7 @@ firmware has the first two bars of eight of them:
 | THE WORM | Jimmy McGriff, "The Worm" | 109.79 | yes |
 | THINK | Lyn Collins, "Think (About It)" | 113.78 | yes |
 | COLD SWEAT | James Brown, "Cold Sweat" | 114.00 | yes |
-| HOT PANTS | Bobby Byrd, "Hot Pants" | 114.78 | no (room: out in 1.9 for the PACK tab, same tempo as APACHE) |
+| HOT PANTS | Bobby Byrd, "Hot Pants" | 114.78 | no (room: out in 1.9 for GLO > PACK, same tempo as APACHE) |
 | APACHE | Incredible Bongo Band, "Apache" | 114.78 | yes |
 | SPORT | Lightnin' Rod, "Sport" | 120.69 | no (room) |
 | LIFE COULD | Rotary Connection, "Life Could" | 99.81 | no (room) |

@@ -233,9 +233,17 @@ Purpose: perform effects and pack-provided loops / one-shots while retaining the
 - The focused black key determines the shown object.
 - For an effect pad, K1–K3 are the selected effect's parameters and K4 is its mix; ARP advances MAIN / MORE / MOD as implemented.
 - For a loop or one-shot, K1–K4 follow that object's documented MAIN / MORE controls.
-- The PACK accordion is a separate context: SELECT walks pack sections/items before returning to the key surface.
-- In PACK, the header crumb identifies the current section, item number and parameter bank; the open section supplies concise, section-specific SELECT / ARP guidance.
+- SELECT stays on ARP's black keys; white keys remain slices. Pack selection and settings live in GLO > PACK.
 - Do not label this page as a synth arpeggiator.
+
+### 4.3a GLO > PACK — pack pages and settings
+
+Purpose: inspect and configure the loaded pack without interrupting the ARP performance surface.
+
+- PACK takes GLO's full content area and uses the pack accordion: SELECT walks sections and items; SEL + SELECT changes the selected item's part.
+- K1–K4 edit the selected pack, theme, loop, one-shot, effect pad, slice, pattern or MIDI setting.
+- The header crumb identifies the selected pack or its section, item and part; each section supplies concise controls for its item type.
+- Loading a pack opens GLO > PACK. ARP remains on the live keys and performance controls.
 
 ### 4.4 MIXER — levels, routing and groove
 
@@ -256,7 +264,7 @@ Sections: **LEVELS → ROUTE (BREAK / LOOPS / SHOTS / MASTER) → GROOVE**.
 
 Purpose: configure connectivity and playback/system behaviour, not mix or perform.
 
-Accordion: **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTEM (RESET ALL)**. SELECT walks the items; GLO advances sections.
+Accordion: **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTEM (RESET ALL) → PACK**. SELECT walks the first three sections' items; GLO advances sections. PACK uses the full content area for pack pages and settings.
 
 | Context | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|
@@ -266,6 +274,7 @@ Accordion: **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTE
 | PITCH | PITCH MODE (KEEP LENGTH / SPEED) | GRAIN | SNAP | inactive |
 | VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive |
 | SYSTEM | inactive | inactive | inactive | RESET ALL confirmation |
+| PACK | ACTIVE | THEME | AUTO | Changes with the selected pack item |
 
 LINK has no K1–K4 actions. Discovery does not auto-connect; the sender selects a nearby CHOPPAH with SEL, the receiver explicitly approves with SEL or declines with HOME, and either side disconnects with SEL. The body shows request, connecting, linked, nearby and no-device-found states. The Bluetooth radio supports one peer at a time.
 
@@ -324,7 +333,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | FX / CHAIN | SLOT 1 MIX | SLOT 2 MIX | SLOT 3 MIX | SLOT 4 MIX | SEL + K1/K2 accesses slots 5/6 |
 | ARP / effect pad MAIN | PARAM 1 | PARAM 2 | PARAM 3 | MIX | Same parameter semantics as FX |
 | ARP / effect pad MORE / MOD | effect-specific | effect-specific | effect-specific | effect-specific / MIX | Must match FX page |
-| ARP / loop or shot | object-specific | object-specific | object-specific | object-specific | See PRD_LAYER.md; pack context matters |
+| ARP / loop or shot | object-specific | object-specific | object-specific | object-specific | Live performance controls; pack settings are in GLO > PACK |
 | MIXER / LEVELS | BREAK LEVEL | LOOPS LEVEL | SHOTS LEVEL | inactive | FX is shown in the mix picture |
 | MIXER / ROUTE source | LEVEL | WET | SEND | DJ FILTER | PRESETS = IN AT |
 | MIXER / ROUTE MASTER | FX | PADS | CLICK | OUT | Master after FX chain |
@@ -335,6 +344,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | GLOBAL / PITCH | PITCH MODE | GRAIN | SNAP | inactive | |
 | GLOBAL / VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive | |
 | GLOBAL / SYSTEM | inactive | inactive | inactive | RESET ALL | K4 requires two-turn confirmation |
+| GLOBAL / PACK | ACTIVE | THEME | AUTO | Item-specific settings in the selected pack section |
 | EDIT / SESSION REC | SOURCE | MODE | LANES | COUNT-IN | |
 | EDIT / SESSION | QUANT | NEXT | inactive | TOOLS | K3 is intentionally unassigned; MIDI session output remains future scope |
 | EDIT / PATTERN | BARS | NEXT | QUANT | TOOLS | |

@@ -48,6 +48,10 @@ cat <<S
 expect ly_nl 2
 expect ly_ns 3
 wait 2700
+expect page 3
+expect gpage 6
+tap ARP
+wait 200
 expect page 9
 tap REC
 wait 100

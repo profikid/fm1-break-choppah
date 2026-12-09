@@ -68,6 +68,10 @@ expect ly_l0_level 90
 expect ly_l1_level 70
 expect ly_l0_group 0
 wait 2700
+expect page 3
+expect gpage 6
+tap ARP
+wait 200
 expect page 9
 key b0 down
 wait 40
@@ -142,17 +146,27 @@ wait 200
 expect gpage 3
 turn K1 1
 wait 100
-tap ARP
+tap GLO
+wait 100
+tap GLO
+wait 100
 wait 200
-expect page 9
-expect arp_kind 3
+expect page 3
+expect gpage 6
 turn SELECT 1
 wait 40
 expect pk_section 2
-expect arp_kind 3
 turn SELECT -1
 wait 40
 expect pk_section 0
+tap ARP
+wait 100
+expect page 9
+key b0 down
+wait 40
+key b0 up
+wait 40
+expect arp_key 0
 turn SELECT -1
 wait 40
 expect arp_key 10

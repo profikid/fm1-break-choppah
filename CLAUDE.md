@@ -69,8 +69,8 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   page switches it, `APP_BLE_AT_BOOT` follows the saved setting. It costs ~40 KB of flash. Bluetooth audio out
   (A2DP) was removed 21 Nov 2026 (v1.5, Laurens's call) to make room for the split (`bt_audio = false`; its
   settings byte `bta_on` stays as reserved). **GLOBAL is an accordion** (7 Dec 2026, PRD H-009, ui/global.c `glo_*`,
-  `draw_global`): sections CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM (RESET ALL) in the whole content
-  area (no waveform: `nowave`); `ui.gpage` keeps the parts' old numbers (`GP_*`: GROOVE's 4 is SYSTEM's; the swing is
+  `draw_global`): sections CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM (RESET ALL), and PACK. The first
+  three use the whole content area (no waveform: `nowave`); PACK uses it for the pack accordion. `ui.gpage` keeps the parts' old numbers (`GP_*`: GROOVE's 4 is SYSTEM's; the swing is
   the MIXER's GROOVE); SELECT walks `G_ORDER` (`global_walk`, stopping at the ends), GLO again the next section
   (`global_button`). The open part's body is a live picture, never the knobs' values again (they are the foot's).
   **LINK** (8 Dec 2026, `GP_LINK`, ui/global.c `link_*`): one-to-one Choppah pairing over the existing BLE-MIDI link.
@@ -83,7 +83,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   approval and disconnect tests are still required.
 - Flash: the app slot is 581,564 B (`APP_SLOT` 0x8DFBC in base/tools/fm1pkg_make.py: not 581 KiB); 549,084 B used on
   21 Nov 2026 (the split, Bluetooth audio out): **~32 KB left**; by 30 Nov 2026 the layer had taken it to 580,584 B
-  (980 B left), and HOT PANTS came out of the built-in bank (45 KB) for 1.9's PACK tab; 2 Dec 2026 (six FX slots,
+  (980 B left), and HOT PANTS came out of the built-in bank (45 KB) for 1.9's pack pages; 2 Dec 2026 (six FX slots,
   BAND GATE): with the recorder, image 577,064 B (~4.4 KB left), RAM .data+.bss 97,196 of 98,304 B, pool 333,032 of
   344,064 B (the build wants 8 KB of it spare: slots 5 and 6's state is in the pool beside the pads', 1-4's in RAM). 2 Dec 2026 (RANDOM's MODE and its three pictures): image 581,516 B, **48 B left** (the pictures share `fx_spoke` / `fx_disc` / `fx_slice_at` with SCRATCH and TAPE STOP; FONT_M is not linked: a first use costs ~12 KB). 6 Dec 2026 (the 2.0 fills out, SNARE TURN with them): image 557,488 B, **~24 KB left**; RAM .data+.bss 97,932 of 98,304 B. fm1-base's resource region (`resources`, APP_RES_BASE) could
   take some of the break bank out of the app slot (it only fits the data area's ~268 KB, not the whole bank). The break bank (`CH_BANK`, ~369 KB) is most of it. Watch the image line: when it fills again, anything new needs something taken out first (ask Laurens what).
@@ -184,9 +184,9 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   `mq.tag`; a v1 pack's tag is its bank's CRC); HOME's fourth part LOOP
   (`PG_LOOP`, page 7, ui/global.c) edits them, SEL + a knob: the pack's own. The theme (`theme_apply`): gfx.c's
   `pal[]` and CHOPPAH's ground (`C_BLACK` is `th_bg` in the app) and blocks. **Since 1.9 a pack is on everywhere**
-  (`pack_on()`: its theme, its pads and its layer under every break, a built-in one too) until ARP's PACK tab turns it
+  (`pack_on()`: its theme, its pads and its layer under every break, a built-in one too) until GLO > PACK turns it
   off (`mq.ly_rsv[2]` PK_OFF; `mq.ly_rsv[1]` the theme of the pack's up to 8, THEM 16 bytes each then 16 zero bytes,
-  `pk_them_n`); L1's AUTO is on when a pack comes in; a new pack opens ARP's PACK tab (`pk_fresh`, ui/arp.c
+  `pk_them_n`); L1's AUTO is on when a pack comes in; a new pack opens GLO > PACK (`pk_fresh`, ui/arp.c
   `draw_pack`, docs/PRD_LAYER.md 3.4a, `tests/pack_tab.sh`). **ARP's keys since 1.9** (PRD_LAYER 3.7): the white keys
   are the slices, always; each black key plays what the pack's `KMAP` chunk says (`bk_kind` in app.c: BKK_FX its pad,
   the default and every key without a map or the pack off; LOOP, SHOT,

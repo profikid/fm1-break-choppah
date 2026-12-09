@@ -6,9 +6,8 @@ int app_link_sysex(const uint8_t *p, uint32_t n, uint32_t from);
 static void reset_all(void);             /* (below, with the break's change) */
 /* the GLOBAL page's parts (ui.gpage; their numbers kept from before the accordion: GROOVE's place is SYSTEM's) and
  * its sections (the accordion, below with draw_global) */
-#define GPARTS 6u
-enum { GP_MIDI, GP_PITCH, GP_CHAN, GP_VOICES, GP_SYS, GP_LINK };
-#define GSECS 3u                         /* CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM */
+#define GPARTS 7u
+#define GSECS 4u                         /* CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM, PACK */
 static const char *const MO_NAME[3] = {"NOTES", "CC", "PC"};
 /* the GLOBAL page's knobs: clock in, clock out, Bluetooth, where MIDI goes */
 static const char *const MIDI_TO_NAME[3] = {"USB+BT", "USB", "BT"};
@@ -520,6 +519,10 @@ static uint32_t link_input(uint32_t bdn)
 static void global_value(int i, char *t)
 {
     t[0] = 0;
+    if (ui.gpage == GP_PACK) {
+        arp_pack_knob_value((uint32_t)i, t);
+        return;
+    }
     if (ui.gpage == GP_LINK) {
         link_value(i, t);
         return;
@@ -568,6 +571,10 @@ static void global_turn(int i, int32_t d)
 {
     static const char *const NAME[4] = {"CLOCK IN", "CLOCK OUT", "BLUETOOTH", "MIDI TO"};
     char t[16];
+    if (ui.gpage == GP_PACK) {
+        arp_pack_knob_turn((uint32_t)i, d);
+        return;
+    }
     if (ui.gpage == GP_LINK) {
         link_turn(i, d);
         return;
@@ -672,22 +679,24 @@ static void midi_time_text(uint32_t ms, char *out)
 }
 
 /* --------------------------------------------------- the GLOBAL page's accordion --- */
-/* (7 Dec 2026) GLOBAL is an accordion, as FX and the LFO MIXER: three sections one under another in the content area
- * (44..191, no waveform), the one SELECT is in open, the others a line each with what they hold at a glance.
+/* (7 Dec 2026) GLOBAL is an accordion, as FX and the LFO MIXER: CONNECT, PLAY, SYSTEM are sections one under another
+ * in the content area (44..191, no waveform), the one SELECT is in open, the others a line each with what they hold at
+ * a glance. PACK takes that content area for the pack accordion.
  *   CONNECT  MIDI (the ports, the clock in and out), CHANNEL (the channel, what goes out, the map), LINK (another
  *            CHOPPAH over Bluetooth)
  *   PLAY     PITCH (speed or keep length, the grain, the snap), VOICES (the layer's voices, a loop key's hold)
  *   SYSTEM   RESET ALL, the version, this FM-1's name
+ *   PACK     the pack pages and settings (full-screen accordion)
  * SELECT walks the parts in that order (stopping at the ends); GLO again opens the next section. The open part's
  * body is a live picture of it (ports lit as MIDI passes, the clock's beat, the link); the foot carries the settings,
  * so the body doesn't say them again. (GROOVE left: its swing is the LFO MIXER's GROOVE.) */
 #define GS_H 15                          /* a section's line */
 #define GS_BODY 103                      /* the open section's body: 148 - three lines */
 static void version_text(char *t);      /* (ui/screen.c) */
-static const char *const GPART[GPARTS] = {"MIDI", "PITCH", "CHANNEL", "VOICES", "SYSTEM", "LINK"};
-static const char *const GSEC_NAME[GSECS] = {"CONNECT", "PLAY", "SYSTEM"};
-static const uint8_t G_ORDER[GPARTS] = {GP_MIDI, GP_CHAN, GP_LINK, GP_PITCH, GP_VOICES, GP_SYS};
-static const uint8_t G_SEC_AT[GSECS + 1u] = {0u, 3u, 5u, 6u};   /* each section's first place in G_ORDER */
+static const char *const GPART[GPARTS] = {"MIDI", "PITCH", "CHANNEL", "VOICES", "SYSTEM", "LINK", "PACK"};
+static const char *const GSEC_NAME[GSECS] = {"CONNECT", "PLAY", "SYSTEM", "PACK"};
+static const uint8_t G_ORDER[GPARTS] = {GP_MIDI, GP_CHAN, GP_LINK, GP_PITCH, GP_VOICES, GP_SYS, GP_PACK};
+static const uint8_t G_SEC_AT[GSECS + 1u] = {0u, 3u, 5u, 6u, 7u}; /* each section's first place in G_ORDER */
 static uint32_t g_pos(uint32_t g)        /* part g's place in SELECT's order */
 {
     uint32_t i;
@@ -1051,7 +1060,7 @@ static void glo_view(const brk_status_t *st)
 {
     uint32_t s, open = g_sec(ui.gpage);
     int32_t y = 0;
-    for (s = 0; s < GSECS; s++) {
+    for (s = 0; s + 1u < GSECS; s++) {  /* PACK takes the whole content area: its own accordion */
         glo_head(s, y, s == open);
         y += GS_H;
         if (s != open)
@@ -1070,6 +1079,10 @@ static void glo_view(const brk_status_t *st)
 static void draw_global(const brk_status_t *st)   /* the content area (44..191) in three strips of 60, 60, 28 */
 {
     uint32_t band;
+    if (ui.gpage == GP_PACK) {
+        arp_pack_draw();
+        return;
+    }
     for (band = 0; band < 3u; band++) {
         uint32_t top = band * 60u;
         cv_begin(240, band < 2u ? 60u : 28u, C_BLACK);
@@ -1354,6 +1367,10 @@ static void global_part(uint32_t g)      /* GLOBAL open on part g */
 }
 static void global_walk(int32_t d)       /* SELECT on GLOBAL: d parts along the accordion, stopping at its ends */
 {
+    if (ui.gpage == GP_PACK) {
+        arp_pack_select(d);
+        return;
+    }
     int32_t p = (int32_t)g_pos(ui.gpage) + d;
     global_part(G_ORDER[clamp(p, 0, (int32_t)GPARTS - 1)]);
 }

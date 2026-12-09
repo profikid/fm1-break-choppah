@@ -800,7 +800,7 @@ static void input(void)
             page_say();
         }
     }
-    if (bdn & 1u << B_GLO)               /* GLOBAL: CONNECT; again, PLAY; again, SYSTEM (its accordion's sections) */
+    if (bdn & 1u << B_GLO)               /* GLOBAL: CONNECT, PLAY, SYSTEM, PACK (its accordion's sections) */
         global_button();
     if (bdn & 1u << B_EDIT) {            /* EDIT: the session editor (ui/edit.c); again: zoom in, SEL + EDIT: out */
         if (ui.page == PG_EDIT) {
@@ -912,10 +912,7 @@ static void input(void)
         arp_mom = 0u;
         if (!arp_used) {
             ui.page = PG_ARP;
-            if (n_user) {                /* a pack in: ARP opens on its PACK tab and accordion */
-                arp_kind = AK_PACK;
-                pk_nav = 1u;
-            }
+            /* ARP is always the live key-performance view; pack edits are in GLO > PACK. */
             page_say();
             ui.redraw |= RG_FOOT | RG_BLOCKS;
         }
@@ -1042,7 +1039,9 @@ static void input(void)
         } else if (k == EN_SELECT) {     /* SELECT: the page's menu, what the page edits */
             if (ui.page == PG_FX && btn & 1u << B_FX)
                 fx_algo(d, 1u);          /* FX held: the slot moves along the chain */
-            else if (ui.page == PG_GLOBAL)   /* GLOBAL: its accordion's parts, CONNECT's to SYSTEM */
+            else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && btn & 1u << B_SEL)
+                arp_pack_next_part();    /* PACK: SEL + SELECT changes the selected object's part */
+            else if (ui.page == PG_GLOBAL)   /* GLOBAL: its parts; PACK: its sections and items */
                 global_walk(d);
             else if (ui.page == PG_EDIT && btn & 1u << B_SEL)
                 ed_lane_turn(d);         /* EDIT: SEL + SELECT, the lane in focus; SELECT, the level's items */
@@ -1061,9 +1060,10 @@ static void input(void)
             else if (home_page())        /* HOME: its parts and their items (SPLIT's MAIN, B) */
                 home_walk(d);
             else if (ui.page == PG_TAP) { /* TAP has no SELECT menu; ALGORITHM selects the break */ }
-        } else if (k == EN_PRESET && btn & 1u << B_SEL && (ui.page == PG_ARP && (arp_kind == AK_PAD ||
-                                                          (arp_kind == AK_PACK && pk_section == PS_PADS))))
-            fx_type_turn(d);             /* ARP, SEL held: the shown key's effect */
+        } else if (k == EN_PRESET && btn & 1u << B_SEL &&
+                   ((ui.page == PG_ARP && arp_kind == AK_PAD) ||
+                    (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS)))
+            fx_type_turn(d);             /* ARP pad or GLO > PACK pad: SEL + PRESETS chooses its effect */
         else if (k == EN_PRESET && btn & 1u << B_SEL && ui.page == PG_ARP && (arp_kind == AK_LOOP || arp_kind == AK_SHOT))
             ly_presets(d);               /* ARP, SEL held: which of the pack's loops or shots the key plays (LY-021) */
         else if (k == EN_PRESET && btn & 1u << B_SEL)
@@ -1313,23 +1313,7 @@ static void draw_tabs(void)
         tab(x, "TAP TEMPO", 1);
     else if (ui.page == PG_ARP) {        /* the key shown, "< FILTER MORE >", "< BOMBACLOT MORE >" */
         char pn[8] = "PAD ";
-        if (arp_kind == AK_PACK) {       /* PACK > section > selected item > parameter bank */
-            tab(x, "PACK", 1);
-            if (pk_section == PS_PACK)
-                pk_name(part);
-            else {
-                text_cat(part, PK_SECTION[pk_section]);
-                if (pk_item_count(pk_section) > 1u) {
-                    text_cat(part, " ");
-                    int_text((int32_t)pk_item + 1, part + text_len(part));
-                }
-                if (pk_section == PS_PADS && FXPG) {
-                    text_cat(part, " ");
-                    text_cat(part, fx_part_name());
-                } else if (pk_parts(pk_section) > 1u)
-                    text_cat(part, ly_part ? " MORE" : " MAIN");
-            }
-        } else if (arp_kind == AK_OFF) {   /* "KEY 5" */
+        if (arp_kind == AK_OFF) {         /* "KEY 5" */
             char kn[8] = "KEY ";
             int_text((int32_t)arp_key + 1, kn + 4);
             tab(x, kn, 1);
@@ -1352,9 +1336,13 @@ static void draw_tabs(void)
             }
         }
     }
-    else if (ui.page == PG_GLOBAL)       /* (the accordion below names its section and part) "< AMEN >": the break,
-                                          * ALGORITHM turns it */
-        text_cat(part, break_name(set.brk));
+    else if (ui.page == PG_GLOBAL) {     /* the accordion names its section; PACK uses its own selected item */
+        if (ui.gpage == GP_PACK) {
+            tab(x, "PACK", 1);
+            arp_pack_label(part);
+        } else
+            text_cat(part, break_name(set.brk));
+    }
     else if (ui.page == PG_MIX) {
         const char *section = ui.mpage == 1u ? "ROUTE" : ui.mpage == 2u ? "GROOVE" : "LEVELS";
         x = crumb(x, "LFO", 0);
@@ -1432,7 +1420,13 @@ static void page_say(void)
     case PG_GEN: text_cat(t, "GENERATOR"); break;
     case PG_SPLIT: text_cat(t, sp_part ? "SPLIT B" : "SPLIT"); break;
     case PG_LOOP: text_cat(t, "LOOP"); break;
-    case PG_GLOBAL: text_cat(t, GPART[ui.gpage % GPARTS]); break;
+    case PG_GLOBAL:
+        if (ui.gpage == GP_PACK) {
+            text_cat(t, "PACK ");
+            arp_pack_label(t + text_len(t));
+        } else
+            text_cat(t, GPART[ui.gpage % GPARTS]);
+        break;
     case PG_MIX:
         text_cat(t, ui.mpage == 1u ? "MIXER ROUTE" : ui.mpage == 2u ? "MIXER GROOVE" : "MIXER LEVELS");
         break;
@@ -1440,26 +1434,6 @@ static void page_say(void)
     case PG_EDIT: text_cat(t, ED_LVL[ed.lvl % ED_NLVL]); break;
     case PG_TAP: text_cat(t, "TAP TEMPO"); break;
     case PG_ARP:
-        if (arp_kind == AK_PACK) {       /* "PACK LOOPS 2 MORE", "PACK FX PADS 3 MOD" */
-            pk_fix();
-            text_cat(t, "PACK");
-            if (pk_section != PS_PACK) {
-                text_cat(t, " ");
-                text_cat(t, PK_SECTION[pk_section]);
-            }
-            if (pk_item_count(pk_section) > 1u) {
-                text_cat(t, " ");
-                int_text((int32_t)pk_item + 1, t + text_len(t));
-            }
-            if (pk_section == PS_PADS && pfx_part) {
-                text_cat(t, " ");
-                text_cat(t, fx_part_name());
-            } else if (pk_parts(pk_section) > 1u && pk_section != PS_PADS)
-                text_cat(t, ly_part ? (pk_section == PS_SLICES ? " FX" : " MORE") : " MAIN");
-            if (n_user && !pack_on())
-                text_cat(t, " OFF");
-            break;
-        }
         if (arp_kind == AK_OFF) {        /* "KEY 6 NOTHING ON IT" */
             text_cat(t, "KEY ");
             int_text((int32_t)arp_key + 1, t + 4);
@@ -1562,7 +1536,8 @@ static const char *foot_knob(uint32_t i, char *t)
     static const char *const KN_LANE[4] = {"FILL", "ROTATE", "CLR / 4X4", "COPY"};
     if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
         return 0;                       /* LINK is button-driven: SEL link/approve, HOME decline */
-    const char *name = ui.page == PG_MIX && ui.mpage == 2u && !(ui.btn & 1u << B_SEL) ? KN_MIX_GROOVE[i]
+    const char *name = ui.page == PG_GLOBAL && ui.gpage == GP_PACK ? arp_pack_knob_name(i)
+                       : ui.page == PG_MIX && ui.mpage == 2u && !(ui.btn & 1u << B_SEL) ? KN_MIX_GROOVE[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? KN_SYS[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_VOICES ? KN_LAYER[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_CHAN ? KN_CHAN[i]
@@ -1630,7 +1605,8 @@ static uint8_t foot_knob_state(uint32_t i, const char *value, int unavailable)
         uint32_t k = chain_k(i);
         return (*chs(k)).type == FXT_EMPTY ? FOOT_NONE : fx_open(k) ? FOOT_ACTIVE : FOOT_BYPASS;
     }
-    if (ui.shown < 0 && (ui.page == PG_FX || (ui.page == PG_ARP && arp_kind == AK_PAD))) {
+    if (ui.shown < 0 && (ui.page == PG_FX || (ui.page == PG_ARP && arp_kind == AK_PAD) ||
+                         (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS))) {
         if ((*chs(fxk())).type == FXT_EMPTY)
             return FOOT_NONE;
         if (!usl(fxk())->on)
@@ -1674,7 +1650,7 @@ static void draw_foot(const brk_status_t *st)
                 cv_rect(x, 12, 20, 2, C_AMB);
             else if (kk == BKK_LOOP && (bk_kind(i, &kk), ly_lat >> (kk % BRK_LY_LOOPS) & 1u))
                 cv_rect(x, 12, 20, 2, C_AMB);
-            else if (arp_kind != AK_PACK && i == arp_key)
+            else if (i == arp_key)
                 cv_rect(x, 12, 20, 2, C_WHITE);
             continue;
         }
@@ -1695,8 +1671,10 @@ static void draw_foot(const brk_status_t *st)
         if (!name)
             continue;
         state = foot_knob_state(i, t, unavailable);
-        nc = state == FOOT_ACTIVE && (ui.shown >= 0 || (ui.page == PG_ARP && arp_kind != AK_PAD)) ? C_HI :
-             (ui.page == PG_FX || ui.page == PG_ARP) && state != FOOT_UNAVAILABLE ?
+        nc = state == FOOT_ACTIVE && (ui.shown >= 0 || (ui.page == PG_ARP && arp_kind != AK_PAD) ||
+                                       (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)) ? C_HI :
+             (ui.page == PG_FX || ui.page == PG_ARP || (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)) &&
+             state != FOOT_UNAVAILABLE ?
              (state == FOOT_ACTIVE ? C_HI : foot_knob_name_color(state)) : foot_knob_name_color(state);
         vc = foot_knob_value_color(state);
         cv_text(4 + (int32_t)i * 60, 18, &FONT_T, name, nc);
@@ -1861,12 +1839,11 @@ void app_frame(void)
         leds();
         return;
     }
-    if (pk_fresh && !up.on) {            /* a pack came in: ARP's PACK tab shows it (it is on, its overlay from PLAY) */
+    if (pk_fresh && !up.on) {            /* a pack came in: show GLO > PACK (its overlay is on from PLAY) */
         pk_fresh = 0u;
         if (n_user) {
-            ui.page = PG_ARP;
-            arp_kind = AK_PACK;
-            page_say();
+            arp_pack_enter(1);
+            global_part(GP_PACK);
             ui.redraw |= RG_ALL;
         }
     }
@@ -2076,18 +2053,14 @@ void app_frame(void)
         ui.redraw |= RG_BLOCKS;          /* (a split on HOME: its halves carry the playhead; never over a held view) */
     if ((ui.redraw & RG_BLOCKS) && !ui.guide) {
         if (ui.page == PG_ARP) {
-            if (arp_kind == AK_PACK)
-                draw_pack();             /* the PACK tab's accordion: the whole content area, 44..191 */
-            else {
-                if (ui.redraw & RG_WAVE) {   /* (no waveform on ARP: the rows above a key's view clear) */
-                    cv_begin(240, 44, C_BLACK);
-                    cv_blit(0, 44u);
-                }
-                if (arp_kind != AK_PAD)
-                    draw_layer();        /* a loop, a shot, a fill shown: the key map */
-                else
-                    draw_chain();        /* the shown key's effect, as the FX page draws a slot */
+            if (ui.redraw & RG_WAVE) {   /* no waveform on ARP: the rows above a key's view clear */
+                cv_begin(240, 44, C_BLACK);
+                cv_blit(0, 44u);
             }
+            if (arp_kind != AK_PAD)
+                draw_layer();            /* a loop, a shot, an empty key: the key map */
+            else
+                draw_chain();            /* the shown key's effect, as the FX page draws a slot */
             ui.panel_drawn = now;
         } else if (ui.page == PG_TAP) {
             draw_tap(&st, now, (ui.redraw & RG_ALL) == RG_ALL);
@@ -2736,7 +2709,7 @@ int app_expect(const char *what, int *got)
     v[95] = lk.peer;                     /* the other's a CHOPPAH: 1 our hello waits, 2 agreed */
     v[96] = lk.scanning;                 /* the radio's turn: scanning */
     v[97] = link_up();                   /* linked (either side) */
-    v[98] = pack_on();                    /* the pack on (ARP's PACK tab, K1) */
+    v[98] = pack_on();                    /* the pack on (GLO > PACK, K1) */
     v[99] = (int)pk_theme();              /* its theme shown (K2), of */
     v[100] = (int)pk_them_n;              /* the themes it brought */
     v[101] = th_pack;                     /* its colours on the screen */

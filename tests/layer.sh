@@ -59,8 +59,11 @@ expect kmap 1
 expect bk_kind4 2
 expect ly_on 0
 wait 2700
+expect page 3
+expect gpage 6
+tap ARP
+wait 200
 expect page 9
-expect arp_kind 3
 turn K3 -1
 wait 100
 tap PLAY

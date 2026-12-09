@@ -5,8 +5,8 @@
 **Feature PRD** · v0.1 · 26 Nov 2026 · Owner: Laurens (Sylverline)  
 **Parent PRDs:** [PRD.md](PRD.md) (ARP, B-55 effect pads) · [PRD_PACKS.md](PRD_PACKS.md) (§7 the overlay, §10 the hub)  
 **Status (30 Nov 2026): every requirement's state is in [STATUS.md](STATUS.md) (issue #12), and nothing here disagrees with it.**
-In short: L1 (types, format, the hub) and L2 (ARP plays the layer) are built and held by host tests, with 1.9's PACK
-tab (LY-110–116) and key map (LY-100–104); LY-030's speech passes the screen-reader audit in CI; LY-054's fade before
+In short: L1 (types, format, the hub) and L2 (ARP plays the layer) are built and held by host tests, with 1.9's pack
+pages (LY-110–116; moved to GLO > PACK 9 Dec 2026) and key map (LY-100–104); LY-030's speech passes the screen-reader audit in CI; LY-054's fade before
 a flash write is in (PR #16) and held by `tests/layer.sh`. Nothing has a physical FM-1 sign-off yet: LY-053 (the
 render's cost on the device) and LY-054's no-pop check stay release-blocking until `docs/HARDWARE_CHECK.md` is run.
 The P1 / P2 rows marked OPEN there are not built.
@@ -47,10 +47,10 @@ and fire over the break without leaving HOME (LY-024).
 | D5 | **Each pack carries its own effect pads** (all 11: effect, settings, mix, MOD), so a pack plays with the pads it was made for (§3.6) |
 | D6 | **Voices are a GLOBAL setting**, the fallback by default: GLOBAL's PLAY > VOICES (its fourth part LAYER until 7 Dec 2026), K1 LOOPS 1–2 (default 1), K2 SHOTS 1–4 (default 3), K3 HOLD 100–600 ms (the tap / hold line, default 250). Raised once CPU is measured on the FM-1 (Q1) |
 | D7 | **A shot can CUT the break** while it sounds, or play OVER it: per shot, its K4 BREAK. While a CUT shot sounds the break (and the split's layer) is silent, the loops and the chain go on; it comes back with a 5 ms fade when the shot ends |
-| D8 | (30 Nov 2026) **ARP's PACK tab**, ARP's first stop with a pack in, shown by itself when a pack comes in: the pack's name large in its colours, its author, its theme, what it holds, its overlay (§3.7) |
-| D9 | (30 Nov 2026) **A pack is on everywhere**: its theme, its pads and its layer under every break, a built-in one too (no more "only while its breaks play"); the PACK tab's K1 turns the whole pack off and on |
+| D8 | (30 Nov 2026; moved to GLO 9 Dec 2026) **GLO > PACK**, shown by itself when a pack comes in: the pack's name large in its colours, its author, its theme, what it holds, its overlay (§3.7) |
+| D9 | (30 Nov 2026) **A pack is on everywhere**: its theme, its pads and its layer under every break, a built-in one too (no more "only while its breaks play"); GLO > PACK K1 turns the whole pack off and on |
 | D10 | (30 Nov 2026) **The overlay starts by itself**: L1's AUTO is on when a pack comes in, whatever the pack says, so an installed pack is heard from PLAY |
-| D11 | (30 Nov 2026) **A pack can bring up to 8 themes** (META `themes`, THEM 16 bytes each then 16 zero bytes); the PACK tab's K2 picks one, kept with the pack |
+| D11 | (30 Nov 2026) **A pack can bring up to 8 themes** (META `themes`, THEM 16 bytes each then 16 zero bytes); GLO > PACK K2 picks one, kept with the pack |
 | D12 | (30 Nov 2026) **The white keys stay the slices on ARP**, as on every other page: the break is always playable. Nothing of the layer is on them any more (supersedes 3's table, LY-010's white keys and LY-014) |
 | D13 | (30 Nov 2026) **Everything of the layer is on the black keys, set by the pack builder** (the key map, `KMAP`, §3.7): each of the 11 is its effect pad, a loop (L1–L4, the overlay among them), a one-shot (S1–S16), an unsupported legacy value (which falls back to its effect pad) or nothing. A key the map leaves alone, or a pack without a map, plays its **effect pad** (the default). ARP shows the map on its screen |
 
@@ -177,17 +177,17 @@ empty; the effect pads as B-55.
 | --- | --- | --- | --- |
 | LY-030 | The page as drawn above; the screen reader speaks the shown key (`L1 BASS LATCHED`, `S3 BOMBACLOT`) | P0 | PR #16 adds the L1–L4 / S1–S16 prefixes to speech; pending `tools/sr_audit.sh`, device words bundle and physical FM-1 acceptance |
 
-### 3.4a The PACK tab (D8–D11, firmware 1.9)
+### 3.4a GLO > PACK (D8–D11, firmware 1.9)
 
 | ID | Requirement | Acceptance |
 | --- | --- | --- |
-| LY-110 | ARP opens on PACK when a pack is in; SELECT walks every item of the PACK tab's sections, then the black keys 1–11 (LY-103), and back onto the tab's last item; a key pressed shows its own | `tests/pack_tab.sh`, `tests/layer_controls.sh` |
-| LY-111 | When a new pack comes in, the FM-1 shows ARP's PACK tab once PACK LOADED goes (a key pressed on PACK LOADED does what it does instead) | `tests/pack_tab.sh`, `tests/layer.sh` |
-| LY-112 | The tab: the name (twice the size when it fits), the author, the theme's eight colours and n/N, the counts (breaks, loops, shots and effect pads), L1–L4 with bars, phase and A (AUTO); off: PACK OFF (PACK open) | screenshot `pack_tab.png` |
-| LY-117 | (6 Dec 2026) The tab is an accordion as the FX page (A-49c): the sections the pack brings (PACK, THEMES when two or more, LOOPS, SHOTS, FX PADS, SLICES, PATTERNS, MIDI; the pack off: PACK alone) in a fixed order, each folded to a slim line (its count, name, a live picture, its state); the cursor's open where it stands, laid out for its content, its parts as tabs; more than six: the folded lines two a row. ARP steps the open item's parts; K1–K4 the cursor item's own (a loop's and a shot's as on its key, a pad's as the FX page's, a slice's as a held white key's); PRESETS a pad's effect | `tests/pack_tab.sh` (`pack_tab_loops.png`, `pack_tab_pads.png`, `pack_tab_slices.png`) |
-| LY-113 | K1 ACTIVE, the pack on / off: off is the FM-1's own theme and pads and no layer (`pack_on()`: `mq.ly_rsv[2]` PK_OFF), kept through SAVE + reboot | `tests/pack_tab.sh` |
-| LY-114 | K2 THEME: one of the pack's themes (`mq.ly_rsv[1]`), the screen recoloured at once, kept | `tests/pack_tab.sh` |
-| LY-115 | K3 AUTO: L1 from PLAY by itself (on when the pack came in) | `tests/pack_tab.sh` |
+| LY-110 | GLO > PACK opens when a pack is in; SELECT walks its items; ARP opens the live performance page, where SELECT walks black keys 1–11 (LY-103) | `tests/pack_tab.sh`, `tests/layer_controls.sh` |
+| LY-111 | When a new pack comes in, the FM-1 shows GLO > PACK once PACK LOADED goes (a key pressed on PACK LOADED does what it does instead) | `tests/pack_tab.sh`, `tests/layer.sh` |
+| LY-112 | GLO > PACK: the name (twice the size when it fits), author, theme's eight colours and n/N, counts (breaks, loops, shots and effect pads), L1–L4 with bars, phase and A (AUTO); off: PACK OFF | screenshot `screen-global-pack.png` |
+| LY-117 | (6 Dec 2026; moved to GLO 9 Dec 2026) PACK is an accordion as the FX page (A-49c): the sections the pack brings (PACK, THEMES when two or more, LOOPS, SHOTS, FX PADS, SLICES, PATTERNS, MIDI; the pack off: PACK alone) in a fixed order, each folded to a slim line (its count, name, a live picture, its state); the cursor's open where it stands, laid out for its content, its parts selected with SEL + SELECT; more than six: the folded lines two a row. SELECT walks the sections/items; K1–K4 edit the cursor item's settings (a loop's and a shot's as on its ARP key, a pad's as the FX page's, a slice's as a held white key's); PRESETS on a pad selects its effect | `tests/pack_tab.sh` (`pack_tab_loops.png`, `pack_tab_pads.png`, `pack_tab_slices.png`) |
+| LY-113 | GLO > PACK K1 ACTIVE, the pack on / off: off is the FM-1's own theme and pads and no layer (`pack_on()`: `mq.ly_rsv[2]` PK_OFF), kept through SAVE + reboot | `tests/pack_tab.sh` |
+| LY-114 | GLO > PACK K2 THEME: one of the pack's themes (`mq.ly_rsv[1]`), the screen recoloured at once, kept | `tests/pack_tab.sh` |
+| LY-115 | GLO > PACK K3 AUTO: L1 from PLAY by itself (on when the pack came in) | `tests/pack_tab.sh` |
 | LY-116 | The pack's theme, pads and overlay under a built-in break too, while the pack is on | `tests/pack_tab.sh`, `tests/pack_v2.sh`, `tests/layer.sh` |
 
 Flash: the room came from the built-in bank (HOT PANTS out, 45 KB; 30 Nov 2026, Laurens).
@@ -210,7 +210,7 @@ and the FM-1 plays it while the pack is on (the pack off: every key its pad agai
 | LY-100 | The white keys play the slices on ARP (and with ARP held on another page) | `tests/layer.sh`: w0 on ARP fires no shot |
 | LY-101 | Each black key plays its map's kind; a key mapped to something the pack hasn't got (L3 of a two-loop pack), or a kind the FM-1 doesn't know, is its pad (`bk_kind`, app.c) | `tests/layer.sh` (keys 1–2 loops, 3–5 shots, 6 an unsupported legacy value falling back to its pad, 11 nothing) |
 | LY-102 | ARP shows the map: the foot's 11 boxes as what each key plays, lit as it sounds; the middle (a loop, shot or empty key shown) all eleven with names in three columns, the shown key's state below and WHITE KEYS: THE SLICES; the keys with a loop or shot glow (their LEDs mid), lit as they sound | screenshots `layer_loop.png`, `layer_shot.png` |
-| LY-103 | SELECT walks PACK, then black keys 1–11 in order, each shown as its kind; a key pressed shows its own | `tests/pack_tab.sh`, `tests/layer.sh` (`arp_key`) |
+| LY-103 | On ARP, SELECT walks black keys 1–11 in order, each shown as its kind; a key pressed shows its own | `tests/pack_tab.sh`, `tests/layer.sh` (`arp_key`) |
 | LY-104 | The hub's builder sets the map by dragging a loop or one-shot onto a key (or picking it); the MCP's `pack_keys` reads and sets it; taking a loop or shot out of the pack moves the keys after it (`keysWithout`), reordering follows them (`keysReordered`) | choppah-hub `test/keys.test.mjs` |
 
 ### 3.5 Effect pads and the layer
