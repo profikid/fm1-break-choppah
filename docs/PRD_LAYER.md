@@ -158,19 +158,22 @@ The key pressed last (a loop, a shot or an effect pad) is the one shown and edit
 │ ARP  L1  MAIN  MORE              │  the shown key and its parameter bank
 ├─────────────────────────────────┤
 │ BASS                            │  the focused sound's name
-│ ▣ ▣ ▣ ▣                          │
-│ ▣ ▣ ▣ ▣                          │  a loop's live 4 × 4 phase grid, or a shot's envelope
-│ ▣ ▣ ▣ ▣                          │
-│ ▣ ▣ ▣ ▣                          │
+│ L1 ─╱╲─╲╱──◆──────────────       │
+│ L2 ─╲╱──╱╲───────────────        │  dedicated loop waveform lanes; phase markers move with
+│ L3 ──────────────────────        │  each loop. A shot uses its own envelope view.
+│ L4 ─╱╲───╲╱──────────────        │
 ├─────────────────────────────────┤
 │ L1  L2  S1  ...                    │  all eleven key assignments in the foot strip
 │ LEVEL  FILTER  QUANT  AUTO       │  K1–K4 of the shown loop or shot
 └─────────────────────────────────┘
 ```
 
-The body focuses the shown key. A loop's grid shows its phase without repeating the full key map; a one-shot gets a
-compact envelope that lights while it sounds. The foot strip names all eleven black-key assignments and highlights
-the selected or active key. White keys remain the slices. Drawn in strips of ≤ 60 rows (the 240 × 60 canvas).
+The body names the shown key and gives each L1–L4 loop a dedicated waveform lane. Each signal starts at its slot tag,
+with a phase marker moving across it; inactive lanes stay dim. If a shot is selected while loops are running, compact
+loop lanes occupy the upper half and the shot envelope gets the lower half. Otherwise the shot envelope uses the full
+body. Each region redraws opaquely, clear of the title, key map and knob footer, so there are no floating trails. The
+foot strip names all eleven black-key assignments and highlights the selected or active key. White keys remain slices.
+Drawn in strips of ≤ 60 rows (the 240 × 60 canvas).
 
 | ID | Requirement | Pri | Acceptance |
 | --- | --- | --- | --- |
@@ -208,7 +211,7 @@ and the FM-1 plays it while the pack is on (the pack off: every key its pad agai
 | --- | --- | --- |
 | LY-100 | The white keys play the slices on ARP (and with ARP held on another page) | `tests/layer.sh`: w0 on ARP fires no shot |
 | LY-101 | Each black key plays its map's kind; a key mapped to something the pack hasn't got (L3 of a two-loop pack), or a kind the FM-1 doesn't know, is its pad (`bk_kind`, app.c) | `tests/layer.sh` (keys 1–2 loops, 3–5 shots, 6 an unsupported legacy value falling back to its pad, 11 nothing) |
-| LY-102 | ARP keeps all eleven key assignments in the foot strip, lit as they sound, and focuses the body on the shown key: a loop's live phase grid, a shot's envelope, or an empty-key mark; white keys remain slices | screenshots `layer_loop.png`, `layer_shot.png` |
+| LY-102 | ARP keeps all eleven key assignments in the foot strip, lit as they sound; the body shows phase-timed L1–L4 waveform lanes, a shot envelope, or an empty-key mark without covering the title or footer; white keys remain slices | screenshots `layer_loop.png`, `layer_shot.png` |
 | LY-103 | On ARP, SELECT walks black keys 1–11 in order, each shown as its kind; a key pressed shows its own | `tests/pack_tab.sh`, `tests/layer.sh` (`arp_key`) |
 | LY-104 | The hub's builder sets the map by dragging a loop or one-shot onto a key (or picking it); the MCP's `pack_keys` reads and sets it; taking a loop or shot out of the pack moves the keys after it (`keysWithout`), reordering follows them (`keysReordered`) | choppah-hub `test/keys.test.mjs` |
 

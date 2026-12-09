@@ -234,7 +234,7 @@ Purpose: perform effects and pack-provided loops / one-shots while retaining the
 - For an effect pad, K1–K3 are the selected effect's parameters and K4 is its mix; ARP advances MAIN / MORE / MOD as implemented.
 - For a loop or one-shot, K1–K4 follow that object's documented MAIN / MORE controls.
 - SELECT stays on ARP's black keys; white keys remain slices. Pack selection and settings live in GLO > PACK.
-- Keep the body focused on the selected sound: show a loop's phase grid or a shot's envelope, and let the foot strip carry the full key map.
+- Give L1–L4 dedicated, opaque waveform lanes in the ARP body, each growing right from its slot tag with a phase marker. If a shot is selected while loops run, reserve the upper half for compact loop lanes and the lower half for the shot envelope. Keep the animation inside these opaque regions, clear of the title, key map and knob footer; never float it over another view. Let the foot strip carry the full key map.
 - Do not label this page as a synth arpeggiator.
 
 ### 4.3a GLO > PACK — pack pages and settings

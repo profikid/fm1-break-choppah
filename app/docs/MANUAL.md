@@ -562,8 +562,10 @@ stays, tap again and it goes; hold it and it plays while held, in time; SEL + th
 
 ARP keeps all eleven key assignments in the strip under the screen: each shows its effect (DLY, LP), loop (L1), shot
 (S3) or empty state; active keys light up and loop / shot assignments have a colored cap. Those keys glow on the panel
-too. The main view focuses on the selected sound: a loop's 4 × 4 phase grid or a shot's envelope lights as it plays.
-K1–K4 edit the shown loop or shot (ARP again: MORE); an empty key has nothing to turn.
+too. The main view names the selected sound and gives L1–L4 dedicated waveform lanes, with a phase marker moving
+across each active loop. When a shot is selected while loops run, their compact lanes stay in the upper half and the
+shot envelope sits below them; the views do not overlap. K1–K4 edit the shown loop or shot (ARP again: MORE); an
+empty key has nothing to turn.
 
 | On a loop or a shot shown | |
 | --- | --- |

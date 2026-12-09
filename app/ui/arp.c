@@ -1260,14 +1260,53 @@ static void key_label(uint32_t i, char *t)
     else
         text_cat(t, BRK_FXT_NAME[pfx_at(i)->type % BRK_NFXT]);
 }
-/* ARP's performance view: the key strip names all eleven black keys; the body focuses the shown loop, shot or empty
- * key. Loops show their live phase on a 4 x 4 beat grid; shots use a compact envelope that lights while they sound. */
+/* ARP's performance view: the key strip names all eleven black keys; loop lanes show live phase, while a shot or empty
+ * key keeps its own view. Active loops can stay visible above a shot without floating over its envelope. */
+static void draw_loop_lanes(const brk_ly_status_t *ls, int compact)
+{
+    static const uint8_t wave[30] = {2, 4, 7, 10, 8, 3, 5, 9, 14, 10, 5, 7, 12, 15, 8,
+                                     4, 6, 11, 9, 3, 5, 13, 10, 7, 4, 9, 12, 6, 3, 5};
+    static const char *const slot[BRK_LY_LOOPS] = {"L1", "L2", "L3", "L4"};
+    uint32_t bands = compact ? 1u : 2u, rows = compact ? BRK_LY_LOOPS : 2u, band;
+    for (band = 0; band < bands; band++) {
+        uint32_t r;
+        int32_t oy = (int32_t)band * 52;
+        cv_begin(240, 52, C_BLACK);       /* opaque redraw: no trails across another lane or page */
+        for (r = 0; r < rows; r++) {
+            uint32_t li = compact ? r : band * 2u + r, b;
+            uint32_t on = ls->on >> li & 1u, pending = ls->pend >> li & 1u;
+            uint32_t head = (uint32_t)ls->ph[li] * 30u / 256u;
+            int selected = !compact && arp_kind == AK_LOOP && arp_li == li;
+            int32_t h = compact ? 12 : 18;
+            int32_t y = (compact ? 1 + (int32_t)r * 13 : 5 + (int32_t)r * 25);
+            int32_t mid = y + h / 2;
+            uint16_t signal = pending ? C_AMB : on ? C_HI : C_LINE;
+            cv_rect(8, y, 28, h, on ? C_BLOCK_HI : C_BLOCK);
+            cv_text(13, y + (compact ? 0 : 4), &FONT_T, slot[li], on ? C_WHITE : pending ? C_AMB : C_GRAY);
+            if (selected)
+                cv_frame(7, y - 1, 30, h + 2, C_WHITE);
+            else if (!compact && pending)
+                cv_frame(7, y - 1, 30, h + 2, C_AMB);
+            cv_rect(36, mid, 8, 1, signal); /* the signal leaves its L1–L4 source tag */
+            cv_rect(44, mid, 180, 1, C_BLOCK);
+            for (b = 0; b < 30u; b++) {
+                int32_t x = 45 + (int32_t)b * 6;
+                int32_t hh = compact ? 1 + (int32_t)(wave[b] * 6u / 15u) : (int32_t)wave[b];
+                uint16_t color = on && b < head ? C_HI : on ? C_BLOCK_HI : C_BLOCK;
+                cv_rect(x, mid - hh / 2, 4, hh, color);
+                if (on && b == head)
+                    cv_rect(x + 1, y, 1, h, C_WHITE);
+            }
+        }
+        cv_blit(0, (uint32_t)(88 + oy));
+    }
+}
 static void draw_layer(void)
 {
     brk_ly_status_t ls;
     uint32_t i;
     brk_ly_status(&ls);
-    if (ui.shown < 0) {                  /* held keys keep their live view above the performance grid */
+    if (ui.shown < 0) {                  /* held keys keep their live view above the performance lanes */
         cv_begin(240, 44, C_BLACK);
         if (arp_kind == AK_LOOP) {
             uint32_t on = ls.on >> arp_li & 1u, pe = ls.pend >> arp_li & 1u;
@@ -1290,50 +1329,33 @@ static void draw_layer(void)
         cv_blit(0, 44u);
     }
     if (arp_kind == AK_LOOP) {
-        uint32_t phase = (uint32_t)ls.ph[arp_li] * 16u / 256u;
-        uint32_t on = ls.on >> arp_li & 1u, pending = ls.pend >> arp_li & 1u;
-        for (i = 0; i < 2u; i++) {
-            uint32_t r;
-            int32_t oy = (int32_t)i * 52;
-            cv_begin(240, 52, C_BLACK);
-            for (r = 0; r < 4u; r++) {
-                uint32_t c;
-                int32_t y = 8 + (int32_t)r * 23 - oy;
-                if (y < 0 || y >= 52)
-                    continue;
-                for (c = 0; c < 4u; c++) {
-                    uint32_t step = r * 4u + c;
-                    int32_t x = 12 + (int32_t)c * 55;
-                    uint16_t fill = on && step < phase ? C_BLOCK_HI : C_BLOCK;
-                    uint16_t edge = pending && !step ? C_AMB : step == phase && on ? C_WHITE : C_LINE;
-                    cv_rect(x, y, 47, 17, fill);
-                    cv_frame(x, y, 47, 17, edge);
-                    if (step == phase && on)
-                        cv_rect(x + 22, y + 3, 3, 11, C_WHITE);
-                }
-            }
-            cv_blit(0, (uint32_t)(88 + oy));
-        }
+        draw_loop_lanes(&ls, 0);
     } else if (arp_kind == AK_SHOT) {
         const ly_sset_t *h = &mq.sset[arp_si % BRK_LY_SHOTS];
-        uint32_t on = ls.shots >> arp_si & 1u;
+        uint32_t on = ls.shots >> arp_si & 1u, loops = ls.on | ls.pend;
+        uint32_t bands = loops ? 1u : 2u;
         uint16_t color = h->cut ? C_AMB : on ? C_HI : C_BLOCK_HI;
-        for (i = 0; i < 2u; i++) {
+        if (loops)
+            draw_loop_lanes(&ls, 1);      /* the live overlay gets its own strip above the shot */
+        for (i = 0; i < bands; i++) {
             uint32_t b;
-            int32_t oy = (int32_t)i * 52;
+            int32_t oy = loops ? 0 : (int32_t)i * 52;
+            int32_t mid = loops ? 26 : 52;
             cv_begin(240, 52, C_BLACK);
-            if (i == 1u)
+            if (loops)
+                cv_rect(8, 0, 224, 1, C_LINE);
+            else if (i == 1u)
                 cv_rect(8, 0, 224, 1, C_LINE);
             for (b = 0; b < 32u; b++) {
                 uint32_t amp = h->mode == SHM_LOOP ? 32u : h->mode == SHM_GATE && b < 24u ? 30u : 32u - b;
                 uint32_t level = amp * (uint32_t)h->level / 100u;
                 int32_t x = 10 + (int32_t)b * 7, hh = 3 + (int32_t)level;
-                int32_t top = 52 - hh / 2, bot = top + hh;
+                int32_t top = mid - hh / 2, bot = top + hh;
                 int32_t a = top > oy ? top : oy, z = bot < oy + 52 ? bot : oy + 52;
                 if (z > a)
                     cv_rect(x, a - oy, 4, z - a, color);
             }
-            cv_blit(0, (uint32_t)(88 + oy));
+            cv_blit(0, (uint32_t)(loops ? 140 : 88 + oy));
         }
     } else {
         for (i = 0; i < 2u; i++) {
