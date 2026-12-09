@@ -1947,11 +1947,15 @@ static void ed_session_stopped(void)
 
 static void draw_edit(const brk_status_t *st)
 {
-    static const uint8_t TOP[3] = {44u, 104u, 164u}, H[3] = {60u, 60u, 28u};
-    static const uint8_t ST[3] = {0u, 70u, 140u}, SH[3] = {70u, 70u, 72u};
-    const uint8_t *top = ed_superzoom() ? ST : TOP, *height = ed_superzoom() ? SH : H;
+    /* The shared canvas holds at most 60 rows. SUPER draws all 212 main-view rows in four safe bands so the old
+     * effect-pad strip cannot remain underneath the editor. */
+    static const uint8_t TOP[4] = {44u, 104u, 164u, 0u}, H[4] = {60u, 60u, 28u, 0u};
+    static const uint8_t ST[4] = {0u, 60u, 120u, 180u}, SH[4] = {60u, 60u, 60u, 32u};
+    int super = ed_superzoom();
+    const uint8_t *top = super ? ST : TOP, *height = super ? SH : H;
+    uint32_t count = super ? 4u : 3u;
     uint32_t b;
-    for (b = 0; b < 3u; b++) {
+    for (b = 0; b < count; b++) {
         cv_begin(240, height[b], C_BLACK);
         cv_oy = -(int32_t)top[b];
         ed_scene(st);

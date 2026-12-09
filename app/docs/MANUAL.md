@@ -491,7 +491,7 @@ left or right. Zoom back to the full item view and SELECT returns to **SEL NAV**
 ![EDIT SESSION: one-bar viewport with SEL PAN](img/edit-zoom-bar.png "EDIT: PAN MODE")
 ![EDIT SESSION: viewport panned to bar 2](img/edit-zoom-pan-right.png "EDIT: PANNED TO BAR 2")
 ![EDIT SLICES: close timeline with slice waveforms](img/edit-zoom-waveform.png "EDIT: WAVEFORM DETAIL")
-![EDIT SUPERZOOM: fullscreen grid with the knob labels retained](img/edit-zoom-super.png "EDIT: SUPERZOOM")
+![EDIT SUPERZOOM: multiple slice events with populated FX and automation tracks above the knob labels](img/edit-zoom-super.png "EDIT: SUPERZOOM")
 
 While stopped, white keys 1–16 select P1–P16. While playing, tap another pattern to queue its launch; tap that flashing
 pattern again to cancel. Hold a queued pattern to latch it as a loop. Hold the looping pattern again to leave the loop
