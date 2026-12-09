@@ -935,6 +935,20 @@ static void ed_micro_text(int32_t x, int32_t y, const char *s, uint16_t c)
     }
 }
 
+/* Row identity uses the CHOPPAH amber, orange, brick and muted green. The event colours follow the loaded pack's
+ * theme when one is active; the playhead and selection keep their shared warning/white meanings. */
+static uint16_t ed_row_color(uint32_t row)
+{
+    static const uint16_t BRAND[4] = {RGB(243, 205, 130), RGB(191, 95, 45), RGB(180, 76, 49), RGB(97, 148, 131)};
+    uint32_t hue = row & 3u, shade = row >> 2u;
+    uint16_t c = BRAND[hue];
+    if (th_pack)
+        c = hue == 0u ? C_HI : hue == 1u ? C_AMB : hue == 2u ? th_block_hi : C_GRAY;
+    return rgb_mix(c, th_block, shade > 3u ? 48u : shade * 16u);
+}
+static uint16_t ed_row_ink(uint16_t c) { return rgb_mix(c, C_WHITE, 48u); }
+static uint16_t ed_row_rule(uint16_t c) { return rgb_mix(c, th_block, 184u); }
+
 static void ed_track_geo(uint32_t track, int32_t *head_y, int32_t *body_y)
 {
     *head_y = ED_TRACK_TOP + (int32_t)(track - 1u) * ED_TRACK_HEAD + (track > ed.focus ? ED_TRACK_BODY : 0);
@@ -1042,8 +1056,8 @@ static void ed_draw_header(uint32_t p, uint32_t track)
     ed_track_geo(track, &y, &body);
     ed_track_summary(p, track, t);
     cv_rect(4, y, 232, ED_TRACK_HEAD - 1, track == ed.focus ? C_BLOCK_HI : C_BLOCK);
-    cv_text(9, y + 1, &FONT_T, ED_LANE[track], track == ed.focus ? C_HI : C_GRAY);
-    cv_text(230 - text_w(&FONT_T, t), y + 1, &FONT_T, t, track == ed.focus ? C_WHITE : C_DIM);
+    cv_text(9, y + 1, &FONT_T, ED_LANE[track], track == ed.focus ? C_BLACK : C_GRAY);
+    cv_text(230 - text_w(&FONT_T, t), y + 1, &FONT_T, t, track == ed.focus ? C_BLACK : C_DIM);
     if (track == ed.focus)
         cv_frame(4, y, 232, ED_TRACK_HEAD - 1, C_WHITE);
     (void)body;
@@ -1109,9 +1123,10 @@ static void ed_draw_pads(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
     int32_t row_h = gh / (int32_t)NPFX, y;
     const pat_t *q = &pats.p[p];
     for (i = 0; i < NPFX; i++) {
+        uint16_t c = ed_row_color(i);
         y = gy + (int32_t)i * row_h;
-        ed_micro_text(3, y + (row_h - 5) / 2, PAD_NAME[i], C_GRAY);
-        cv_rect(ED_GRID_X, y + row_h - 1, ED_GRID_W, 1, C_BLOCK);
+        ed_micro_text(3, y + (row_h - 5) / 2, PAD_NAME[i], ed_row_ink(c));
+        cv_rect(4, y + row_h - 1, 232, 1, ed_row_rule(c));
     }
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
         const rc_ev_t *e = ed_at(p, i);
@@ -1136,7 +1151,7 @@ static void ed_draw_pads(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
         if (x0 >= ED_GRID_X + ED_GRID_W || x1 <= ED_GRID_X)
             continue;
         cv_rect(x0, by + 1, x1 - x0, rh > 2 ? rh : 2,
-                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : op == RC_PFX ? C_AMB : C_HI);
+                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : op == RC_PFX ? ed_row_ink(pad) : ed_row_color(pad));
     }
 }
 static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
@@ -1150,9 +1165,9 @@ static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint
         {
             char t[8];
             int_text((int32_t)slice + 1, t);
-            ed_micro_text(18, y + (row_h - 5) / 2, t, slice == 0u ? C_AMB : C_GRAY);
+            ed_micro_text(18, y + (row_h - 5) / 2, t, ed_row_ink(ed_row_color(slice)));
         }
-        cv_rect(ED_GRID_X, y + row_h - 1, ED_GRID_W, 1, C_BLOCK);
+        cv_rect(4, y + row_h - 1, 232, 1, ed_row_rule(ed_row_color(slice)));
     }
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
         const rc_ev_t *e = ed_at(p, i);
@@ -1176,7 +1191,7 @@ static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint
             continue;
         y = gy + row * row_h;
         cv_rect(x0, y + 1, x1 - x0, row_h > 2 ? row_h - 1 : 1,
-                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : C_HI);
+                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : ed_row_color(slice));
     }
 }
 static void ed_draw_auto(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
@@ -1185,9 +1200,10 @@ static void ed_draw_auto(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
     int32_t row_h = gh / EA_N, y;
     const pat_t *q = &pats.p[p];
     for (i = 0; i < EA_N; i++) {
+        uint16_t c = ed_row_color(i);
         y = gy + (int32_t)i * row_h;
-        ed_micro_text(2, y + (row_h - 5) / 2, ED_AUTO_NAME[i], C_GRAY);
-        cv_rect(ED_GRID_X, y + row_h - 1, ED_GRID_W, 1, C_BLOCK);
+        ed_micro_text(2, y + (row_h - 5) / 2, ED_AUTO_NAME[i], ed_row_ink(c));
+        cv_rect(4, y + row_h - 1, 232, 1, ed_row_rule(c));
     }
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
         const rc_ev_t *e = ed_at(p, i);
@@ -1209,7 +1225,7 @@ static void ed_draw_auto(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
             continue;
         yy = gy + (int32_t)row * row_h + 1;
         cv_rect(x0, yy, x1 - x0, rh > 2 ? rh : 2,
-                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : op >= RC_SET8 ? C_AMB : C_HI);
+                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : ed_row_color(row));
     }
 }
 static void ed_draw_rec_card(int32_t y, int32_t h)
