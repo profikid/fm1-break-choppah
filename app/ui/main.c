@@ -1390,9 +1390,10 @@ static void draw_tabs(void)
                 text_cat(part, fx_part_name());
             }
         }
-    } else {                             /* EDIT: where you are, "SESSION > P2 > BAR 1 > 16TH 5" */
-        char c[12];
+    } else {                             /* EDIT: where you are, with the framed item alongside its path */
+        char c[48];
         uint32_t l;
+        int32_t room;
         for (l = 0; l <= ed.lvl; l++) {
             c[0] = 0;
             if (l == 0u)
@@ -1411,6 +1412,36 @@ static void draw_tabs(void)
                 x = crumb_sep(x);
             x = crumb(x, c, l == ed.lvl);
         }
+        c[0] = 0;
+        if (ed.lvl == ED_SESSION) {
+            if (ed.recit)
+                text_cat(c, "REC SETUP");
+            else {
+                c[0] = 'P';
+                int_text((int32_t)ed.pat + 1, c + 1);
+                text_cat(c, " / ");
+                int_text((int32_t)pat_bars(ed.pat), c + text_len(c));
+                text_cat(c, pat_bars(ed.pat) == 1u ? " BAR" : " BARS");
+            }
+            x += 8;
+        } else {
+            if (ed.lvl == ED_PATTERN) {
+                text_cat(c, "BAR ");
+                int_text((int32_t)ed.bar + 1, c + 4);
+            } else if (ed.lvl == ED_BAR) {
+                text_cat(c, "16TH ");
+                int_text((int32_t)ed.step + 1, c + 5);
+            } else if (ed_ev_ok())
+                ed_name(ed.pat, c, ed_at(ed.pat, (uint32_t)ed.ev));
+            else
+                text_cat(c, "EMPTY");
+            x = crumb_sep(x);
+        }
+        room = 236 - x;
+        while (text_len(c) > 1u && text_w(&FONT_T, c) > room)
+            c[text_len(c) - 1u] = 0;
+        if (room > 0 && c[0])
+            crumb(x, c, ed.lvl == ED_EVENT);
     }
     if (part[0]) {                       /* "< PART >": SELECT turns it */
         char t[24] = "< ";

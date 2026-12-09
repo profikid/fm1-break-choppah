@@ -1123,35 +1123,11 @@ static void ed_draw_time_base(uint32_t p, int32_t body_y, int32_t body_h,
 {
     uint32_t i, steps;
     int32_t x;
-    char t[48];
     *span = ed_view_span(p);
     *lo = ed_view_lo();
-    *grid_y = body_y + 14;
-    *grid_h = body_h - 16;
+    *grid_y = body_y;
+    *grid_h = body_h;
     cv_rect(4, body_y, 232, body_h, C_BLACK);
-    t[0] = 0;
-    if (ed.lvl == ED_SESSION) {
-        t[0] = 'P';
-        int_text((int32_t)p + 1, t + 1);
-        text_cat(t, "  /  ");
-        int_text((int32_t)pat_bars(p), t + text_len(t));
-        text_cat(t, pat_bars(p) == 1u ? " BAR" : " BARS");
-    } else if (ed.lvl == ED_PATTERN) {
-        text_cat(t, "PATTERN  P");
-        int_text((int32_t)p + 1, t + text_len(t));
-        text_cat(t, "  /  BAR ");
-        int_text((int32_t)ed.bar + 1, t + text_len(t));
-    } else {
-        text_cat(t, "BAR ");
-        int_text((int32_t)ed.bar + 1, t + text_len(t));
-        text_cat(t, "  /  16TH ");
-        int_text((int32_t)ed.step + 1, t + text_len(t));
-    }
-    cv_text(7, body_y + 1, &FONT_T, t, C_GRAY);
-    if (ed.lvl == ED_EVENT && ed_ev_ok()) {
-        ed_name(p, t, ed_at(p, (uint32_t)ed.ev));
-        cv_text(232 - text_w(&FONT_T, t), body_y + 1, &FONT_T, t, C_HI);
-    }
     cv_rect(ED_GRID_X, *grid_y, ED_GRID_W, *grid_h, C_BLACK);
     steps = *span / RC_TPS;
     for (i = 0; i <= steps; i++) {
