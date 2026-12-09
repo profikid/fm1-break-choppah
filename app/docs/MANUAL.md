@@ -560,12 +560,10 @@ stays, tap again and it goes; hold it and it plays while held, in time; SEL + th
 **one-shots** (S1–S16: a shout over the break, or a fill that cuts it while it sounds), or **nothing**. (A key in an older pack with a removed key-map type falls back to its effect pad.)
 **The white keys are always the slices**, on ARP too. Pack pages and settings are under GLO > PACK; ARP remains the live performance page.
 
-ARP shows the map. The strip under the screen names each key as what it plays: its effect (DLY, LP), L1, S3; a mark
-above the box tells a loop or a shot from a pad, and the box lights while it
-sounds. Those keys glow on the panel too. Show a loop, a shot or an empty key (press it, or turn SELECT to
-it) and the middle of the screen lists all eleven keys with their names, the shown one underlined, and what it is
-doing below (a loop's place in its bars and LATCHED / NEXT, a shot's mode or CUTS THE BREAK). A loop
-or a shot shown takes K1–K4 (ARP again: MORE) as before; a fill and an empty key have nothing to turn.
+ARP keeps all eleven key assignments in the strip under the screen: each shows its effect (DLY, LP), loop (L1), shot
+(S3) or empty state; active keys light up and loop / shot assignments have a colored cap. Those keys glow on the panel
+too. The main view focuses on the selected sound: a loop's 4 × 4 phase grid or a shot's envelope lights as it plays.
+K1–K4 edit the shown loop or shot (ARP again: MORE); an empty key has nothing to turn.
 
 | On a loop or a shot shown | |
 | --- | --- |

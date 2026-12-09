@@ -1325,7 +1325,7 @@ static void draw_tabs(void)
             x = tab(x, pn, 1);
             x = tab(x, "MAIN", !ly_part);
             tab(x, "MORE", ly_part);
-            text_cat(part, arp_kind == AK_LOOP ? lyL[arp_li].name : lyS[arp_si].name);
+            /* The focused sample name has its own large title in ARP's performance body. */
         } else {
             int_text((int32_t)pfx_sel + 1, pn + 4);
             tab(x, pn, 1);

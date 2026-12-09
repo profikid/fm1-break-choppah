@@ -1260,70 +1260,90 @@ static void key_label(uint32_t i, char *t)
     else
         text_cat(t, BRK_FXT_NAME[pfx_at(i)->type % BRK_NFXT]);
 }
-/* the ARP page's picture with a loop, a shot or an empty key shown (88..191). Above: the key map, the eleven
- * black keys and what each plays (lit as it sounds, the shown one white); below: the shown key, its state */
+/* ARP's performance view: the key strip names all eleven black keys; the body focuses the shown loop, shot or empty
+ * key. Loops show their live phase on a 4 x 4 beat grid; shots use a compact envelope that lights while they sound. */
 static void draw_layer(void)
 {
     brk_ly_status_t ls;
-    uint32_t i, mid, lit;
-    char t[24];
+    uint32_t i;
     brk_ly_status(&ls);
-    lit = arp_lit(&mid);
-    cv_begin(240, 52, C_BLACK);
-    for (i = 0; i < NPFX; i++) {         /* three columns of four rows: 1-4, 5-8, 9-11 */
-        int32_t x = (int32_t)(i / 4u) * 80, y = (int32_t)(i % 4u) * 13;
-        uint32_t k, at;
-        int sel = arp_key == i && arp_kind != AK_PAD;
-        k = bk_kind(i, &at);
-        int_text((int32_t)i + 1, t);
-        cv_text(x + 2, y, &FONT_T, t, sel ? C_WHITE : C_DIM);
-        key_label(i, t);
-        cv_text(x + 16, y, &FONT_T, t, lit >> i & 1u ? C_HI : sel ? C_WHITE : k == BKK_FX ? C_DIM : C_GRAY);
-        if (sel)
-            cv_rect(x + 16, y + 11, 60, 1, C_WHITE);
+    if (ui.shown < 0) {                  /* held keys keep their live view above the performance grid */
+        cv_begin(240, 44, C_BLACK);
+        if (arp_kind == AK_LOOP) {
+            uint32_t on = ls.on >> arp_li & 1u, pe = ls.pend >> arp_li & 1u;
+            cv_rect(8, 10, 3, 24, pe ? C_AMB : on ? C_HI : C_LINE);
+            cv_text(20, 9, &FONT_B, lyL[arp_li].name, C_WHITE);
+            cv_rect(222, 18, 7, 7, pe ? C_AMB : on ? C_HI : ly_lat >> arp_li & 1u ? C_AMB : C_LINE);
+        } else if (arp_kind == AK_SHOT) {
+            const ly_sset_t *h = &mq.sset[arp_si % BRK_LY_SHOTS];
+            uint32_t on = ls.shots >> arp_si & 1u;
+            uint16_t c = h->cut ? C_AMB : on ? C_HI : C_LINE;
+            cv_rect(8, 10, 3, 24, c);
+            cv_text(20, 9, &FONT_B, lyS[arp_si].name, C_WHITE);
+            cv_rect(222, 18, 7, 7, c);
+        } else {
+            cv_rect(8, 10, 3, 24, C_LINE);
+            cv_frame(20, 12, 24, 20, C_LINE);
+            cv_rect(25, 21, 14, 1, C_DIM);
+        }
+        cv_rect(8, 40, 224, 1, C_LINE);
+        cv_blit(0, 44u);
     }
-    cv_blit(0, 88u);
-    cv_begin(240, 52, C_BLACK);
-    t[0] = 0;
-    text_cat(t, "KEY ");
-    int_text((int32_t)arp_key + 1, t + 4);
-    cv_text(4, 0, &FONT_XS, t, C_DIM);
-    key_label(arp_key, t);
-    cv_text(40, 0, &FONT_T, t, C_WHITE);
-    if (arp_kind == AK_LOOP) {           /* its place in its window, and whether it waits for its point */
-        uint32_t on = ls.on >> arp_li & 1u, pe = ls.pend >> arp_li & 1u;
-        int_text((int32_t)lyL[arp_li].bars, t);
-        text_cat(t, " BARS");
-        cv_text(4, 18, &FONT_XS, t, C_DIM);
-        cv_rect(60, 22, 110, 6, C_BLOCK);
-        if (on)
-            cv_rect(60 + (int32_t)(ls.ph[arp_li] * 110u / 256u), 21, 2, 8, C_HI);
-        {
-            const char *w = pe ? "NEXT" : ly_lat >> arp_li & 1u ? "LATCHED" : on ? "HELD" : "TAP OR HOLD";
-            cv_text(236 - text_w(&FONT_XS, w), 18, &FONT_XS, w, pe ? C_AMB : on ? C_HI : C_DIM);
+    if (arp_kind == AK_LOOP) {
+        uint32_t phase = (uint32_t)ls.ph[arp_li] * 16u / 256u;
+        uint32_t on = ls.on >> arp_li & 1u, pending = ls.pend >> arp_li & 1u;
+        for (i = 0; i < 2u; i++) {
+            uint32_t r;
+            int32_t oy = (int32_t)i * 52;
+            cv_begin(240, 52, C_BLACK);
+            for (r = 0; r < 4u; r++) {
+                uint32_t c;
+                int32_t y = 8 + (int32_t)r * 23 - oy;
+                if (y < 0 || y >= 52)
+                    continue;
+                for (c = 0; c < 4u; c++) {
+                    uint32_t step = r * 4u + c;
+                    int32_t x = 12 + (int32_t)c * 55;
+                    uint16_t fill = on && step < phase ? C_BLOCK_HI : C_BLOCK;
+                    uint16_t edge = pending && !step ? C_AMB : step == phase && on ? C_WHITE : C_LINE;
+                    cv_rect(x, y, 47, 17, fill);
+                    cv_frame(x, y, 47, 17, edge);
+                    if (step == phase && on)
+                        cv_rect(x + 22, y + 3, 3, 11, C_WHITE);
+                }
+            }
+            cv_blit(0, (uint32_t)(88 + oy));
         }
     } else if (arp_kind == AK_SHOT) {
         const ly_sset_t *h = &mq.sset[arp_si % BRK_LY_SHOTS];
-        cv_text(4, 18, &FONT_XS, h->cut ? "CUTS THE BREAK" : SHM_NAME[h->mode % SHM_N], h->cut ? C_AMB : C_DIM);
-        if (ls.shots >> arp_si & 1u)
-            cv_text(186, 18, &FONT_XS, "ON", C_HI);
-    } else
-        cv_text(4, 18, &FONT_XS, "NOTHING ON THIS KEY", C_DIM);
-    cv_text(4, 36, &FONT_XS, arp_kind == AK_SHOT && set.transition_fill == arp_si ? "BREAK FILL SELECTED" :
-            "WHITE KEYS: THE SLICES", C_DIM);
-    /* Keep the selected layer's OFF/ON state visible in the body as well as in the knob footer. */
-    if (arp_kind == AK_LOOP) {
-        const ly_lset_t *l = &mq.lset[arp_li % BRK_LY_LOOPS];
-        const char *state = l->au ? "AUTO ON" : "AUTO OFF";
-        cv_text(236 - text_w(&FONT_XS, state), 36, &FONT_XS, state, l->au ? C_HI : C_DIM);
-    } else if (arp_kind == AK_SHOT) {
-        const ly_sset_t *h = &mq.sset[arp_si % BRK_LY_SHOTS];
-        const ly_shex_t *x = &ly_shex[arp_si % BRK_LY_SHOTS];
-        const char *state = x->chromatic ? "CHROMA ON" : !h->decay ? "DECAY OFF" : "CHROMA OFF";
-        uint16_t color = x->chromatic ? C_HI : C_DIM;
-        cv_text(236 - text_w(&FONT_XS, state), 36, &FONT_XS, state, color);
+        uint32_t on = ls.shots >> arp_si & 1u;
+        uint16_t color = h->cut ? C_AMB : on ? C_HI : C_BLOCK_HI;
+        for (i = 0; i < 2u; i++) {
+            uint32_t b;
+            int32_t oy = (int32_t)i * 52;
+            cv_begin(240, 52, C_BLACK);
+            if (i == 1u)
+                cv_rect(8, 0, 224, 1, C_LINE);
+            for (b = 0; b < 32u; b++) {
+                uint32_t amp = h->mode == SHM_LOOP ? 32u : h->mode == SHM_GATE && b < 24u ? 30u : 32u - b;
+                uint32_t level = amp * (uint32_t)h->level / 100u;
+                int32_t x = 10 + (int32_t)b * 7, hh = 3 + (int32_t)level;
+                int32_t top = 52 - hh / 2, bot = top + hh;
+                int32_t a = top > oy ? top : oy, z = bot < oy + 52 ? bot : oy + 52;
+                if (z > a)
+                    cv_rect(x, a - oy, 4, z - a, color);
+            }
+            cv_blit(0, (uint32_t)(88 + oy));
+        }
+    } else {
+        for (i = 0; i < 2u; i++) {
+            int32_t oy = (int32_t)i * 52;
+            cv_begin(240, 52, C_BLACK);
+            cv_frame(76, 6, 88, 40, C_LINE);
+            cv_rect(108, 25, 24, 2, C_DIM);
+            cv_blit(0, (uint32_t)(88 + oy));
+        }
     }
-    cv_blit(0, 140u);
 }
 static const char *pfx_short(uint32_t i) /* the foot's label: the key's effect in three letters (FILTER its mode) */
 {
