@@ -226,7 +226,9 @@ Flash and RAM come back (the release notes say how much); the editor is paid for
 
 This section supersedes the stacked-lane layout and focus control in §§2–3. EDIT keeps its SESSION → PATTERN → BAR → EVENT zoom levels, but shows three named tracks in fixed order:
 
-1. **FX PADS** at the top. Each held pad is a time block on its named pad row; effect state changes appear as points.
+At SESSION, show a compact overview across all 16 pattern sections rather than a single pattern's editable roll. The overview contains SLICES, FX PADS and AUTOMATION activity rows, omitting any track with no recorded events. SELECT traverses the REC setup item and pattern slots; EDIT zooms into the selected pattern's accordion tracks. Each pattern section has one downbeat guide; do not draw horizontal track gridlines or beat subdivisions in this overview.
+
+1. **FX PADS** at the top. Each held pad is a time block on its named pad row; effect state changes appear as points. The 16 pad rows are grouped four at a time with related brand-color shades.
 2. **SLICES** in the middle. The piano-roll grid follows slice order from bottom to top. It shows Slice Map role labels (KICK, SNARE, HAT, PERC; compact initials when a slice has multiple roles), never slice numbers; an unassigned slice's label stays empty. Labels and row colors follow the active break's Slice Map and refresh when a recorded break change takes effect. The playhead moves across time during playback.
 3. **AUTOMATION** at the bottom. Break, tempo, FX, pad, slice, filter, generator, layer and other changes appear on named rows; selecting an event shows its value or break name.
 

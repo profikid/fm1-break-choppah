@@ -467,21 +467,25 @@ again to redo. SEL + ARP shuffles the loop's slices for now (record it to keep i
 
 ### EDIT: the session roll
 
-**EDIT** opens the recording on **SESSION** and keeps its zoom levels: **SESSION** (the 16 patterns) > **PATTERN**
-(its bars) > **BAR** (its 16ths) > **EVENT** (one recorded event). The roll has three accordion tracks. **FX PADS**
-shows held effect pads as time blocks and effect-state changes as points. **SLICES** shows the 16 slices in slice order
-from bottom to top. It shows the Slice Map's role labels—KICK, SNARE, HAT or PERC—instead of numbers; a slice with
-multiple roles gets compact K/S/H/P tags, and an unassigned slice is left blank. Labels and colors follow the active
-break's Slice Map, refreshing when a recorded break change takes effect.
-**AUTOMATION** groups break, tempo, FX, pad, slice, filter, generator, layer and other changes on named rows. The
-playhead moves across time while the pattern plays.
+**EDIT** opens on **SESSION**, an overview of all 16 pattern sections. Compact **SLICES**, **FX PADS** and
+**AUTOMATION** rows show activity across the session; a track with no events is hidden. The overview uses one downbeat
+guide per pattern section and no horizontal track gridlines. SELECT walks patterns; a white key selects one; EDIT zooms
+into it. SELECT also reaches the REC setup item before the patterns. The navigation line says **TOTAL / 16 PATTERNS**
+beside SESSION.
 
-The open track takes the main panel and the other two headers compress. The navigation line shows the framed pattern,
-bar and 16th; at SESSION level, the current pattern and bar count sit beside SESSION. The grid uses the full track body.
-**SEL + SELECT** cycles FX PADS, SLICES and AUTOMATION; SELECT still walks the framed item. EDIT zooms in and
-SEL + EDIT zooms out.
+Zoom levels are **SESSION** > **PATTERN** (its bars) > **BAR** (its 16ths) > **EVENT** (one recorded event). At those
+closer levels, the three tracks use an accordion: **FX PADS** shows held effects as time blocks and effect-state
+changes as points, with four related brand-color groups across its pad rows; **SLICES** shows the 16 slices in slice
+order from bottom to top; **AUTOMATION** groups break, tempo, FX, pad, slice, filter, generator, layer and other
+changes on named rows. Automation row colors keep neighboring categories distinct. The grids show beat guides without
+horizontal track gridlines. The open track uses the full track body; the other two headers compress.
 
-![EDIT FX PADS: effect rows with a held pad](img/edit-roll-fx-pads.png "EDIT: FX PADS")
+Slice labels use the Slice Map's KICK, SNARE, HAT or PERC roles instead of numbers; multiple roles get compact K/S/H/P
+tags, and unassigned slices stay blank. Labels and colors follow the active break's Slice Map, refreshing when a
+recorded break change takes effect. EDIT zooms in and SEL + EDIT zooms out. **SEL + SELECT** chooses the open track.
+
+![EDIT SESSION: compact overview across all 16 patterns](img/edit-roll-overview.png "EDIT: SESSION OVERVIEW")
+![EDIT FX PADS: effect rows grouped by color](img/edit-roll-fx-pads.png "EDIT: FX PADS")
 ![EDIT SLICES: Slice Map labels and role-colored rows](img/edit-roll-slices.png "EDIT: SLICES")
 ![EDIT AUTOMATION: named change rows](img/edit-roll-automation.png "EDIT: AUTOMATION")
 

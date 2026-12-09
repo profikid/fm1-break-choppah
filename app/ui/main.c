@@ -1416,13 +1416,8 @@ static void draw_tabs(void)
         if (ed.lvl == ED_SESSION) {
             if (ed.recit)
                 text_cat(c, "REC SETUP");
-            else {
-                c[0] = 'P';
-                int_text((int32_t)ed.pat + 1, c + 1);
-                text_cat(c, " / ");
-                int_text((int32_t)pat_bars(ed.pat), c + text_len(c));
-                text_cat(c, pat_bars(ed.pat) == 1u ? " BAR" : " BARS");
-            }
+            else
+                text_cat(c, "TOTAL / 16 PATTERNS");
             x += 8;
         } else {
             if (ed.lvl == ED_PATTERN) {

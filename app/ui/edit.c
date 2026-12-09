@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* CHOPPAH: EDIT, the session editor (docs/PRD_TAKE_EDITOR.md). Its three tracks are FX PADS, the 16-slice piano roll,
- * and AUTOMATION. SELECT walks patterns/bars/steps/events, SEL + SELECT opens a track (the accordion), EDIT zooms in,
- * SEL + EDIT out, the white keys jump to an item, K1-K4 edit what is framed (SEL + K4: the clear/copy tools).
+/* CHOPPAH: EDIT, the session overview and zoomed session editor (docs/PRD_TAKE_EDITOR.md). SESSION lays out all 16
+ * patterns across compact SLICES, FX PADS and AUTOMATION rows; closer levels open those three accordion tracks.
+ * SELECT walks patterns/bars/steps/events, SEL + SELECT opens a track (the accordion), EDIT zooms in, SEL + EDIT out,
+ * the white keys jump to an item, K1-K4 edit what is framed (SEL + K4: the clear/copy tools).
  * It edits the recorder's own events (ui/rec.c: rc_ev, pats), in place, then puts them back in time order (ed_sort).
  * (Part of app.c's unity: included after ui/rec.c.) */
 
@@ -897,7 +898,7 @@ static void ed_turn(int i, int32_t d)
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 
-/* --- the three-track roll (44..191). SELECT + SEL picks a track; its body opens between the other headers. --- */
+/* --- the zoomed three-track roll (44..191); SESSION overview uses the same area with compact pattern sections. --- */
 #define ED_TRACK_TOP 45
 #define ED_TRACK_BOTTOM 190
 #define ED_TRACK_HEAD_OPEN 14
@@ -905,6 +906,10 @@ static void ed_turn(int i, int32_t d)
 #define ED_TRACK_BODY (ED_TRACK_BOTTOM - ED_TRACK_TOP - ED_TRACK_HEAD_OPEN - 2 * ED_TRACK_HEAD_CLOSED)
 #define ED_GRID_X 34
 #define ED_GRID_W 200
+#define ED_OV_X 44
+#define ED_OV_W 190
+#define ED_OV_HEAD 14
+#define ED_OV_GAP 4
 enum { EA_BREAK, EA_TEMPO, EA_FX, EA_PADS, EA_SLICES, EA_FILTER, EA_GEN, EA_LAYER, EA_OTHER, EA_N };
 static const char *const ED_AUTO_NAME[EA_N] = {"BREAK", "TEMPO", "FX", "FX PADS", "SLICES", "FILTER", "GEN", "LAYER", "OTHER"};
 
@@ -940,7 +945,7 @@ static void ed_micro_text(int32_t x, int32_t y, const char *s, uint16_t c)
  * theme when one is active; the playhead and selection keep their shared warning/white meanings. */
 static uint16_t ed_row_color(uint32_t row)
 {
-    static const uint16_t BRAND[4] = {RGB(243, 205, 130), RGB(191, 95, 45), RGB(180, 76, 49), RGB(97, 148, 131)};
+    static const uint16_t BRAND[4] = {RGB(243, 205, 130), RGB(97, 148, 131), RGB(180, 76, 49), RGB(191, 95, 45)};
     uint32_t hue = row & 3u, shade = row >> 2u;
     uint16_t c = BRAND[hue];
     if (th_pack)
@@ -948,11 +953,22 @@ static uint16_t ed_row_color(uint32_t row)
     return rgb_mix(c, th_block, shade > 3u ? 48u : shade * 16u);
 }
 static uint16_t ed_row_ink(uint16_t c) { return rgb_mix(c, C_WHITE, 48u); }
-static uint16_t ed_row_rule(uint16_t c) { return rgb_mix(c, th_block, 184u); }
+static uint16_t ed_pad_color(uint32_t pad)
+{
+    static const uint8_t GROUP_HUE[4] = {0u, 2u, 1u, 3u}; /* amber, brick, green, orange: keep warm hues apart */
+    uint32_t group = (pad / 4u) & 3u, shade = pad & 3u;
+    return ed_row_color(GROUP_HUE[group] + shade * 4u);
+}
+static uint16_t ed_auto_color(uint32_t row)
+{
+    /* The rows alternate through distinct brand hues; orange never sits next to brick red. */
+    static const uint8_t HUE[EA_N] = {0u, 1u, 2u, 0u, 3u, 1u, 2u, 0u, 3u};
+    return ed_row_color(HUE[row % EA_N] + row / 4u * 4u);
+}
 static uint32_t ed_slice_roles(uint32_t slice) { return roles_now[slice] & ((1u << N_ROLES) - 1u); }
 static uint16_t ed_role_color(uint32_t role)
 {
-    static const uint8_t ROW[N_ROLES] = {0u, 2u, 3u, 1u}; /* KICK amber, SNARE brick, HAT green, PERC orange */
+    static const uint8_t ROW[N_ROLES] = {0u, 2u, 1u, 3u}; /* KICK amber, SNARE brick, HAT green, PERC orange */
     return ed_row_color(ROW[role % N_ROLES]);
 }
 static uint16_t ed_slice_color(uint32_t slice)
@@ -1155,10 +1171,9 @@ static void ed_draw_pads(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
     int32_t row_h, y;
     const pat_t *q = &pats.p[p];
     for (i = 0; i < NPFX; i++) {
-        uint16_t c = ed_row_color(i);
+        uint16_t c = ed_pad_color(i);
         ed_row_geo(gy, gh, i, NPFX, &y, &row_h);
         ed_micro_text(3, y + (row_h - 5) / 2, PAD_NAME[i], ed_row_ink(c));
-        cv_rect(4, y + row_h - 1, 232, 1, ed_row_rule(c));
     }
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
         const rc_ev_t *e = ed_at(p, i);
@@ -1184,7 +1199,7 @@ static void ed_draw_pads(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
         if (x0 >= ED_GRID_X + ED_GRID_W || x1 <= ED_GRID_X)
             continue;
         cv_rect(x0, by + 1, x1 - x0, rh > 2 ? rh : 2,
-                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : op == RC_PFX ? ed_row_ink(pad) : ed_row_color(pad));
+                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : op == RC_PFX ? ed_row_ink(ed_pad_color(pad)) : ed_pad_color(pad));
     }
 }
 static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
@@ -1196,8 +1211,6 @@ static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint
         uint32_t slice = 15u - i;
         ed_row_geo(gy, gh, i, 16u, &y, &row_h);
         ed_slice_label(3, y + (row_h - 5) / 2, slice);
-        cv_rect(4, y + row_h - 1, 232, 1,
-                ed_slice_roles(slice) ? ed_row_rule(ed_slice_color(slice)) : C_LINE);
     }
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
         const rc_ev_t *e = ed_at(p, i);
@@ -1230,10 +1243,9 @@ static void ed_draw_auto(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
     int32_t row_h, y;
     const pat_t *q = &pats.p[p];
     for (i = 0; i < EA_N; i++) {
-        uint16_t c = ed_row_color(i);
+        uint16_t c = ed_auto_color(i);
         ed_row_geo(gy, gh, i, EA_N, &y, &row_h);
         ed_micro_text(2, y + (row_h - 5) / 2, ED_AUTO_NAME[i], ed_row_ink(c));
-        cv_rect(4, y + row_h - 1, 232, 1, ed_row_rule(c));
     }
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
         const rc_ev_t *e = ed_at(p, i);
@@ -1257,7 +1269,128 @@ static void ed_draw_auto(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
         yy++;
         rh -= 2;
         cv_rect(x0, yy, x1 - x0, rh > 2 ? rh : 2,
-                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : ed_row_color(row));
+                (ed.lvl == ED_EVENT && (int32_t)i == ed.ev) ? C_WHITE : ed_auto_color(row));
+    }
+}
+static int ed_overview_event(uint32_t p, const rc_ev_t *e, uint32_t *track, uint32_t *subrow, uint16_t *color)
+{
+    uint32_t op = e->op & (uint8_t)~RC_FRESH, lane = ed_lane(e);
+    if (ed_state(p, e))
+        return 0;
+    if (lane == EF_SLICES && op == RC_KEY_DN) {
+        uint32_t slice = e->a & 15u;
+        *track = lane;
+        *subrow = 15u - slice;
+        *color = ed_slice_color(slice);
+    } else if (lane == EF_PADS && (op == RC_PAD_DN || op == RC_PFX)) {
+        uint32_t pad = e->a & 15u;
+        *track = lane;
+        *subrow = pad;
+        *color = ed_pad_color(pad);
+    } else if (lane == EF_AUTO && op != RC_SHOT_UP && op != RC_CHROM_UP) {
+        *track = lane;
+        *subrow = ed_auto_row(e);
+        *color = ed_auto_color(*subrow);
+    } else
+        return 0;
+    return 1;
+}
+static void ed_overview_col(uint32_t p, int32_t *x, int32_t *w)
+{
+    int32_t x0 = ED_OV_X + (int32_t)(p * (uint32_t)ED_OV_W / NPAT);
+    int32_t x1 = ED_OV_X + (int32_t)((p + 1u) * (uint32_t)ED_OV_W / NPAT);
+    *x = x0;
+    *w = x1 - x0;
+}
+static void ed_draw_session_overview(void)
+{
+    static const uint8_t ORDER[3] = {EF_SLICES, EF_PADS, EF_AUTO};
+    uint8_t visible[EF_N] = {0u, 0u, 0u, 0u}, row_slot[EF_N] = {0u, 0u, 0u, 0u};
+    int32_t row_y[EF_N] = {0, 0, 0, 0}, row_h[EF_N] = {0, 0, 0, 0};
+    uint32_t p, i, track, subrow, shown = 0u, k;
+    int32_t body_y = ED_TRACK_TOP + ED_OV_HEAD, body_h = ED_TRACK_BOTTOM - body_y;
+    cv_rect(4, ED_TRACK_TOP, 232, ED_TRACK_BOTTOM - ED_TRACK_TOP, C_BLACK);
+    for (p = 0; p < NPAT; p++) {
+        const pat_t *q = &pats.p[p];
+        for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
+            uint16_t color;
+            if (ed_overview_event(p, ed_at(p, i), &track, &subrow, &color))
+                visible[track] = 1u;
+        }
+    }
+    for (k = 0; k < 3u; k++)
+        if (visible[ORDER[k]])
+            row_slot[ORDER[k]] = (uint8_t)shown++;
+
+    /* Sixteen pattern sections; only beat lines cross the overview, with no track gridlines. */
+    for (p = 0; p < NPAT; p++) {
+        int32_t x, w;
+        char t[4];
+        uint16_t bg, ink;
+        ed_overview_col(p, &x, &w);
+        if (p == ed.pat) {
+            cv_rect(x + 1, body_y, w - 1, body_h, rgb_mix(C_HI, C_BLACK, 224u));
+            bg = C_HI;
+            ink = C_BLACK;
+        } else if (p == set.pattern % NPAT) {
+            bg = C_BLOCK;
+            ink = C_HI;
+        } else {
+            bg = C_BLACK;
+            ink = C_DIM;
+        }
+        cv_rect(x + 1, ED_TRACK_TOP, w - 1, ED_OV_HEAD - 1, bg);
+        int_text((int32_t)p + 1, t);
+        ed_micro_text(x + (w - (int32_t)text_len(t) * 4) / 2, ED_TRACK_TOP + 4, t, ink);
+        /* Each pattern section starts on a beat: one downbeat guide, no subdivisions. */
+        cv_rect(x, body_y, 1, body_h, C_LINE);
+    }
+    if (!shown) {
+        cv_text(8, body_y + body_h / 2 - 5, &FONT_T, "NO RECORDED TRACKS", C_DIM);
+        return;
+    }
+    {
+        int32_t gap = shown > 1u ? ED_OV_GAP : 0;
+        int32_t rows_h = body_h - (int32_t)(shown - 1u) * gap;
+        for (k = 0; k < 3u; k++) {
+            const char *name;
+            uint16_t c;
+            uint32_t lane = ORDER[k];
+            int32_t y, h;
+            if (!visible[lane])
+                continue;
+            ed_row_geo(body_y, rows_h, row_slot[lane], shown, &y, &h);
+            y += (int32_t)row_slot[lane] * gap;
+            row_y[lane] = y;
+            row_h[lane] = h;
+            name = ED_LANE[lane];
+            c = lane == ed.focus ? C_WHITE : ed_row_color(lane - 1u);
+            ed_micro_text(2, y + (h - 5) / 2, name, c);
+        }
+    }
+    for (p = 0; p < NPAT; p++) {
+        const pat_t *q = &pats.p[p];
+        uint32_t span = pat_ticks(p);
+        int32_t x, w;
+        ed_overview_col(p, &x, &w);
+        if (!span)
+            span = 4u * RC_TPS;
+        for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
+            uint16_t color;
+            int32_t px, py, ih;
+            uint32_t count;
+            if (!ed_overview_event(p, ed_at(p, i), &track, &subrow, &color) || !visible[track])
+                continue;
+            count = track == EF_AUTO ? EA_N : 16u;
+            ih = row_h[track] - 4;
+            if (ih < 1)
+                ih = 1;
+            py = row_y[track] + 2 + (int32_t)(subrow * (uint32_t)ih / count);
+            px = x + 1 + (int32_t)((uint32_t)ed_at(p, i)->t * (uint32_t)(w > 2 ? w - 2 : 1) / span);
+            if (px >= x + w)
+                px = x + w - 1;
+            cv_rect(px, py, 2, 2, color);
+        }
     }
 }
 static void ed_draw_rec_card(int32_t y, int32_t h)
@@ -1296,6 +1429,10 @@ static void ed_draw_body(const brk_status_t *st, uint32_t p, uint32_t track)
 static void ed_scene(const brk_status_t *st)
 {
     uint32_t track, p = ed.pat;
+    if (ed.lvl == ED_SESSION && !ed.recit) {
+        ed_draw_session_overview();
+        return;
+    }
     for (track = 1u; track < EF_N; track++)
         ed_draw_header(p, track);
     if (ed.focus != EF_ALL)
