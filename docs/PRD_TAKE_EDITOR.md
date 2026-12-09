@@ -30,7 +30,7 @@
 | **PLAY** | Plays the session from the start of the item selected (its pattern). **SEL + PLAY loops the selection** (the pattern or the bar), to listen while you edit |
 | **REC** | Arms / ends recording (§5). Playing back on EDIT, REC starts an **overdub** |
 | **SEL + REC** | **Punch** the selection: the bar or pattern selected records the next time playback passes it, in and out by itself |
-| ALGORITHM | Next / previous break (quantised while playing) |
+| ALGORITHM | Horizontal timeline zoom on EDIT: 16 → 8 → 4 → 2 patterns, selected-pattern detail, then bars through 16ths; elsewhere, next / previous break (quantised while playing) |
 | PRESETS / SEL + PRESETS | Which pattern or take to open |
 | SAVE / SEL + SAVE | Save / undo–redo (an edit, a tool, an overdub pass) |
 | SEL alone | The page's SEL combinations (B-47) |

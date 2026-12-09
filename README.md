@@ -52,7 +52,7 @@ M-VAVE's original firmware first ([docs/FLASHING.md](docs/FLASHING.md)).
 | White keys 1–16 | Slices: at the next snap point while playing (1 slice by default), at once while stopped. **Hold to loop**: the key's view shows its window and playhead, and **K1–K4 set that key's loop**: length (1/64 … 2 bars), pitch, start, mode (loop, ping-pong, reverse, one shot); SEL resets it. **Key held + FX**: that slice's own effect instead (LO-PASS, HI-PASS, CRUNCH, DRIVE, RING MOD, ECHO / VERB throws, and its LEVEL) |
 | Black keys 1–11 | Pads, while held: ROLL 1/8 · 1/16 · 1/32 · REVERSE · GLITCH · HALF / DOUBLE · TAPE STOP / SCRATCH · GATE · RANDOM · FILTER THROW · DUB (a throw into the delay). Each shows its own animation while held, and **K1–K4 tune it** (rate, decay, length, speed, pitch, feedback…). HALF's K4 pitch is independent of DOUBLE's. The rolls have a LEVEL for quiet ghost-note rolls, and their DECAY fades down or swells up |
 | PLAY | Play / stop · HOME + PLAY: back to bar 1 |
-| ALGORITHM | Next / previous break on every page; while the SCRATCH effect pad is held, jog the record |
+| ALGORITHM | EDIT: timeline zoom; elsewhere, next / previous break; while the SCRATCH effect pad is held outside EDIT, jog the record |
 | ENV | **TAP TEMPO**, the whole screen: tap ENV again or any white key in time (from the second tap, the average of the last eight); big digits, the bar's beats; K1 tempo · K2 fine · K3 half / double · K4 the metronome's click level (0: off) |
 | SEL (the shift) | **SEL + PRESETS** the pattern, except on ARP where it selects the shown effect / loop / shot · **SEL + SAVE** undo the last pattern wipe (again: redo) · **SEL** pressed alone: the strip lists every combination |
 | OCT− / OCT+ | Pitch in semitones (hold: faster) · both: 0 |

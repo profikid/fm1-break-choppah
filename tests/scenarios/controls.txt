@@ -1,4 +1,4 @@
-# CHOPPAH: SELECT picks the page menu; ALGORITHM changes the break everywhere (SCRATCH pad held: jog the record).
+# CHOPPAH: SELECT picks the page menu; ALGORITHM changes the break except on EDIT (timeline zoom; SCRATCH jog outside EDIT).
 # PRESETS keeps its page-specific task; SEL + PRESETS is the pattern on other pages;
 # the SEQ drum lanes' K1-K4 (FILL, ROTATE, CLR / 4X4, COPY); SEL + SAVE undoes (and redoes); HOME K3 FX, K4
 # COMPLEXITY; SEL pressed alone shows its combinations; the drums' route lives on the MIXER only
@@ -50,7 +50,7 @@ turn ALGO 1 10
 wait 300
 expect brk 1
 expect brk_next -1
-# ALGORITHM selects the break on every page, even while SEL is held.
+# ALGORITHM selects the break on HOME here, even while SEL is held.
 press SEL
 turn ALGO -1 10
 release SEL

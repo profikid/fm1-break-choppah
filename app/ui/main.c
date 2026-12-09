@@ -151,7 +151,7 @@ static void break_ask(uint32_t i)
     ui.redraw |= RG_HEAD | RG_FOOT;      /* (its name at once: the header and HOME's tab; the rest when it's in) */
 }
 
-/* ALGORITHM's break on every page. A split's (PRD S-033): the break of the half looping
+/* ALGORITHM's break where a page does not override it. A split's (PRD S-033): the break of the half looping
  * alone, B with bar 2 latched, else A; in at the next bar, as any break change */
 static void break_turn(int32_t d)
 {
@@ -1035,10 +1035,12 @@ static void input(void)
             ui.fx_turned = 1u;           /* (FX + a knob: not the next slot) */
         if (!(btn & 1u << B_SEL))
             ui.help = 0u;                /* (a knob closes the card) */
-        if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
+        if (k == EN_ALGO && ui.page == PG_EDIT)
+            ed_zoom_turn(d);             /* EDIT repurposes ALGORITHM as the horizontal timeline zoom */
+        else if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
             rc_jog(d);                   /* SCRATCH: ALGORITHM is the hand on the record */
         else if (k == EN_ALGO) {
-            break_turn(d);               /* every page: the next / previous break, including under EXT clock */
+            break_turn(d);               /* other pages: the next / previous break, including under EXT clock */
         } else if (k == EN_SELECT) {     /* SELECT: the page's menu, what the page edits */
             if (ui.page == PG_FX && btn & 1u << B_FX)
                 fx_algo(d, 1u);          /* FX held: the slot moves along the chain */
@@ -1417,8 +1419,18 @@ static void draw_tabs(void)
         if (ed.lvl == ED_SESSION) {
             if (ed.recit)
                 text_cat(c, "REC SETUP");
-            else
+            else if (!ed.zoom)
                 text_cat(c, "TOTAL / 16 PATTERNS");
+            else if (ed.zoom < 4u)
+                ed_zoom_name(c);
+            else {
+                char z[24];
+                c[0] = 'P';
+                int_text((int32_t)ed.pat + 1, c + 1);
+                text_cat(c, " / ");
+                ed_zoom_name(z);
+                text_cat(c, z);
+            }
             x += 8;
         } else {
             if (ed.lvl == ED_PATTERN) {
@@ -1544,6 +1556,8 @@ static void draw_help(void)
         cv_begin(240, 52, C_BLACK);
         for (i = band * 4u; i < band * 4u + 4u; i++) {
             const char *a = L[i][0], *b = L[i][1];
+            if (i == 1u && ui.page == PG_EDIT)
+                b = "ZOOM TIMELINE";
             if (i == 3u && ui.page == PG_SEQ)
                 b = "CLEAR LANE";
             if (ui.page == PG_ARP && i == 7u) {
@@ -1763,7 +1777,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         sp_cat("SEL BUTTON COMBINATIONS: SEL WITH");
         for (i = 0; SELC[i][0]; i++) {
             sp_cat(i ? ", " : " ");
-            sp_cat(SELC[i]);
+            sp_cat(i == 0u && ui.page == PG_EDIT ? "ALGORITHM ZOOM" : SELC[i]);
         }
         sp_cat(".");
         return;

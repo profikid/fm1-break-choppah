@@ -69,7 +69,7 @@ frames a second while a slot is open): the device's frame time is not measured y
 | A-56 | P1 | The ROUTE page | HOST | `tests/scenarios/route.txt` (screens), `mixer.txt`; `tools/sr_audit.sh` 0 / 0; 2 Dec 2026 |
 | H-001 | P1 | HOME's parts under the waveform (a row of parts, the open one full size) | HOST | `tests/scenarios/ui.txt`, `split.txt`, `home.txt` (screens); `tools/sr_audit.sh` 0 errors; 6 Dec 2026 |
 | H-002 | P1 | SELECT walks HOME's parts and their items | HOST | `tests/scenarios/split.txt`, `home.txt`; 6 Dec 2026 (the fills out) |
-| H-007 | P1 | SELECT the menu; ALGORITHM changes break globally (SCRATCH pad held: jog); tempo on TAP | HOST | `controls.txt`, `split.txt`, `tap.txt`; 8 Dec 2026 |
+| H-007 | P1 | SELECT the menu; ALGORITHM changes break globally except EDIT (timeline zoom; SCRATCH jog outside EDIT); tempo on TAP | HOST | `controls.txt`, EDIT zoom captures in `app/docs/img/edit-zoom-*.png`; 9 Dec 2026 |
 | H-008 | P1 | Superseded: PRESETS no longer changes breaks; its page-specific selection jobs remain | HOST | `controls.txt`, `arp.txt`, `tests/layer_controls.sh`; 8 Dec 2026 |
 | H-009 | P1 | GLOBAL as an accordion: CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM | HOST | `controls.txt`, `midi.txt`, `midimap.txt`, `link.txt`, `link_auto.txt`, `pitch.txt`, `snap.txt`, `reset.txt`, `tests/layer.sh`; 8 Dec 2026. LINK pairing now explicit with receiver approval; physical two-FM-1 verification pending |
 | H-003 | P1 | Superseded: global ALGORITHM break selection replaces PRESETS break selection | HOST | `controls.txt`, `split.txt`; 8 Dec 2026 |
