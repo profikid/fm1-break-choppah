@@ -138,6 +138,8 @@ release SEL
 wait 50
 expect ed_lvl 1
 expect ed_bars 2
+# K4 chooses the tool; SEL + K4 runs it. EDIT opens with CLEAR TRACK, so step back to DOUBLE.
+turn K4 -1 10
 press SEL
 turn K4 1 10
 release SEL

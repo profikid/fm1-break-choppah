@@ -454,6 +454,15 @@ static void ed_walk(int32_t d)           /* SELECT: the level's next or previous
     }
     ed_say();
 }
+static void ed_play_selected(void)       /* PLAY from EDIT starts the pattern SELECT is on, not the last one played */
+{
+    if (ui.page != PG_EDIT || ed.recit || ed.pat >= NPAT || set.pattern % NPAT == ed.pat)
+        return;
+    set.pattern = ed.pat;
+    pat_apply();
+    set_dirty = 1u;
+    ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
+}
 static void ed_lane_turn(int32_t d)      /* SEL + SELECT: the accordion track in focus */
 {
     ed.focus = (uint8_t)(((ed.focus - 1u + (d > 0 ? 1u : EF_N - 2u)) % (EF_N - 1u)) + 1u);

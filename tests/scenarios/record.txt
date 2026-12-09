@@ -129,9 +129,9 @@ shot rec_punch.png
 tap PLAY
 wait 200
 expect rec_dub 0
-tapkey w12
 wait 1900
 expect rec_dub 1
+# The punch is recording now: one panel hit goes into bar 2.
 tapkey w13
 wait 2000
 expect rec_dub 0
