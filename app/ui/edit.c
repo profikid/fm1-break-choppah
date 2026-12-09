@@ -1106,6 +1106,12 @@ static uint16_t ed_row_color(uint32_t row)
     return BRAND[row % 5u];
 }
 static uint16_t ed_row_ink(uint16_t c) { return rgb_mix(c, C_WHITE, 48u); }
+static uint16_t ed_wave_ink(uint16_t c)
+{
+    uint32_t r = 31u - ((c >> 11) & 31u), g = 63u - ((c >> 5) & 63u), b = 31u - (c & 31u);
+    uint16_t opposite = (uint16_t)((r << 11) | (g << 5) | b);
+    return rgb_mix(opposite, C_WHITE, 32u); /* complementary bar color, lifted slightly against the black grid */
+}
 static uint16_t ed_pad_color(uint32_t pad)
 {
     static const uint8_t GROUP_HUE[4] = {0u, 2u, 4u, 3u}; /* each four-pad group keeps one distinct accent */
@@ -1615,7 +1621,7 @@ static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint
         color = ed.lvl == ED_EVENT && (int32_t)i == ed.ev ? C_WHITE : ed_slice_color(slice);
         cv_rect(x0, row_y + 1, x1 - x0, row_h > 2 ? row_h - 1 : 1, color);
         if (span <= ED_BAR_T && x1 - x0 >= 8 && row_h >= 4 && slice < blk_n) {
-            wave_ink = C_BLACK;         /* the brand-color note is light; dark ink keeps the waveform crisp */
+            wave_ink = ed_wave_ink(ed_slice_color(slice)); /* complement of the brand-color bar, clear over black */
             for (int32_t wx = x0 + 1; wx < x1 - 1; wx++) {
                 uint32_t qx = (uint32_t)(wx - x0) * BLK_W / (uint32_t)(x1 - x0);
                 int32_t amp = (int32_t)blk_px[slice][qx] * (row_h - 2) / wave_max[slice];

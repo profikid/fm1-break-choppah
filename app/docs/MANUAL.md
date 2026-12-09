@@ -477,7 +477,8 @@ then opens the selected pattern and zooms from its full length down through bars
 opens **SUPERZOOM**, which removes the page header, tabs, effect pads and their padding; the editor fills the display
 above a compact K1–K4 label strip. The selected lane header adds `PAN` so SELECT's mode stays visible in the editor.
 The ruler labels bars at the visible scale, and slice events show their waveforms
-once the view is at one bar or closer. The playhead stays in view when the active pattern is playing. On every other
+once the view is at one bar or closer. Each waveform uses a bright complementary accent against its slice bar, so it
+stays distinct from both the fill and the black grid. The playhead stays in view when the active pattern is playing. On every other
 page ALGORITHM keeps its break-selection job.
 
 The footer shows **SEL NAV** while SELECT moves between patterns, bars and events. Once ALGORITHM zooms tighter than
