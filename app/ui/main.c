@@ -774,8 +774,10 @@ static void input(void)
             app_say("RESET", "");
             ui.home_combo = 1u;          /* (not HOME's next part) */
         } else {
-            if (!st.playing)
+            if (!st.playing) {
+                ed_play_selected();      /* EDIT: play the selected pattern (the REC item keeps the current one) */
                 rc_play_pressed();       /* (a recording's take: its state in place first) */
+            }
             transport(!st.playing, 0);
         }
         muted = 0u;
