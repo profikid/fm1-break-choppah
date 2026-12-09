@@ -473,14 +473,24 @@ into a pattern. SELECT also reaches the REC setup item before the patterns. The 
 PATTERNS** beside SESSION.
 
 On EDIT, **ALGORITHM zooms the horizontal timeline**: the session overview narrows from 16 patterns to 8, 4 and 2,
-then opens the selected pattern and zooms from its full length down through bars, beats and 16ths. The ruler labels
-bars at the visible scale, and slice events show their waveforms once the view is at one bar or closer. The playhead
-stays in view when the active pattern is playing. On every other page ALGORITHM keeps its break-selection job.
+then opens the selected pattern and zooms from its full length down through bars, beats and 16ths. One final detent
+opens **SUPERZOOM**, which removes the page header, tabs, effect pads and their padding; the editor fills the display
+above a compact K1–K4 label strip. The selected lane header adds `PAN` so SELECT's mode stays visible in the editor.
+The ruler labels bars at the visible scale, and slice events show their waveforms
+once the view is at one bar or closer. The playhead stays in view when the active pattern is playing. On every other
+page ALGORITHM keeps its break-selection job.
+
+The footer shows **SEL NAV** while SELECT moves between patterns, bars and events. Once ALGORITHM zooms tighter than
+the selected pattern (or the selected bar at BAR/EVENT scale), SELECT changes to **SEL PAN** and shifts the timeline
+left or right. Zoom back to the full item view and SELECT returns to **SEL NAV**. The mode change is also announced.
 
 ![EDIT SESSION: all 16 patterns](img/edit-zoom-overview.png "EDIT: 16 PATTERNS")
 ![EDIT SESSION: four-pattern window](img/edit-zoom-4-patterns.png "EDIT: FOUR-PATTERN WINDOW")
-![EDIT SESSION: selected pattern with bar labels](img/edit-zoom-bar.png "EDIT: BAR VIEW")
+![EDIT SESSION: selected pattern with SEL NAV](img/edit-zoom-pattern.png "EDIT: PATTERN NAVIGATION")
+![EDIT SESSION: one-bar viewport with SEL PAN](img/edit-zoom-bar.png "EDIT: PAN MODE")
+![EDIT SESSION: viewport panned to bar 2](img/edit-zoom-pan-right.png "EDIT: PANNED TO BAR 2")
 ![EDIT SLICES: close timeline with slice waveforms](img/edit-zoom-waveform.png "EDIT: WAVEFORM DETAIL")
+![EDIT SUPERZOOM: fullscreen grid with the knob labels retained](img/edit-zoom-super.png "EDIT: SUPERZOOM")
 
 While stopped, white keys 1–16 select P1–P16. While playing, tap another pattern to queue its launch; tap that flashing
 pattern again to cancel. Hold a queued pattern to latch it as a loop. Hold the looping pattern again to leave the loop

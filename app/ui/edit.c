@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* CHOPPAH: EDIT, the session overview and zoomed session editor (docs/PRD_TAKE_EDITOR.md). SESSION lays out all 16
  * patterns across compact SLICES, FX PADS and AUTOMATION rows; closer levels open those three accordion tracks.
- * SELECT walks patterns/bars/steps/events, SEL + SELECT opens a track (the accordion), EDIT zooms in, SEL + EDIT out,
+ * SELECT walks patterns/bars/steps/events, then pans at close zoom; SEL + SELECT opens a track (the accordion),
+ * EDIT zooms in, SEL + EDIT out,
  * the white keys jump to an item, K1-K4 edit what is framed (SEL + K4: the clear/copy tools).
  * It edits the recorder's own events (ui/rec.c: rc_ev, pats), in place, then puts them back in time order (ed_sort).
  * (Part of app.c's unity: included after ui/rec.c.) */
@@ -22,11 +23,12 @@ static struct {
     uint8_t slice;                       /* the slice a new hit gets: the one used last */
     int16_t ev;                          /* EVENT: the event's index in its pattern, -1 an empty 16th */
     uint8_t recit;                       /* SESSION: the REC item framed (its first item, before P1) */
-    uint8_t perf_ready, launch, route, route_active, loop_size, fx_amount, fx_applied, zoom;
+    uint8_t perf_ready, launch, route, route_active, loop_size, fx_amount, fx_applied, zoom, pan_active;
     int8_t queued, loop_pat, press_pat;
     uint8_t loop_exit, press_long, chain_len, chain[NPAT];
-    uint32_t queue_at, press_at;
+    uint32_t queue_at, press_at, pan_lo;
 } ed = {.lvl = ED_SESSION, .focus = EF_SLICES, .tool = 1u, .ev = -1, .queued = -1, .loop_pat = -1, .press_pat = -1};
+static int ed_superzoom(void);
 static uint32_t ed_focus_mask(void)    /* REC's FOCUS follows the three visible tracks */
 {
     return ed.focus == EF_ALL ? 0x1Eu : ed.focus == EF_SLICES ? 1u << RL_HITS :
@@ -314,6 +316,7 @@ static void ed_open(void)                /* EDIT from another page: SESSION, the
     ed.fx_amount = (uint8_t)clamp((int32_t)(set.fx.wet * 100.0f + 0.5f), 0, 100);
     ed.lvl = ED_SESSION;
     ed.zoom = 0u;
+    ed.pan_active = 0u;
     ed.recit = 0u;
     ed.pat = (uint8_t)(set.pattern % NPAT);
     ed.bar = ed.step = 0u;
@@ -370,8 +373,12 @@ static void ed_zoom(int out)             /* EDIT: in (from EVENT round to SESSIO
         if (ed.lvl == ED_EVENT)
             ed_into_event();
     }
-    if (ed.lvl != was)
+    if (ed.lvl != was) {
+        if (ed.pan_active)
+            ed.hold = 0u;
         ed.zoom = 0u;
+        ed.pan_active = 0u;
+    }
     ed_say();
 }
 static void ed_walk(int32_t d)           /* SELECT: the level's next or previous item (stopping at the ends) */
@@ -493,6 +500,7 @@ static void ed_key(uint32_t i, int down, int sel)
         if (!rp.run) {
             ed.pat = (uint8_t)i;
             ed.hold = 1u;
+            ed.pan_active = 0u;
             ed.queued = -1;
             set.pattern = (uint8_t)i;
             pat_apply();
@@ -1043,9 +1051,9 @@ static void ed_turn(int i, int32_t d)
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 
-/* --- the zoomed three-track roll (44..191); SESSION overview uses the same area with compact pattern sections. --- */
-#define ED_TRACK_TOP 45
-#define ED_TRACK_BOTTOM 190
+/* --- the zoomed three-track roll; SUPER uses the header and tab row too. --- */
+#define ED_TRACK_TOP (ed_superzoom() ? 0 : 45)
+#define ED_TRACK_BOTTOM (ed_superzoom() ? 212 : 190)
 #define ED_TRACK_HEAD_OPEN 14
 #define ED_TRACK_HEAD_CLOSED 10
 #define ED_TRACK_BODY (ED_TRACK_BOTTOM - ED_TRACK_TOP - ED_TRACK_HEAD_OPEN - 2 * ED_TRACK_HEAD_CLOSED)
@@ -1166,6 +1174,8 @@ static void ed_row_geo(int32_t gy, int32_t gh, uint32_t row, uint32_t count, int
     *h = y1 - y0;
 }
 static uint32_t ed_view_base_span(uint32_t p) { return ed.lvl >= ED_BAR ? ED_BAR_T : pat_ticks(p); }
+static uint32_t ed_view_base_lo(void) { return ed.lvl >= ED_BAR ? (uint32_t)ed.bar * ED_BAR_T : 0u; }
+static int ed_pan_mode(void) { return ed.lvl == ED_SESSION ? ed.zoom > 4u : ed.zoom > 0u; }
 static uint32_t ed_view_span(uint32_t p)
 {
     uint32_t span = ed_view_base_span(p), zoom;
@@ -1181,9 +1191,19 @@ static uint32_t ed_view_span(uint32_t p)
 }
 static uint32_t ed_view_lo(uint32_t p, const brk_status_t *st)
 {
-    uint32_t span = ed_view_span(p), base = ed.lvl >= ED_BAR ? (uint32_t)ed.bar * ED_BAR_T : 0u;
+    uint32_t span = ed_view_span(p), base = ed_view_base_lo();
     uint32_t end = base + ed_view_base_span(p), anchor = base;
-    if (rp.run && set.pattern % NPAT == p) {
+    if (ed.pan_active && ed_pan_mode()) {
+        uint32_t lo = ed.pan_lo;
+        if (lo < base)
+            lo = base;
+        if (lo + span > end)
+            lo = end - span;
+        return (lo / RC_TPS) * RC_TPS;
+    }
+    if (ed.lvl == ED_PATTERN)
+        anchor = (uint32_t)ed.bar * ED_BAR_T + ED_BAR_T / 2u;
+    else if (rp.run && !ed.hold && set.pattern % NPAT == p) {
         int32_t now = rc_tick(st) - (int32_t)rp.t0;
         if (now >= 0)
             anchor = (uint32_t)now;
@@ -1210,10 +1230,15 @@ static uint32_t ed_zoom_max(void)
     }
     return n;
 }
+static int ed_superzoom(void) { return ed.zoom > ed_zoom_max(); }
 static void ed_zoom_name(char *t)
 {
     uint32_t span;
     t[0] = 0;
+    if (ed_superzoom()) {
+        text_cat(t, "SUPER");
+        return;
+    }
     if (ed.lvl == ED_SESSION && ed.zoom < 4u) {
         int_text((int32_t)(NPAT >> ed.zoom), t);
         text_cat(t, " PATTERNS");
@@ -1232,18 +1257,76 @@ static void ed_zoom_name(char *t)
 static void ed_zoom_turn(int32_t d)
 {
     uint8_t zoom;
+    uint32_t old_span, old_lo;
+    int was_pan, now_pan;
+    brk_status_t st;
     char t[24];
     if (!d || (ed.lvl == ED_SESSION && ed.recit))
         return;
-    zoom = (uint8_t)clamp((int32_t)ed.zoom + d, 0, (int32_t)ed_zoom_max());
+    was_pan = ed_pan_mode();
+    old_span = ed_view_span(ed.pat);
+    brk_status(&st);
+    old_lo = ed.pan_active ? ed.pan_lo : ed_view_lo(ed.pat, &st);
+    zoom = (uint8_t)clamp((int32_t)ed.zoom + d, 0, (int32_t)ed_zoom_max() + 1);
     if (zoom == ed.zoom)
         return;
     ed.zoom = zoom;
     if (ed.lvl == ED_SESSION && ed.zoom >= 4u && ed.focus == EF_ALL)
         ed.focus = EF_SLICES;           /* opening the pattern needs one accordion track to show its timeline */
-    ed_zoom_name(t);
-    app_say("ZOOM", t);
+    now_pan = ed_pan_mode();
+    if (ed.pan_active && now_pan) {
+        uint32_t span = ed_view_span(ed.pat), base = ed_view_base_lo();
+        uint32_t end = base + ed_view_base_span(ed.pat), center = old_lo + old_span / 2u;
+        uint32_t lo = center > span / 2u ? center - span / 2u : base;
+        if (lo < base)
+            lo = base;
+        if (lo + span > end)
+            lo = end - span;
+        ed.pan_lo = (lo / RC_TPS) * RC_TPS;
+    } else if (ed.pan_active && !now_pan) {
+        ed.pan_active = 0u;
+        ed.hold = 0u;                   /* leaving PAN returns playback-follow to navigation */
+    }
+    if (was_pan != now_pan)
+        app_say("SELECT", now_pan ? "PAN VIEW" : "NAVIGATION");
+    else {
+        ed_zoom_name(t);
+        app_say("ZOOM", t);
+    }
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
+}
+static void ed_pan_turn(int32_t d)
+{
+    brk_status_t st;
+    uint32_t span, step, base, end, max_lo;
+    int32_t lo;
+    if (!d || !ed_pan_mode())
+        return;
+    brk_status(&st);
+    span = ed_view_span(ed.pat);
+    base = ed_view_base_lo();
+    end = base + ed_view_base_span(ed.pat);
+    if (!ed.pan_active) {
+        ed.pan_lo = ed_view_lo(ed.pat, &st);
+        ed.pan_active = 1u;
+    }
+    ed.hold = 1u;
+    step = (span / 4u / RC_TPS) * RC_TPS;
+    if (step < RC_TPS)
+        step = RC_TPS;
+    max_lo = end - span;
+    lo = (int32_t)ed.pan_lo + d * (int32_t)step;
+    if (lo < (int32_t)base)
+        lo = (int32_t)base;
+    if ((uint32_t)lo > max_lo)
+        lo = (int32_t)max_lo;
+    if ((uint32_t)lo == ed.pan_lo) {
+        app_say("PAN", d > 0 ? "AT END" : "AT START");
+        return;
+    }
+    ed.pan_lo = (uint32_t)lo;
+    app_say("PAN", d > 0 ? "RIGHT" : "LEFT");
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 static int32_t ed_x_at(int32_t t, uint32_t lo, uint32_t span)
 {
@@ -1342,11 +1425,19 @@ static void ed_draw_header(uint32_t p, uint32_t track)
 {
     int32_t y, body, h = ed_track_head(track);
     char t[48];
+    char lane[20];
+    const char *label = ED_LANE[track];
     ed_track_geo(track, &y, &body);
     ed_track_summary(p, track, t);
+    if (ed_superzoom() && track == ed.focus) {
+        lane[0] = 0;
+        text_cat(lane, ED_LANE[track]);
+        text_cat(lane, " PAN");
+        label = lane;                   /* SEL PAN feedback lives in the full-screen editor */
+    }
     cv_rect(4, y, 232, h - 1, track == ed.focus ? C_BLOCK_HI : C_BLOCK);
     if (track == ed.focus) {
-        cv_text(9, y + 1, &FONT_T, ED_LANE[track], C_BLACK);
+        cv_text(9, y + 1, &FONT_T, label, C_BLACK);
         cv_text(230 - text_w(&FONT_T, t), y + 1, &FONT_T, t, C_BLACK);
     } else {
         ed_micro_text(9, y + (h - 5) / 2, ED_LANE[track], C_GRAY);
@@ -1821,6 +1912,7 @@ static void ed_session_launched(uint32_t next)
     }
     ed.pat = (uint8_t)(next % NPAT);
     ed.hold = 0u;
+    ed.pan_active = 0u;
     ed.recit = 0u;
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
@@ -1850,13 +1942,15 @@ static void ed_session_stopped(void)
 static void draw_edit(const brk_status_t *st)
 {
     static const uint8_t TOP[3] = {44u, 104u, 164u}, H[3] = {60u, 60u, 28u};
+    static const uint8_t ST[3] = {0u, 70u, 140u}, SH[3] = {70u, 70u, 72u};
+    const uint8_t *top = ed_superzoom() ? ST : TOP, *height = ed_superzoom() ? SH : H;
     uint32_t b;
     for (b = 0; b < 3u; b++) {
-        cv_begin(240, H[b], C_BLACK);
-        cv_oy = -(int32_t)TOP[b];
+        cv_begin(240, height[b], C_BLACK);
+        cv_oy = -(int32_t)top[b];
         ed_scene(st);
         cv_oy = 0;
-        cv_blit(0, TOP[b]);
+        cv_blit(0, top[b]);
     }
 }
 static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow the playhead (SESSION, PATTERN) */
@@ -1896,8 +1990,10 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
     }
     if (ui.page != PG_EDIT)
         return;
-    if (run && !ed.ran)
+    if (run && !ed.ran) {
         ed.hold = 0u;                    /* (PLAY lets the view follow again) */
+        ed.pan_active = 0u;
+    }
     ed.ran = (uint8_t)run;
     if (!run || ed.hold || ed.lvl > ED_PATTERN)
         return;

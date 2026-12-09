@@ -111,8 +111,8 @@ The following are the current project constraints and must be revalidated agains
 | SEL | Shift / alternate page / latch modifier |
 | OCT− / OCT+ | Sample pitch or playback speed down/up |
 | SAVE | Save current sample pattern and performance settings |
-| SELECT encoder | Walk the page's menu and its items (HOME: its parts, SPLIT's B; ARP: the PACK tab and the black keys) (H-007) |
-| ALGORITHM encoder | EDIT: zoom the session timeline from the pattern overview into bar and 16th detail; elsewhere, next / previous break; while the SCRATCH effect pad is held outside EDIT, jog the record |
+| SELECT encoder | Walk the page's menu and items; on EDIT, pan the timeline at close zoom (the footer identifies NAV/PAN) (H-007) |
+| ALGORITHM encoder | EDIT: zoom the session timeline from overview into bar and 16th detail, then SUPERZOOM the editor above the compact knob labels; elsewhere, next / previous break; while the SCRATCH effect pad is held outside EDIT, jog the record |
 | PRESETS encoder | FX effect, MIXER IN AT, or pattern selection; SEL + PRESETS selects the pattern except ARP's shown effect / loop / shot |
 | K1–K4 | Contextual sample, rhythm and FX parameters |
 | MASTER | Master output level |

@@ -368,6 +368,8 @@ static void head_name(char *t, uint32_t brk, int word, int32_t w)
 /* the header: the break, pattern and REC; tempo has its own TAP page */
 static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now)
 {
+    if (ui.page == PG_EDIT && ed_superzoom())
+        return;                          /* SUPERZOOM's main view owns the header and tab rows too */
     cv_begin(240, 28, C_BLACK);
     if (now < ui.msg_until) {
         int32_t x = cv_text(8, 6, &FONT_B, ui.msg[0], C_WHITE);

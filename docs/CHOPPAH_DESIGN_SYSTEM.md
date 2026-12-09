@@ -170,8 +170,8 @@ When a feature or module is OFF, every knob that controls that feature must be v
 
 ### 3.2 SELECT, ALGORITHM, PRESETS and page buttons
 
-- **SELECT** walks the current page's menu, accordion sections and items. It stops at the ends; it does not wrap unexpectedly.
-- **ALGORITHM** changes to the next / previous break on every page except EDIT, where it zooms the session timeline. Break changes are quantised to the next bar while playing and immediate while stopped; the selected break is identified in the header. While the **SCRATCH effect pad** is held outside EDIT, ALGORITHM temporarily becomes the scratch jog instead.
+- **SELECT** walks the current page's menu, accordion sections and items. It stops at the ends; it does not wrap unexpectedly. On EDIT, SELECT pans the timeline once zoom moves past the full selected item; the footer labels the current `SEL NAV` / `SEL PAN` mode.
+- **ALGORITHM** changes to the next / previous break on every page except EDIT, where it zooms the session timeline through SUPERZOOM. SUPERZOOM removes header, tabs and effect pads, leaving the full-screen editor and compact knob labels. Break changes are quantised to the next bar while playing and immediate while stopped; the selected break is identified in the header. While the **SCRATCH effect pad** is held outside EDIT, ALGORITHM temporarily becomes the scratch jog instead.
 - Tempo is set on the dedicated **TAP page**. Do not duplicate BPM / EXT in the shared page header.
 - **PRESETS** never changes the break. It retains the page task: FX type / shape, route IN AT, or pattern selection; with SEL held it selects the pattern, except on ARP where it selects the shown effect, loop or shot.
 - A page button opens its page; pressing it again may cycle its documented sections/parts.

@@ -69,7 +69,7 @@ frames a second while a slot is open): the device's frame time is not measured y
 | A-56 | P1 | The ROUTE page | HOST | `tests/scenarios/route.txt` (screens), `mixer.txt`; `tools/sr_audit.sh` 0 / 0; 2 Dec 2026 |
 | H-001 | P1 | HOME's parts under the waveform (a row of parts, the open one full size) | HOST | `tests/scenarios/ui.txt`, `split.txt`, `home.txt` (screens); `tools/sr_audit.sh` 0 errors; 6 Dec 2026 |
 | H-002 | P1 | SELECT walks HOME's parts and their items | HOST | `tests/scenarios/split.txt`, `home.txt`; 6 Dec 2026 (the fills out) |
-| H-007 | P1 | SELECT the menu; ALGORITHM changes break globally except EDIT (timeline zoom; SCRATCH jog outside EDIT); tempo on TAP | HOST | `controls.txt`, EDIT zoom captures in `app/docs/img/edit-zoom-*.png`; 9 Dec 2026 |
+| H-007 | P1 | SELECT the menu; ALGORITHM changes break globally except EDIT (timeline zoom/SUPERZOOM; SELECT pans at close zoom); SCRATCH jog outside EDIT; tempo on TAP | HOST | `controls.txt`, EDIT zoom/pan/SUPERZOOM captures in `app/docs/img/edit-zoom-*.png`; 9 Dec 2026 |
 | H-008 | P1 | Superseded: PRESETS no longer changes breaks; its page-specific selection jobs remain | HOST | `controls.txt`, `arp.txt`, `tests/layer_controls.sh`; 8 Dec 2026 |
 | H-009 | P1 | GLOBAL as an accordion: CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM | HOST | `controls.txt`, `midi.txt`, `midimap.txt`, `link.txt`, `link_auto.txt`, `pitch.txt`, `snap.txt`, `reset.txt`, `tests/layer.sh`; 8 Dec 2026. LINK pairing now explicit with receiver approval; physical two-FM-1 verification pending |
 | H-003 | P1 | Superseded: global ALGORITHM break selection replaces PRESETS break selection | HOST | `controls.txt`, `split.txt`; 8 Dec 2026 |
@@ -148,7 +148,7 @@ MIDI in and out, velocity and packs carrying sessions are the next steps.
 | ID | P | Requirement | State | Evidence |
 | --- | --- | --- | --- | --- |
 | TE-01 | P0 | MATHCORE's EDIT UI out; EDIT opens on SESSION, the pattern playing framed | HOST | `tests/edit.sh` (`edit.txt`, `pages.txt`, `controls.txt`); 7 Dec 2026 |
-| TE-02 | P0 | SELECT walks the level's items (stopping at the ends), SEL + SELECT the lane, EDIT in, SEL + EDIT out, the white keys jump | HOST | `tests/scenarios/edit.txt`; 7 Dec 2026 |
+| TE-02 | P0 | SELECT navigates at full-item zoom and pans at close zoom (SEL NAV / SEL PAN feedback); SEL + SELECT the lane, EDIT in, SEL + EDIT out, white keys jump | HOST | `tests/scenarios/edit.txt`, EDIT zoom/pan captures in `app/docs/img/edit-zoom-*.png`; 9 Dec 2026 |
 | TE-03 | P0 | The single view: overview, breadcrumb, stacked lanes with focus, info line | HOST | `edit.txt`'s shots (`app/docs/img/screen-edit-*.png`); the detail box is the info line for now, no partial redraws yet |
 | TE-04 | P0 | The knobs of §4, events kept in time order, each down with its up | HOST | `edit.txt` (slice, nudge, length, copy, delete, add, bar copy, DOUBLE, COPY); `ed_sort`; a hit's VELOCITY (`record.txt`, 7 Dec 2026); PUNCH is SEL + REC on the bar or pattern framed. Not yet: BAR's SWING, SESSION's MIDI OUT, NEW STATE, THIN MOVES |
 | TE-05 | P1 | MOVES named from the settings' offsets | OPEN | a move shows its offset (`MOVE @412`) |
