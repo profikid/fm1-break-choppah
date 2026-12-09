@@ -1,5 +1,7 @@
 # MIDI Arrangements in Packs
 
+**Shared product and interaction authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This feature spec is subordinate to its global control and visual rules.
+
 **Feature PRD** · v0.1 · 3 Dec 2026  
 **Owner:** Laurens (Sylverline)  
 **Repositories:** `profikid/fm1-break-choppah`, `profikid/choppah-hub`  

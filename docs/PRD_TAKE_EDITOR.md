@@ -1,7 +1,9 @@
 # CHOPPAH — EDIT becomes the SESSION editor (MATHCORE out)
 
+**Shared product and interaction authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This feature spec is subordinate to its global control and visual rules.
+
 **Spec v4** · 9 Dec 2026 · Status: the recorder and editor are built; the firmware view uses the three-track accordion in §12. See docs/STATUS.md for requirement state.
-(v1, the five-tab design, is replaced by v3. v4 updates the firmware's track view; MATHCORE, packs and MIDI decisions remain in §8–§10.)
+(v1's five-tab design was replaced by v3. v4 updates the firmware's track view; MATHCORE, packs and MIDI decisions remain in §8–§10.)
 
 ## 1. What changes
 
@@ -28,8 +30,8 @@
 | **PLAY** | Plays the session from the start of the item selected (its pattern). **SEL + PLAY loops the selection** (the pattern or the bar), to listen while you edit |
 | **REC** | Arms / ends recording (§5). Playing back on EDIT, REC starts an **overdub** |
 | **SEL + REC** | **Punch** the selection: the bar or pattern selected records the next time playback passes it, in and out by itself |
-| PRESETS / SEL + PRESETS | The break / which pattern or take to open |
-| ALGORITHM | Tempo |
+| ALGORITHM | Next / previous break (quantised while playing) |
+| PRESETS / SEL + PRESETS | Which pattern or take to open |
 | SAVE / SEL + SAVE | Save / undo–redo (an edit, a tool, an overdub pass) |
 | SEL alone | The page's SEL combinations (B-47) |
 
@@ -61,9 +63,9 @@ Waveforms in one colour; only what changes is redrawn (selection, playhead, the 
 The take's patterns side by side, every lane over all of them. SELECT walks **REC** (the recording setup, §5.1),
 then **P1, P2, P3 …**; EDIT on REC opens its settings, on a pattern zooms into it.
 
-| K1 QUANT | K2 NEXT | K3 MIDI OUT | K4 TOOLS (SEL + K4 does it) |
+| K1 QUANT | K2 NEXT | K3 UNUSED | K4 TOOLS (SEL + K4 does it) |
 | --- | --- | --- | --- |
-| 0–100 % for the pattern framed, as it plays | What follows it: ITSELF, P1 … P16 | OFF · NOTES · NOTES + CC (§6.2) | COPY (into the next empty pattern, chained after) · CLEAR · NEW STATE (starts with how the FM-1 is set now) · THIN MOVES |
+| 0–100 % for the pattern framed, as it plays | What follows it: ITSELF, P1 … P16 | Reserved; no action is assigned in the current firmware | COPY (into the next empty pattern, chained after) · CLEAR · NEW STATE (starts with how the FM-1 is set now) · THIN MOVES |
 
 Info line: the pattern, its bars, what follows, ROOM (events used of 1,916).
 
@@ -92,7 +94,7 @@ SELECT walks to the bar's next event (only in the lane in focus); the overview a
 | Hit | SLICE (or a white key) | NUDGE (SEL + K2: snap to the 16th) | LENGTH (held) | VELOCITY | Left: delete · right: copy to the next 16th |
 | Pad | PAD (or SEL + black key) | NUDGE | LENGTH | — | as hit |
 | Layer | SOUND | NUDGE | LENGTH | VELOCITY | as hit |
-| Move | PARAM (which moves) | SHIFT | THIN (30 / 15 / 8 / 4 a second) | VALUE (the whole move up / down) | Left: delete the move in this bar · right: copy to the next bar |
+| Move | — | SHIFT | — | VALUE (the whole move up / down) | Left: delete the move in this bar · right: copy to the next bar |
 
 An empty 16th (BAR, then EDIT): K1 **adds** a hit there (the slice used last), SEL + black key adds a pad.
 Stopped, landing on a hit plays it.
@@ -133,7 +135,9 @@ The box also says how recording starts (PLAY, or MIDI Start while armed) and the
 
 SOURCE decides whether MIDI, the panel or both are recorded. GLO's MIDI channel applies.
 
-### 6.2 Out (a session playing back)
+### 6.2 Out (future scope — not implemented)
+
+The requirements below describe a possible future MIDI playback feature. They are not current firmware behavior and are not assigned to SESSION K3. Do not expose a MIDI OUT control until its implementation, routing, note lifecycle and acceptance tests are delivered.
 
 | ID | Requirement | P |
 | --- | --- | --- |

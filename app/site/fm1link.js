@@ -150,6 +150,18 @@ export class FM1Link {
     this.dev = dev;
     return dev;
   }
+  /* the FM-1's stable Bluetooth peripheral address, also available over USB MIDI.
+     * Command 10 + ASCII 'I' is additive and preserves the legacy STATUS command. */
+  async identity() {
+    const r = await this.ask(10, [0x49], 900);
+    if (r.code === 5) throw new Error("this FM-1 has no stable hardware identity");
+    if (r.code || r.data.length !== 8 || r.data[0] !== 1 || r.data[1] !== 6)
+      throw new Error("the FM-1's hardware identity response is invalid");
+    /* fm1-base sends BLE address bytes in controller/air order (least significant first);
+       present the conventional colon-separated address to the Hub. */
+    return [...r.data.subarray(2, 8)].reverse().map((b) => b.toString(16).padStart(2, "0")).join(":").toUpperCase();
+  }
+
   async read(k, off, size) {              /* bank k's bytes [off, off + size) */
     const img = new Uint8Array(size);
     for (let at = 0; at < size; at += 256) {

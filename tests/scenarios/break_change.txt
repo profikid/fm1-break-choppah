@@ -29,7 +29,7 @@ wait 500
 wavstop
 # the split (HOME's SPLIT part, K1 BAR): its two bars are composed in the whole pool, so the playing split's window
 # goes to the canvas for the last 16th (evac) and the next split is built in full: break A changed twice, the
-# MODE to BEAT, then bar 2 latched and PRESETS turning its break B twice, each in on the bar with no quiet
+# MODE to BEAT, then bar 2 latched and ALGORITHM turning its break B twice, each in on the bar with no quiet
 tap HOME
 wait 300
 turn K1 1 10
@@ -43,8 +43,8 @@ turn K1 1 10
 wait 3000
 tapkey w12
 wait 3000
-turn PRESET 1 10
+turn ALGO 1 10
 wait 3000
-turn PRESET 1 10
+turn ALGO 1 10
 wait 3000
 wavstop

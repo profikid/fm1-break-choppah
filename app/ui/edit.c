@@ -434,8 +434,8 @@ static void ed_key(uint32_t i, int down)
 }
 
 /* --- the knobs --- */
-static const char *const ED_TOOL_S[4] = {"COPY", "CLEAR TRACK", "CLEAR PATTERN", "CLEAR SESSION"};
-static const char *const ED_TOOL_P[5] = {"DOUBLE", "CLEAR TRACK", "CLEAR PATTERN", "BAKE QUANT", "COPY"};
+static const char *const ED_TOOL_S[4] = {"COPY", "CLR TRACK", "CLR PAT", "CLR SESSION"};
+static const char *const ED_TOOL_P[5] = {"DOUBLE", "CLR TRACK", "CLR PAT", "BAKE QUANT", "COPY"};
 /* the REC item (docs/PRD_TAKE_EDITOR.md 5.1): K1 SOURCE, K2 MODE, K3 LANES, K4 COUNT-IN */
 static const char *const ED_REC_K[4] = {"SOURCE", "MODE", "LANES", "COUNT-IN"};
 static const char *const ED_SRC[RS_N] = {"BOTH", "PANEL", "MIDI"}, *const ED_MODE[RM_N] = {"NEW", "MERGE", "REPLACE"};
@@ -480,10 +480,13 @@ static void ed_rec_turn(int i, int32_t d)
 }
 static const char *ed_knob(uint32_t i)   /* the knob's name */
 {
+    int sel = !!(ui.btn & 1u << B_SEL);
     if (ed.lvl == ED_SESSION && ed.recit)
         return ED_REC_K[i & 3u];
     static const char *const K[ED_EVENT][4] = {{"QUANT", "NEXT", "", "TOOLS"}, {"BARS", "NEXT", "QUANT", "TOOLS"},
-                                               {"SHIFT", "", "DEL COPY", ""}};
+                                               {"SHIFT", "", "", ""}};
+    if (ed.lvl == ED_BAR && i == 2u)
+        return sel ? "CLEAR/COPY" : "";
     if (ed.lvl < ED_EVENT)
         return K[ed.lvl][i & 3u];
     if (!ed_ev_ok())
@@ -491,11 +494,21 @@ static const char *ed_knob(uint32_t i)   /* the knob's name */
     {
         const rc_ev_t *e = ed_at(ed.pat, (uint32_t)ed.ev);
         uint32_t l = ed_lane(e);
-        static const char *const KE[EF_N][4] = {{"", "", "", ""}, {"PAD", "NUDGE", "LENGTH", "DEL COPY"},
-                                                {"SLICE", "NUDGE", "LENGTH", "VELOCITY"},
-                                                {"PARAM", "NUDGE", "LENGTH", "VALUE"}};
-        if (i == 2u && !ed_held(e->op))
+        uint32_t op = e->op & (uint8_t)~RC_FRESH;
+        static const char *const KE[EF_N][4] = {{"", "", "", ""}, {"PAD", "NUDGE", "LENGTH", ""},
+                                                {"SLICE", "NUDGE", "LENGTH", ""},
+                                                {"PARAM", "NUDGE", "LENGTH", ""}};
+        if (i == 2u && !ed_held(op))
             return "";
+        if (i == 3u) {
+            if (sel)
+                return "DEL/COPY";
+            if (l == EF_SLICES && op == RC_KEY_DN)
+                return "VELOCITY";
+            if (l == EF_AUTO && op >= RC_SET8 && op < RC_SET32)
+                return "VALUE";
+            return "";
+        }
         return KE[l][i & 3u];
     }
 }
@@ -894,6 +907,34 @@ static void ed_turn(int i, int32_t d)
 enum { EA_BREAK, EA_TEMPO, EA_FX, EA_PADS, EA_SLICES, EA_FILTER, EA_GEN, EA_LAYER, EA_OTHER, EA_N };
 static const char *const ED_AUTO_NAME[EA_N] = {"BREAK", "TEMPO", "FX", "FX PADS", "SLICES", "FILTER", "GEN", "LAYER", "OTHER"};
 
+/* 3x5 labels keep all 16 piano-roll rows legible in the FM-1's 240-pixel screen. */
+static void ed_micro_text(int32_t x, int32_t y, const char *s, uint16_t c)
+{
+    static const uint8_t G[36][5] = {
+        {7, 5, 5, 5, 7}, {2, 6, 2, 2, 7}, {7, 1, 7, 4, 7}, {7, 1, 7, 1, 7}, {5, 5, 7, 1, 1},
+        {7, 4, 7, 1, 7}, {7, 4, 7, 5, 7}, {7, 1, 2, 2, 2}, {7, 5, 7, 5, 7}, {7, 5, 7, 1, 7},
+        {2, 5, 7, 5, 5}, {6, 5, 6, 5, 6}, {3, 4, 4, 4, 3}, {6, 5, 5, 5, 6}, {7, 4, 6, 4, 7},
+        {7, 4, 6, 4, 4}, {3, 4, 5, 5, 3}, {5, 5, 7, 5, 5}, {7, 2, 2, 2, 7}, {1, 1, 1, 5, 7},
+        {5, 5, 6, 5, 5}, {4, 4, 4, 4, 7}, {5, 7, 7, 5, 5}, {5, 7, 7, 7, 5}, {2, 5, 5, 5, 2},
+        {6, 5, 6, 4, 4}, {2, 5, 5, 7, 3}, {6, 5, 6, 5, 5}, {3, 4, 2, 1, 6}, {7, 2, 2, 2, 2},
+        {5, 5, 5, 5, 7}, {5, 5, 5, 5, 2}, {5, 5, 7, 7, 5}, {5, 5, 2, 5, 5}, {5, 5, 2, 2, 2},
+        {7, 1, 2, 4, 7}};
+    for (; *s; s++, x += 4) {
+        uint32_t i, row, col;
+        unsigned char ch = (unsigned char)*s;
+        if (ch >= '0' && ch <= '9')
+            i = ch - '0';
+        else if (ch >= 'A' && ch <= 'Z')
+            i = 10u + ch - 'A';
+        else
+            continue;
+        for (row = 0; row < 5u; row++)
+            for (col = 0; col < 3u; col++)
+                if (G[i][row] & (1u << (2u - col)))
+                    cv_rect(x + (int32_t)col, y + (int32_t)row, 1, 1, c);
+    }
+}
+
 static void ed_track_geo(uint32_t track, int32_t *head_y, int32_t *body_y)
 {
     *head_y = ED_TRACK_TOP + (int32_t)(track - 1u) * ED_TRACK_HEAD + (track > ed.focus ? ED_TRACK_BODY : 0);
@@ -1001,8 +1042,8 @@ static void ed_draw_header(uint32_t p, uint32_t track)
     ed_track_geo(track, &y, &body);
     ed_track_summary(p, track, t);
     cv_rect(4, y, 232, ED_TRACK_HEAD - 1, track == ed.focus ? C_BLOCK_HI : C_BLOCK);
-    cv_text(9, y + 3, &FONT_T, ED_LANE[track], track == ed.focus ? C_HI : C_GRAY);
-    cv_text(230 - text_w(&FONT_XS, t), y + 4, &FONT_XS, t, track == ed.focus ? C_WHITE : C_DIM);
+    cv_text(9, y + 1, &FONT_T, ED_LANE[track], track == ed.focus ? C_HI : C_GRAY);
+    cv_text(230 - text_w(&FONT_T, t), y + 1, &FONT_T, t, track == ed.focus ? C_WHITE : C_DIM);
     if (track == ed.focus)
         cv_frame(4, y, 232, ED_TRACK_HEAD - 1, C_WHITE);
     (void)body;
@@ -1015,8 +1056,8 @@ static void ed_draw_time_base(uint32_t p, int32_t body_y, int32_t body_h,
     char t[48];
     *span = ed_view_span(p);
     *lo = ed_view_lo();
-    *grid_y = body_y + 12;
-    *grid_h = body_h - 14;
+    *grid_y = body_y + 14;
+    *grid_h = body_h - 16;
     cv_rect(4, body_y, 232, body_h, C_BLACK);
     t[0] = 0;
     if (ed.lvl == ED_SESSION) {
@@ -1036,10 +1077,10 @@ static void ed_draw_time_base(uint32_t p, int32_t body_y, int32_t body_h,
         text_cat(t, "  /  16TH ");
         int_text((int32_t)ed.step + 1, t + text_len(t));
     }
-    cv_text(7, body_y + 2, &FONT_XS, t, C_GRAY);
+    cv_text(7, body_y + 1, &FONT_T, t, C_GRAY);
     if (ed.lvl == ED_EVENT && ed_ev_ok()) {
         ed_name(p, t, ed_at(p, (uint32_t)ed.ev));
-        cv_text(232 - text_w(&FONT_XS, t), body_y + 2, &FONT_XS, t, C_HI);
+        cv_text(232 - text_w(&FONT_T, t), body_y + 1, &FONT_T, t, C_HI);
     }
     cv_rect(ED_GRID_X, *grid_y, ED_GRID_W, *grid_h, C_BLACK);
     steps = *span / RC_TPS;
@@ -1069,7 +1110,7 @@ static void ed_draw_pads(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
     const pat_t *q = &pats.p[p];
     for (i = 0; i < NPFX; i++) {
         y = gy + (int32_t)i * row_h;
-        cv_text(3, y + 1, &FONT_XS, PAD_NAME[i], C_DIM);
+        ed_micro_text(3, y + (row_h - 5) / 2, PAD_NAME[i], C_GRAY);
         cv_rect(ED_GRID_X, y + row_h - 1, ED_GRID_W, 1, C_BLOCK);
     }
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
@@ -1109,7 +1150,7 @@ static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint
         {
             char t[8];
             int_text((int32_t)slice + 1, t);
-            cv_text(8, y, &FONT_XS, t, slice == 0u ? C_AMB : C_DIM);
+            ed_micro_text(18, y + (row_h - 5) / 2, t, slice == 0u ? C_AMB : C_GRAY);
         }
         cv_rect(ED_GRID_X, y + row_h - 1, ED_GRID_W, 1, C_BLOCK);
     }
@@ -1145,7 +1186,7 @@ static void ed_draw_auto(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
     const pat_t *q = &pats.p[p];
     for (i = 0; i < EA_N; i++) {
         y = gy + (int32_t)i * row_h;
-        cv_text(2, y + 1, &FONT_XS, ED_AUTO_NAME[i], C_DIM);
+        ed_micro_text(2, y + (row_h - 5) / 2, ED_AUTO_NAME[i], C_GRAY);
         cv_rect(ED_GRID_X, y + row_h - 1, ED_GRID_W, 1, C_BLOCK);
     }
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {

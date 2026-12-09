@@ -1,5 +1,7 @@
 # CHOPPAH — LINK SESSION
 
+**Shared product and interaction authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This feature spec is subordinate to its global control and visual rules.
+
 **Feature PRD** · v0.1 · 7 Dec 2026 · Owner: Laurens  
 **Parent:** `docs/STATUS.md` M-007, `docs/PRD_LAYER.md`, `app/ui/global.c`  
 **Status:** architecture and protocol contract. No physical multi-device sign-off.
@@ -154,3 +156,17 @@ See `docs/BLE_MULTI_CONNECTION_AUDIT.md`. Decision: preserve the existing one-to
 - Show follower online/offline and sync status independently.
 - Display received BPM, configured compensation and measured RTT as distinct values.
 - No new synth/sequencer subsystem; this is a control and collaboration layer over existing breaks, layers and pads.
+
+## 14. Pairing UX (8 Dec 2026)
+
+LINK is a deliberate two-device pairing flow, not a configurable Bluetooth manager.
+
+- Opening LINK shows an animated discovery state. Discovery never connects automatically.
+- When one Choppah is found, show one prominent device card and one action: **Link** (SEL).
+- The receiving FM-1 interrupts to show the incoming device and asks for explicit approval (SEL). HOME declines. Approval is only permission to establish the non-destructive link; it does not authorize pack or bank installation.
+- After approval, show one clear linked-device state. Do not expose device-row selection, role, AUTO-reconnect or other pairing configuration in the normal flow.
+- If no device is found, show a distinct **No Choppahs found** state and a retry action.
+- Keep the scope at exactly two FM-1s. Do not connect on discovery or silently reconnect to a remembered device.
+- The discovery, incoming-request, connecting, linked and not-found states must be visually distinct and use the existing CHOPPAH visual language rather than debug-style device lists.
+
+The receiver's separate confirmation before replacing bank 2 remains mandatory. Pairing approval must never authorize destructive installation.

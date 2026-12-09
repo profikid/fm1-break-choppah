@@ -1,5 +1,5 @@
-# CHOPPAH: the controls' rules. SELECT picks what the page edits (GLOBAL: its accordion's parts); PRESETS on HOME, ARP, ENV and GLO is the
-# break; PRESETS with SEL held is the pattern on any page; a page button again is its next part (SEQ: lane);
+# CHOPPAH: SELECT picks the page menu; ALGORITHM changes the break everywhere (SCRATCH pad held: jog the record).
+# PRESETS keeps its page-specific task; SEL + PRESETS is the pattern on other pages;
 # the SEQ drum lanes' K1-K4 (FILL, ROTATE, CLR / 4X4, COPY); SEL + SAVE undoes (and redoes); HOME K3 FX, K4
 # COMPLEXITY; SEL pressed alone shows its combinations; the drums' route lives on the MIXER only
 #   app/build/host/choppah_host tests/scenarios/controls.txt app/build/scenarios
@@ -46,39 +46,38 @@ wait 100
 expect gpage 0
 tap HOME
 wait 100
-turn PRESET 1 10
+turn ALGO 1 10
 wait 300
 expect brk 1
 expect brk_next -1
-# ALGORITHM is the tempo on every page (SEL held: a tenth); SELECT the page's menu
-turn ALGO 10 10
-wait 300
-expect_bpm 179 181
+# ALGORITHM selects the break on every page, even while SEL is held.
 press SEL
-turn ALGO -5 10
+turn ALGO -1 10
 release SEL
 wait 300
-expect_bpm 179 180
-press SEL
-turn ALGO 5 10
-release SEL
-turn ALGO -10 10
-wait 300
-expect_bpm 169 171
+expect brk 0
+# PRESETS now keeps its page task (pattern) and must not change the break.
+turn PRESET 1 10
+wait 100
+expect brk 0
+expect pattern 1
 tap GLO
 wait 100
 expect page 3
-turn PRESET 1 10
+turn ALGO 1 10
 wait 300
-expect brk 2
-expect pattern 0
+expect brk 1
+expect pattern 1
 tap FX
 wait 100
+turn ALGO 1 10
+wait 300
+expect brk 2
 press SEL
 turn PRESET 1 10
 release SEL
 wait 100
-expect pattern 1
+expect pattern 2
 tap SEQ
 wait 100
 expect page 6
@@ -112,6 +111,24 @@ tap SAVE
 release SEL
 wait 100
 expect lane_kick 8738
+# ALGORITHM is global: MIXER, ARP and TAP use the same break selector.
+tap LFO
+wait 100
+turn ALGO 1 10
+wait 300
+expect brk 3
+tap ARP
+wait 100
+turn ALGO 1 10
+wait 300
+expect brk 4
+tap ENV
+wait 100
+turn ALGO 1 10
+wait 300
+expect brk 5
+# ALGORITHM never changes tempo; tempo remains on TAP's K1 / K2.
+expect_bpm 169 171
 tap HOME
 wait 100
 turn K3 -10 10
@@ -125,7 +142,6 @@ shot sel_help.png
 tap SEL
 wait 200
 expect help 0
-expect_bpm 169 171
 tap LFO
 tap LFO
 wait 100

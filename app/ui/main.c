@@ -13,7 +13,7 @@ static void tap_knob(int k, int32_t d)   /* TAP: K1 the tempo, K2 finer, K3 half
 {
     char t[16];
     int32_t v = set.tempo_x10;
-    if (ext_active()) {
+    if (k != EN_K4 && ext_active()) {
         app_say("TEMPO", "EXT CLOCK");
         return;
     }
@@ -39,6 +39,8 @@ static void tap_knob(int k, int32_t d)   /* TAP: K1 the tempo, K2 finer, K3 half
     app_say("BPM", t);
     ui.redraw |= RG_BLOCKS;
 }
+
+static void knob_value(int i, char *t); /* used by HOME voice feedback before its renderer definition */
 
 static void knob_turn(int k, int32_t d)
 {
@@ -102,7 +104,11 @@ static void knob_turn(int k, int32_t d)
                 say_int("GATE", set.gate, "%");
         } else if (k == EN_K2) {         /* the break's DJ filter: left low-pass, right high-pass */
             f->dj = knob_f(f->dj, d, 0.02f, -1.0f, 1.0f);
-            say_int("DJ FILTER", (int32_t)(f->dj * 100.0f), "");
+            {
+                char v[16];
+                knob_value(k - EN_K1, v); /* speak the same LP / HP / OFF state the footer shows */
+                app_say("DJ FILTER", v);
+            }
         } else if (k == EN_K3) {         /* FX: the MIXER's, here to ride */
             f->wet = knob_f(f->wet, d, 0.02f, 0.0f, 1.0f);
             say_int("FX", (int32_t)(f->wet * 100.0f + 0.5f), "%");
@@ -115,7 +121,11 @@ static void knob_turn(int k, int32_t d)
                  : &set.gen.fill;
         static const char *const N[4] = {"COMPLEXITY", "ANCHOR", "ROLL", "FILL"};
         *p = knob_f(*p, d, 0.02f, 0.0f, 1.0f);
-        say_int(N[k - EN_K1], (int32_t)(*p * 100.0f), "%");
+        {
+            char v[16];
+            knob_value(k - EN_K1, v); /* ROLL / FILL speak OFF at zero, like the footer */
+            app_say(N[k - EN_K1], v);
+        }
     } else {                             /* FX: the focused slot's three settings and its mix; CHAIN: each slot's
                                           * mix */
         if (ui.fx_chain)                 /* (SEL + K1, K2: slots 5 and 6, A-49i) */
@@ -127,7 +137,7 @@ static void knob_turn(int k, int32_t d)
     changed();
 }
 
-/* a break change (PRESETS): its name at once, the break itself at the next bar, without a gap. Playing,
+/* a break change (ALGORITHM): its name at once, the break itself at the next bar, without a gap. Playing,
  * break_poll decodes the new one beside the playing one when both fit pcm_a, else over what the playing one won't
  * read again (chg_*, app.c), and the render swaps it in on the bar's first step; a split or a pack loop's window
  * goes quiet just before the bar line instead (brk_change_lead), for as short as the load takes. Stopped: at once */
@@ -141,7 +151,7 @@ static void break_ask(uint32_t i)
     ui.redraw |= RG_HEAD | RG_FOOT;      /* (its name at once: the header and HOME's tab; the rest when it's in) */
 }
 
-/* PRESETS' break (HOME, ARP, ENV, EDIT, GLO). A split's (PRD S-033): the break of the half looping
+/* ALGORITHM's break on every page. A split's (PRD S-033): the break of the half looping
  * alone, B with bar 2 latched, else A; in at the next bar, as any break change */
 static void break_turn(int32_t d)
 {
@@ -506,7 +516,7 @@ static void ab_toggle(void)
 }
 
 static const char *const GUIDE_SAY[20] = {"EDIT PAD, SLICE, AUTO", "WHITE KEY: SLICE", "HOLD WHITE KEY", "BLACK KEY: R8 ROLL",
-                                            "HOLD KEY, FX, K1, FX", "TURN PRESETS", "PRESS SEQ", "SELECT STEP",
+                                            "HOLD KEY, FX, K1, FX", "TURN ALGORITHM", "PRESS SEQ", "SELECT STEP",
                                             "TURN K1", "PRESS SAVE", "PRESS EDIT", "PRESS REC",
                                             "PLAY WHITE KEYS", "PRESS REC AGAIN", "PRESS HOME", "HOLD BLACK KEY 2",
                                             "PRESS ARP", "BLACK KEY: PACK LOOP", "PRESS SAVE", "COMPLETE"};
@@ -600,7 +610,7 @@ static void draw_guide(void)
                                          "Hold a white key for a moment to loop it.",
                                          "Press black key 1 (R8) for a live roll.",
                                          "Hold white key: FX, K1, FX again.",
-                                         "Turn PRESETS for another break.",
+                                         "Turn ALGORITHM for another break.",
                                          "Press SEQ to open the pattern sequencer.",
                                          "Press a white key to select a step.",
                                          "Turn K1 to change that step's slice.",
@@ -652,6 +662,8 @@ static void input(void)
     uint32_t keys = plat_keys(), btn = plat_buttons(), now = plat_ms(), i, pk = keys ^ phys_was;
     uint32_t kdn, kup, bdn = btn & ~ui.btn;
     int k;
+    if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
+        bdn &= ~link_input(bdn);        /* LINK owns SEL (link/approve) and HOME (decline) here */
     for (i = 0; i < 27u; i++) {          /* NOTES OUT: the white keys (where they play slices) and the black keys */
         uint32_t b = i < 16u ? WK[i] : BK[i - 16u];
         if (pk >> b & 1u && (i >= 16u || slices_page()))
@@ -1010,7 +1022,7 @@ static void input(void)
         if (ui.guide && ui.guide_step == 4u && ui.guide_fx_phase == 1u && k == EN_K1 && ui.key_layer) {
             ui.guide_fx_phase = 2u;
             app_say("QUICK START", "PRESS FX AGAIN");
-        } else if (ui.guide && ui.guide_step == 5u && k == EN_PRESET && home_page())
+        } else if (ui.guide && ui.guide_step == 5u && k == EN_ALGO)
             guide_advance();
         else if (ui.guide && ui.guide_step == 8u && k >= EN_K1 && k < (int)EN_K1 + 4 && ui.page == PG_SEQ)
             guide_advance();
@@ -1025,16 +1037,8 @@ static void input(void)
             ui.help = 0u;                /* (a knob closes the card) */
         if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
             rc_jog(d);                   /* SCRATCH: ALGORITHM is the hand on the record */
-        else if (k == EN_ALGO && ext_active()) {
-            app_say("TEMPO", "EXT CLOCK");   /* the outside clock has the tempo */
-        } else if (k == EN_ALGO) {       /* SELECT: the tempo, 1 BPM a detent, 0.1 with SEL held */
-            set.tempo_x10 = (uint16_t)clamp((int32_t)set.tempo_x10 + d * (btn & 1u << B_SEL ? 1 : 10), 400, 3000);
-            changed();
-            {
-                char t[16];
-                tenths_text(set.tempo_x10, t);
-                app_say("BPM", t);
-            }
+        else if (k == EN_ALGO) {
+            break_turn(d);               /* every page: the next / previous break, including under EXT clock */
         } else if (k == EN_SELECT) {     /* SELECT: the page's menu, what the page edits */
             if (ui.page == PG_FX && btn & 1u << B_FX)
                 fx_algo(d, 1u);          /* FX held: the slot moves along the chain */
@@ -1056,8 +1060,7 @@ static void input(void)
                 arp_select(d);
             else if (home_page())        /* HOME: its parts and their items (SPLIT's MAIN, B) */
                 home_walk(d);
-            else                         /* (TAP) the next or previous break */
-                break_turn(d);
+            else if (ui.page == PG_TAP) { /* TAP has no SELECT menu; ALGORITHM selects the break */ }
         } else if (k == EN_PRESET && btn & 1u << B_SEL && (ui.page == PG_ARP && (arp_kind == AK_PAD ||
                                                           (arp_kind == AK_PACK && pk_section == PS_PADS))))
             fx_type_turn(d);             /* ARP, SEL held: the shown key's effect */
@@ -1065,9 +1068,6 @@ static void input(void)
             ly_presets(d);               /* ARP, SEL held: which of the pack's loops or shots the key plays (LY-021) */
         else if (k == EN_PRESET && btn & 1u << B_SEL)
             pattern_pick(d);             /* SEL held: the pattern, on any other page */
-        else if (k == EN_PRESET && (home_page() || ui.page == PG_ARP || ui.page == PG_TAP || ui.page == PG_GLOBAL ||
-                                      ui.page == PG_EDIT))
-            break_turn(d);               /* HOME, ARP, ENV, GLO: the next or previous break (bar 2 latched: B) */
         else if (k == EN_PRESET && ui.page == PG_FX)
             fx_type_turn(d);             /* the focused slot's effect */
         else if (k == EN_PRESET && ui.page == PG_MIX)
@@ -1262,8 +1262,14 @@ static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown un
         }
     } else if (ui.page == PG_GEN) {
         float v = i == 0 ? set.gen.complexity : i == 1 ? set.gen.anchor : i == 2 ? set.gen.roll : set.gen.fill;
-        int_text((int32_t)(v * 100.0f), t);
-        text_cat(t, "%");
+        /* ROLL and FILL at zero are inactive. Report OFF so the shared footer dims their label and value
+         * together, while leaving the knobs editable to re-enable them. COMPLEXITY and ANCHOR have no OFF state. */
+        if (i >= 2 && v < 0.005f)
+            text_cat(t, "OFF");
+        else {
+            int_text((int32_t)(v * 100.0f), t);
+            text_cat(t, "%");
+        }
     } else
         fx_value(fxk(), i, t);
 }
@@ -1289,7 +1295,7 @@ static int32_t crumb_sep(int32_t x)
 }
 /* the pages' buttons as printed, SEQ's lanes (GLOBAL's parts: GPART, ui/global.c): for the tabs and the header (page_say) */
 static const char *const BTN[NPAGES] = {"HOME", "HOME", "FX", "GLO", "EDIT", "LFO", "SEQ", "HOME", "ENV", "ARP", "HOME"};
-static const char *const SEQL[NSEQL] = {"1-16", "17-32", "KICK", "SNARE", "HAT", "TAKE"};
+static const char *const SEQL[NSEQL] = {"1-16", "17-32", "KICK", "SNARE", "HAT", ""}; /* SL_SHOTS: sentinel */
 static void draw_tabs(void)
 {
     uint32_t i;
@@ -1299,7 +1305,7 @@ static void draw_tabs(void)
     cv_begin(240, 14, C_BLACK);
     x = ui.page == PG_MIX ? 4 : cv_text(4, 1, &FONT_T, BTN[ui.page % NPAGES], C_WHITE) + 6;
     if (home_page()) {                   /* HOME: the part open (its parts are the accordion under the waveform),
-                                          * "< AMEN >": the break, PRESETS turns it */
+                                          * "< AMEN >": the break, ALGORITHM turns it */
         tab(x, HS_NAME[home_sec()], 1);
         text_cat(part, break_name(set.brk));
     }
@@ -1307,9 +1313,22 @@ static void draw_tabs(void)
         tab(x, "TAP TEMPO", 1);
     else if (ui.page == PG_ARP) {        /* the key shown, "< FILTER MORE >", "< BOMBACLOT MORE >" */
         char pn[8] = "PAD ";
-        if (arp_kind == AK_PACK) {       /* "PACK  RAGGA JUNGLE" */
+        if (arp_kind == AK_PACK) {       /* PACK > section > selected item > parameter bank */
             tab(x, "PACK", 1);
-            pk_name(part);
+            if (pk_section == PS_PACK)
+                pk_name(part);
+            else {
+                text_cat(part, PK_SECTION[pk_section]);
+                if (pk_item_count(pk_section) > 1u) {
+                    text_cat(part, " ");
+                    int_text((int32_t)pk_item + 1, part + text_len(part));
+                }
+                if (pk_section == PS_PADS && FXPG) {
+                    text_cat(part, " ");
+                    text_cat(part, fx_part_name());
+                } else if (pk_parts(pk_section) > 1u)
+                    text_cat(part, ly_part ? " MORE" : " MAIN");
+            }
         } else if (arp_kind == AK_OFF) {   /* "KEY 5" */
             char kn[8] = "KEY ";
             int_text((int32_t)arp_key + 1, kn + 4);
@@ -1319,10 +1338,10 @@ static void draw_tabs(void)
             pn[0] = arp_kind == AK_LOOP ? 'L' : 'S';
             pn[1] = 0;
             int_text((int32_t)(arp_kind == AK_LOOP ? arp_li : arp_si) + 1, pn + 1);
-            tab(x, pn, 1);
+            x = tab(x, pn, 1);
+            x = tab(x, "MAIN", !ly_part);
+            tab(x, "MORE", ly_part);
             text_cat(part, arp_kind == AK_LOOP ? lyL[arp_li].name : lyS[arp_si].name);
-            if (ly_part)
-                text_cat(part, " MORE");
         } else {
             int_text((int32_t)pfx_sel + 1, pn + 4);
             tab(x, pn, 1);
@@ -1334,7 +1353,7 @@ static void draw_tabs(void)
         }
     }
     else if (ui.page == PG_GLOBAL)       /* (the accordion below names its section and part) "< AMEN >": the break,
-                                          * PRESETS turns it */
+                                          * ALGORITHM turns it */
         text_cat(part, break_name(set.brk));
     else if (ui.page == PG_MIX) {
         const char *section = ui.mpage == 1u ? "ROUTE" : ui.mpage == 2u ? "GROOVE" : "LEVELS";
@@ -1489,9 +1508,9 @@ static void page_say(void)
 /* SEL held alone: its combinations, on the strip (FX page: its own two) */
 static void draw_help(void)
 {
-    static const char *const L[8][2] = {{"SEL", "THIS CARD"}, {"PRESETS", "BREAK"}, {"+ PRESETS", "PATTERN"},
+    static const char *const L[8][2] = {{"SEL", "THIS CARD"}, {"ALGORITHM", "BREAK"}, {"+ PRESETS", "PATTERN"},
                                         {"+ REC", "CLEAR PATTERN"}, {"+ ARP", "RANDOM PATTERN"},
-                                        {"+ SAVE", "UNDO / REDO"}, {"+ ALGO", "FINE TEMPO"},
+                                        {"+ SAVE", "UNDO / REDO"}, {"", ""},
                                         {"KEY + SEL", "RESET THE KEY"}};
     uint32_t i, band;
     for (band = 0; band < 2u; band++) {
@@ -1540,10 +1559,10 @@ static const char *foot_knob(uint32_t i, char *t)
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
     static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
-    static const char *const KN_LINK[4] = {"DEVICE", "LINK", "ROLE", "AUTO"};
     static const char *const KN_LANE[4] = {"FILL", "ROTATE", "CLR / 4X4", "COPY"};
+    if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
+        return 0;                       /* LINK is button-driven: SEL link/approve, HOME decline */
     const char *name = ui.page == PG_MIX && ui.mpage == 2u && !(ui.btn & 1u << B_SEL) ? KN_MIX_GROOVE[i]
-                       : ui.page == PG_GLOBAL && ui.gpage == GP_LINK ? KN_LINK[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? KN_SYS[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_VOICES ? KN_LAYER[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_CHAN ? KN_CHAN[i]
@@ -1594,6 +1613,42 @@ static const char *foot_knob(uint32_t i, char *t)
     return name;
 }
 
+/* A single state contract for the four contextual foot controls. OFF and NONE remain editable;
+ * BYPASS remains editable too; only UNAVAILABLE is rejected by the owning input handler. */
+enum { FOOT_ACTIVE, FOOT_OFF, FOOT_BYPASS, FOOT_NONE, FOOT_UNAVAILABLE };
+static uint8_t foot_knob_state(uint32_t i, const char *value, int unavailable)
+{
+    if (unavailable)
+        return FOOT_UNAVAILABLE;
+    if (value[0] == 'N' && value[1] == 'O' && value[2] == 'N' && value[3] == 'E' && !value[4])
+        return FOOT_NONE;
+    if ((value[0] == 'O' && value[1] == 'F' && value[2] == 'F' && !value[3]) ||
+        (value[0] == 'M' && value[1] == 'O' && value[2] == 'D' && value[3] == ' ' &&
+         value[4] == 'O' && value[5] == 'F' && value[6] == 'F' && !value[7]))
+        return FOOT_OFF;
+    if (ui.shown < 0 && ui.page == PG_FX && ui.fx_chain) {
+        uint32_t k = chain_k(i);
+        return (*chs(k)).type == FXT_EMPTY ? FOOT_NONE : fx_open(k) ? FOOT_ACTIVE : FOOT_BYPASS;
+    }
+    if (ui.shown < 0 && (ui.page == PG_FX || (ui.page == PG_ARP && arp_kind == AK_PAD))) {
+        if ((*chs(fxk())).type == FXT_EMPTY)
+            return FOOT_NONE;
+        if (!usl(fxk())->on)
+            return FOOT_BYPASS;
+    }
+    return FOOT_ACTIVE;
+}
+static uint16_t foot_knob_name_color(uint8_t state)
+{
+    return state == FOOT_ACTIVE ? C_GRAY : state == FOOT_BYPASS || state == FOOT_OFF || state == FOOT_NONE ? C_DIM :
+           state == FOOT_UNAVAILABLE ? C_AMB : C_GRAY;
+}
+static uint16_t foot_knob_value_color(uint8_t state)
+{
+    return state == FOOT_ACTIVE ? C_WHITE : state == FOOT_BYPASS ? C_GRAY :
+           state == FOOT_UNAVAILABLE ? C_AMB : C_DIM;
+}
+
 /* the foot: the pads, then the page and its knobs with their values */
 static void draw_foot(const brk_status_t *st)
 {
@@ -1632,12 +1687,21 @@ static void draw_foot(const brk_status_t *st)
     }
     for (i = 0; i < 4u; i++) {
         const char *name = foot_knob(i, t);
+        int unavailable = ui.shown < 0 &&
+            ((ui.page == PG_LOOP && !(set.brk < n_user && set.brk < BANK_SLOTS)) ||
+             (ui.page == PG_TAP && i < 3u && ext_active()));
+        uint8_t state;
+        uint16_t nc, vc;
         if (!name)
             continue;
-        cv_text(4 + (int32_t)i * 60, 18, &FONT_T, name, ui.shown >= 0 ? C_HI : ui.page == PG_ARP && arp_kind != AK_PAD
-                ? C_HI : ui.page == PG_FX && ui.fx_chain ? (fx_open(chain_k(i)) ? C_HI : C_DIM)
-                : ui.page == PG_FX || ui.page == PG_ARP ? (usl(fxk())->on ? C_HI : C_DIM) : C_GRAY);
-        cv_text(4 + (int32_t)i * 60, 30, &FONT_XS, t, C_WHITE);
+        state = foot_knob_state(i, t, unavailable);
+        nc = state == FOOT_ACTIVE && (ui.shown >= 0 || (ui.page == PG_ARP && arp_kind != AK_PAD)) ? C_HI :
+             (ui.page == PG_FX || ui.page == PG_ARP) && state != FOOT_UNAVAILABLE ?
+             (state == FOOT_ACTIVE ? C_HI : foot_knob_name_color(state)) : foot_knob_name_color(state);
+        vc = foot_knob_value_color(state);
+        cv_text(4 + (int32_t)i * 60, 18, &FONT_T, name, nc);
+        cv_text(4 + (int32_t)i * 60, 30, &FONT_XS,
+                state == FOOT_UNAVAILABLE ? (ui.page == PG_TAP ? "EXT CLOCK" : "PACK ONLY") : t, vc);
     }
     cv_blit(0, 192);
 }
@@ -1661,8 +1725,8 @@ static void sp_cat(const char *s)
 }
 static void screen_text(int all)         /* into sp_buf: the screen's name, its knobs; all: the transport too */
 {
-    static const char *const SELC[8] = {"PRESETS BREAK", "PRESETS PATTERN", "REC CLEAR PATTERN", "ARP RANDOM PATTERN",
-                                        "SAVE UNDO OR REDO", "SELECT FINE TEMPO", "KEY RESETS THE KEY", ""};
+    static const char *const SELC[8] = {"ALGORITHM BREAK", "PRESETS PATTERN", "REC CLEAR PATTERN", "ARP RANDOM PATTERN",
+                                        "SAVE UNDO OR REDO", "KEY RESETS THE KEY", ""};
     uint32_t i;
     char t[24];
     brk_status_t ss;
@@ -1978,9 +2042,9 @@ void app_frame(void)
         ui.msg_until = 0u;
         ui.redraw |= RG_HEAD;
     }
-    /* the header's own state: playing, the tempo, the break */
-    hdr = (uint32_t)st.playing | (uint32_t)set.tempo_x10 << 1 | (uint32_t)set.brk << 13 | (b ? 1u : 0u) << 20 |
-          (uint32_t)ext_active() << 21 | (uint32_t)set.pattern << 22 | (uint32_t)ui.rec << 26 |
+    /* the header's own state: playing, the break, pattern and REC */
+    hdr = (uint32_t)st.playing | (uint32_t)set.brk << 13 | (b ? 1u : 0u) << 20 |
+          (uint32_t)set.pattern << 22 | (uint32_t)ui.rec << 26 |
           (uint32_t)(pat_next >= 0) << 27;
     if (hdr != ui.last_hdr) {
         ui.last_hdr = hdr;
@@ -2190,6 +2254,36 @@ int app_sysex(const uint8_t *p, uint32_t n)
         demo_end();
     ui.idle_t = plat_ms();
     len = unpack7(p + 4, n - 4u > 600u ? 600u : n - 4u, u);
+    if (cmd == 10u && len == 1u && u[0] == 0x49u) { /* IDENTITY: stable BLE address derived by fm1-base from this flash's factory UID.
+                                          * Same six bytes the BLE peripheral advertises; read-only over USB or BLE MIDI. */
+        const uint8_t *uid = plat_chip_uid();
+        uint32_t g = 0x9E3779B9u, h = 2166136261u;
+        uint8_t v[8], valid = uid != 0;
+        if (valid) {
+            for (i = 1u; i < 16u; i++) if (uid[i] != uid[0]) break;
+            if (i >= 16u) valid = 0u;     /* plat_uid_hash16: all-equal factory ID bytes mean unavailable */
+        }
+        if (!valid) {
+            cu_reply(p[3], 5u, 0, 0u);     /* this hardware has no stable factory identity */
+            return 1;
+        }
+        for (i = 0; i < 16u; i++) {
+            h = (h ^ uid[i]) * 16777619u; /* fm1-base plat_uid_hash16: FNV-1a */
+            g = (g ^ uid[i]) * 2246822519u; /* fm1-base device/bt_own.c own_addr() */
+        }
+        h ^= h >> 16;
+        h &= 0xFFFFu;
+        v[0] = 1u;                         /* identity protocol version */
+        v[1] = 6u;                         /* address byte count */
+        v[2] = (uint8_t)h;
+        v[3] = (uint8_t)(h >> 8);
+        v[4] = (uint8_t)g;
+        v[5] = (uint8_t)(g >> 8);
+        v[6] = (uint8_t)(g >> 16);
+        v[7] = (uint8_t)((g >> 24) | 0xC0u);
+        cu_reply(p[3], 0u, v, sizeof v);
+        return 1;
+    }
     if (cmd == 15u) {                    /* GETSND (INFO version 10, docs/PRD_PACKS.md §3.5) {offset, count <= 256} ->
                                           * {offset, bytes}: the sound a pack carries, FXCH then SLCE as the user has
                                           * them (a take playing back: theirs, not the take's), any time */
@@ -2364,7 +2458,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
         cu_reply(p[3], 0u, a, 4u);
         return 1;
     }
-    if (cmd == 9u || cmd == 10u) {       /* STATUS (and 10, MATHCORE's MCCTL until 6 Dec 2026: nothing done), any time */
+    if (cmd == 9u || cmd == 10u) {       /* STATUS (and 10's legacy MCCTL alias), any time; IDENTITY uses 10 + 'I' */
         uint8_t v[DEV_STATUS_BYTES];
         dev_status(v);
         cu_reply(p[3], 0u, v, DEV_STATUS_BYTES);
@@ -2464,7 +2558,7 @@ int app_link_sysex(const uint8_t *p, uint32_t n, uint32_t from)
         if (unpack7(p + 4u, n - 4u, sysex_buf) < 8u || rd32(sysex_buf + 4u) > 128u)
             return 1;                 /* keep one reply below the BLE MIDI queue limit */
     }
-    if (cmd != 1u && cmd != 5u && cmd != 7u && cmd != 9u && cmd != 15u)
+    if (cmd != 1u && cmd != 5u && cmd != 7u && cmd != 9u && cmd != 10u && cmd != 15u)
         return 1;
     cu_reply_to = from;
     handled = app_sysex(p, n);
@@ -2519,8 +2613,8 @@ int app_expect(const char *what, int *got)
                                     "fx_type", "fx5_mix", "fx6_mix", "bg_trig", "mpage", "rt_row", "rt_at", "rt_wet",
                                     "rt_send", "rt_dj", "x152", "out_db", "x154", "meter_sh",
                                     "midi_present", "midi_invalid", "midi_run", "midi_done", "midi_ev", "midi_recovered",
-                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch"};
-    int v[170];
+                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click"};
+    int v[171];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -2722,6 +2816,7 @@ int app_expect(const char *what, int *got)
     v[167] = pk_item;
     v[168] = ui.shown >= 100 && duo_keys(&st, brk_get_break());   /* the split view on screen (PRD S-041) */
     v[169] = gt_next > 0u;               /* tears thrown in this split view (S-041) */
+    v[170] = set.click;                   /* TAP metronome click level */
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

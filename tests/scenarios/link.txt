@@ -1,6 +1,5 @@
-# CHOPPAH: GLOBAL's LINK (7 Dec 2026): another CHOPPAH (the host's stand-in Bluetooth MIDI device, "BLE MIDI") found
-# while LINK is on screen, linked with K2, the ROLE (K3) LEAD sending its START, clock and notes over the link, MIDI
-# from the link playing the slices, K2 left letting go, AUTO (K4) linking again after a power-off
+# CHOPPAH: LINK discovery is visual and explicit. The host's generic BLE MIDI stand-in is not a Choppah and must
+# never be connected automatically or offered as a LINK peer. Two physical FM-1s cover request / approval.
 #   app/build/host/choppah_host tests/scenarios/link.txt app/build/scenarios
 wait 2600
 listen
@@ -13,89 +12,13 @@ expect link 1
 wait 700
 expect link_rows 1
 shot link_found.png
-# K2 right: linked
-turn K2 1 10
-wait 500
-expect link 4
-said LINKED
-shot link_linked.png
-# ROLE: LEAD (clock and notes out), FOLLOW (the clock in)
-turn K3 1 10
-wait 50
-expect link_role 1
-expect midi_out 1
-turn K3 1 10
-wait 50
-expect link_role 2
-turn K3 -1 10
-wait 50
-expect link_role 1
-# the leader's START and notes go over the link
-out
-tap PLAY
-wait 300
-expect_out BLE-DEV FA 00 00
-expect clocks_out >10
-tap HOME
-wait 100
-key w2 down
-wait 50
-expect_out BLE-DEV 90 32 64
-key w2 up
-wait 50
-# MIDI from the link plays the slices
-midi BLE-DEV 90 35 40
-wait 80
-expect key 5
-midi BLE-DEV 80 35 00
-tap PLAY
-wait 100
-# K4 AUTO, then K2 left lets go
-tap GLO
-wait 100
-turn SELECT 2 10
-wait 100
-expect gpage 5
-turn K4 1 10
-wait 50
-turn K2 -1 10
+# Discovery alone must not connect; generic BLE MIDI is not a Choppah.
+expect link_up 0
+expect link_peer 0
+# SEL is the one Link action. It still rejects the generic BLE MIDI stand-in and keeps scanning.
+tap SEL
 wait 100
 expect link_up 0
 expect link_peer 0
-# AUTO: after a power-off it finds the last one and links again (SAVE first)
-tap SAVE
-wait 300
-reboot
-wait 4000
-expect link 4
-# A chain (7 Dec 2026): three or four FM-1s, each linked to the one before it. A FOLLOWer passes the clock and the
-# transport on, never back up the link it follows, from the START on (its first ticks come before the leader's)
-turn K4 -1 10
-wait 50
-turn K2 1 10
-wait 500
-expect link 4
-turn K3 1 10
-wait 50
-expect link_role 2
-# the next FM-1 down the chain linked to this one (the host's computer link stands in for it)
-ble connect
-wait 100
-out
-midi BLE-DEV FA
-wait 30
-expect_out BLE FA 00 00
-expect_no_out BLE-DEV FA 00 00
-expect_out BLE F8 00 00
-expect_no_out BLE-DEV F8 00 00
-midi BLE-DEV F8
-wait 20
-midi BLE-DEV F8
-wait 200
-expect_out BLE F8 00 00
-expect_no_out BLE-DEV F8 00 00
-out
-midi BLE-DEV FC
-wait 30
-expect_out BLE FC 00 00
-expect_no_out BLE-DEV FC 00 00
+expect link 1
+shot link_not_a_choppah.png

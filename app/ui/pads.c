@@ -34,8 +34,13 @@ static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEE
 /* -1..1 as the DJ filter's frequency: "LP 340HZ" / "HP 1.2K" */
 static void dj_text(float dj, char *t)
 {
-    float hz = dj > 0.0f ? 20.0f * brk_exp2f(dj * 8.2f) : 18000.0f * brk_exp2f(dj * 7.8f);
+    float hz;
     t[0] = 0;
+    if (dj > -0.01f && dj < 0.01f) {
+        text_cat(t, "OFF");
+        return;
+    }
+    hz = dj > 0.0f ? 20.0f * brk_exp2f(dj * 8.2f) : 18000.0f * brk_exp2f(dj * 7.8f);
     text_cat(t, dj > 0.0f ? "HP " : "LP ");
     if (hz >= 1000.0f) {
         tenths_text((int32_t)(hz / 100.0f), t + 3);

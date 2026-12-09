@@ -1,5 +1,7 @@
 # CHOPPAH — the hardware check
 
+**Current product/UI authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This document tracks implementation evidence or release acceptance; it does not define alternate product behaviour.
+
 The release's acceptance on a real FM-1 (issues #7, #9, #10). Everything that can be held by a test is: the engine
 tests, the host scenarios, the node tests, the hub's tests, all in CI (see [STATUS.md](STATUS.md)). What is left needs
 the device: its audio load and xruns under the worst load, a soak, the sound of a flash write while things play, and
@@ -17,21 +19,17 @@ a record of it is attached to the issue and listed below.
 
 ## 1. The load and the soak (#9, LY-053, PO-002): the check page
 
-`app/site/check.html` reads the device's own figures over USB while it drives MATHCORE: since 1.9 the STATUS SysEx
-carries the audio's load (`plat_cpu_pct`, % of the render's 5.8 ms budget), its highest since the last read, and the
-xruns since boot. Open it from the site (`/check/`, once the site is rebuilt) or straight from the repository:
+`app/site/check.html` reads the device's own figures over USB while it runs a representative worst-case sample-performance workload: the break, the maximum supported loop and one-shot voices, performance pads, sequencing and a populated FX chain. Since 1.9 the STATUS SysEx carries the audio's load (`plat_cpu_pct`, % of the render's 5.8 ms budget), its highest since the last read, and the xruns since boot. Open it from the site (`/check/`, once the site is rebuilt) or straight from the repository:
 
 ```
 cd app/site && python3 -m http.server 8000      # then http://localhost:8000/check.html
 ```
 
 1. **Connect.** It names the firmware and shows the load now. Fill in which unit and which flash it has.
-2. On the FM-1: load the pack, go to ARP, latch L1 (tap its key) and latch three effect pads (SEL + a pad).
-3. **Run the stress**: the baseline stopped, then every scene A–P with all four macros at 100 (DENSITY, MATH, SPEED,
-   CHAOS), the load read four times a second. **Pass: every step under 85 %, no xruns.**
-4. **Run the soak**: 60 minutes of the chain round and round (macros 70 60 50 30). Pass: under 85 %, no xruns, the
-   FM-1 still answering at the end.
-5. While it runs, play: white keys (slices), the black keys (the map), a one-shot that CUTs the break. Note anything.
+2. On the FM-1: load a representative pack, go to ARP, latch the maximum supported loops and one-shots, and enable a representative set of effect pads.
+3. **Run the stress**: baseline stopped, then play the break while triggering slices, rolls, randomisation, loops, one-shots and the populated six-slot FX chain. Exercise the sequencer and MIDI clock while load is sampled four times a second. **Pass: every step under 85 %, no xruns.**
+4. **Run the soak**: 60 minutes of continuous playback with the maximum supported sample voices and a representative active FX chain. Pass: under 85 %, no xruns, FM-1 remains responsive.
+5. While it runs, use the physical controls and change pages/tabs; verify audio continues without glitches. Note anything.
 
 What the figures mean: the load is the share of each 256-sample block (5.8 ms) the render took; 85 % leaves the main
 loop and the USB their time. An xrun is a block that wasn't ready in time (a click). The host bench

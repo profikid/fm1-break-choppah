@@ -1,5 +1,7 @@
 # CHOPPAH — Chromatic one-shot instruments
 
+**Shared product and interaction authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This feature spec is subordinate to its global control and visual rules.
+
 **Feature PRD · 4 Dec 2026 · Coordinated with choppah-hub**
 
 ## Purpose

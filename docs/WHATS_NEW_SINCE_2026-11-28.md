@@ -1,5 +1,7 @@
 # What's New Since the 28 November 2026 Release
 
+> **Historical release note — not a description of current CHOPPAH.** This snapshot records changes in its stated comparison window only. MATHCORE and the 2.0 fill-assisted break-switching feature were removed from the product on 6 December 2026; do not use this document as a current feature list or promotion brief. See [PRD.md](PRD.md) and [CHOPPAH_DESIGN_SYSTEM.md](CHOPPAH_DESIGN_SYSTEM.md) for current scope.
+
 Comparison window: changes merged to `main` from 2026-11-29 through 2026-12-02. This is a user-facing summary of implemented firmware changes, not a list of roadmap items.
 
 ## New performance and rhythm features
@@ -26,7 +28,7 @@ Comparison window: changes merged to `main` from 2026-11-29 through 2026-12-02. 
 
 ## Important boundaries
 - The MATHCORE phase-2 transitions roadmap is documentation/planning, not a claim that every planned transition feature shipped in this window.
-- Describe only the actual implemented fill-assisted switching and current MATHCORE behaviour shown by the current main branch.
+- This document is a historical record of the comparison window, not current behaviour. MATHCORE and fill-assisted break switching were subsequently removed on 6 December 2026; current docs and promotion must not present them as available features.
 - Before recording, verify the current main branch and current release/tag; this date-based baseline should be adjusted if the previous public release was later than 28 November.
 
 ## Primary implementation references

@@ -4,12 +4,13 @@
 # a damaged file changes nothing.
 #   app/build/host/choppah_host tests/scenarios/backup.txt app/build/scenarios
 wait 2600
-turn ALGO 20 10
+tap ENV
+turn K1 20 10
 wait 200
 expect_bpm 189 191
 backup out:snap.chbk
 wait 100
-turn ALGO -40 10
+turn K1 -40 10
 wait 200
 expect_bpm 149 151
 tap PLAY
@@ -25,7 +26,7 @@ wait 300
 expect_bpm 189 191
 shot bk_restored.png
 backup out:bad.chbk
-turn ALGO -40 10
+turn K1 -40 10
 wait 200
 backup_damage out:bad.chbk
 restore out:bad.chbk

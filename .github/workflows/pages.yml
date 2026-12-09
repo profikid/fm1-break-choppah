@@ -1,0 +1,61 @@
+name: GitHub Pages · Design System
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/CHOPPAH_DESIGN_SYSTEM.md"
+      - "app/docs/img/**"
+      - "tools/build_design_system_site.py"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "docs/CHOPPAH_DESIGN_SYSTEM.md"
+      - "app/docs/img/**"
+      - "tools/build_design_system_site.py"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Markdown renderer
+        run: python -m pip install --disable-pip-version-check markdown==3.7
+      - name: Build design system and legacy redirects
+        run: |
+          python tools/build_design_system_site.py --out _site
+          test -s _site/index.html
+          for route in install emu manual breaks check firmware controls design-system; do
+            test -s "_site/$route/index.html"
+          done
+          test -s _site/assets/firmware/screen-slicer.png
+          grep -q "THE BREAK" _site/index.html
+          grep -q "location.replace" _site/manual/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4

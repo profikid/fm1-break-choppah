@@ -1,6 +1,8 @@
 # CHOPPAH — status snapshot of the feature PRDs
 
-**Snapshot 2026-12-01** · firmware source audited at `369f00c` (the fills' work follows it; the hub is not audited
+**Current product/UI authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This document tracks implementation evidence or release acceptance; it does not define alternate product behaviour.
+
+**Baseline snapshot 2026-12-01; incremental requirement updates through 2026-12-07.** The build-budget and benchmark figures below are historical baseline data, not current release measurements. Firmware source audited at `369f00c` (the fills' work follows it; the hub is not audited
 here) · hub `profikid/choppah-hub` main at
 `aace3c1` · hardware: the M-VAVE FM-1 (JieLi AC791N, the package's product `FM-1_8600`), CHOPPAH 1.9 as on
 choppah.app/beta (the fills are the 2.0). Issue #12. This file is the one place each requirement's state is read from; the PRDs' own status
@@ -21,8 +23,7 @@ until `docs/HARDWARE_CHECK.md` (issues #7, #9, #10) is run and recorded.
 
 **Last recorded build budget** (1 Dec 2026, GLITCH, DOUBLE in HALF SPEED, SCRATCH, `a64ac7b`): image 561,720 of 581,564 B (19,844 left);
 `.data+.bss` 97,020 of 98,304 B (1,284 left: the waveform caches moved to the pool); `.ram_text` 17,288 of 32,768 B; pool 315,176 of 344,064 B. The host bench (`tests/engine/bench.c`): the break's
-voice 5.4 µs a 256-sample block on the host, the four groove lanes about +1 %, the groove's own work about +10 %; the
-device's factor is unknown (#9).
+voice 5.4 µs a 256-sample block on the host, the legacy four-lane groove benchmark about +1 %, and its scheduler about +10 %; this is historical and does not describe the current product. The device's factor is unknown (#9).
 
 ## The pads: GLITCH, DOUBLE and SCRATCH (PRD.md 8.1a)
 
@@ -68,10 +69,10 @@ frames a second while a slot is open): the device's frame time is not measured y
 | A-56 | P1 | The ROUTE page | HOST | `tests/scenarios/route.txt` (screens), `mixer.txt`; `tools/sr_audit.sh` 0 / 0; 2 Dec 2026 |
 | H-001 | P1 | HOME's parts under the waveform (a row of parts, the open one full size) | HOST | `tests/scenarios/ui.txt`, `split.txt`, `home.txt` (screens); `tools/sr_audit.sh` 0 errors; 6 Dec 2026 |
 | H-002 | P1 | SELECT walks HOME's parts and their items | HOST | `tests/scenarios/split.txt`, `home.txt`; 6 Dec 2026 (the fills out) |
-| H-007 | P1 | SELECT the menu, ALGORITHM the tempo, on every page (SCRATCH: the jog) | HOST | `controls.txt` (tempo, GLOBAL's parts: its accordion since 7 Dec 2026), every scenario's menu turns; 6 Dec 2026 |
-| H-008 | P1 | PRESETS the break on HOME, ARP, ENV, GLO (EDIT: the take's pattern since MATHCORE left); their old jobs on SEL + PRESETS | HOST | `controls.txt`, `arp.txt`, `tests/layer_controls.sh`; 6 Dec 2026 |
-| H-009 | P1 | GLOBAL as an accordion: CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM | HOST | `controls.txt` (the walk, GLO again), `midi.txt`, `midimap.txt`, `link.txt`, `link_auto.txt`, `pitch.txt`, `snap.txt`, `reset.txt`, `tests/layer.sh` (screens); `tools/sr_audit.sh` 0 / 0; 7 Dec 2026. On the FM-1: OPEN |
-| H-003 | P1 | PRESETS changes the break on HOME (SEL + ALGORITHM freed) | HOST | `controls.txt`, `split.txt`, `midimap.txt`, `ux_quick_start.txt`, `tests/pack*.sh`, `tests/layer.sh`; 6 Dec 2026 |
+| H-007 | P1 | SELECT the menu; ALGORITHM changes break globally (SCRATCH pad held: jog); tempo on TAP | HOST | `controls.txt`, `split.txt`, `tap.txt`; 8 Dec 2026 |
+| H-008 | P1 | Superseded: PRESETS no longer changes breaks; its page-specific selection jobs remain | HOST | `controls.txt`, `arp.txt`, `tests/layer_controls.sh`; 8 Dec 2026 |
+| H-009 | P1 | GLOBAL as an accordion: CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM | HOST | `controls.txt`, `midi.txt`, `midimap.txt`, `link.txt`, `link_auto.txt`, `pitch.txt`, `snap.txt`, `reset.txt`, `tests/layer.sh`; 8 Dec 2026. LINK pairing now explicit with receiver approval; physical two-FM-1 verification pending |
+| H-003 | P1 | Superseded: global ALGORITHM break selection replaces PRESETS break selection | HOST | `controls.txt`, `split.txt`; 8 Dec 2026 |
 | H-004 | P1 | A split on PERFORM: the two halves full size, no top waveform, A / B labels, the latched half lit | HOST | `tests/scenarios/home.txt` (`home_perform_split.png`), `split.txt`; 6 Dec 2026 |
 | H-005 | P1 | A held key's view first; full screen with no waveform | HOST | `tests/scenarios/home.txt` (`home_split_key.png`), `keys.txt`, `keylen.txt`, `slicefx.txt`; 6 Dec 2026 |
 | H-006 | P1 | A held pad's picture full screen with no waveform | HOST | `tests/scenarios/home.txt` (`home_split_pad.png`), `pads.txt` (unchanged under the waveform: `doc_shots --check`); 6 Dec 2026 |
@@ -116,7 +117,7 @@ read span (S-002e: the screen not drawn for that 16th). Budget: image 559,272 B 
 | S-002a | P0 | A break change while playing comes in on the bar line with no quiet in front of it (the loop's end and its middle) | HOST | `tests/break_change.sh` (no 4 ms of quiet over four changes); the ears on an FM-1: OPEN |
 | S-002b | P1 | A split / a pack loop's window / no room: quiet only just before the bar (`brk_change_lead`, learnt) | HOST | engine `test_change`; `tests/break_change.sh` (held key: under 45 ms); since 6 Dec 2026 (evening) only when S-002e can't |
 | S-002e | P0 | The split's changes (break A or B, MODE, ROULETTE) and a pack loop's window without a gap: the playing break's read span moved to the canvas for the last 16th (`evac`, `brk_rebase`, `brk_window`, its head beside for the loop's round), the pool built in full | HOST | `tests/break_change.sh` (three of the split's: no quiet; was 30-38 ms each), engine `test_change` (a rebased window = the break in place, sample for sample); image 559,916 B; the ears on an FM-1, and the split's build time inside the last 16th: OPEN |
-| S-002f | P0 | The change needs the bar's last 16th: while one is due (its last two 16ths) the main loop doesn't draw and `break_poll` runs from `app_input_only` too, so it starts that 16th on time (Laurens, 6 Dec 2026: a split with bar 2 latched, PRESETS turning B, still gapped on the FM-1: a frame drawing longer than half a 16th missed it, and the break went quiet before the bar) | HOST | host with 70 ms frames (as a heavy screen): latched B turned twice, 172-174 ms of quiet on main, none now; `tests/break_change.sh` covers the latched turn at the host's frames; the FM-1: OPEN |
+| S-002f | P0 | The change needs the bar's last 16th: while one is due (its last two 16ths) the main loop doesn't draw and `break_poll` runs from `app_input_only` too, so it starts that 16th on time (Laurens, 6 Dec 2026: a split with bar 2 latched, ALGORITHM turning B, still gapped on the FM-1: a frame drawing longer than half a 16th missed it, and the break went quiet before the bar) | HOST | host with 70 ms frames (as a heavy screen): latched B turned twice, 172-174 ms of quiet on main, none now; `tests/break_change.sh` covers the latched turn at the host's frames; the FM-1: OPEN |
 | S-002g | P0 | A split's change (A or B) plays the old break's last slice in full, and the screen doesn't freeze for the bar's last 16ths (Laurens, 6 Dec 2026, evening: the last slice was missing and the freeze bothered him). The lead's quiet is no longer armed beside evac (on the FM-1 its learnt length, a slow split build and a frame, reached into the last slice); evac lends the canvas as late as its learnt build time and poll gap allow (`status.to_next`); S-002f's no-drawing is gone (`break_poll` still runs between frames) | HOST | host with a 90 ms lead forced and 40 ms frames: 4 ms dips on main, none now; the screen holds ~build + a frame (host ~50 ms); the FM-1: OPEN |
 | S-002h | P1 | A break come in redraws only what it changes: the waveform and the slices (HOME's split halves, their A / B labels), `RG_BREAK`; the header and HOME's tab with the name at the turn (Laurens, 6 Dec 2026: a full screen refresh at each change bothered him) | HOST | host, the first frame after a split change: 99 % of the screen drawn on main, 62 % now (the header and the foot left as they are); doc_shots: no picture changed (the two that differ, differ on main too) |
 | S-002c | P1 | A key held across a change plays on in the new break at once (was quiet until its next repeat, ~180 ms) | HOST | `tests/break_change.sh` |
@@ -174,6 +175,7 @@ MIDI in and out, velocity and packs carrying sessions are the next steps.
 | M-005 | — | No MIDI note instrument mode | HOST | notes play slices and pads only |
 | M-006 | P1 | A CC-only controller: CC 40-44, 50-60, MMC | HOST | `tests/midi_cc.sh` |
 | M-007 | P1 | Two CHOPPAHs on one link: one lead and one follower; leader clock/transport plus remote notes and pads on the follower | HOST | `midi_link.txt` and `link.txt` exercise protocol and host simulation. Two physical FM-1 acceptance is not yet recorded. The three/four-device chain in the host scenario is not a supported product feature and is out of scope; fm1-base's own BLE link layer holds one peer. |
+| M-008 | P2 | CLOCK IN x2: K1 CLOCK IN's third step (FOLLOW X2) on GLOBAL's MIDI part, the outside clock's tempo doubled and its ticks counted twice for the PLL (`clk_x2`, appended to the settings) | HOST | `clock_x2.txt` (in `tests/midi_clock.sh`), 7 Dec 2026: an 80.6 BPM clock followed at 161.3, the playhead on the doubled clock's step; back to 80.6 with x2 off. On the FM-1: works (7 Dec 2026, an 80 BPM clock played at 160) |
 | LS-001 | P0 | LINK SESSION protocol: numeric BPM metadata, per-peer latency compensation and session revisions | OPEN | `docs/PRD_LINK_SESSION.md` §4–5; Phase A; must preserve 24-PPQN clock and transport loop prevention |
 | LS-002 | P1 | Lead browses follower-owned breaks and requests quantized remote selection | OPEN | `docs/PRD_LINK_SESSION.md` §6; Phase B; metadata-only catalogue, stable asset IDs |
 | LS-003 | P1 | Follower-owned layers can be assigned to owner-labelled remote pads and triggered remotely; breaks can be explicitly installed as local copies | OPEN | `docs/PRD_LINK_SESSION.md` §7–8; remote trigger remains remote, SHARE / INSTALL is a separate verified transfer |

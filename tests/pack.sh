@@ -52,10 +52,10 @@ sysex F0 7D 43 48 01 F7
 wait 50
 expect_sysex $INFO
 listen
-turn PRESET 1
+turn ALGO 1
 wait 300
 said P APACHE
-turn PRESET 2
+turn ALGO 2
 wait 300
 said P AMEN
 expect brk 3
@@ -64,7 +64,7 @@ wait 1500
 expect peak_db_min -30
 tap PLAY
 wait 300
-turn PRESET 2
+turn ALGO 2
 wait 300
 said AMEN
 expect brk 5

@@ -172,6 +172,8 @@ static void rt_row_draw(uint32_t r, int32_t y)
     t[0] = 0;
     if (r == RT_MASTER) {                /* after slot 6: the pads, the limiter, OUT */
         cv_rect(52, yc - 1, 138, 2, C_WHITE);
+        cv_line(186, yc - 4, 190, yc - 1, C_WHITE);
+        cv_line(186, yc + 2, 190, yc - 1, C_WHITE);
         cv_rect(98, y + 1, 34, 13, C_BLOCK);
         cv_frame(98, y + 1, 34, 13, C_LINE);
         cv_text(103, y + 1, &FONT_T, "PADS", C_GRAY);
@@ -197,9 +199,14 @@ static void rt_row_draw(uint32_t r, int32_t y)
             cv_rect(xin - 5, yc - 3, 2, 7, wet >= 50u ? C_HI : C_AMB);
             cv_rect(xin - 3, yc - 2, 2, 5, wet >= 50u ? C_HI : C_AMB);
             cv_rect(xin - 1, yc - 1, 2, 3, wet >= 50u ? C_HI : C_AMB);
+            cv_line(186, yc - 4, 190, yc - 1, wet >= 50u ? C_HI : C_AMB);
+            cv_line(186, yc + 2, 190, yc - 1, wet >= 50u ? C_HI : C_AMB);
         }
-        if (wet < 100u)                  /* the rest, around */
+        if (wet < 100u) {                /* the dry share goes around the FX slots */
             cv_rect(52, yc + 7, 138, 1, C_GRAY);
+            cv_line(186, yc + 4, 190, yc + 7, C_GRAY);
+            cv_line(186, yc + 10, 190, yc + 7, C_GRAY);
+        }
         for (k = at; wet && k < BRK_FX_SLOTS; k++) {   /* a square at each slot it goes through */
             const brk_fxslot_t *sl = chs(k);
             int32_t cx = 70 + (int32_t)k * 20;
@@ -233,6 +240,11 @@ static void rt_picture(int32_t y)
         rt_row_draw(RT_VIS[k], y + 13 + (int32_t)k * 15);
     cv_rect(0, y + 58, 240, 1, C_BLOCK);
     rt_row_draw(RT_MASTER, y + 60);
+    cv_rect(8, y + 80, 14, 2, C_AMB);
+    cv_text(26, y + 76, &FONT_XS, "WET", C_GRAY);
+    cv_rect(68, y + 80, 14, 2, C_GRAY);
+    cv_text(86, y + 76, &FONT_XS, "DRY", C_GRAY);
+    cv_text(142, y + 76, &FONT_XS, "LEFT TO RIGHT", C_DIM);
 }
 
 /* LFO knob values: source levels normally; route-row values while SEL is held. */

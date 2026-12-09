@@ -1,7 +1,8 @@
 # CHOPPAH
 
-CHOPPAH is an Amen chopper for the M-VAVE FM-1. A break is cut into sixteen slices, one on each white key, and
-plays in time while you rearrange it, roll it, reverse it, stop it like a tape and push it through effects.
+CHOPPAH is a hands-on live breakbeat instrument for the M-VAVE FM-1. **The break is the instrument.** Load a recorded break, play its sixteen slices, reshape playback with performance controls, sequence sample events and perform through the effects. CHOPPAH is sample-only: it does not synthesize drum, bass or synth voices.
+
+**Product identity and interaction authority:** [CHOPPAH Design System](../../docs/CHOPPAH_DESIGN_SYSTEM.md). This manual explains the player workflow; the design system defines the shared interaction and visual rules.
 
 ![CHOPPAH's slicer view while playing](img/screen-slicer.png "The slicer view")
 
@@ -46,9 +47,9 @@ seconds, or at once on any key, the **slicer view** opens. PLAY on the start scr
 
 The slicer view, top to bottom:
 
-- **Header:** on the left, play or stop, the break's name (a split: both, "AMEN + THINK", alike; long names
-  shorten to their first word), the pattern (P1–P16; "P2>" while P2 waits for the loop's end), REC while
-  recording. On the right, the tempo (BPM, or EXT while an outside clock leads), right-aligned to the screen edge.
+- **Header:** play or stop, the break's name (a split: both, "AMEN + THINK", alike; long names shorten to their
+  first word), the pattern (P1–P16; "P2>" while P2 waits for the loop's end), and REC while recording. Tempo has
+  its own TAP page; it is not repeated in the shared header.
 - **Tabs:** the button you pressed (as printed on the panel), then the page's parts as tabs, the one you are on lit:
   the button again (or SELECT) goes to the next. On EDIT and FX the part edited shows at the right, "< SUB FX >".
   Opening a page, or turning to another part, says the same in the header for a moment: the button, then the part
@@ -59,16 +60,21 @@ The slicer view, top to bottom:
   lit, a part in use with its name in amber (the split on, a pack break's own loop). The part open has
   the rest of the screen to itself: HOME is the main screen. **SELECT walks the parts** and their items (SPLIT's
   MAIN and B), stopping at the ends; **HOME** again opens the next. The tab bar shows the part open and
-  "< AMEN >", the break: **PRESETS turns it**.
+  "< AMEN >", the break: **ALGORITHM changes it**.
 - **Slice blocks** (PERFORM, GENERATOR): sixteen blocks, one per white key, each with its slice's waveform. The slice
   sounding is lit and a little bigger; a key held is outlined; a dot marks a key with a loop of its own (§3, key loops).
 - **Pads:** the eleven black-key pads, lit while held.
 - **Knobs:** the page's four knobs and their values.
 
-**The rules.** **ALGORITHM is the tempo** on every page (SEL held: a tenth of a BPM; while SCRATCH is held, the
-record's jog wheel). **SELECT is the page's menu**: it picks what you edit on the page (an FX slot, a SEQ lane,
-GLOBAL's part, HOME's parts, ARP's black keys). **PRESETS is the break on HOME, ARP, ENV
-and GLO**; on FX it picks the effect, on the MIXER a route's IN AT, on SEQ the pattern. **SEQ is where the pattern is sequenced**
+**Shared control rules.** Every page has four physical knobs, K1–K4, and their assignments are contextual. Read the labels on screen; never assume a knob keeps the same meaning on another page or tab. When a context has more than four meaningful parameters, its primary tab and **MORE** tab are shown together and remain visible; selecting MORE changes the K1–K4 bank, and returning restores the primary bank. The labels and values always describe the active bank. The shared footer greys both the label and value for explicit OFF, NONE, bypassed and unavailable states. Bypassed FX settings remain adjustable; OFF styling is not an automatic lock. Body-level indicators should follow the same distinction without dimming unrelated controls. The enable/bypass control remains available. A greyed control is not the same as a selected control or a parameter set to zero.
+
+**The rules.** **ALGORITHM changes the break** on every page; while the SCRATCH effect pad is held, it becomes
+the record's jog wheel. Tempo is set on the dedicated **TAP page**; it is not a shared-page header control.
+**SELECT is the page's menu**: it picks what you edit on the page (an FX slot, a SEQ lane,
+GLOBAL's part, HOME's parts, ARP's black keys). **PRESETS never changes the break**: it picks the FX effect,
+the MIXER route's IN AT, or a pattern on the other pages; with SEL held it keeps the pattern action, except on
+ARP where it selects the shown effect, loop or shot.
+It no longer changes the break. **SEQ is where the pattern is sequenced**
 (the break's steps and the kick, snare and hat lanes), **EDIT is your recordings** (the session editor: §5); the white keys play slices everywhere but SEQ, EDIT and ENV (tap tempo). **SEL +
 PRESETS is the pattern on every page** but ARP (the shown key's effect, loop or shot). A page's button pressed again is its next part. **Press SEL** alone and the strip
 lists its combinations (SEL again, or any other button, key or knob, closes it). **SEL + ENV** opens the interactive
@@ -124,17 +130,17 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 | --- | --- |
 | PLAY | Play / stop. HOME + PLAY: back to bar 1 |
 | White keys | Slices 1–16. Playing: at the next snap point (GLOBAL: 1 slice, an 8th on the 2-bar breaks, by default; OFF, 1/8 … 4 slices). Stopped: at once. Held: the key loops (below), playing or stopped |
-| ALGORITHM | Tempo, 1 BPM a detent (0.1 with SEL held), on every page. While SCRATCH is held: the record (§4) |
+| ALGORITHM | Next / previous break on every page, including TAP; while the SCRATCH effect pad is held: jog the record (§4) |
 | ENV | **Tap tempo**, a page of its own (below) |
 | SEL (pressed alone) | The combinations card: every SEL combination on the strip. SEL used with something else (SEL + a knob, SEL + PRESETS, SEL + REC…) does that instead |
-| SEL + PRESETS | The pattern, from any page but ARP and EDIT (there: their own PRESETS job, §4 and §8) |
+| SEL + PRESETS | The pattern; on ARP, the shown pad's effect or loop / shot selection instead |
 | SEL + SAVE | **Undo** the last pattern wipe (SEL + ARP, SEL + REC, a drum lane's FILL, CLR / 4X4 or COPY); again: redo |
 | OCT− / OCT+ | Pitch in semitones (hold to go faster). Both: back to 0 |
-| PRESETS | On HOME, ARP, ENV, EDIT and GLO: **the break** (below). On SEQ (and SEL + PRESETS on most pages): the pattern, P1–P16 (§5); while playing the new one starts at the end of the loop |
+| PRESETS | Its existing page-specific selection job; it no longer changes the break. SEL + PRESETS retains the pattern / object-selection actions |
 | SEQ · REC | The sequencer; REC arms the recorder: everything played goes into the pattern, the take running on from pattern to pattern (§5). SEL + REC: clear the pattern |
 | MIDI notes | Notes 48–63 (C3–D#4) play slices 1–16, held like the white keys; 64–74 (E4–D5) press black keys 1–11 (on HOME the performance pads, on ARP the effect pads; SEL + the note holds an ARP pad); 24–35 (C1–B1) pick the break; 36 a kick slice, 38 a snare, 42 / 44 / 46 a hat, 37 / 39 a perc one (the Slice Map's, §8). Any channel, or the one set on GLOBAL's CHANNEL part: the whole map is in §7, [MIDI map](#midi-map) |
 | SELECT | The page's menu; on HOME its parts and their items (above). |
-| PRESETS on HOME, ARP, ENV, EDIT, GLO | The next or previous break: its name shows at once (amber in the header) and, while playing, it comes in at the next bar (the old one goes quiet for the bar's last 16th meanwhile); stopped, at once. AMEN (The Winstons), DRUMMER (James Brown, Funky Drummer), THE WORM (Jimmy McGriff), THINK (Lyn Collins), COLD SWEAT (James Brown), APACHE (Incredible Bongo Band): 2 bars each (AMEN: the record's bars 3 and 4, the crash in the second), played at the tempo you set. Breaks of your own, when there are some, come first ([Your own breaks](#your-own-break)) |
+| ALGORITHM | The next or previous break: its name shows at once (amber in the header) and, while playing, it comes in at the next bar; stopped, at once. AMEN (The Winstons), DRUMMER (James Brown, Funky Drummer), THE WORM (Jimmy McGriff), THINK (Lyn Collins), COLD SWEAT (James Brown), APACHE (Incredible Bongo Band): 2 bars each (AMEN: the record's bars 3 and 4, the crash in the second), played at the tempo you set. Breaks of your own, when there are some, come first ([Your own breaks](#your-own-break)) |
 | MASTER | Volume |
 
 ### Your own breaks
@@ -172,7 +178,7 @@ as the built-in breaks, about ten breaks at 170 BPM; at 16 kHz a third more; at 
 The quality is for the whole pack; a break under 99.4 BPM is kept at a slightly lower rate still, to fit its two
 bars. If the pack doesn't fit, the page says by how much.
 
-On the FM-1 your breaks come **first** (PRESETS on HOME: yours, then the six built in), and the pack's first is **the
+On the FM-1 your breaks come **first** (ALGORITHM: yours, then the six built in), and the pack's first is **the
 break CHOPPAH starts with** every time it is switched on. Sending a pack replaces the one there. Connected, the page
 lists the FM-1's breaks; **Bring them here** puts them in the pack to hear, reorder, add to and send again, and
 **Delete** takes them off (the built-in breaks stay). The pack also stays in the browser until you clear it, and
@@ -217,7 +223,7 @@ again) takes them back into the pack. Built-in breaks play as they are.
 ### The split
 
 <a id="split"></a>**HOME again** (after PERFORM) opens the SPLIT: two breaks in one loop.
-Bar 1 is a bar of break A (the break PRESETS picks on HOME), bar 2 a bar of break B. White keys 1–8 are A's slices, 9–16
+Bar 1 is a bar of break A (the break ALGORITHM picks), bar 2 a bar of break B. White keys 1–8 are A's slices, 9–16
 B's. B is played at A's tempo: its bar is repitched to the length of A's, as an old sampler would, so the two stay in
 time whatever their own tempos. (Until 1.5.1 the split was GLOBAL's third part; until 1.9, HOME's third, after the GENERATOR.)
 
@@ -234,7 +240,7 @@ time whatever their own tempos. (Until 1.5.1 the split was GLOBAL's third part; 
 | SEL + K3 B PITCH | −12 … +12 st | B alone up or down, its slices kept on their hits |
 | SEL + K4 B LEVEL | AUTO · −12 … +6 dB | B's level against A's; AUTO matches the two |
 
-While SEL is held, the foot names SEL's four knobs and their values; the panel shows B's settings all the time.
+While SEL is held, the foot names SEL's four knobs and their values; the panel shows B's settings all the time. In the SPLIT view, each half is marked **LIVE**, **SOLO** or **MUTED** (or **OFF**); a break change waiting for its bar line is marked **NEXT BAR**. The header still names the selected A and B breaks.
 
 ![SEL held on the SPLIT: the foot shows the option and B's tempo, pitch and level](img/screen-split-sel.png "SEL + the SPLIT's knobs")
 
@@ -267,7 +273,7 @@ Playing a split:
   B (9–16), bar 2 alone. Switch between them on the fly: the change always waits for the bar line, so it lands in
   time. The loop's own slices (the pattern's, the generator's, RANDOM's) stay in that half.
 - **SEL + a key** plays A then B again.
-- **PRESETS changes the break of the bar looping alone**: with bar 2 latched it turns break B, otherwise break A. The new break comes in at the next bar, as any break change, and the latch
+- **ALGORITHM changes the break of the bar looping alone**: with bar 2 latched it turns break B, otherwise break A. The new break comes in at the next bar, as any break change, and the latch
   stays, so you can keep one bar going and swap the break under it.
 - **A key of each half held plays both, layered**: the second key loops on voices of its own over the first. One key
   a half: another key in the same half takes that half over, as ever. A key held while one of the other half is held
@@ -477,7 +483,7 @@ under them the selection in words and the room left.
 | SEL + SELECT | The lane in focus: ALL, HITS, PADS, LAYER, MOVES (drawn big; EVENT walks only its events) |
 | EDIT · SEL + EDIT | Zoom in to what is framed (from EVENT round to SESSION) · zoom out |
 | White keys | Jump to an item: a pattern (SESSION), a bar (PATTERN), a 16th (BAR); on a hit, its slice. Armed or recording, they play the slices as everywhere |
-| PRESETS · SEL + PRESETS | The break · the pattern |
+| ALGORITHM · SEL + PRESETS | The break · the pattern |
 | REC · SEL + REC | Recording as the REC item says (below) · a punch on the bar framed (SESSION: the pattern), again: off |
 
 | Level | K1 | K2 | K3 | K4 |
@@ -551,9 +557,8 @@ A pack can put more than effects on the black keys: **what each key plays is the
 [pack builder](https://choppah.app/breaks/). A key can be its **effect pad** (as above: every key a pack leaves
 alone, and every key without a pack), one of the pack's **loops** (L1–L4: tap it and it comes in on its point and
 stays, tap again and it goes; hold it and it plays while held, in time; SEL + the key: off at once), one of its
-**one-shots** (S1–S16: a shout over the break, or a fill that cuts it while it sounds), or **nothing**. (A key a
-pack made before 6 Dec 2026 set to a MATHCORE fill is its effect pad.)
-**The white keys are always the slices**, on ARP too.
+**one-shots** (S1–S16: a shout over the break, or a fill that cuts it while it sounds), or **nothing**. (A key in an older pack with a removed key-map type falls back to its effect pad.)
+**The white keys are always the slices**, on ARP too. In the PACK accordion, the right-hand header crumb follows the selected hierarchy (section, item number and parameter bank); the open section's hint names the next SELECT action and the available ARP parameter bank.
 
 ARP shows the map. The strip under the screen names each key as what it plays: its effect (DLY, LP), L1, S3; a mark
 above the box tells a loop or a shot from a pad, and the box lights while it
@@ -705,10 +710,7 @@ STOP fades the break out at once (a white key held keeps looping); the reverb's 
 
 ### Each effect's view, MORE and MOD
 
-Every effect (but MB COMP, which has its own page, below) has three parts, the stops SELECT makes in its open
-slot: **MAIN** (its three settings and mix, as in the table above), **MORE** (its extra knobs) and **MOD** (a
-modulator that moves one of its settings in time). K4 stays the slot's mix on each of them (but MORE's on REVERB and
-EQ, which have a fourth extra). The tab bar names the part (`< FILTER MOD >`), the open slot shows it lit.
+Every effect (but MB COMP, which has its own page, below) has **MAIN**, **MORE** and **MOD** parameter banks. In the current firmware, SELECT moves between the banks and the active bank is named in the tab row. The design-system target is to show MAIN and MORE together so extra controls are discoverable without leaving the page. K1–K4 address the active bank, and labels/values change with it. K4 remains the slot mix where no fourth MORE parameter exists; effects with a fourth extra parameter use that control instead. The tab row names the active part (`< FILTER MOD >`), and the open slot shows it lit.
 
 The picture above follows the sound as you turn:
 
@@ -806,7 +808,7 @@ open, the others folded to a line that shows what they hold at a glance.
 
 **SELECT** walks every part in that order (MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM) and stops at the ends; **GLO
 again** opens the next section. The open part shows a live picture of itself; K1–K4 set it, their values in the foot
-(SAVE keeps them). PRESETS still changes the break here, its name on the right of the tab row. The swing that GLOBAL
+(SAVE keeps them). ALGORITHM changes the break here, its name on the right of the tab row. The swing that GLOBAL
 used to have is the MIXER's GROOVE ([§9](#9-the-mixer)).
 
 ![GLOBAL's CONNECT > MIDI, following a clock over USB](img/screen-global.png "The GLOBAL page")
@@ -815,14 +817,14 @@ used to have is the MIXER's GROOVE ([§9](#9-the-mixer)).
 
 | Knob | Sets | |
 | --- | --- | --- |
-| K1 CLOCK IN | OFF · FOLLOW | Following, MIDI clock from USB, the TRS jack or Bluetooth sets the tempo (the header says EXT; ALGORITHM and tap tempo wait), START plays from bar 1, CONTINUE from the song position the clock last sent (SONG POSITION), STOP stops, and the loop eases onto the clock's beat every beat |
+| K1 CLOCK IN | OFF · FOLLOW · FOLLOW X2 | FOLLOW X2 follows the clock twice as fast (80 BPM in plays at 160, locked to it; the picture's CLOCK IN line says X2). Following, MIDI clock from USB, the TRS jack or Bluetooth sets the tempo (TAP reports EXT; tempo editing waits), START plays from bar 1, CONTINUE from the song position the clock last sent (SONG POSITION), STOP stops, and the loop eases onto the clock's beat every beat |
 | K2 CLOCK OUT | OFF · ON | While playing, 24 clocks a beat (straight, whatever the swing); PLAY sends START, stopping sends STOP, HOME + PLAY sends START again |
 | K3 BLUETOOTH | ON · OFF | Bluetooth MIDI: the FM-1 shows up as **CHOPPAH XXXX** in a computer's, phone's or tablet's Bluetooth MIDI settings. Off ends the link and stops advertising; at power-on it starts as saved |
 | K4 MIDI TO | USB+BT · USB · BT | Where MIDI goes out: the clock, and the notes, CC and program changes CHANNEL sends |
 
 A tile for each port, USB, BT and TRS: an amber edge where MIDI TO sends, IN and OUT lit as notes, CC and program
 changes pass (the clock has no light), and Bluetooth's state (READY, PAIRING, COMPUTER when a computer, phone or tablet is
-connected, LINKED, OFF). Under them the clock: CLOCK IN says where it follows from (its tempo is the header's EXT),
+connected, LINKED, OFF). Under them the clock: CLOCK IN says where it follows from (its tempo is shown as EXT on TAP),
 CLOCK OUT where it goes, each with the bar's four beats lit as they pass. A pack with a MIDI arrangement adds a line
 for it: playing, done or looping, its events and time. The FM-1 has no MIDI out jack: MIDI goes out over USB and
 Bluetooth only. On an iPhone or iPad, Bluetooth MIDI devices never show in Settings → Bluetooth:
@@ -876,6 +878,17 @@ program changes, each lit while it goes out.
 What comes in is never sent back out, so a DAW recording CHOPPAH's notes and knobs can play them back into it, and a
 MIDI thru loop doesn't feed itself.
 
+**CONNECT > LINK** (SELECT on from CHANNEL): pair two CHOPPAHs over the existing Bluetooth MIDI connection. Leave
+GLOBAL > LINK open on both devices. When one appears as **CHOPPAH NEARBY**, press **SEL** on the device that will
+start the link. The other FM-1 shows **LINK REQUEST**; press **SEL** to approve or **HOME** to decline. The sender
+waits for approval. Once linked, both screens show the other device; press **SEL** on either side to disconnect.
+The lead/follow roles are agreed automatically from which device entered LINK first (device ID breaks a tie).
+
+LINK is explicit: discovery never connects by itself, and there is no automatic reconnect. It supports exactly one
+other CHOPPAH, not a chain or a generic Bluetooth MIDI device. A computer/phone MIDI connection already using the
+FM-1's Bluetooth radio must be disconnected before LINK can use it. The receiver's approval to install a shared
+break into bank 2 is a separate confirmation from approving the link.
+
 ### MIDI map
 
 CHOPPAH's MIDI in and out, on every port: USB, the TRS jack (in only) and Bluetooth. Notes, CC and program changes
@@ -886,7 +899,7 @@ is C4.
 
 | Notes | Do |
 | --- | --- |
-| 24–35 (C1–B1) | Pick break 1–12 (playing: at the next bar, as PRESETS on HOME does) |
+| 24–35 (C1–B1) | Pick break 1–12 (playing: at the next bar, as ALGORITHM does) |
 | 36 (C2) | A KICK slice (the first the Slice Map heard) |
 | 38, 40 (D2, E2) | A SNARE slice |
 | 42, 44, 46 (F#2, G#2, A#2) | A HAT slice |
@@ -987,8 +1000,7 @@ slice blocks show).
 
 The map is what the drum lanes play (SEQ's KICK, SNARE and HAT put the first slice heard as one in the loop's place),
 what MIDI's drum notes play (36 a kick, 38 a snare, 42 a hat, 39 a perc slice), what the split's ROLES mode swaps
-and what BAND GATE's SLICE trigger listens to. (MATHCORE, the scenes played from the black keys, was removed on
-6 Dec 2026; the map stays.)
+and what BAND GATE's SLICE trigger listens to. 
 
 ## 9. The mixer
 
@@ -1012,7 +1024,8 @@ Above them, the chain's six slots as FX's tab bar shows them (amber on, grey byp
 A source goes into the chain at **one slot** and goes through **every slot after it**: the line is dotted where it
 skips slots, the ▸ is where it goes in, and a square sits on each slot it goes through (amber: on; an outline:
 bypassed). Its **WET** is how much of it goes through; the rest goes **around** the chain (the thin grey line under it)
-and joins after slot 6. So put first the effects only the break should get, and last the ones everything shares.
+and joins after slot 6. The arrows point toward OUT; the small **WET / DRY** legend identifies the two paths. So put
+first the effects only the break should get, and last the ones everything shares.
 
 | Control | Does |
 | --- | --- |
@@ -1034,37 +1047,44 @@ the same way.
 
 ## 10. Pages and knobs
 
-| Page | K1 | K2 | K3 | K4 |
+The labels on the FM-1 are authoritative while playing: assignments depend on the open page, subpage, selected object and held control. In the current firmware, use SELECT to move between the parameter banks; the active part is named in the tab row. The design-system target is to keep MAIN and MORE visible together wherever a context has more than four parameters. A feature that is OFF greys out its controls, while preserving adjustment where the current context permits it. The complete control contract and audit status are in the [CHOPPAH Design System](../../docs/CHOPPAH_DESIGN_SYSTEM.md#5-knob-assignment-registry--source-of-truth).
+
+| Page / context | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
-| HOME (perform) | Gate | DJ filter on the break (left low-pass, right high-pass) | FX (the MIXER's) | Complexity (the GENERATOR's) |
-| LFO (mixer) | Break level | Loops level | Shots level | |
-| LFO again (route) | Level (MASTER: FX) | Wet (PADS) | Send (CLICK) | DJ (OUT) |
-| LFO a third time (groove) | Swing | | | |
-| HOME again (split) | Mode (OFF, BAR, BEAT, ROLES, PHRASE, ROULETTE) | Break B | A's bar | B's bar |
-| SPLIT's B (SELECT), or SEL + (split) | The mode's option | B's tempo | B's pitch | B's level |
-| HOME a third time (generator) | Complexity | Anchor | Roll | Fill |
-| HOME a fourth time (loop) | Length | From | Pitch | Gain |
-| FX (the chain) | the slot under the cursor: its three settings (SELECT: its MORE and MOD parts; an MB COMP its six; on CHAIN K1–K4 are the slots' mixes, see §6) | | | Its mix |
-| SEQ (patterns) | Slice | Pitch | Hits | Reverse |
-| SEQ, a drum lane | Fill | Rotate | Clear / 4x4 | Copy |
-| GLO (CONNECT > MIDI) | Clock in | Clock out | Bluetooth | MIDI to |
-| SELECT on (CONNECT > CHANNEL) | MIDI channel (OMNI, 1–16) | Notes out | CC out | Program changes out |
-| SELECT on (CONNECT > LINK) | Device | Link / let go | Role | Auto |
-| GLO again (PLAY > PITCH) | Keep length / speed | Grain | Snap | |
-| SELECT on (PLAY > VOICES) | Loop voices | Shot voices | Hold | |
-| GLO a third time (SYSTEM) | | | | Reset all (twice) |
-| ARP (black keys hold effects; ARP again: MORE, MOD) | the shown key's effect: setting 1 | Setting 2 | Setting 3 | Mix |
-| ENV (tap tempo; ENV again or a white key: a tap) | Tempo | Fine (0.1) | Half / double | Click level (0: off) |
-| EDIT (the session editor; EDIT again: zoom in) | SESSION: Quant · PATTERN: Bars · BAR: Shift · EVENT: Slice | Next · Next · – · Nudge | – · Quant · Del / copy · Length | Tools · Tools · – · Del / copy |
+| HOME / PERFORM | Gate | DJ filter | FX wet | Generator complexity |
+| HOME / GENERATOR | Complexity | Anchor | Roll | Fill |
+| HOME / SPLIT MAIN | Split mode | Break B | Bar of A | Bar of B |
+| HOME / SPLIT B | Mode option | B tempo | B pitch | B level |
+| HOME / LOOP | Length | From | Pitch | Gain |
+| FX / slot MAIN | Effect parameter 1 | Effect parameter 2 | Effect parameter 3 | Mix / effect-specific |
+| FX / MORE | Extra parameter 1 | Extra parameter 2 | Extra parameter 3 | Extra parameter / mix |
+| FX / MOD | Rate | Depth | Target | Mix |
+| FX / CHAIN | Slot 1 mix | Slot 2 mix | Slot 3 mix | Slot 4 mix |
+| ARP / effect pad | Effect parameter 1 | Effect parameter 2 | Effect parameter 3 | Mix |
+| ARP / loop or shot | Object-specific | Object-specific | Object-specific | Object-specific |
+| MIXER / LEVELS | Break level | Loops level | Shots level | Inactive |
+| MIXER / ROUTE source | Level | Wet | Send | DJ filter |
+| MIXER / ROUTE MASTER | FX | Pads | Click | Output |
+| MIXER / GROOVE | Swing | Inactive | Inactive | Inactive |
+| GLOBAL / MIDI | Clock in | Clock out | Bluetooth | MIDI to |
+| GLOBAL / CHANNEL | MIDI channel | Notes out | CC out | Program change out |
+| GLOBAL / LINK | Device | Link / disconnect | Role | Auto |
+| GLOBAL / PITCH | Pitch mode | Grain | Snap | Inactive |
+| GLOBAL / VOICES | Loop voices | Shot voices | Loop hold | Inactive |
+| GLOBAL / SYSTEM | Inactive | Inactive | Inactive | Reset all |
+| EDIT / SESSION REC | Source | Mode | Lanes | Count-in |
+| EDIT / SESSION | Quant | Next | Inactive | Tools |
+| EDIT / PATTERN | Bars | Next | Quant | Tools |
+| EDIT / BAR | Shift | Swing | Delete / copy | Punch |
+| EDIT / EVENT HIT | Slice | Nudge | Length | Velocity |
+| EDIT / EVENT PAD | Pad | Nudge | Length | Inactive |
+| EDIT / EVENT LAYER | Sound | Nudge | Length | Velocity |
+| EDIT / EVENT MOVE | — | Shift | — | Value |
+| SEQ / HITS | Slice | Nudge | Quant | Delete |
+| SEQ / KICK, SNARE, HAT | Fill | Rotate | Lane clear / 4×4 | Copy |
+| TAP | Tempo | Fine | Half / double | Click level |
 
-**Gate** (HOME K1) cuts every slice the loop plays short: at 50 % each slice sounds for half its length, then
-quiet until the next; down to 5 % for clipped, staccato chops; 100 % is off. It follows the tempo and the pitch, and
-the slice lit in the waveform shrinks with it. It covers the loop's slices, ratchets and the RANDOM pad; key loops
-(their LENGTH) and rolls keep their own; DOUBLE's and GLITCH's hits follow it too.
-
-The generator rearranges the break as it plays: **complexity** is how often it jumps, **anchor** keeps the kick and
-snare on the beats, **roll** repeats a slice or takes the one next to it, **fill** breaks the rules in the last bar
-of a phrase; it is HOME's third part (HOME a third time, after the [split](#split)); HOME a fourth time is a pack break's [LOOP](#packs). SEL + ARP writes a random pattern (ARP alone opens the black keys' effects).
+**EDIT / SESSION K3 is intentionally unused.** MIDI session playback output is future scope in the [session editor PRD](../../docs/PRD_TAKE_EDITOR.md), not a current control or supported behavior.
 
 ## 11. The control map
 

@@ -95,7 +95,7 @@ spin K4 -5
 wait 50
 expect_no_out USB B1 17 3B
 expect_out USB B1 1B 72
-# program change out: SEL + PRESETS (the pattern), PRESETS on HOME (the break)
+# program change out: SEL + PRESETS (the pattern), ALGORITHM on HOME (the break)
 tap HOME
 wait 100
 out
@@ -104,7 +104,7 @@ spin PRESET 1
 release SEL
 wait 50
 expect_out USB C1 04 00
-spin PRESET 1
+spin ALGO 1
 wait 50
 expect_out USB C1 11 00
 tap PLAY

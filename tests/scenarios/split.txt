@@ -84,10 +84,10 @@ wait 200
 tapkey w12
 wait 3000
 expect half 1
-# PRESETS with bar 2 latched: break B changes (A stays), at the next bar
+# ALGORITHM with bar 2 latched: break B changes (A stays), at the next bar
 expect brk 0
 expect split_b 4
-turn PRESET 1 10
+turn ALGO 1 10
 wait 3000
 expect brk 0
 expect split_b 5
@@ -98,8 +98,8 @@ tapkey w5
 release SEL
 wait 3000
 expect half -1
-# PRESETS with both halves: break A
-turn PRESET 1 10
+# ALGORITHM with both halves: break A
+turn ALGO 1 10
 wait 3000
 expect brk 1
 expect split_b 5

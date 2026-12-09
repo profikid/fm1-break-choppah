@@ -2,7 +2,8 @@
 # saved; the tempo back to 170; the lobotomy screen for 3 s (a key or button after half a second ends it, and does nothing else)
 #   app/build/host/choppah_host tests/scenarios/reset.txt app/build/scenarios
 wait 2600
-turn ALGO 20 10
+tap ENV
+turn K1 20 10
 wait 200
 expect_bpm 189 191
 tap GLO

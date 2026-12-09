@@ -35,6 +35,9 @@ turn K3 -1 10
 wait 100
 expect_bpm 79 81
 turn K3 1 10
+turn ALGO 1 10
+wait 200
+expect brk 1
 turn K1 2 10
 turn K2 -5 10
 wait 100

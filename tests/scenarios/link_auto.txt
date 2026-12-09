@@ -1,7 +1,5 @@
-# CHOPPAH: GLOBAL's LINK links by itself (7 Dec 2026). The radio holds one thing at a time, so on the page it takes
-# turns (a scan, then advertising for a random while) and two CHOPPAHs there find each other; linked, they say hello
-# over the link (F0 7D 43 4C 01 age(2) id(4) flags F7) and the one on the page first leads. The host's stand-ins: its
-# computer link ("ble connect") for a CHOPPAH that connected to this one, its "BLE MIDI" device for one we connected to
+# CHOPPAH: LINK never reconnects automatically. The host's generic BLE MIDI stand-in is not a Choppah and must
+# not be connected or remembered as a peer. A physical two-FM-1 test covers explicit request and receiver approval.
 #   app/build/host/choppah_host tests/scenarios/link_auto.txt app/build/scenarios
 wait 2600
 listen
@@ -10,99 +8,14 @@ wait 100
 turn SELECT 2 10
 wait 100
 expect gpage 5
-# the turns: a scan first, then advertising (so the other can find this one), then a scan again
-expect link_scan 1
-shot link_auto_looking.png
-wait 1500
-expect link_scan 0
-wait 5000
-# another CHOPPAH connected to this one (it came to its page later: 0.5 s there, this one 8 s): its hello, ours back,
-# and this one leads
-ble connect
-wait 100
-expect link_scan 0
-out
-midi BLE F0 7D 43
-midi BLE 4C 01 00
-midi BLE 05 01 02
-midi BLE 03 04 05
-midi BLE F7
-wait 100
-expect_out BLE F0 7D 43
-expect link_peer 2
-expect link_up 1
-expect link_role 1
-wait 400
-said THIS ONE LEADS
-shot link_auto_lead.png
-# its hello again (ours was lost): answered again, nothing changes
-out
-midi BLE F0 7D 43
-midi BLE 4C 01 00
-midi BLE 05 01 02
-midi BLE 03 04 05
-midi BLE F7
-wait 100
-expect_out BLE F0 7D 43
-expect link_role 1
-# the other lets go
-midi BLE F0 7D 43
-midi BLE 4C 02 F7
-wait 100
-expect link_peer 0
-expect link_up 0
-wait 400
-said THE OTHER LET GO
-# a CHOPPAH on its page for 20 s connects: this one follows
-midi BLE F0 7D 43
-midi BLE 4C 01 01
-midi BLE 48 01 02
-midi BLE 03 04 05
-midi BLE F7
-wait 100
-expect link_peer 2
-expect link_role 2
-wait 400
-said THIS ONE FOLLOWS
-# K2 left here: the other is asked to let go
-out
-turn K2 -1 10
-wait 100
-expect_out BLE 4C 02 F7
-expect link_up 0
-ble disconnect
-wait 100
-# by hand (K1, K2) to a device: our hello goes out until it's answered; its answer (on its page 0.5 s) makes this
-# one LEAD
-turn K1 1 10
-wait 800
+wait 700
 expect link_rows 1
-out
-turn K2 1 10
-wait 500
-expect link 4
-expect link_peer 1
-expect_out BLE-DEV F0 7D 43
-midi BLE-DEV F0 7D 43
-midi BLE-DEV 4C 01 00
-midi BLE-DEV 05 0F 0F
-midi BLE-DEV 0F 0F 03
-midi BLE-DEV F7
-wait 100
-expect link_peer 2
-expect link_role 1
-# K2 left: our goodbye, the link let go
-out
-turn K2 -1 10
-wait 100
-expect_out BLE-DEV 4C 02 F7
 expect link_up 0
-# a device by hand that never answers (not a CHOPPAH): the link stays, its hello given up
-turn K1 1 10
-wait 800
-turn K2 1 10
-wait 500
-expect link 4
-wait 5000
-expect link 4
 expect link_peer 0
+shot link_auto_looking.png
+# Even an explicit Link action rejects a non-Choppah Bluetooth MIDI device.
+tap SEL
+wait 100
+expect link_up 0
+expect link_peer 0
+expect link 1

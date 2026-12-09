@@ -1,10 +1,14 @@
 # CHOPPAH firmware — release TODOs
 
-**Audit date:** 30 November 2026  
+**Current product/UI authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This document tracks implementation evidence or release acceptance; it does not define alternate product behaviour.
+
+**Last audit date:** 30 November 2026  
 **Repository:** `profikid/fm1-break-choppah`  
 **Audited firmware main:** `48aad82c4da172c82a4441ce8dce46ad0c19ad1e`  
 **Audited Choppah Hub main:** `aace3c15df0f4c2e5a88fa47e17c9a38dd1d5fc7`  
 **Source of truth:** [`docs/STATUS.md`](STATUS.md), with requirement detail in the linked PRDs.
+
+> **Historical checklist:** this audit predates the 6–8 December product and UI changes. Do not treat its unchecked items or old build figures as the current release gate without reconciling them against `STATUS.md`, the current PRDs and the current source.
 
 This document separates work that can be completed in source/CI from work that requires a physical FM-1. A HOST test is not a hardware pass. Do not mark any hardware gate complete without the device record described in [`HARDWARE_CHECK.md`](HARDWARE_CHECK.md).
 
@@ -12,13 +16,13 @@ This document separates work that can be completed in source/CI from work that r
 
 These are required before claiming the firmware is validated for the Hub launch.
 
-### 1. Physical MATHCORE and audio-load acceptance
+### 1. Physical sample-engine and audio-load acceptance
 
 - [ ] Run the hardware check on each declared supported FM-1 / flash variant.
-- [ ] Stress all four groove lanes, two voices per lane, early/late pending events, scene transitions, master FX, two loops and four shots.
+- [ ] Stress the break playback, slice triggering, generator, sequencer, performance pads, six-slot master FX, maximum supported loop and one-shot voices, and pending-event boundaries.
 - [ ] Record current and peak render load at the check page's 4 Hz sampling rate.
 - [ ] Pass: every measured step below 85% of the 5.8 ms render budget and zero xruns.
-- [ ] Run the 60-minute dense-groove soak; pass: below 85%, zero xruns, device remains responsive.
+- [ ] Run the 60-minute sample-performance soak at the maximum supported voice and FX workload; pass: below 85%, zero xruns, device remains responsive.
 - [ ] Record maximum stable voice/event configuration and deterministic voice-stealing behaviour.
 - [ ] Attach raw JSON, firmware SHA, board/unit identity, flash variant and notes to [issue #9](https://github.com/profikid/fm1-break-choppah/issues/9).
 
@@ -66,7 +70,7 @@ These are real PRD gaps, but they are not all P0 blockers for an invite-only Hub
 | LY-040 | P1 | REC captures shot hits and loop taps and replays them |
 | LY-041 | P1 | SEQ shot lane with per-step shot selection |
 | LY-042 | P2 | Pattern-start loop launches |
-| LY-043 | P2 | MATHCORE SHOT role |
+
 | LY-015 | P2 | Touch velocity controls level where supported by hardware |
 
 ## Explicitly deferred or owned by Choppah Hub
@@ -89,6 +93,8 @@ These are real PRD gaps, but they are not all P0 blockers for an invite-only Hub
 - Screen-reader labels and host acceptance scenarios.
 
 These are HOST/SRC states until a specific requirement has a recorded physical pass.
+
+**Current product and interaction authority:** [`CHOPPAH_DESIGN_SYSTEM.md`](CHOPPAH_DESIGN_SYSTEM.md). This TODO list is a dated release checklist, not a second product specification. Revalidate each item against current `PRD.md` and `STATUS.md` before carrying it into a release.
 
 ## Release completion rule
 

@@ -1,14 +1,13 @@
 # CHOPPAH — Packs, the Pack Builder and the Pack Hub
 
+**Shared product and interaction authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This feature spec is subordinate to its global control and visual rules.
+
 **Feature PRD** · v0.1 · 24 Nov 2026 · Owner: Laurens (Sylverline)  
 **Parent product PRD:** [PRD.md](PRD.md) (S-003, §10) · related: [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md) · [PRD_LAYER.md](PRD_LAYER.md) (loops and one-shots)  
 
-> **MATHCORE removed 6 Dec 2026** (firmware, site, pack format, hub): what this document says of scenes, the chain, the
-> MATHCORE editor and SCNE / CHAN / GRUV / EVNT / GROO is history. A pack that carries those chunks still reads, without
-> them. §6 and §10.9 are kept for the record only.
+> **Historical compatibility note:** MATHCORE, its scenes / chain / editor and the old SCNE / CHAN / GRUV / EVNT / GROO chunks were removed from current product behaviour on 6 Dec 2026. Any remaining references to those names or scene data in this older PRD describe historical formats or migration only; they are not current firmware, pack-builder or Hub features. A pack carrying legacy chunks may still be read while those chunks are ignored. §6 and §10.9 are retained for the record only.
 **Status (30 Nov 2026): each firmware requirement's state is in [STATUS.md](STATUS.md) (issue #12).** The FM-1 side
-(PK, PS, PT, PM, PO, PE) has been built since **CHOPPAH 1.7**: pack v2, the slot settings and HOME's LOOP, scenes per
-pack, the theme, the overlay, GETSET, held by host tests; 1.8 / 1.9 grew it (the layer, the PACK tab, a pack on
+(PK, PS, PT, PM, PO, PE) has been built since **CHOPPAH 1.7**: pack v2, the slot settings and HOME's LOOP, the theme, the overlay, GETSET, held by host tests; 1.8 / 1.9 grew it (the layer, the PACK tab, a pack on
 everywhere, several themes, the key map). Open on the firmware side: the overlay's render cost on the device (PO-002,
 #9) and the builder's emulator preview (PT-004). The hub is **live on choppah.app** (§10, the PH-* rows; repo
 `profikid/choppah-hub`, its own release checklist), with the `.chpk` file (PK-010, PK-011), the builder (PB-*) and
@@ -19,14 +18,12 @@ open questions in §11.
 
 ## 1. Purpose
 
-Today a pack is only audio: up to 16 breaks written over SysEx by the break manager. This PRD makes the **pack the
-unit of a CHOPPAH sound**: its breaks, how each break loops, a longer overlay loop under them, the MATHCORE scenes
-that fit them, and the look of the instrument while they play. Packs are made in a **pack builder** (from any WAV,
-destemmed, tempo found, loops found) and shared on a **pack hub**.
+A CHOPPAH pack is the **unit of a sound setup**: its breaks, per-break loop settings, overlay loops and one-shots,
+key assignments, effect-pad settings and visual theme. Packs are made in a **pack builder** (from audio samples, including destemmed tracks and detected loops) and shared on a **pack hub**.
 
 ### 1.1 Principles
 
-1. **The pack carries its settings.** Loading a pack's break loads that pack's theme, scenes and per-break settings.
+1. **The pack carries its settings.** Loading a pack's break loads that pack's theme, effect-pad settings and per-break settings.
    Theme is never a menu on the FM-1.
 2. **The device stays lean.** Only what the FM-1 plays or draws goes to flash; thumbnails, long text and builder
    state stay in the browser and on the hub.
@@ -44,7 +41,7 @@ destemmed, tempo found, loops found) and shared on a **pack hub**.
 | D4 | Uploads are **private by default**; the owner can **publish**; signed-in users can **rate** published packs |
 | D5 | The hub's code lives in a **separate private repository** (§10.1) |
 | D6 | A pack is **installed from the hub** in one click (§10.7); its `.chpk` downloads only when the owner allows it (off by default) or for the owner (24 Nov 2026) |
-| D7 | The hub's **tools** (the pack builder at choppah.app/breaks/, the MATHCORE editor) are for **signed-in accounts**: signed out, their page sends you to sign in (a passkey, or an account made by email link) and back to the tool after. The site (emulator, installer, manual) and the packs stay open (26 Nov 2026; choppah-hub src/gate.js) |
+| D7 | The hub's **tools** (the pack builder at choppah.app/breaks/) are for **signed-in accounts**: signed out, their page sends you to sign in (a passkey, or an account made by email link) and back to the tool after. The site (emulator, installer, manual) and the packs stay open (26 Nov 2026; choppah-hub src/gate.js) |
 
 ---
 
@@ -56,7 +53,7 @@ destemmed, tempo found, loops found) and shared on a **pack hub**.
 | id, name, author, created | None: the bank has magic + CRC; each slot a 12-character name | A pack chunk (§3) | S |
 | Thumbnail | None | Browser and hub only (§3) | S |
 | Theme | Amber compiled in (`APP_PALETTE 1u`, fm1-base gfx) plus ~16 RGB constants in `app/ui/*.c` | A runtime palette (§5) | M (touches fm1-base) |
-| MATHCORE presets | 16 global scenes in `OBJ_MC` (100 B each, magic MCS5); chain and black keys in `OBJ_MQ` | Scenes and chain per pack (§6) | S–M |
+| Legacy scene data | Removed from current firmware and pack behaviour; retained only for old-file compatibility | Not part of current pack format or UI | — |
 | Loop length per sample | Slot: bars, slices, BPM, slice offsets; breaks fixed at 2 bars (32 steps) | Per-slot settings and a loop window in the engine (§4) | M |
 | Overlay loop (4+ bars) | None. Pool ~326 of 344 KB used (`pcm_a` 208 KB, dub line 60 KB): a 4-bar loop decoded would be ~250 KB | A streaming voice reading ADPCM from flash (§7) | **L** |
 | Edit on device → export | Edits land in the global `OBJ_SETTINGS`; SysEx reads breaks back, not settings | Per-pack edits and a settings read-back (§8) | M |
@@ -107,10 +104,10 @@ Unknown tags are skipped (forward compatible). The CRC still covers everything a
 
 | ID | Requirement | Pri | Acceptance |
 | --- | --- | --- | --- |
-| PK-001 | Firmware reads bank v2 and v1; v1 gets factory theme, scenes and slot settings | P0 | *Done (1.7): tests/pack.sh (v1), tests/pack_v2.sh (v2)* |
+| PK-001 | Firmware reads bank v2 and v1; v1 gets factory theme and slot settings | P0 | *Done (1.7): tests/pack.sh (v1), tests/pack_v2.sh (v2)* |
 | PK-002 | Firmware before packs v2 refuses a v2 bank instead of misreading it (check `pk_scan` on 1.6 now; ship the guard in the next patch if it reads only the magic) | P0 | *1.6 checks the version byte (bank_check): a v2 bank isn't read there; the builder sends v2 only to INFO 3* |
 | PK-003 | INFO answers version 3: pack support, chunk tags known, bytes free per bank | P0 | *Done: INFO version 3; the builder reads the pack's id back (READ) and its edits (GETSET)* |
-| PK-004 | The built-in bank is the **factory pack** (amber, factory scenes, default slot settings) | P0 | *Done: no pack, or a built-in break: amber, the factory's scenes, the break as it is* |
+| PK-004 | The built-in bank is the **factory pack** (amber and default slot settings) | P0 | *Done: no pack, or a built-in break: amber, the factory's scenes, the break as it is* |
 
 ### 3.3 The exchange file `.chpk`
 
@@ -161,14 +158,14 @@ Each break carries how it plays. Defaults are today's behaviour, so a v1 break s
 | `pitch` | ±24 semitones, ±100 cents | 0 | |
 | `swing` | 50 … 75 % | global | `0xFF` = follow the global swing |
 | `pitch_mode` | KEEP LENGTH / SPEED / global | global | |
-| `roles` | K S H P – per slice (32 × 2 bits) | auto | auto = `mc_auto_roles` heard at load; a set role wins |
+| `roles` | K S H P – per slice (32 × 2 bits) | auto | auto = Slice Map classification at load; a set role wins |
 | `rsv` | | | to 48 B |
 
 | ID | Requirement | Pri | Acceptance |
 | --- | --- | --- | --- |
 | PS-001 | Loading a break applies its slot settings at the bar swap | P0 | *Done (1.7): slot_apply when the break loads (the bar swap)* |
-| PS-002 | Loop window in the engine (`brk_break_t`): the loop, the generator, MATHCORE and SEQ read the window, not the whole break | P0 | *Done: slot_window tiles the window over the two bars; tests/pack_v2.sh (a 1/2-bar window: the break repeats every 8 steps)* |
-| PS-003 | EDIT shows and edits the slot's settings (BREAK part) | P1 | *Done, on HOME's fourth part LOOP (EDIT brings MATHCORE in): LENGTH, FROM, PITCH, GAIN* |
+| PS-002 | Loop window in the engine (`brk_break_t`): the loop, generator and SEQ read the window, not the whole break | P0 | *Done: slot_window tiles the window over the two bars; tests/pack_v2.sh (a 1/2-bar window: the break repeats every 8 steps)* |
+| PS-003 | EDIT shows and edits the slot's settings (BREAK part) | P1 | *Done, on HOME's fourth part LOOP: LENGTH, FROM, PITCH, GAIN* |
 | PS-004 | Roles set by hand override the heard Slice Map for that slice only | P1 | *Done: slot_roles, through the window's tiling* |
 
 ---
@@ -374,7 +371,7 @@ name, tag, BPM, star, listen, take to the builder; 30 MB a file, 300 MB an accou
 | --- | --- | --- | --- |
 | PH-030 | **Install on FM-1** on every pack (its page, its card in the list, starred packs): Web MIDI with SysEx (Chrome, Edge), no builder in between | P0 | *Done; tests/fm1link.test.mjs, choppah-hub test/e2e.mjs* |
 | PH-031 | Before writing, a dialog shows what is on the FM-1: its firmware (the screen reader's HELLO), the pack on it (name, author, theme, from bank 1's PACK and THEM; 1.7 on) or its own breaks, or only the built-in ones; and asks to replace it with this pack. The same pack already on it says so | P0 | *Done* |
-| PH-032 | The FM-1 gets what its firmware takes: 1.7 on (INFO 3) the v2 banks (theme, LOOP settings, scenes, overlay); 1.6 the breaks alone (said in the dialog, with the installer's link); 1.5 and older: update first. Playing: stop first. A bank the pack doesn't need is emptied | P0 | *Done; `installImages` (chpk.js)* |
+| PH-032 | The FM-1 gets what its firmware takes: 1.7 on (INFO 3) the v2 banks (theme, LOOP settings, overlay); 1.6 the breaks alone (said in the dialog, with the installer's link); 1.5 and older: update first. Playing: stop first. A bank the pack doesn't need is emptied | P0 | *Done; `installImages` (chpk.js)* |
 | PH-033 | The hub builds the banks (`GET /api/packs/:id/install?proto=`, the CHIM file: the bank images, nothing else) from the stored `.chpk`; installs are counted (`installs`) | P0 | *Done* |
 | PH-034 | **Downloads off by default**: `GET /api/packs/:id/file` (the `.chpk`, and the builder's Open, and a starred break into the builder) for the owner, an admin, or when the owner switched on "Allow downloads" (Account, per pack). Listening uses the breaks alone (`/preview`). The audio still reaches the browser to be sent to the FM-1, so this keeps the pack file to its owner; it is not copy protection | P0 | *Done* |
 | PH-035 | **Into the emulator** (26 Nov 2026): the same install into CHOPPAH's browser emulator, in any browser, no FM-1 and no Web MIDI. The emulator's parts `midi`, `port`, `data` (`app/fm1.toml` `emu`; fm1-base web/emu/parts) make it a MIDI port for the site's other pages (a BroadcastChannel, same origin) and keep the pack across reloads; the hub speaks fm1link.js to it (`installPack(p, {to: "emu"})`). A pack's page: **Play in the emulator** (the emulator switched on in this browser, else `/emu/#pack=<id>` in a tab of its own, which installs it once switched on); Install offers the emulator beside the FM-1 when one is on; the emulator's page lists the hub's packs (yours, the top rated, a search) with Load. Not counted as installs | P1 | *Done; tests/emu_install.sh (the real emulator in Chrome: both banks byte for byte, kept after a reload), choppah-hub test/emu_ui.mjs* |
@@ -499,7 +496,7 @@ GET  /api/me/packs            the owner's packs
 
 | Phase | Scope | Exit |
 | --- | --- | --- |
-| **P1 Pack v2** | Bank v2 + chunks, `.chpk`, slot settings and the loop window, scenes per pack, edits keyed by pack, GETSET, pull edits | PK-*, PS-001/002, PM-001/002, PE-001–004 |
+| **P1 Pack v2** | Bank v2 + chunks, `.chpk`, slot settings and the loop window, edits keyed by pack, GETSET, pull edits | PK-*, PS-001/002, PM-001/002, PE-001–004 |
 | **P2 Builder: any WAV** | Beat tracking, downbeat, loop finder, then destemming in the browser | PB-001–008 |
 | **P3 Hub: read** (hub repo) | Worker, D1, R2, browse, pack pages, Open in builder | PH-015/016 with seeded packs |
 | **P4 Hub: accounts and uploads** (hub repo) | Passkeys, email links, private uploads, publish, ratings, reports, admin | PH-001–023 |

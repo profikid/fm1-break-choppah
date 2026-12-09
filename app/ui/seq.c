@@ -3,7 +3,7 @@
 
 /* ---- the pattern sequencer (SEQ) and the drum lanes (each hit a slice of its role: the Slice Map), REC */
 enum { SL_BREAK1, SL_BREAK2, SL_KICK, SL_SNARE, SL_HAT, SL_SHOTS, NSEQL };
-static const char *const SEQ_LANE_NAME[NSEQL] = {"HITS 1-16", "HITS 17-32", "KICK", "SNARE", "HAT", "TAKE"};
+static const char *const SEQ_LANE_NAME[NSEQL] = {"HITS 1-16", "HITS 17-32", "KICK", "SNARE", "HAT", ""};
 static const char *const LANE_NAME[NLANES] = {"KICK", "SNARE", "HAT"};
 static void seq_value(int i, char *t);
 #define EDIT_SNAP 136u                   /* an edit snapshot's bytes: the largest target (an FX slot) */

@@ -1,5 +1,7 @@
 # CHOPPAH — The hub's metering: roles, credits, quotas, room, billing and costs
 
+**Shared product and interaction authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This feature spec is subordinate to its global control and visual rules.
+
 **Feature PRD** · v1.0 · 27 Nov 2026 · Owner: Laurens (Sylverline)  
 **Parent PRDs:** [PRD.md](PRD.md) (the instrument) · [PRD_PACKS.md](PRD_PACKS.md) (§10 the hub)  
 **Built in:** `choppah-hub` — `1f9623e` (roles, metering, the admin panel), `e7612fd` (billing), `eea9e80`

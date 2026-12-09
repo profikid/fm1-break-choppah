@@ -153,6 +153,8 @@ typedef struct {
     /* (appended 7 Dec 2026: GLOBAL's LINK, another CHOPPAH over Bluetooth; older saves: none, no reconnecting) */
     uint8_t link_auto;                   /* reconnect to link_name at power-on and when the link is lost */
     char link_name[15];                  /* the device last linked to, as it advertises (cut to 14) */
+    /* (appended 7 Dec 2026: CLOCK IN x2, PRD M-008; older saves: the clock as it comes) */
+    uint8_t clk_x2;                      /* an outside clock followed twice as fast */
 } settings_t;
 #define SET_SIZE_MIN offsetof(settings_t, rsv2)   /* the shortest save that loads: CHP7's first size */
 _Static_assert(offsetof(settings_t, rsv2) == 524u && offsetof(settings_t, mbc) == 552u,
@@ -2325,10 +2327,11 @@ void app_loop(void)
                 ext.fit_n = 0u;
                 float d = bpm - ext.bpm;
                 ext.bpm = ext.bpm > 0.0f ? ext.bpm + d * 0.35f : bpm;
-                uint16_t tempo_x10 = (uint16_t)(ext.bpm * 10.0f + 0.5f);
+                float want = set.clk_x2 ? ext.bpm * 2.0f : ext.bpm;
+                uint16_t tempo_x10 = (uint16_t)(want * 10.0f + 0.5f);
                 if (tempo_x10 != set.tempo_x10) {
-                    brk_tempo(ext.bpm);
-                    brk_fx_tempo(ext.bpm);
+                    brk_tempo(want);
+                    brk_fx_tempo(want);
                     set.tempo_x10 = tempo_x10;
                 }
             } else {
@@ -2351,7 +2354,7 @@ void app_loop(void)
                     brk_play(1);
                     muted = 0u;
                 } else if (bs.playing && bs.steps) {
-                    ext.n = bs.steps * 6u + (uint32_t)(bs.phase * 6.0f + 0.5f);
+                    ext.n = (bs.steps * 6u + (uint32_t)(bs.phase * 6.0f + 0.5f)) >> set.clk_x2;
                     ext.run = 1u;
                 }
             }
@@ -2359,7 +2362,7 @@ void app_loop(void)
                 /* Feed every 24-PPQN edge to the audio-thread PLL, not just eighth notes. */
                 if (ext.cont && ext.n % 6u == 0u)
                     ext.cont--;
-                sync_n24 = ext.n;
+                sync_n24 = ext.n << set.clk_x2;   /* (x2: the render's ticks twice the clock's) */
                 sync_t24 = t24 + (uint32_t)(int32_t)(at * 24000.0f);
                 sync_c++;
                 ext.n++;

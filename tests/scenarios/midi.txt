@@ -52,6 +52,14 @@ wait 100
 expect playing 1
 expect_bpm 119 121
 shot m_clock_locked.png
+tap ENV
+turn K4 5 10
+wait 100
+expect click 25
+shot m_tap_ext_click.png
+turn K1 5 10
+wait 100
+expect_bpm 119 121
 midi USB FC 00 00
 wait 100
 expect playing 0

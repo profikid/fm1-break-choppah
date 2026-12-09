@@ -346,9 +346,8 @@ static void intro_end(void)
     ui.redraw = RG_ALL;
 }
 
-/* The header (28 rows, a line under it). Left: play, break, pattern and REC. Right: tempo and clock label,
- * aligned to the screen edge. No battery or output meter is drawn. */
-#define HD_TEMPO_R 232                   /* BPM/EXT and tempo share a right edge, 8 px screen inset */
+/* The header (28 rows, a line under it): play, break, pattern and REC. Tempo lives on the TAP page.
+ * No battery or output meter is drawn. */
 
 /* name into t (the break's on-screen name), cut to its first word (word) and to at most w pixels of FONT_B */
 static void head_name(char *t, uint32_t brk, int word, int32_t w)
@@ -366,24 +365,17 @@ static void head_name(char *t, uint32_t brk, int word, int32_t w)
         t[--k] = 0;
 }
 
-/* the header: the break and the tempo, a play / stop mark; or a message for a moment */
+/* the header: the break, pattern and REC; tempo has its own TAP page */
 static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now)
 {
-    char t[24];
     cv_begin(240, 28, C_BLACK);
     if (now < ui.msg_until) {
         int32_t x = cv_text(8, 6, &FONT_B, ui.msg[0], C_WHITE);
         cv_text(x + 8, 6, &FONT_B, ui.msg[1], C_HI);
     } else {
-        int32_t tx, lx, x, room, tail, wl, k;
+        int32_t x, room, tail, k;
         char pat[8], a[16], c[16];
         uint32_t bb = split_b_of(set.brk);
-        int lab = 1, ext = ext_active();
-        /* the right: BPM/EXT and tempo, right-aligned as one compact group */
-        tenths_text(set.tempo_x10, t);
-        tx = HD_TEMPO_R - text_w(&FONT_B, t);
-        cv_text(tx, 6, &FONT_B, t, C_HI);
-        wl = 3 + text_w(&FONT_T, ext ? "EXT" : "BPM");
         /* the left: a play triangle, or a stop square */
         if (st->playing) {
             int32_t r;
@@ -391,16 +383,15 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
                 cv_rect(8 + r, HD_TOP + r, 1, HD_H - 2 * r, C_HI);
         } else
             cv_rect(8, HD_TOP + 1, 9, 9, C_DIM);
-        /* the break (a split: A + B, alike), then the pattern (> one queued) and REC. The name gets the room left:
-         * whole names, else first words, BPM's label given up before a letter is (EXT's never) */
+        /* Break, pattern and REC share the full header; tempo lives on TAP. */
         pat[0] = 'P';
         int_text((int32_t)set.pattern + 1, pat + 1);
         if (pat_next >= 0)
             text_cat(pat, ">");
         tail = 6 + text_w(&FONT_T, pat) + (ui.rec ? 4 + text_w(&FONT_T, "REC") : 0);
-        room = tx - 8 - 22 - tail;       /* (without the label) */
+        room = 240 - 8 - 22 - tail;
         c[0] = 0;
-        for (k = 0; k < 4; k++) {        /* 0 whole + label, 1 whole, 2 first words + label, 3 first words */
+        for (k = 0; k < 4; k++) {
             int32_t w;
             head_name(a, set.brk, k >= 2, 999);
             w = text_w(&FONT_B, a);
@@ -408,29 +399,23 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
                 head_name(c, bb, k >= 2, 999);
                 w += text_w(&FONT_B, " + ") + text_w(&FONT_B, c);
             }
-            lab = !(k & 1) || ext;
-            if (w <= room - (lab ? wl : 0))
+            if (w <= room)
                 break;
         }
-        if (k == 4) {                    /* still too long: each its share, cut */
-            int32_t r = room - (ext ? wl : 0), plus = text_w(&FONT_B, " + ");
-            lab = ext;
+        if (k == 4) {
+            int32_t plus = text_w(&FONT_B, " + ");
             if (set.split) {
-                int32_t half = (r - plus) / 2, wa = text_w(&FONT_B, a), wc = text_w(&FONT_B, c);
-                head_name(a, set.brk, 1, wa <= half ? wa : wc <= half ? r - plus - wc : half);
-                head_name(c, bb, 1, r - plus - text_w(&FONT_B, a));
+                int32_t half = (room - plus) / 2, wa = text_w(&FONT_B, a), wc = text_w(&FONT_B, c);
+                head_name(a, set.brk, 1, wa <= half ? wa : wc <= half ? room - plus - wc : half);
+                head_name(c, bb, 1, room - plus - text_w(&FONT_B, a));
             } else
-                head_name(a, set.brk, 1, r);
-        }
-        if (lab) {
-            lx = tx - wl;
-            cv_text(lx, 9, &FONT_T, ext ? "EXT" : "BPM", ext ? C_AMB : C_GRAY);
+                head_name(a, set.brk, 1, room);
         }
         x = 22;
         if (!b)
             x = cv_text(x, 6, &FONT_B, "NO BREAK", C_WHITE);
         else {
-            x = cv_text(x, 6, &FONT_B, a, brk_next >= 0 ? C_AMB : C_WHITE);   /* (amber: still to come) */
+            x = cv_text(x, 6, &FONT_B, a, brk_next >= 0 ? C_AMB : C_WHITE);
             if (set.split) {
                 x = cv_text(x, 6, &FONT_B, " + ", C_GRAY);
                 x = cv_text(x, 6, &FONT_B, c, brk_next >= 0 || !b->split ? C_AMB : C_WHITE);
@@ -608,7 +593,7 @@ static void split_half(const brk_status_t *st, uint32_t keys, uint32_t row, int3
 /* HOME is the main screen: under the waveform a slim row of its five parts (the one open lit; a part in use, its
  * name amber: the split on, a pack break's loop; SPLIT's B part named), then the part open, with
  * the rest of the screen to itself: PERFORM and GENERATOR the 16 slice blocks. SELECT walks the parts and their
- * items (SPLIT's MAIN and B); HOME again the next part; PRESETS the break */
+ * items (SPLIT's MAIN and B); HOME again the next part; ALGORITHM the break */
 #define HS_N 4u                          /* HOME's parts */
 static const uint8_t HS_PG[HS_N] = {PG_HOME, PG_SPLIT, PG_GEN, PG_LOOP};
 static const char *const HS_NAME[HS_N] = {"PERFORM", "SPLIT", "GENERATOR", "LOOP"};

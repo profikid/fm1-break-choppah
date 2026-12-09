@@ -60,8 +60,8 @@ expect ly_on 1
 expect ov_loud 1
 tap HOME
 wait 200
-turn PRESET 1
-turn PRESET 1
+turn ALGO 1
+turn ALGO 1
 wait 400
 expect brk 2
 expect th_pack 1
@@ -224,7 +224,7 @@ tap FX
 key w0 up
 wait 100
 expect guide_step 5
-turn PRESET 1 10
+turn ALGO 1 10
 wait 300
 expect guide_step 6
 tap SEQ

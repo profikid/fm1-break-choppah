@@ -7,4 +7,4 @@ cd "$(dirname "$0")/.."
 mkdir -p app/build/scenarios
 app/build/host/choppah_host tests/scenarios/home.txt app/build/scenarios > app/build/scenarios/home.log 2>&1 || true
 if grep -q "EXPECTATIONS FAILED\|^FAIL" app/build/scenarios/home.log; then grep FAIL app/build/scenarios/home.log; exit 1; fi
-echo "home: ALGORITHM walks HOME's parts (SPLIT's MAIN and B, LOOP) and stops at its ends; HOME again the next part; PRESETS the break, SEL + PRESETS the pattern; SPLIT's B part edits B's own"
+echo "home: SELECT walks HOME's parts (SPLIT's MAIN and B, LOOP) and stops at its ends; HOME again the next part; ALGORITHM changes the break; PRESETS selects the pattern; SPLIT's B part edits B's own"

@@ -34,7 +34,7 @@ tap FX
 wait 100
 key w0 up
 expect guide_step 5
-turn PRESET 1 10
+turn ALGO 1 10
 wait 300
 expect guide_step 6
 tap SEQ
