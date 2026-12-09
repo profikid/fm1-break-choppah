@@ -23,6 +23,7 @@ typedef struct { float ic1, ic2; } svf_t;  /* a TPT state-variable filter (Simpe
 typedef struct { float a1, a2, a3, k; } svf_c;
 
 static volatile brk_fx_t p_fx;
+static volatile float p_wet_override = -1.0f; /* session performance macro; negative follows the saved FX setting */
 static brk_fx_t fx;                      /* the render's copy */
 static float lim_gain = 1.0f, dj_s;      /* the limiter; the DJ filter's smoothed position */
 static svf_t dj_b, dj_e, dj_v;           /* the DJ filter: on the break, its echo throw, its reverb throw */
@@ -464,6 +465,7 @@ float brk_fx_dj_now(void) { return dj_s; }
 
 BRK_COLD void brk_fx_init(void)
 {
+    p_wet_override = -1.0f;
     rv_clear();
     brk_fx_t d;
     brk_mbc_t m;
@@ -487,6 +489,11 @@ BRK_COLD void brk_fx_init(void)
 void brk_fx_set(const brk_fx_t *p)
 {
     *(brk_fx_t *)&p_fx = *p;             /* written whole from the main loop; the render copies it per block */
+}
+
+void brk_fx_set_wet_override(float wet)
+{
+    p_wet_override = wet < 0.0f ? -1.0f : brk_clampf(wet, 0.0f, 1.0f);
 }
 
 void brk_fx_set_ext(uint32_t k, const brk_fxslot_t *s)
@@ -1325,7 +1332,7 @@ void brk_fx_process(const float *in, const float *thru, const float *echo, const
     fx = *(const brk_fx_t *)&p_fx;
     for (k = 0; k < BRK_FX_SLOTS - BRK_FX_SAVED; k++)
         ext_sl[k] = *(const brk_fxslot_t *)&p_ext[k];
-    wet = brk_clampf(fx.wet, 0.0f, 1.0f);
+    wet = p_wet_override < 0.0f ? brk_clampf(fx.wet, 0.0f, 1.0f) : brk_clampf(p_wet_override, 0.0f, 1.0f);
     /* the FILTER pad throws the DJ filter to its target at its speed, with its resonance */
     dj = throw ? brk_clampf(fx.flt_target, -1.0f, 1.0f) : brk_clampf(fx.dj, -1.0f, 1.0f);
     dj_s += (dj - dj_s) * (throw ? 0.01f + 0.3f * brk_clampf(fx.flt_speed, 0.0f, 1.0f) : 0.3f);

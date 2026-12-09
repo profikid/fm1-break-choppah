@@ -241,6 +241,8 @@ void brk_fx_init(void);
 void brk_fx_defaults(brk_fx_t *p);
 void brk_fx_slot_defaults(brk_fxslot_t *s, int type);   /* an effect put into a slot: its own starting settings */
 void brk_fx_set(const brk_fx_t *p);
+/* A temporary performance override for the whole-chain wet mix; a negative value restores the saved setting. */
+void brk_fx_set_wet_override(float wet);
 /* the chain's slots past brk_fx_t's (k: BRK_FX_SAVED .. BRK_FX_SLOTS - 1), from the main loop as brk_fx_set */
 void brk_fx_set_ext(uint32_t k, const brk_fxslot_t *s);
 /* the state of the chain's slots 5 and 6 and the pads' voices: BRK_FX_POOL_ST * BRK_PAD_ST_BYTES, 4-aligned, in the
