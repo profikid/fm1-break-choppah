@@ -33,7 +33,7 @@ static uint8_t *fx_pg(void) { return ui.page == PG_ARP ? &pfx_part : &ui.fx_page
 static const char *const FXP_NAME[BRK_NFXT][3] = {
     {"", "", ""}, {"CUTOFF", "RESO", "MODE"}, {"BITS", "RATE", "DRIVE"}, {"GAIN", "TONE", "LEVEL"},
     {"AMOUNT", "ATTACK", "RELEASE"}, {"RATE", "DEPTH", "FEEDBK"}, {"FREQ", "SPREAD", ""}, {"RATE", "DEPTH", "PAN"},
-    {"SIZE", "TONE", "PRE"}, {"TIME", "FEEDBK", "TONE"}, {"LOW", "MID", "HIGH"}, {"DRIVE", "WARMTH", "WOW"},
+    {"SIZE", "TONE", "PRE"}, {"TIME", "FEEDBK", "TONE"}, {"LOW", "MID", "HIGH"}, {"DRIVE", "TONE", "CHAR"},
     {"LOW", "MID", "HIGH"}, {"DRIVE", "KNEE", "CEILING"}, {"THRESH", "KEY", "RANGE"}};
 
 /* ------------------------------------------------------- MB COMP's detail --- */
@@ -194,6 +194,7 @@ typedef struct {
 static const char *const CH_SLOPE[2] = {"12 DB", "24 DB"}, *const CH_DSHAPE[4] = {"SOFT", "TUBE", "HARD", "FOLD"};
 static const char *const CH_RATIO[8] = {"1.5:1", "2:1", "3:1", "4:1", "6:1", "8:1", "12:1", "20:1"};
 static const char *const CH_WAVE[3] = {"SINE", "TRI", "SQUARE"}, *const CH_RMODE[2] = {"RING", "AM"};
+static const char *const CH_TAPE[4] = {"VINTAGE", "WARM", "CRUNCH", "DUST"};
 static const char *const CH_TSHAPE[4] = {"SINE", "TRI", "SQUARE", "SAW"};
 static const char *const CH_BGTRIG[BG_TRIGS] = {"LEVEL", "DUCK", "STEP", "SLICE"};
 static const char *const CH_BGSCOPE[BG_SCOPES] = {"ALL", "BAND", "BELOW", "ABOVE"};
@@ -230,6 +231,7 @@ static const xk_t XK[] = {
     {"FLUTTER", XU_PCT, 0, 0, {{0}}},
     {"WOW RATE", XU_HZF, 0, 0, {.r = {0.1f, 3.0f}}},
     {"HISS", XU_PCT, 0, 0, {{0}}},
+    {"WOW DEPTH", XU_PCT, 0, 0, {{0}}},
     {"BIAS", XU_PCT, 0, 0, {{0}}},
     {"OUTPUT", XU_DB, 0, 0, {.r = {-12.0f, 0.0f}}},
     {"ATTACK", XU_MSL, 0, 0, {.r = {0.1f, 30.0f}}},
@@ -237,7 +239,7 @@ static const xk_t XK[] = {
     {"TRIGGER", XU_CH, BG_TRIGS, 0, {.ch = CH_BGTRIG}},
     {"GATES", XU_CH, BG_SCOPES, 0, {.ch = CH_BGSCOPE}},
 };
-static const uint8_t XK_AT[BRK_NFXT + 1] = {0, 0, 3, 5, 8, 11, 14, 16, 18, 22, 25, 29, 32, 32, 34, 38};
+static const uint8_t XK_AT[BRK_NFXT + 1] = {0, 0, 3, 5, 8, 11, 14, 16, 18, 22, 25, 29, 33, 33, 35, 39};
 static const xk_t *xk(uint32_t ty, int i)   /* effect ty's MORE knob i, 0 for none */
 {
     uint32_t a = XK_AT[ty % BRK_NFXT] + (uint32_t)(i & 3);
@@ -449,6 +451,7 @@ static void fx_value(uint32_t slot, int i, char *t)
         return;
     }
     case FXT_TAPE * 4 + 0: int_text((int32_t)(v * 24.0f + 0.5f), t); text_cat(t, " DB"); return;
+    case FXT_TAPE * 4 + 2: text_cat(t, CH_TAPE[brk_idx(v, 4u)]); return;
     case FXT_CLIP * 4 + 0: text_cat(t, "+"); int_text((int32_t)(v * 24.0f + 0.5f), t + 1); text_cat(t, " DB"); return;
     case FXT_CLIP * 4 + 1: text_cat(t, v < 0.34f ? "SOFT " : v < 0.67f ? "MID " : "HARD ");
         {
