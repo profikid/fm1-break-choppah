@@ -937,7 +937,7 @@ static void input(void)
         else {
             sl->on ^= 1u;
             ui.fx_page = 0u;
-            app_say(BRK_FXT_NAME[sl->type], sl->on ? "ON" : "BYPASS");
+            app_say(fx_type_name(sl->type), sl->on ? "ON" : "BYPASS");
             changed();
         }
         ui.redraw |= RG_FOOT | RG_BLOCKS;
@@ -1337,7 +1337,7 @@ static void draw_tabs(void)
         } else {
             int_text((int32_t)pfx_sel + 1, pn + 4);
             tab(x, pn, 1);
-            text_cat(part, BRK_FXT_NAME[usl(fxk())->type % BRK_NFXT]);
+            text_cat(part, fx_type_name(usl(fxk())->type));
             if (FXPG) {
                 text_cat(part, " ");
                 text_cat(part, fx_part_name());
@@ -1380,7 +1380,7 @@ static void draw_tabs(void)
             x += 15;                     /* (six of them: A-49i) */
         }
         if (!ui.fx_chain) {
-            text_cat(part, BRK_FXT_NAME[(*chs(ui.fx_focus % BRK_FX_SLOTS)).type]);
+            text_cat(part, fx_type_name((*chs(ui.fx_focus % BRK_FX_SLOTS)).type));
             if (FXPG) {            /* "< MB COMP X-OVER >", "< FILTER MOD >" */
                 text_cat(part, " ");
                 text_cat(part, fx_part_name());
@@ -1508,7 +1508,7 @@ static void page_say(void)
         text_cat(t, "PAD ");
         int_text((int32_t)pfx_sel + 1, t + 4);
         text_cat(t, " ");
-        text_cat(t, BRK_FXT_NAME[usl(fxk())->type % BRK_NFXT]);
+        text_cat(t, fx_type_name(usl(fxk())->type));
         if (FXPG) {
             text_cat(t, " ");
             text_cat(t, fx_part_name());
@@ -1522,7 +1522,7 @@ static void page_say(void)
         text_cat(t, "SLOT ");
         int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, t + 5);
         text_cat(t, " ");
-        text_cat(t, BRK_FXT_NAME[(*chs(ui.fx_focus % BRK_FX_SLOTS)).type]);
+        text_cat(t, fx_type_name((*chs(ui.fx_focus % BRK_FX_SLOTS)).type));
         if (FXPG) {
             text_cat(t, " ");
             text_cat(t, fx_part_name());
@@ -1614,8 +1614,6 @@ static const char *foot_knob(uint32_t i, char *t)
         name = pad_knob_name(ui.shown, (int)i);
         if (!name)
             return 0;
-        if (ui.shown == PAD_DUB && delay_slot() >= 0)
-            name = fx_param_name((uint32_t)delay_slot(), (int)i);   /* (TIME FEEDBK TONE SEND) */
         pad_knob_value(ui.shown, (int)i, t);
         return name;
     }
@@ -1625,7 +1623,7 @@ static const char *foot_knob(uint32_t i, char *t)
         static char cn[16];
         uint32_t c = chain_k(i), ty = (*chs(c)).type % BRK_NFXT;
         cn[0] = 0;
-        text_cat(cn, (*chs(c)).type == FXT_EMPTY ? "EMPTY" : BRK_FXT_NAME[ty]);
+        text_cat(cn, (*chs(c)).type == FXT_EMPTY ? "EMPTY" : fx_type_name(ty));
         if ((*chs(c)).type != FXT_EMPTY)
             mix_text(c, t);
         else
@@ -2316,7 +2314,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
         cu_reply(p[3], 0u, v, sizeof v);
         return 1;
     }
-    if (cmd == 15u) {                    /* GETSND (INFO version 10, docs/PRD_PACKS.md §3.5) {offset, count <= 256} ->
+    if (cmd == 15u) {                    /* GETSND (INFO version 13, docs/PRD_PACKS.md §3.5) {offset, count <= 256} ->
                                           * {offset, bytes}: the sound a pack carries, FXCH then SLCE as the user has
                                           * them (a take playing back: theirs, not the take's), any time */
         const settings_t *z = rp.aside ? &rc_shadow : &set;
@@ -2344,7 +2342,11 @@ int app_sysex(const uint8_t *p, uint32_t n)
                 src = (const uint8_t *)z->mbc_ext + at;
             else if ((at -= sizeof z->mbc_ext) < sizeof z->fxx_ext)
                 src = (const uint8_t *)z->fxx_ext + at;
-            else if ((at -= sizeof z->fxx_ext) < sizeof z->keys)
+            else if ((at -= sizeof z->fxx_ext) < 8u)
+                src = (const uint8_t *)&z->dub_schema + at; /* schema and preset IDs */
+            else if ((at -= 8u) < sizeof z->dub_params)
+                src = (const uint8_t *)z->dub_params + at;  /* params may be aligned after the ID bytes */
+            else if ((at -= sizeof z->dub_params) < sizeof z->keys)
                 src = (const uint8_t *)z->keys + at;
             else if ((at -= sizeof z->keys) < sizeof z->slx)
                 src = (const uint8_t *)z->slx + at;
@@ -2422,7 +2424,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
         if (cmd == 1u) {
             const bank_header_t *h0 = (const bank_header_t *)plat_data(PK_BASE[0]);
             const bank_header_t *h1 = (const bank_header_t *)plat_data(PK_BASE[1]);
-            uint32_t v[6] = {12u | (uint32_t)playing_now() << 8 | n_user << 16 | PK_SECT[0] << 24, PK_CAP(0),
+            uint32_t v[6] = {13u | (uint32_t)playing_now() << 8 | n_user << 16 | PK_SECT[0] << 24, PK_CAP(0),
                              pk_n[0] ? 16u + h0->data_size : 0u, PK_BANKS | pk_n[0] << 8 | pk_n[1] << 16, PK_CAP(1),
                              pk_n[1] ? 16u + h1->data_size : 0u};
             cu_reply(p[3], 0u, (const uint8_t *)v, 24u);

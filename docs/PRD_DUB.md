@@ -187,6 +187,14 @@ Knob changes are immediate and predictable. Navigation follows existing FX accor
 - Optional processing may be reduced under overload before audio stability is compromised.
 - A one-hour soak at the maximum supported instance configuration must complete without audio underruns.
 
+### 9.1 Implementation resource and persistence decision (10 Dec 2026)
+
+The existing `CH_DUB_LEN` allocation is 30,720 interleaved `int16_t` samples (61,440 bytes total). It is partitioned at startup into three fixed, non-aliasing regions of 10,240 samples each: two chain instances and the DUB pad. Each region holds 5,120 stereo frames, about 232 ms at the 22,050 Hz delay rate. A third chain DUB slot is shown as unavailable; it never borrows another instance's line. This keeps the existing delay-buffer allocation size and adds no render-time allocation. The supported two-chain-plus-pad limit and shorter per-instance maximum take priority over the former single-line delay duration.
+
+The settings object appends a versioned DUB schema, independent preset IDs and parameter snapshots for six chain slots plus the pad. The `FXCH` pack chunk keeps its first 852 bytes intact and adds a 372-byte extension (schema, seven preset IDs, seven 52-byte parameter records), making the current chunk 1,224 bytes. INFO 13 advertises the extended 1,400-byte `GETSND` image (`FXCH` + 176-byte `SLCE`); INFO 10–12 keep the legacy 1,028-byte image. Pack install strips the extension for older firmware. This preserves old reads while making the new snapshots portable.
+
+Host engine, settings/pack round-trip and UI simulator checks are the software evidence for this implementation. Target firmware size/RAM verification, listening and the maximum-instance soak on a physical FM-1 remain release acceptance items.
+
 ## 10. Acceptance criteria
 
 ### Architecture / isolation

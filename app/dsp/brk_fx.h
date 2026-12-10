@@ -95,6 +95,26 @@ typedef struct {
 #define BRK_DUB_DIVS 4u
 extern const char *const BRK_DUB_DIV_NAME[BRK_DUB_DIVS];
 
+/* DUB's shared parameter model. The six chain slots each keep their own parameters; the performance pad uses slot
+ * BRK_FX_SLOTS. division is a BRK_DLY_DIVS index. The final two bytes are reserved for schema growth. */
+#define BRK_DUB_PRESETS 12u
+#define BRK_DUB_CHAIN_INSTANCES 2u   /* the fixed delay pool can hold two FX slots plus the performance pad */
+#define BRK_DUB_PARAM_INSTANCES (BRK_FX_SLOTS + 1u)
+typedef struct {
+    uint8_t division;                 /* BRK_DLY_DIVS index */
+    uint8_t filter_mode;              /* 0 off, 1 low-pass, 2 high-pass */
+    uint8_t freeze;                   /* controlled recirculation, independent of the feedback knob */
+    uint8_t safe;                     /* cap feedback at the safe limit unless frozen */
+    float feedback, tone, mix;        /* 0..1 */
+    float drive, width, input, output; /* 0..1; input/output map to 0..2x */
+    float mod_rate, mod_depth, feedback_pan; /* 0..1 */
+    float cutoff, duck;               /* 0..1 */
+} brk_dub_params_t;
+typedef char brk_dub_params_fit[(sizeof(brk_dub_params_t) == 52u) ? 1 : -1];
+extern const char *const BRK_DUB_PRESET_NAME[BRK_DUB_PRESETS];
+void brk_fx_dub_preset(uint32_t id, brk_dub_params_t *out);
+uint32_t brk_fx_dub_nearest_preset(const brk_dub_params_t *p);
+
 /* MB COMP's detail (PRD A-49a), one per slot (kept apart from brk_fxslot_t: the settings only grow at the end).
  * The slot's p[0..2] stay each band's AMOUNT, a macro scaling the band's threshold and ratio from untouched (0) to as
  * set here (1); its mix stays the parallel mix. Everything 0..1 as the slots' settings, mapped by brk_mb_*() below */
@@ -271,8 +291,12 @@ void brk_fx_layer(const float *lay);
 void brk_fx_sources(const float *fills, const float *loops, const float *shots);
 void brk_fx_route(const uint8_t *at, const float *wet, uint32_t dj, float pads, float out);
 uint32_t brk_fx_pad_busy(void);          /* bit v: voice v still sounds (on, fading or its tail ringing) */
-/* the dub delay's line: 16-bit mono in the caller's RAM (the app's pool), and the tempo it follows */
+/* The fixed DUB pool is split into two independent FX-slot lines and one independent performance-pad line. */
 void brk_fx_delay_buffer(int16_t *buf, uint32_t n);
+void brk_fx_set_dub(uint32_t instance, const brk_dub_params_t *params);
+int brk_fx_dub_available(uint32_t instance); /* chain slot 0..5, or the pad at BRK_FX_SLOTS */
+float brk_fx_dub_level(uint32_t instance);   /* recent wet peak for the instance-aware visual */
+void brk_fx_dub_swap_slots(uint32_t a, uint32_t b); /* keep a DUB tail attached to its settings on chain reorder */
 void brk_fx_tempo(float bpm);
 float brk_fx_dj_now(void);               /* where the DJ filter is right now, -1..1 (for the screen) */
 /* in: the break, through the DJ filter, then the chain; thru: joins it after the DJ filter, into the chain (the drums

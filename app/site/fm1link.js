@@ -21,6 +21,8 @@
 // pack carries (chpk.js FXCH then SLCE, SOUND_BYTES), any time. A pack's FXCH, SLCE and PATN are set as it comes in.
 // The screen reader's HELLO (F0 7D 53 52 01 01 F7) names the firmware.
 
+import { FXCH_BYTES, FXCH_LEGACY_BYTES, SLCE_BYTES, SOUND_BYTES, SOUND_LEGACY_BYTES } from "./chpk.js";
+
 export const ERR = { 1: "CHOPPAH is playing: stop it (PLAY) and try again.", 2: "The pack doesn't fit.",
   3: "The flash could not be written.", 4: "The pack as written doesn't check: send it again." };
 export const TRIES = 8;
@@ -30,7 +32,6 @@ export const LAYER_AT = 1604 + 728, LAYER_BYTES = 1520 - 728;   /* GETSET's laye
 /* the recordings' image (app.c pats, rc_ev): the table (magic "PAT2", the events in use, their CRC, 4 reserved, 16
    patterns of 16 bytes), then the events */
 export const REC_TABLE = 16 + 16 * 16, REC_MAGIC = 0x32544150, REC_SLOTS = 1916;
-export const SOUND_BYTES = 852 + 176;   /* GETSND's: chpk.js FXCH_BYTES (the six slots) + SLCE_BYTES */
 
 export function pack7(b) {
   const o = [];
@@ -220,9 +221,10 @@ export class FM1Link {
   get sound() { return !!this.dev && this.dev.proto >= 10; }
   async getSound() {
     if (!this.sound) throw new Error("this CHOPPAH can't give its sound to a pack: update it (CHOPPAH 1.11, INFO version 10)");
-    const out = new Uint8Array(SOUND_BYTES);
-    for (let at = 0; at < SOUND_BYTES; at += 256) {
-      const n = Math.min(256, SOUND_BYTES - at);
+    const size = this.dev.proto >= 13 ? SOUND_BYTES : SOUND_LEGACY_BYTES;
+    const out = new Uint8Array(size);
+    for (let at = 0; at < size; at += 256) {
+      const n = Math.min(256, size - at);
       const r = await this.must(15, [...u32(at), ...u32(n)], 3000, (a) => a.data.length >= 4 && word(a.data, 0) === at);
       if (r.code) throw new Error("GETSND " + r.code);
       out.set(r.data.subarray(4, 4 + n), at);
@@ -233,12 +235,13 @@ export class FM1Link {
      its patterns (patn null when nothing is recorded or drummed) */
   async packSound() {
     const img = await this.getSound(), rec = await this.recordings();
+    const fxBytes = this.dev.proto >= 13 ? FXCH_BYTES : FXCH_LEGACY_BYTES;
     let any = false;
     for (let i = 0; i < 16 && !any; i++) {
       const o = 16 + 16 * i;
       any = !!(rec[o + 2] | rec[o + 3] | rec[o + 8] | rec[o + 9] | rec[o + 10] | rec[o + 11] | rec[o + 12] | rec[o + 13]);
     }
-    return { fxch: img.slice(0, 852), slce: img.slice(852), patn: any ? rec : null };
+    return { fxch: img.slice(0, fxBytes), slce: img.slice(fxBytes, fxBytes + SLCE_BYTES), patn: any ? rec : null };
   }
 
   /* --- the pack's state live (INFO version 4) --- */

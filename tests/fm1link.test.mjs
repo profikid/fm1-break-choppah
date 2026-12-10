@@ -199,8 +199,7 @@ for (const faults of [{ proto: 3, name: "CHOPPAH 1.7.0" },
   link.close();
 }
 
-/* the pack's sound and patterns (INFO 10, CHOPPAH 1.11): taken from one FM-1 (GETSND, GETREC) into a pack, installed on
-   another, which has them as it comes in; an older FM-1 has neither GETSND nor them */
+/* the pack's sound and patterns (INFO 10+): both legacy and extended DUB images move through GETSND and pack install */
 {
   let F = fm1({ proto: 10, name: "CHOPPAH 1.11", seed: 9, pIn: 0.05, pOut: 0.05 });
   const rec = new Uint8Array(272 + 8), rv = new DataView(rec.buffer);
@@ -228,6 +227,27 @@ for (const faults of [{ proto: 3, name: "CHOPPAH 1.7.0" },
   link = await FM1Link.open(); await link.info();
   assert.equal(link.sound, false);
   await assert.rejects(link.getSound(), /update/);
+  link.close();
+}
+
+/* INFO 13 carries the independent DUB snapshots; installation downgrades to the legacy chain for INFO 12 */
+{
+  let F = fm1({ proto: 13, name: "CHOPPAH 2.2", seed: 17 });
+  let link = await FM1Link.open(); await link.info();
+  const s = await link.packSound();
+  assert.equal(s.fxch.length, P.FXCH_BYTES);
+  assert.equal(s.slce.length, P.SLCE_BYTES);
+  assert.deepEqual([...s.fxch, ...s.slce], [...F.snd], "GETSND returns complete DUB extension and slices");
+  link.close();
+  const pk = pack(["AMEN"], 20000, { overlay: false, name: "DUB EXTENSION" });
+  const withSound = P.parsePack(P.buildPack({ meta: pk.meta, bank: pk.bank, fxchChunk: s.fxch, slceChunk: s.slce }));
+  F = fm1({ proto: 12, name: "CHOPPAH 2.1" });
+  link = await FM1Link.open(); await link.info();
+  await link.install(P.installImages(withSound, 12));
+  const downgraded = new Uint8Array(P.SOUND_LEGACY_BYTES);
+  downgraded.set(s.fxch.subarray(0, P.FXCH_LEGACY_BYTES), 0);
+  downgraded.set(s.slce, P.FXCH_LEGACY_BYTES);
+  assert.deepEqual([...F.snd], [...downgraded], "INFO 12 gets the legacy 852-byte FXCH layout");
   link.close();
 }
 

@@ -211,7 +211,8 @@ export function parsePack(bytes) {
   const loopB = one("LOOP"), shotB = one("SHOT"), shexB = one("SHEX"), padsB = one("PADS"), kmapB = one("KMAP");
   const fxchB = one("FXCH"), slceB = one("SLCE"), patnB = one("PATN"), midiB = one("MIDI");
   const midi = midiB ? readMidiChunk(midiB) : null;
-  if (fxchB && fxchB.length !== FXCH_BYTES) fail(`FXCH: the FX chain, ${FXCH_BYTES} bytes`);
+  if (fxchB && fxchB.length !== FXCH_BYTES && fxchB.length !== FXCH_LEGACY_BYTES)
+    fail(`FXCH: the FX chain, ${FXCH_LEGACY_BYTES} or ${FXCH_BYTES} bytes`);
   if (slceB && slceB.length !== SLCE_BYTES) fail(`SLCE: the slices, ${SLCE_BYTES} bytes`);
   if (patnB) readPatterns(patnB);
   const loops = loopB ? readLoops(loopB, overlay) : [], shots = shotB ? readShots(shotB) : [];
@@ -349,7 +350,8 @@ export function buildPack(p) {
   if (p.shotExtChunk) chunks.push({ tag: "SHEX", data: p.shotExtChunk });
   if (p.padsChunk) { if (p.padsChunk.length !== PADS_BYTES) throw new Error(`PADS: ${PADS_BYTES} bytes`); chunks.push({ tag: "PADS", data: p.padsChunk }); }
   if (p.keysChunk) { if (p.keysChunk.length !== KMAP_BYTES) throw new Error(`KMAP: ${KMAP_BYTES} bytes`); chunks.push({ tag: "KMAP", data: p.keysChunk }); }
-  if (p.fxchChunk) { if (p.fxchChunk.length !== FXCH_BYTES) throw new Error(`FXCH: ${FXCH_BYTES} bytes`); chunks.push({ tag: "FXCH", data: p.fxchChunk }); }
+  if (p.fxchChunk) { if (p.fxchChunk.length !== FXCH_BYTES && p.fxchChunk.length !== FXCH_LEGACY_BYTES)
+    throw new Error(`FXCH: ${FXCH_LEGACY_BYTES} or ${FXCH_BYTES} bytes`); chunks.push({ tag: "FXCH", data: p.fxchChunk }); }
   if (p.slceChunk) { if (p.slceChunk.length !== SLCE_BYTES) throw new Error(`SLCE: ${SLCE_BYTES} bytes`); chunks.push({ tag: "SLCE", data: p.slceChunk }); }
   if (p.patnChunk) chunks.push({ tag: "PATN", data: patternsChunk(p.patnChunk) });
   if (p.midiChunk) { readMidiChunk(p.midiChunk); chunks.push({ tag: "MIDI", data: p.midiChunk }); }
@@ -805,17 +807,24 @@ export function keysReordered(keys, kind, order) {
   return keys ? keys.map((k) => (k.kind !== kind ? k : order.includes(k.index) ? { kind, index: order.indexOf(k.index) } : { kind: "fx" })) : keys;
 }
 
-/* The pack's sound and patterns (CHOPPAH 1.11, INFO version 10, docs/PRD_PACKS.md §3.5). The FM-1 sets them when the
+/* The pack's sound and patterns (CHOPPAH INFO version 10+, docs/PRD_PACKS.md §3.5). The FM-1 sets them when the
    pack comes in; from then on they are the player's. The bytes are the FM-1's own (app.c settings_t, pats, rc_ev):
-     FXCH  the FX chain: brk_fx_t (116: 4 slots of 20, wet, dj, the FILTER pad's throw, the DUB pad's delay), brk_mbc_t
+     FXCH  the FX chain: brk_fx_t (116: 4 slots of 20, wet, dj, the FILTER pad's throw, legacy DUB values), brk_mbc_t
            x 4 (80 each: MB COMP's detail), brk_fxx_t x 4 (36 each: every slot's MORE and MOD pages), then slots 5 and 6
-           (settings_t fx_ext, mbc_ext, fxx_ext: 2 x 20, 2 x 80, 2 x 36): 852 bytes
+           (settings_t fx_ext, mbc_ext, fxx_ext: 2 x 20, 2 x 80, 2 x 36): 852 bytes. New images append the DUB schema,
+           seven preset IDs, and seven independent 52-byte parameter snapshots (1,224 bytes total).
      SLCE  the slices: brk_keyset_t x 16 (each white key's loop: len, pitch, start, mode), brk_slicefx_t x 16 (each
            slice's own effect: type, amount, tone, level), brk_padset_t (48: the pads' own settings): 176 bytes
      PATN  the patterns: the recorder's image as GETREC reads it (fm1link.js recordings()): the PAT2 table (272) and
            its events (4 bytes each, up to 1,916)
    GETSND (15) reads FXCH then SLCE as the FM-1 has them (fm1link.js sound()). */
-export const FXCH_BYTES = 852, FX_SLOTS = 6, SLCE_BYTES = 176, SOUND_BYTES = FXCH_BYTES + SLCE_BYTES;
+export const FXCH_LEGACY_BYTES = 852, FX_SLOTS = 6, DUB_INSTANCES = 7, DUB_PARAM_BYTES = 52;
+export const FXCH_BYTES = FXCH_LEGACY_BYTES + 8 + DUB_INSTANCES * DUB_PARAM_BYTES;
+export const SLCE_BYTES = 176, SOUND_BYTES = FXCH_BYTES + SLCE_BYTES;
+export const SOUND_LEGACY_BYTES = FXCH_LEGACY_BYTES + SLCE_BYTES;
+const DUB_DEFAULT = { division: 2, filterMode: 1, freeze: 0, safe: 1, feedback: 0.88, tone: 0.78, mix: 0.85,
+  drive: 0.25, width: 1, input: 0.5, output: 0.5, modRate: 0.18, modDepth: 0.05, feedbackPan: 0.6, cutoff: 0.52, duck: 0 };
+const DUB_FLOATS = ["feedback", "tone", "mix", "drive", "width", "input", "output", "modRate", "modDepth", "feedbackPan", "cutoff", "duck"];
 export const PATN_TABLE = 272, PATN_MAGIC = 0x32544150, PATN_EVENTS = 1916, NPATTERNS = 16;
 export const SLICE_FX = ["OFF", "LO-PASS", "HI-PASS", "CRUNCH", "DRIVE", "RING MOD", "ECHO", "VERB"];
 export const KEY_MODES = ["LOOP", "PING-PONG", "REVERSE", "ONE SHOT"];
@@ -832,7 +841,8 @@ export function soundChunks(img) {
 /* FXCH -> {slots: [{type, name, on, p [3], mix, x [8], mb (MB COMP's: thr, ratio, att, rel, gain [3], xlo, xhi, knee,
    out, solo)}], wet, dj, filter {target, res, speed}, dub {div, fb, tone, mix}} (everything 0..1 as the FM-1 keeps it) */
 export function readFxChain(b) {
-  if (!b || b.length !== FXCH_BYTES) throw new Error(`FXCH: the FX chain, ${FXCH_BYTES} bytes`);
+  if (!b || (b.length !== FXCH_BYTES && b.length !== FXCH_LEGACY_BYTES))
+    throw new Error(`FXCH: the FX chain, ${FXCH_LEGACY_BYTES} or ${FXCH_BYTES} bytes`);
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const slots = Array.from({ length: FX_SLOTS }, (_, i) => {
     const { o, m, x } = fxAt(i), t = b[o] < FX_TYPES.length ? b[o] : 0, mb = {};
@@ -841,13 +851,23 @@ export function readFxChain(b) {
     return { type: t, name: FX_TYPES[t], on: b[o + 1] ? 1 : 0, p: [0, 1, 2].map((k) => f32(dv, o + 4 + 4 * k)),
       mix: f32(dv, o + 16), x: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => f32(dv, x + 4 * k)), mb };
   });
-  return { slots, wet: f32(dv, 80), dj: f32(dv, 84), filter: { target: f32(dv, 88), res: f32(dv, 92), speed: f32(dv, 96) },
+  const result = { slots, wet: f32(dv, 80), dj: f32(dv, 84), filter: { target: f32(dv, 88), res: f32(dv, 92), speed: f32(dv, 96) },
     dub: { div: b[100], fb: f32(dv, 104), tone: f32(dv, 108), mix: f32(dv, 112) } };
+  if (b.length === FXCH_BYTES && b[FXCH_LEGACY_BYTES] === 1) {
+    result.dubInstances = Array.from({ length: DUB_INSTANCES }, (_, i) => {
+      const o = FXCH_LEGACY_BYTES + 8 + i * DUB_PARAM_BYTES, p = { preset: b[FXCH_LEGACY_BYTES + 1 + i],
+        division: b[o], filterMode: b[o + 1], freeze: b[o + 2], safe: b[o + 3] };
+      DUB_FLOATS.forEach((k, j) => { p[k] = f32(dv, o + 4 + 4 * j); });
+      return p;
+    });
+  }
+  return result;
 }
 /* readFxChain's shape back to FXCH, over base (the FXCH it came from: what it doesn't say stays as there) */
 export function fxChainChunk(c, base = null) {
   const out = base ? Uint8Array.from(base) : new Uint8Array(FXCH_BYTES), dv = new DataView(out.buffer);
-  if (out.length !== FXCH_BYTES) throw new Error(`FXCH: ${FXCH_BYTES} bytes`);
+  if (out.length !== FXCH_BYTES && out.length !== FXCH_LEGACY_BYTES)
+    throw new Error(`FXCH: ${FXCH_LEGACY_BYTES} or ${FXCH_BYTES} bytes`);
   const u = (v, d, lo = 0, hi = 1) => (Number.isFinite(+v) && v !== null ? clamp(+v, lo, hi) : d);
   (c.slots || []).slice(0, FX_SLOTS).forEach((s, i) => {
     const { o, m, x } = fxAt(i);
@@ -869,6 +889,45 @@ export function fxChainChunk(c, base = null) {
     dv.setFloat32(96, u(c.filter.speed, f32(dv, 96)), true); }
   if (c.dub) { out[100] = num(c.dub.div, 0, 3, out[100]); dv.setFloat32(104, u(c.dub.fb, f32(dv, 104), 0, 0.95), true);
     dv.setFloat32(108, u(c.dub.tone, f32(dv, 108)), true); dv.setFloat32(112, u(c.dub.mix, f32(dv, 112)), true); }
+  let dubInstances = c.dubInstances || (out.length === FXCH_BYTES ? readFxChain(out).dubInstances : null);
+  if (!base && !dubInstances) dubInstances = Array.from({ length: DUB_INSTANCES }, () => ({ ...DUB_DEFAULT }));
+  if (dubInstances && c.dub && !c.dubInstances) {
+    dubInstances = dubInstances.map((p) => ({ ...p }));
+    Object.assign(dubInstances[FX_SLOTS], {
+      division: num(c.dub.div, 0, 0, 3) + 1,
+      feedback: u(c.dub.fb, dubInstances[FX_SLOTS].feedback, 0, 0.95),
+      tone: u(c.dub.tone, dubInstances[FX_SLOTS].tone),
+      mix: u(c.dub.mix, dubInstances[FX_SLOTS].mix),
+    });
+  }
+  if (out.length === FXCH_BYTES && dubInstances) {
+    out[FXCH_LEGACY_BYTES] = 1;
+    for (let i = 0; i < DUB_INSTANCES; i++) {
+      const p = dubInstances[i] || DUB_DEFAULT, o = FXCH_LEGACY_BYTES + 8 + i * DUB_PARAM_BYTES;
+      out[FXCH_LEGACY_BYTES + 1 + i] = num(p.preset, 0, 11, 0);
+      out[o] = num(p.division, 0, 7, DUB_DEFAULT.division);
+      out[o + 1] = num(p.filterMode, 0, 2, DUB_DEFAULT.filterMode);
+      out[o + 2] = num(p.freeze, 0, 1, 0);
+      out[o + 3] = num(p.safe, 0, 1, 1);
+      DUB_FLOATS.forEach((k, j) => dv.setFloat32(o + 4 + 4 * j, u(p[k], DUB_DEFAULT[k]), true));
+    }
+    /* Keep the 1.11 prefix readable by older firmware, and canonical with the extended instance snapshot. */
+    for (let i = 0; i < FX_SLOTS; i++) {
+      const { o } = fxAt(i), p = dubInstances[i] || DUB_DEFAULT;
+      if (out[o] !== 9) continue;
+      dv.setFloat32(o + 4, num(p.division, 0, 7, DUB_DEFAULT.division) / 7, true);
+      dv.setFloat32(o + 8, u(p.feedback, DUB_DEFAULT.feedback, 0, 0.98), true);
+      dv.setFloat32(o + 12, u(p.tone, DUB_DEFAULT.tone), true);
+      dv.setFloat32(o + 16, u(p.mix, DUB_DEFAULT.mix), true);
+    }
+    {
+      const p = dubInstances[FX_SLOTS] || DUB_DEFAULT, d = num(p.division, 0, 7, DUB_DEFAULT.division);
+      out[100] = d <= 1 ? 0 : d >= 4 ? 3 : d - 1;
+      dv.setFloat32(104, u(p.feedback, DUB_DEFAULT.feedback, 0, 0.95), true);
+      dv.setFloat32(108, u(p.tone, DUB_DEFAULT.tone), true);
+      dv.setFloat32(112, u(p.mix, DUB_DEFAULT.mix), true);
+    }
+  }
   return out;
 }
 const PADSET_F = ["roll_decay", "roll_pitch", "rev_speed", "dbl_pitch", "half_speed", "stop_beats", "spin_steps", "gate_len",
@@ -951,7 +1010,7 @@ export function noAt(img) {
 }
 
 /* what an FM-1 is sent for a pack (parsePack's), by the break manager's version INFO tells (proto): 10 (CHOPPAH 1.11)
- * also its sound and patterns (FXCH, SLCE, PATN); 7 (CHOPPAH 2.0) the
+ * also its sound and patterns (FXCH, SLCE, PATN), with the DUB extension at 13; 7 (CHOPPAH 2.0) the
  * v2 banks, with the theme, the LOOP settings and the overlay (2.0's fills and MATHCORE went on 6 Dec 2026); 5 (1.8) the
  * layer; 3 (CHOPPAH 1.7 on) the v2 banks, with the theme, the LOOP settings and the overlay; 2 (1.6) the breaks
  * alone, in v1 banks; 1 (1.4-1.5) can't take a pack. -> [bank 1, bank 2 or null], bank 2 nudged off "AT" (the hub's
@@ -964,6 +1023,8 @@ export function installImages(pk, proto, caps = BANK_CAPS) {
     ly ? chunkBytes(pk.shotChunk) : 0, ly ? chunkBytes(pk.shotExtChunk) : 0, sn ? chunkBytes(pk.patnChunk) : 0, md ? chunkBytes(pk.midiChunk) : 0] : 0);
   if (!L) throw new Error("the pack doesn't fit this FM-1's banks");
   const [k0] = L;
+  const fxchChunk = sn && proto < 13 && pk.fxchChunk && pk.fxchChunk.length === FXCH_BYTES
+    ? pk.fxchChunk.subarray(0, FXCH_LEGACY_BYTES) : pk.fxchChunk;
   /* the layout counts the breaks and the big chunks; bank 1 also carries the pack's own (PACK, THEM, SSET, PADS: a few
      KB). When they tip it over, a break moves to bank 2, and another, until it fits */
   let imgs = null, why = null;
@@ -974,7 +1035,7 @@ export function installImages(pk, proto, caps = BANK_CAPS) {
         ? deviceBanks(pk.slots, k, pk.meta, { overlay: pk.overlay, caps,
           loopChunk: ly ? pk.loopChunk : null, shotChunk: ly ? pk.shotChunk : null, shotExtChunk: ly ? pk.shotExtChunk : null, padsChunk: ly ? pk.padsChunk : null,
           keysChunk: ly ? installKeys(pk) : null,
-          fxchChunk: sn ? pk.fxchChunk : null, slceChunk: sn ? pk.slceChunk : null, patnChunk: sn ? pk.patnChunk : null,
+          fxchChunk: sn ? fxchChunk : null, slceChunk: sn ? pk.slceChunk : null, patnChunk: sn ? pk.patnChunk : null,
           midiChunk: md ? pk.midiChunk : null })
         : [buildBank(pk.slots.slice(0, k)), k < pk.slots.length ? buildBank(pk.slots.slice(k)) : null];
     } catch (e) { why = e; }

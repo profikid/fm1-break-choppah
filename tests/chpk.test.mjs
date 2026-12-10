@@ -242,6 +242,8 @@ console.log("chpk: all good");
   dv.setFloat32(80, 0.8, true); dv.setFloat32(84, -0.2, true); snd[100] = 2;
   snd[580] = 14; snd[581] = 1; dv.setFloat32(596, 0.6, true);                         /* slot 5: BAND GATE, on */
   const F = P.FXCH_BYTES;
+  snd[P.FXCH_LEGACY_BYTES] = 1; snd[P.FXCH_LEGACY_BYTES + 1] = 2;
+  dv.setFloat32(P.FXCH_LEGACY_BYTES + 8 + 4, 0.72, true);                            /* DUB slot 1: independent snapshot */
   snd[F] = 4; dv.setInt8(F + 1, -5); snd[F + 2] = 3; snd[F + 3] = 2;                   /* key 1: 2 slices, -5, REVERSE */
   snd[F + 64 + 4] = 6; snd[F + 64 + 5] = 40; snd[F + 64 + 7] = 90;                    /* slice 2: ECHO 40 %, level 90 */
   snd[F + 128] = 2; dv.setFloat32(F + 136, -0.5, true);                               /* the pads: roll 1 at 1/16, decay */
@@ -257,6 +259,7 @@ console.log("chpk: all good");
   assert.equal(P.readFxChain(P.fxChainChunk({ slots: [{}, {}, {}, {}, {}, { type: 9, on: 1 }] }, fxch)).slots[5].name, "DELAY", "slot 6 written");
   assert.equal(pk.fxChain.slots[0].p[0], 0.25); assert.equal(pk.fxChain.slots[1].mb.solo, 2);
   assert.ok(Math.abs(pk.fxChain.wet - 0.8) < 1e-6); assert.equal(pk.fxChain.dub.div, 2);
+  assert.equal(pk.fxChain.dubInstances[0].preset, 2); assert.ok(Math.abs(pk.fxChain.dubInstances[0].feedback - 0.72) < 1e-6);
   assert.deepEqual(pk.slices.keys[0], { len: 4, slices: 2, pitch: -5, start: 3, mode: 2, modeName: "REVERSE" });
   assert.deepEqual(pk.slices.slicefx[1], { type: 6, name: "ECHO", amount: 40, tone: 0, level: 90 });
   assert.equal(pk.slices.pads.roll_div[0], 2); assert.equal(pk.slices.pads.roll_decay, -0.5);
@@ -264,7 +267,11 @@ console.log("chpk: all good");
   assert.equal(pk.patterns.patterns[1].next, 2); assert.equal(pk.patterns.patterns[1].take, true);
   assert.equal(pk.patterns.patterns[0].next, null); assert.equal(pk.patnChunk.length, img.length, "PATN cut to its events");
   assert.ok(P.hasPatterns(pk.patnChunk));
-  assert.deepEqual([...P.fxChainChunk(pk.fxChain, fxch)], [...fxch], "FXCH back as read");
+  const fxRound = P.fxChainChunk(pk.fxChain, fxch), fxRead = P.readFxChain(fxRound);
+  assert.deepEqual([...fxRound.subarray(P.FXCH_LEGACY_BYTES)], [...fxch.subarray(P.FXCH_LEGACY_BYTES)], "DUB extension back as read");
+  assert.ok(Math.abs(fxRead.slots[0].p[0] - fxRead.dubInstances[0].division / 7) < 1e-6,
+    "legacy DUB time is canonical with its extended instance snapshot");
+  assert.equal(P.readFxChain(fxch.slice(0, P.FXCH_LEGACY_BYTES)).dubInstances, undefined, "legacy FXCH remains readable");
   assert.deepEqual([...P.slicesChunk(pk.slices, slce)], [...slce], "SLCE back as read");
   const ed = P.readSlices(P.slicesChunk({ keys: [{ pitch: 40, mode: "ONE SHOT" }], slicefx: [{ type: "VERB", level: 300 }] }, slce));
   assert.deepEqual([ed.keys[0].pitch, ed.keys[0].mode, ed.slicefx[0].name, ed.slicefx[0].level], [12, 3, "VERB", 100], "edits held in range");
@@ -273,7 +280,10 @@ console.log("chpk: all good");
   const tags = (b) => { const d = new DataView(b.buffer, b.byteOffset), n = d.getUint16(6, true); let at = 16 + 168 * n; const c = d.getUint32(at, true), t = {};
     at += 4; for (let i = 0; i < c; i++) { const len = d.getUint32(at + 4, true); t[String.fromCharCode(...b.subarray(at, at + 4))] = b.subarray(at + 8, at + 8 + len); at += 8 + len + (-len & 3); } return t; };
   const t10 = tags(P.installImages(pk, 10)[0]);
-  assert.deepEqual([...t10.FXCH], [...fxch]); assert.deepEqual([...t10.SLCE], [...slce]); assert.deepEqual([...t10.PATN], [...img]);
+  assert.deepEqual([...t10.FXCH], [...fxch.subarray(0, P.FXCH_LEGACY_BYTES)], "INFO 10 gets the legacy FXCH prefix");
+  assert.deepEqual([...t10.SLCE], [...slce]); assert.deepEqual([...t10.PATN], [...img]);
+  const t13 = tags(P.installImages(pk, 13)[0]);
+  assert.deepEqual([...t13.FXCH], [...fxch], "INFO 13 keeps the DUB instance extension");
   const t9 = tags(P.installImages(pk, 9)[0]);
   assert.ok(!t9.FXCH && !t9.SLCE && !t9.PATN, "an FM-1 before 1.11: none of them");
   const bad = img.slice(); bad[16 + 16 + 5] = 40;
