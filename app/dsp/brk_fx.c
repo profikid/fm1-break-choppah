@@ -444,9 +444,9 @@ void brk_fx_defaults(brk_fx_t *p)
     p->flt_speed = 0.5f;
     p->dub_div = 1u;                     /* 3/16: the dub classic */
     p->rsv[0] = p->rsv[1] = p->rsv[2] = 0u;
-    p->dub_fb = 0.6f;
-    p->dub_tone = 0.5f;
-    p->dub_mix = 0.6f;
+    p->dub_fb = 0.88f;                    /* a confident, long dub tail straight out of the box */
+    p->dub_tone = 0.78f;                  /* keep the first repeats present before they darken */
+    p->dub_mix = 0.85f;                   /* the throw should be unmistakable */
 }
 
 void brk_fx_delay_buffer(int16_t *buf, uint32_t n)
