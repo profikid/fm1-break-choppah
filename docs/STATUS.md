@@ -2,11 +2,22 @@
 
 **Current product/UI authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This document tracks implementation evidence or release acceptance; it does not define alternate product behaviour.
 
-**Baseline snapshot 2026-12-01; incremental requirement updates through 2026-12-07.** The build-budget and benchmark figures below are historical baseline data, not current release measurements. Firmware source audited at `369f00c` (the fills' work follows it; the hub is not audited
-here) · hub `profikid/choppah-hub` main at
-`aace3c1` · hardware: the M-VAVE FM-1 (JieLi AC791N, the package's product `FM-1_8600`), CHOPPAH 1.9 as on
-choppah.app/beta (the fills are the 2.0). Issue #12. This file is the one place each requirement's state is read from; the PRDs' own status
-lines point here and say nothing that disagrees with it. When something changes, change it here, with a date.
+**Historical evidence matrix:** baseline snapshot 2026-12-01 with incremental updates through 2026-12-09. It is not a current release checklist and its old build-budget figures are not current measurements. Some rows below refer to superseded MATHCORE / FILL work; those are historical evidence only and must not be interpreted as current product scope.
+
+**Current release authority:** [RELEASE_2.0.md](RELEASE_2.0.md) and [FIRMWARE_RELEASE_TODOS.md](FIRMWARE_RELEASE_TODOS.md). Current product scope is [PRD.md](PRD.md); interaction rules are [CHOPPAH_DESIGN_SYSTEM.md](CHOPPAH_DESIGN_SYSTEM.md).
+
+**Hardware status:** no physical FM-1 acceptance record is present in this document as of 10 December 2026. CPU, timing, flash-write safety, gapless break changes, MIDI stability and long-soak gates remain release-blocking until evidenced in [HARDWARE_CHECK.md](HARDWARE_CHECK.md). Do not mark a feature HW based on host tests or emulator behaviour.
+
+| State | Means |
+| --- | --- |
+| **HW** | Passed on a physical FM-1, with the record (firmware SHA, device and log/recording) in `docs/HARDWARE_CHECK.md` |
+| **HOST** | In source and held by automated CI tests |
+| **SRC** | In source without an automated test holding it |
+| **HUB** | Hub-side implementation, held by Hub tests |
+| **OPEN** | Not built or not passing |
+| **DEF** | Deferred, changed or superseded; read the row's note |
+
+**Important:** this matrix is detailed historical requirement evidence, not proof that the current default branch is release-ready. Reconcile any row used for 2.0 against current source, current tests and the exact candidate SHA before release.
 
 | State | Means |
 | --- | --- |
