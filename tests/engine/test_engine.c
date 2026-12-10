@@ -1077,6 +1077,61 @@ static void test_dub_instances(void)
     CHECK(brk_fx_dub_capped_ms(BRK_DUB_PAD) > 100.0f && brk_fx_dub_capped_ms(BRK_DUB_PAD) < 697.0f,
           "a time past the pool is capped to the line's share (%.0f ms of 3000)", brk_fx_dub_capped_ms(BRK_DUB_PAD));
     brk_fx_tempo(170.0f);
+    /* the pad alone on a long time (6/16), frozen; then a DUB comes into the chain: the pad's line stays where it was */
+    brk_fx_defaults(&p);
+    brk_fx_set(&p);
+    brk_fx_delay_buffer(line, DUB_POOL);
+    brk_fx_dub_preset(0u, &pad);
+    pad.division = 4u; pad.feedback = 0.7f; pad.mix = 1.0f;
+    brk_fx_set_dub(BRK_DUB_PAD, &pad);
+    for (i = 0; i < n; i++)
+        buf[i] = i % 5000u == 0u ? 0.65f : 0.0f;
+    dub_run(0, 1u << PAD_DUB, blocks, 0);
+    pad.freeze = 1u;
+    brk_fx_set_dub(BRK_DUB_PAD, &pad);
+    for (i = 0; i < n; i++) buf[i] = 0.0f;
+    dub_run(0, 0u, 12u, 0);
+    with = dub_run(0, 0u, 130u, 0);      /* (a loop's peak: the line's 0.34 s) */
+    brk_fx_slot_defaults(&p.slot[1], FXT_DELAY); p.slot[1].on = 1u;
+    brk_fx_set(&p);
+    brk_fx_dub_preset(5u, &a);
+    brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+    without = dub_run(0, 0u, 130u, 0);
+    CHECK(with > 0.01f && without > 0.9f * with,
+          "a chain DUB put in keeps the pad's long frozen tail (%.3f, before %.3f)", without, with);
+    pad.freeze = 0u; pad.feedback = 0.0f;
+    brk_fx_set_dub(BRK_DUB_PAD, &pad);
+    dub_run(0, 0u, 200u, 0);
+    /* the chain DUB's MIX is a send (1.11's DELAY): the sound untouched, the echoes and the throws back at full */
+    brk_fx_dub_preset(0u, &a);
+    a.division = 0u; a.mix = 0.0f; a.duck = 0.0f;
+    brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+    brk_fx_delay_buffer(line, DUB_POOL);
+    for (i = 0; i < n; i++)
+        buf[i] = i < 400u ? 0.5f * sinf(6.2831853f * 440.0f * (float)i / (float)BRK_SR) : 0.0f;
+    dub_run(0, 0u, blocks, 0);
+    with = peak_of(bl, 2000u, n);
+    {
+        float dry = 0.0f;
+        for (i = 0; i < 400u; i++)
+            if (fabsf(bl[i] - buf[i]) > dry) dry = fabsf(bl[i] - buf[i]);
+        CHECK(with < 1e-6f && dry < 1e-3f, "SEND 0: the sound through untouched, no echoes (%.5f, dry off by %.5f)",
+              with, dry);
+    }
+    brk_fx_delay_buffer(line, DUB_POOL);
+    with = dub_run(ebuf, 0u, blocks, 0);
+    CHECK(peak_of(bl, 2000u, n) > 0.02f, "SEND 0: an ECHO throw still comes back at full (%.3f)", peak_of(bl, 2000u, n));
+    a.mix = 1.0f;
+    brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+    brk_fx_delay_buffer(line, DUB_POOL);
+    dub_run(0, 0u, blocks, 0);
+    {
+        float dry = 0.0f;
+        for (i = 0; i < 400u; i++)
+            if (fabsf(bl[i] - buf[i]) > dry) dry = fabsf(bl[i] - buf[i]);
+        CHECK(peak_of(bl, 2000u, n) > 0.02f && dry < 1e-3f,
+              "SEND full: the dry sound still at full (off by %.5f), the echoes on it (%.3f)", dry, peak_of(bl, 2000u, n));
+    }
     brk_fx_delay_buffer(0, 0u);
 }
 

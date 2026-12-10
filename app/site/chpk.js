@@ -824,7 +824,7 @@ export const SLCE_BYTES = 176, SOUND_BYTES = FXCH_BYTES + SLCE_BYTES;
 export const SOUND_LEGACY_BYTES = FXCH_LEGACY_BYTES + SLCE_BYTES;
 const DUB_DEFAULT = { division: 2, filterMode: 1, freeze: 0, safe: 1, feedback: 0.88, tone: 0.78, mix: 0.85,
   drive: 0.25, width: 1, input: 0.5, output: 0.5, modRate: 0.18, modDepth: 0.05, feedbackPan: 0.6, cutoff: 0.52, duck: 0 };
-const DUB_STEP = Math.fround(1 / 255);
+const DUB_STEP = Math.fround(1 / 255), F95 = Math.fround(0.95);
 const DUB_FLOATS = ["feedback", "tone", "mix", "drive", "width", "input", "output", "modRate", "modDepth", "feedbackPan", "cutoff", "duck"];
 export const PATN_TABLE = 272, PATN_MAGIC = 0x32544150, PATN_EVENTS = 1916, NPATTERNS = 16;
 export const SLICE_FX = ["OFF", "LO-PASS", "HI-PASS", "CRUNCH", "DRIVE", "RING MOD", "ECHO", "VERB"];
@@ -877,6 +877,7 @@ export function fxChainChunk(c, base = null) {
     throw new Error(`FXCH: ${FXCH_LEGACY_BYTES} or ${FXCH_BYTES} bytes`);
   const u = (v, d, lo = 0, hi = 1) => (Number.isFinite(+v) && v !== null ? clamp(+v, lo, hi) : d);
   const dq = (v, d, hi = 1) => Math.fround(Math.round(u(v, d, 0, hi) * 255) * DUB_STEP);   /* (the FM-1 keeps 255ths) */
+  const slotFb = (v) => Math.min(Math.fround(dq(v, DUB_DEFAULT.feedback, 0.98) / F95), 1);   /* a DELAY slot's p[1]: 95 % at the top */
   /* each DUB's legacy CORE (a DELAY slot's p and mix; the DUB pad's div, fb, tone, mix) as written */
   const legacyCore = (i) => (i < FX_SLOTS ? [4, 8, 12, 16].map((k) => f32(dv, fxAt(i).o + k))
     : [out[100], f32(dv, 104), f32(dv, 108), f32(dv, 112)]).join();
@@ -886,7 +887,7 @@ export function fxChainChunk(c, base = null) {
     const { o, m, x } = fxAt(i);
     if (s.type !== undefined) { const t = num(s.type, 0, FX_TYPES.length - 1, 0); if (t !== out[o]) { out[o] = t; out[x + 32] = t; padDefaults(t).x.forEach((v, k) => dv.setFloat32(x + 4 * k, v, true));   /* (another effect: its own extras) */
       if (t === 9) { const p = (c.dubInstances && c.dubInstances[i]) || (baseInst && baseInst[i]) || DUB_DEFAULT;   /* (a DUB: its own snapshot, as the FM-1's) */
-        dv.setFloat32(o + 4, num(p.division, 0, 7, DUB_DEFAULT.division) / 7, true); dv.setFloat32(o + 8, dq(p.feedback, DUB_DEFAULT.feedback, 0.98), true);
+        dv.setFloat32(o + 4, num(p.division, 0, 7, DUB_DEFAULT.division) / 7, true); dv.setFloat32(o + 8, slotFb(p.feedback), true);
         dv.setFloat32(o + 12, dq(p.tone, DUB_DEFAULT.tone), true); dv.setFloat32(o + 16, dq(p.mix, DUB_DEFAULT.mix), true); } } }
     if (s.on !== undefined) out[o + 1] = s.on ? 1 : 0;
     (s.p || []).slice(0, 3).forEach((v, k) => dv.setFloat32(o + 4 + 4 * k, u(v, f32(dv, o + 4 + 4 * k)), true));
@@ -915,7 +916,7 @@ export function fxChainChunk(c, base = null) {
     if (i < FX_SLOTS) {
       const { o } = fxAt(i);
       if (out[o] !== 9) continue;
-      Object.assign(dubInstances[i], { division: Math.round(clamp(f32(dv, o + 4), 0, 1) * 7), feedback: f32(dv, o + 8),
+      Object.assign(dubInstances[i], { division: Math.round(clamp(f32(dv, o + 4), 0, 1) * 7), feedback: Math.fround(clamp(f32(dv, o + 8), 0, 1) * F95),
         tone: f32(dv, o + 12), mix: f32(dv, o + 16) });
     } else
       Object.assign(dubInstances[i], { division: Math.min(out[100], 3) + 1, feedback: f32(dv, 104), tone: f32(dv, 108),
@@ -937,7 +938,7 @@ export function fxChainChunk(c, base = null) {
       const { o } = fxAt(i), p = dubInstances[i] || DUB_DEFAULT;
       if (out[o] !== 9) continue;
       dv.setFloat32(o + 4, num(p.division, 0, 7, DUB_DEFAULT.division) / 7, true);
-      dv.setFloat32(o + 8, dq(p.feedback, DUB_DEFAULT.feedback, 0.98), true);
+      dv.setFloat32(o + 8, slotFb(p.feedback), true);
       dv.setFloat32(o + 12, dq(p.tone, DUB_DEFAULT.tone), true);
       dv.setFloat32(o + 16, dq(p.mix, DUB_DEFAULT.mix), true);
     }

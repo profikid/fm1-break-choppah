@@ -1067,13 +1067,15 @@ static void input(void)
         } else if (k == EN_PRESET && btn & 1u << B_SEL &&
                    ((ui.page == PG_ARP && arp_kind == AK_PAD) ||
                     (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS)))
-            fx_type_turn(d);             /* ARP pad or GLO > PACK pad: SEL + PRESETS chooses its effect */
+            fx_type_turn(d, 1);          /* ARP pad or GLO > PACK pad: SEL + PRESETS chooses its effect */
+        else if (k == EN_PRESET && btn & 1u << B_SEL && ui.page == PG_FX && !ui.fx_chain && dub_chain(fxk()))
+            fx_type_turn(d, 1);          /* a chain DUB: SEL + PRESETS its effect (PRESETS: its preset) */
         else if (k == EN_PRESET && btn & 1u << B_SEL && ui.page == PG_ARP && (arp_kind == AK_LOOP || arp_kind == AK_SHOT))
             ly_presets(d);               /* ARP, SEL held: which of the pack's loops or shots the key plays (LY-021) */
         else if (k == EN_PRESET && btn & 1u << B_SEL)
             pattern_pick(d);             /* SEL held: the pattern, on any other page */
         else if (k == EN_PRESET && ui.page == PG_FX)
-            fx_type_turn(d);             /* the focused slot's effect */
+            fx_type_turn(d, 0);          /* the focused slot's effect */
         else if (k == EN_PRESET && ui.page == PG_MIX)
             rt_in_at(d);                 /* ROUTE: IN AT, the slot the row's source goes in at */
         else if (k == EN_PRESET)

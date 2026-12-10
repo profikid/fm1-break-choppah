@@ -456,44 +456,6 @@ BRK_COLD static void dl_settings(dl_c_t *c, const brk_dub_params_t *p, uint32_t 
     c->freeze = p->freeze ? 1u : 0u;
     c->safe = p->safe ? 1u : 0u;
 }
-BRK_COLD static uint32_t dub_need(const brk_dub_params_t *p)   /* its time, the modulation's swing and a margin */
-{
-    return (uint32_t)(dub_want(p) * 1.08f) + 8u;
-}
-BRK_COLD static void dub_place(dub_t *d, int16_t *at, uint32_t n)
-{
-    if (d->buf == at && d->n == n)
-        return;
-    d->s = (dl_state_t){0};              /* a line moved: its history from silence (fill 0) */
-    d->buf = n ? at : 0;
-    d->n = n;
-}
-BRK_COLD static void dub_set(dub_t *d, uint32_t tail, uint32_t n)   /* the chain's from the head, the pad's to the tail */
-{
-    dub_place(d, tail ? dub_mem + 2u * (dub_total - n) : dub_mem, n);
-}
-/* a line that needs more than it has: half the pool, or what it needs, from the free room between them (capped to
- * it); the other moves only when it holds more than half and this one can't have its half */
-BRK_COLD static void dub_grow(dub_t *x, uint32_t tail, uint32_t need, dub_t *o, uint32_t otail)
-{
-    uint32_t half = dub_total / 2u, want = need > half ? need : half, n;
-    if (need <= x->n)
-        return;
-    if (o->n > half && dub_total - o->n < want)
-        dub_set(o, otail, dub_total - half);
-    n = dub_total - o->n;
-    dub_set(x, tail, n < want ? n : want);
-}
-BRK_COLD static void dub_layout(uint32_t chain, const brk_dub_params_t *pc, const brk_dub_params_t *pp)
-{
-    dub_t *c = &dub[BRK_DUB_CHAIN], *p = &dub[BRK_DUB_PAD];
-    if (!chain)
-        dub_set(c, 0u, 0u);
-    dub_grow(p, 1u, dub_need(pp), c, 0u);
-    if (chain)
-        dub_grow(c, 0u, dub_need(pc), p, 1u);
-}
-
 void brk_fx_delay_buffer(int16_t *buf, uint32_t n)
 {
     uintptr_t a = ((uintptr_t)buf + 3u) & ~(uintptr_t)3u, head = (sizeof(dub_t) * BRK_DUB_LIVE + 3u) & ~3u;
@@ -508,7 +470,12 @@ void brk_fx_delay_buffer(int16_t *buf, uint32_t n)
         buf[i] = 0;
     dub_mem = (int16_t *)(a + head);
     dub_total = (n - (uint32_t)((uintptr_t)dub_mem - (uintptr_t)buf) / 2u) / 2u;
-    dub = (dub_t *)a;                    /* (both lines empty: the first block places them) */
+    dub = (dub_t *)a;                    /* fixed halves: the chain's from the head, the pad's to the tail */
+    dub[BRK_DUB_CHAIN] = (dub_t){0};
+    dub[BRK_DUB_PAD] = (dub_t){0};
+    dub[BRK_DUB_CHAIN].buf = dub_mem;
+    dub[BRK_DUB_PAD].buf = dub_mem + 2u * (dub_total / 2u);
+    dub[BRK_DUB_CHAIN].n = dub[BRK_DUB_PAD].n = dub_total / 2u;
 }
 void brk_fx_set_dub(uint32_t instance, const brk_dub_params_t *params)
 {
@@ -1237,13 +1204,13 @@ BRK_INL void slot_run(uint32_t k, float *xl, float *xr)
         yr = u[1];
         break;
     }
-    case FXT_DELAY: {                    /* the chain's DUB: its own history and wet/dry balance, the throws in */
+    case FXT_DELAY: {                    /* the chain's DUB: its SEND into its own history, the throws in, the echoes
+                                          * back at full over the untouched sound */
         dub_t *d = &dub[BRK_DUB_CHAIN];
-        float el, er, wet;
-        dl_run(&d->c, &d->s, d->buf, d->n, 0.5f * (yl + yr) + cur_throw, &el, &er);
-        wet = d->s.mix_s;
-        *xl = yl * (1.0f - wet) + el * wet;
-        *xr = yr * (1.0f - wet) + er * wet;
+        float el, er;
+        dl_run(&d->c, &d->s, d->buf, d->n, 0.5f * (yl + yr) * d->s.mix_s + cur_throw, &el, &er);
+        *xl = yl + el;
+        *xr = yr + er;
         return;
     }
     case FXT_REVERB: {                   /* the plate at half the rate: a new pair of outputs every other sample */
@@ -1494,10 +1461,11 @@ void brk_fx_process(const float *in, const float *thru, const float *echo, const
         ext_sl[k] = *(const brk_fxslot_t *)&p_ext[k];
     for (dub_k = 0; dub_k < BRK_FX_SLOTS && slot_of(dub_k)->type != FXT_DELAY; dub_k++)
         ;
-    if (dub) {                           /* the two DUBs: their lines split, their settings */
+    if (dub) {                           /* the two DUBs' settings (their lines fixed halves) */
         brk_dub_params_t pc = *(const brk_dub_params_t *)&p_dub[BRK_DUB_CHAIN];
         brk_dub_params_t pp = *(const brk_dub_params_t *)&p_dub[BRK_DUB_PAD];
-        dub_layout(dub_k < BRK_FX_SLOTS, &pc, &pp);
+        if (dub_k >= BRK_FX_SLOTS && dub[BRK_DUB_CHAIN].s.fill)
+            dub[BRK_DUB_CHAIN].s = (dl_state_t){0};
         for (k = 0; k < BRK_DUB_LIVE; k++) {
             dub_t *d = &dub[k];
             dl_settings(&d->c, k == BRK_DUB_CHAIN ? &pc : &pp, d->n);

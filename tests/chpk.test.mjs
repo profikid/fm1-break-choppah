@@ -281,8 +281,11 @@ console.log("chpk: all good");
   {   /* a DELAY slot's p / mix, or the DUB pad's dub, edited over an extended FXCH: the edit is the DUB's, the rest kept */
     const ed1 = P.readFxChain(P.fxChainChunk({ slots: [{ p: [3 / 7, 0.5, 0.3], mix: 0.2 }] }, fxch)).dubInstances[0];
     assert.deepEqual([ed1.division, ed1.preset], [3, 2], "slot 1's DUB takes its edited time, keeps its preset");
-    assert.ok(Math.abs(ed1.feedback - 0.5) <= 1 / 255 && Math.abs(ed1.tone - 0.3) <= 1 / 255 && Math.abs(ed1.mix - 0.2) <= 1 / 255,
-      "slot 1's DUB takes its edited feedback, tone and mix");
+    assert.ok(Math.abs(ed1.feedback - 0.5 * 0.95) <= 1 / 255 && Math.abs(ed1.tone - 0.3) <= 1 / 255 && Math.abs(ed1.mix - 0.2) <= 1 / 255,
+      "slot 1's DUB takes its edited feedback (1.11's DELAY: p[1] x 95 %), tone and mix");
+    const top = P.readFxChain(P.fxChainChunk({ slots: [{ p: [3 / 7, 1, 0.3] }] }, fxch));
+    assert.ok(Math.abs(top.dubInstances[0].feedback - 0.95) <= 1 / 255 && Math.abs(top.slots[0].p[1] - 1) <= 1 / 255,
+      "a 1.11 DELAY's full FEEDBACK is the DUB's 95 %, and back");
     const fc = P.readFxChain(fxch);
     fc.dub = { ...fc.dub, div: 3, fb: 0.4 };
     const ed2 = P.readFxChain(P.fxChainChunk(fc, fxch));

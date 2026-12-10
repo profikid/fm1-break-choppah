@@ -292,8 +292,8 @@ void brk_fx_layer(const float *lay);
 void brk_fx_sources(const float *fills, const float *loops, const float *shots);
 void brk_fx_route(const uint8_t *at, const float *wet, uint32_t dj, float pads, float out);
 uint32_t brk_fx_pad_busy(void);          /* bit v: voice v still sounds (on, fading or its tail ringing) */
-/* the DUB pool: 16-bit samples in the caller's RAM (the app's pool), holding both DUBs' state and lines, split
- * between them by the times they ask for */
+/* the DUB pool: 16-bit samples in the caller's RAM (the app's pool), holding both DUBs' state and lines, a fixed
+ * half each (the chain's first, the pad's last) */
 void brk_fx_delay_buffer(int16_t *buf, uint32_t n);
 void brk_fx_set_dub(uint32_t instance, const brk_dub_params_t *params);   /* BRK_DUB_CHAIN or BRK_DUB_PAD */
 int brk_fx_dub_available(uint32_t instance); /* it has a line (the chain's: a DELAY slot is there) */

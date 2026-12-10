@@ -637,6 +637,11 @@ static void fx_knob_turn(uint32_t slot, int i, int32_t d)
             break;
         }
         dub_put(slot, p);
+        if (FXPG == DUB_CORE) {          /* (CORE: the legacy CC, as any chain slot's) */
+            midi_send3(0xB0u, fx_cc_num(slot, (uint32_t)i),
+                       (uint32_t)((i == 3 ? sl->mix : sl->p[i]) * 127.0f + 0.5f), MO_CC);
+            cc_sent = 1u;
+        }
         dub_value(slot, i, t);
         app_say(dub_knob_name(i), t);
         ui.redraw |= RG_BLOCKS | RG_FOOT;
@@ -711,8 +716,8 @@ static void fx_cc_frame(void)            /* (input, each frame) */
 }
 
 /* PRESETS on the FX page: the focused slot's effect, through the library (EMPTY first), with its own starting
- * settings, on at once */
-static void fx_type_turn(int32_t d)
+ * settings, on at once; on a chain DUB its preset, SEL + PRESETS (sel) its effect */
+static void fx_type_turn(int32_t d, int sel)
 {
     uint32_t k = fxk(), pad = k >= BRK_FX_SLOTS;
     brk_fxslot_t *sl = usl(k);
@@ -733,7 +738,7 @@ static void fx_type_turn(int32_t d)
         app_say("FX", "CHAIN");
         return;
     }
-    if (!pad && dub_chain(k)) {          /* PRESETS selects a complete DUB starting sound, per slot */
+    if (!pad && dub_chain(k) && !sel) {  /* PRESETS selects a complete DUB starting sound, per slot */
         int32_t id = (int32_t)set.dub_preset[k] + (d > 0 ? 1 : -1);
         if (id < 0) id = BRK_DUB_PRESETS - 1;
         if (id >= (int32_t)BRK_DUB_PRESETS) id = 0;
