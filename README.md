@@ -26,7 +26,7 @@ Installing is at your own risk; the installer can put M-VAVE's own firmware back
 twice comes up in a safe mode the installer can still reach. If your FM-1 runs M-VAVE's FM1 Open firmware, restore
 M-VAVE's original firmware first ([docs/FLASHING.md](docs/FLASHING.md)).
 
-**Status: CHOPPAH 2.0 release planning.** The current default branch is a development snapshot, not a 2.0 release candidate or a hardware-validated release. See [the 2.0 release plan](docs/RELEASE_2.0.md), [release checklist](docs/FIRMWARE_RELEASE_TODOS.md) and [implementation status](docs/STATUS.md). Physical FM-1 CPU, timing, flash-write and long-soak acceptance is still required before release. The sample engine, slicer, performance pads, effects, patterns, the recorder, pack v2, themes, key maps and the Layer's core loops / one-shots are implemented and covered by host-side tests. The remaining firmware work is tracked in [the PRD status matrix](docs/STATUS.md) and [the firmware release TODOs](docs/FIRMWARE_RELEASE_TODOS.md). Physical FM-1 CPU, timing, flash-write and long-soak acceptance is still required before calling the release hardware-validated.
+**Status: CHOPPAH 2.0 release planning.** The current default branch is a development snapshot, not a 2.0 release candidate or a hardware-validated release. See [the 2.0 release plan](docs/RELEASE_2.0.md), [release checklist](docs/FIRMWARE_RELEASE_TODOS.md) and [implementation status](docs/STATUS.md). Physical FM-1 CPU, timing, flash-write and long-soak acceptance remains mandatory before release.
 
 ## Where to find CHOPPAH
 
