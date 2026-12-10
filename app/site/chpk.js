@@ -889,7 +889,9 @@ export function fxChainChunk(c, base = null) {
   const legacyCore = (i) => (i < FX_SLOTS ? [4, 8, 12, 16].map((k) => f32(dv, fxAt(i).o + k))
     : [out[100], f32(dv, 104), f32(dv, 108), f32(dv, 112)]).join();
   const before = Array.from({ length: DUB_INSTANCES }, (_, i) => legacyCore(i));
-  const legacyDub = (i) => {   /* a 1.11 DELAY slot or DUB pad as the FM-1 migrates it (dub_slot_from_legacy) */
+  const noSafe = (p) => (p.feedback > 0.95 ? { ...p, safe: 0 } : p);   /* (1.11 had no SAFE: its tail as long) */
+  const legacyDub = (i) => noSafe(legacyDub1(i));
+  const legacyDub1 = (i) => {   /* a 1.11 DELAY slot or DUB pad as the FM-1 migrates it (dub_slot_from_legacy) */
     if (i < FX_SLOTS) {
       const { o, x } = fxAt(i), xs = [0, 1, 2, 4, 5].map((k) => clamp(f32(dv, x + 4 * k), 0, 1));
       return { ...DUB_LEGACY, division: Math.round(clamp(f32(dv, o + 4), 0, 1) * 7), feedback: dubRoot(Math.fround(clamp(f32(dv, o + 8), 0, 1) * F95)),
@@ -931,6 +933,7 @@ export function fxChainChunk(c, base = null) {
   for (let i = 0; i < DUB_INSTANCES && !legacy; i++) {
     const own = c.dubInstances && c.dubInstances[i], was = baseInst ? baseInst[i] : DUB_DEFAULT;
     if (legacyCore(i) === before[i] || (own && coreKeys.some((k) => own[k] !== was[k]))) continue;
+    const fb = dubInstances[i].feedback;
     if (i < FX_SLOTS) {
       const { o } = fxAt(i);
       if (out[o] !== 9) continue;
@@ -939,6 +942,7 @@ export function fxChainChunk(c, base = null) {
     } else
       Object.assign(dubInstances[i], { division: out[100] < 4 ? out[100] + 1 : 1, feedback: dubRoot(f32(dv, 104)), tone: f32(dv, 108),
         mix: f32(dv, 112) });
+    if (dubInstances[i].feedback !== fb) dubInstances[i] = noSafe(dubInstances[i]);
   }
   if (out.length === FXCH_BYTES && (c.dubInstances || baseInst || !base)) {
     out[FXCH_LEGACY_BYTES] = 1;

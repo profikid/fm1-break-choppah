@@ -287,6 +287,8 @@ static void dub_slot_from_legacy(uint32_t slot)
         p.tone = set.fx.dub_tone;
         p.mix = set.fx.dub_mix;
     }
+    if (p.feedback > 0.95f)              /* (1.11 had no SAFE: its tail as long) */
+        p.safe = 0u;
     set.dub_preset[slot] = 0u;          /* preserve old sound; it will show EDITED when it differs from CLASSIC DUB */
     dub_put(slot, &p);
 }
@@ -326,6 +328,8 @@ static void dub_adopt_legacy(uint32_t slot)   /* a legacy CORE value changed (UN
         if (set.fx.dub_mix != p.mix)
             q.mix = set.fx.dub_mix;
     }
+    if (q.feedback != p.feedback && q.feedback > 0.95f)
+        q.safe = 0u;
     if (q.division != p.division || q.feedback != p.feedback || q.tone != p.tone || q.mix != p.mix)
         dub_put(slot, &q);
 }

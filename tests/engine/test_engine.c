@@ -1209,6 +1209,25 @@ static void test_dub_instances(void)
         }
         CHECK(e1 > 0.002f && fabsf(e3 / e1 - 0.475f) < 0.05f,
               "a migrated 1.11 DELAY (0.475) keeps 1.11's pair decay: its third echo %.3f of its first", e3 / e1);
+        e1 = e3 = 0.0f;                  /* a 1.11 slot at FEEDBACK 100 % (95 % a pair): the DUB's 249 / 255, SAFE off */
+        a.feedback = 249.0f / 255.0f; a.safe = 0u;
+        brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+        brk_fx_delay_buffer(line, DUB_POOL);
+        for (b = 0; b < (2u * BRK_SR) / BLOCK; b++) {
+            for (j = 0; j < BLOCK; j++)
+                buf[j] = b * BLOCK + j >= at && b * BLOCK + j < at + 2205u
+                         ? 0.02f * sinf(6.2831853f * 110.0f * (float)(b * BLOCK + j - at) / (float)BRK_SR) : 0.0f;
+            brk_fx_process(buf, 0, 0, 0, 0, bl, br, BLOCK, 0u);
+            for (j = 0; j < BLOCK; j++) {
+                uint32_t t = b * BLOCK + j;
+                float m = fabsf(bl[j]) > fabsf(br[j]) ? fabsf(bl[j]) : fabsf(br[j]);
+                if (t > at + T / 2u && t < at + T + T / 2u && m > e1) e1 = m;
+                if (t > at + 3u * T - T / 2u && t < at + 3u * T + T / 2u && m > e3) e3 = m;
+            }
+        }
+        CHECK(e1 > 0.002f && e3 / e1 > 0.9f && e3 / e1 < 0.96f,   /* (95 %, less the loop's ~3 % soft() and tone: 1.11's
+                                                                   * too; SAFE's 95 % an echo: ~87 %) */
+              "a migrated 1.11 DELAY at 100 %% keeps 1.11's 95 %% a pair: its third echo %.3f of its first", e3 / e1);
     }
     brk_fx_delay_buffer(0, 0u);
 }

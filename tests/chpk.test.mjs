@@ -285,7 +285,8 @@ console.log("chpk: all good");
       "slot 1's DUB takes its edited feedback (1.11's DELAY: p[1] x 95 % a left / right pair, the DUB's two echoes), tone and mix");
     const top = P.readFxChain(P.fxChainChunk({ slots: [{ p: [3 / 7, 1, 0.3] }] }, fxch));
     assert.ok(Math.abs(top.dubInstances[0].feedback ** 2 - 0.95) <= 2 / 255 && Math.abs(top.slots[0].p[1] - 1) <= 1 / 255,
-      "a 1.11 DELAY's full FEEDBACK is the DUB's 95 %, and back");
+      "a 1.11 DELAY's full FEEDBACK (95 % a pair) is the DUB's root of it, and back");
+    assert.equal(top.dubInstances[0].safe, 0, "SAFE off for it (1.11 had none: 95 % a pair, not SAFE's 95 % an echo)");
     const fc = P.readFxChain(fxch);
     fc.dub = { ...fc.dub, div: 3, fb: 0.4 };
     const ed2 = P.readFxChain(P.fxChainChunk(fc, fxch));
@@ -305,6 +306,7 @@ console.log("chpk: all good");
     assert.ok(Math.abs(hz / 141.4 - 1) < 0.03, `LOW CUT at 1.11's frequency (${hz.toFixed(1)} Hz, want 141)`);
     assert.ok(Math.abs(s1.feedbackPan - 0.5) <= 1 / 255 && Math.abs(s1.feedback ** 2 - 0.95) <= 2 / 255 && Math.abs(s1.mix - 0.35) <= 1 / 255 &&
       Math.abs(pd.feedback ** 2 - 0.6) <= 2 / 255 && Math.abs(pd.mix - 0.4) <= 1 / 255, "its CORE kept (1.11's pair decay over two DUB echoes, SEND as MIX)");
+    assert.deepEqual([s1.safe, pd.safe], [0, 1], "SAFE off only where its 95 % would cut 1.11's tail (the slot's 95 % a pair)");
   }
   {   /* a new FXCH (no base, not a 1.11 read): a DELAY put in is CLASSIC DUB, with its colour */
     const nu = P.readFxChain(P.fxChainChunk({ slots: [{ type: 9 }] })).dubInstances;
