@@ -242,3 +242,108 @@ Knob changes are immediate and predictable. Navigation follows existing FX accor
 ---
 
 **Definition of done:** DUB feels like a deliberate, expressive dub-delay instrument; every occurrence is truly independent; pad and FX slot share code and visual language without sharing live state; the implementation fits the measured FM-1 resource budget and preserves existing user data.
+
+
+---
+
+## Product direction amendment — FX sound design and pad presets
+
+**Decision:** The DUB FX-chain slot is the advanced sound-design surface. The DUB performance pad is the fast preset/performance surface. This section refines the earlier UI and control requirements and takes precedence where they differ.
+
+### A. DUB FX slot: deeper sound design
+
+The expanded FX slot should offer more depth than the pad. It is the place to build, tune and save a delay sound.
+
+Organise the editor into four clear sections:
+
+1. **CORE:** TIME, SYNC/DIVISION, FEEDBACK, TONE, MIX, STEREO/CROSSFEEDBACK.
+2. **COLOR:** DRIVE, SATURATION CHARACTER, FILTER MODE/CUTOFF, WIDTH, optional DIFFUSION.
+3. **MOTION:** MOD RATE, MOD DEPTH, MOD SHAPE (only if affordable), FEEDBACK PAN, optional modulation destination.
+4. **UTILITY:** FREEZE, FEEDBACK LIMIT / SAFE MODE, INPUT or SEND LEVEL, OUTPUT LEVEL, preset save/load.
+
+The exact number of visible controls must respect the 240 × 240 display. Use the existing accordion/navigation model and contextual K1–K4 controls rather than cramming every parameter onto one screen. Group advanced parameters behind expandable sections. Do not expose a parameter until its DSP behaviour is implemented and tested.
+
+The compact slot view remains glanceable: DUB name, active/bypass state, a small live echo visual and a useful summary of the key setting (for example division or preset name).
+
+### B. Preset library: sound-first, useful out of the box
+
+Ship a curated factory bank of distinct, mix-ready DUB presets. Presets should be recognisable by sound and use case, not just arbitrary parameter variations.
+
+Initial factory bank (names are working names):
+
+| Preset | Character / intended use |
+| --- | --- |
+| 01 — CLASSIC DUB | Strong, warm ping-pong; the default reference sound |
+| 02 — TAPE ECHO | Dark, saturated, slightly unstable tape-style repeats |
+| 03 — SPRINGY | Shorter, bright, bouncy rhythmic echoes |
+| 04 — AMEN THROW | Tempo-locked breakbeat throw with pronounced feedback |
+| 05 — JUNGLE SPACE | Wide, dark, long repeats for transitions and fills |
+| 06 — SUBTLE SLAP | Short, low-feedback thickening |
+| 07 — TRIPLE DROP | Rhythmic triplet subdivision and stereo bounce |
+| 08 — DOTTED CHAOS | Dotted division, animated feedback and controlled movement |
+| 09 — GHOST TRAIL | Quiet, dark repeats that sit behind the break |
+| 10 — FEEDBACK RIDE | High-feedback performance preset with safe runaway protection |
+| 11 — FROZEN CLOUD | Freeze-ready sustained echo texture |
+| 12 — BROKEN MACHINE | Modulated, driven, deliberately rough rhythmic repeats |
+
+Requirements:
+- Factory presets must be tuned by listening on real FM-1 hardware with representative breaks.
+- Presets must sound meaningfully different at matched output loudness.
+- Presets must work at multiple tempos; tempo-synchronised presets follow the master clock.
+- Every preset must stay within safe feedback and CPU/memory limits.
+- A preset is a complete parameter snapshot, not a pointer to a shared live DSP instance.
+- Loading a preset updates only the selected instance's parameters. It must not clear or borrow another instance's delay buffer.
+- Include a sensible default preset and deterministic fallback if a stored preset is missing or invalid.
+- The factory bank is read-only. User-created presets may be added if persistence capacity and UX permit; this is a later enhancement, not a blocker.
+
+### C. DUB pad: preset selector as a performance control
+
+Add a dedicated **PRESET** control to the DUB pad. It selects the pad instance's sound from the factory preset bank.
+
+- PRESET selection is available directly from the pad's K1–K4 / encoder interaction, following the existing pad control conventions.
+- The selected preset name is clearly visible in the pad view.
+- Turning the preset control cycles through the available presets; selection wraps at either end.
+- Changing preset affects only the DUB pad instance.
+- The pad must remain playable while the preset is selected; avoid a modal workflow that interrupts performance.
+- Preset changes must be click-safe. Smooth parameter transitions and preserve the pad's delay tail where technically possible. If a parameter requires a reset, do it in a controlled, click-free way and document the exception.
+- The pad's other performance controls should remain immediately accessible. At minimum expose preset selection plus a small set of live macros such as THROW / FEEDBACK, TONE and MIX. These macros edit the pad instance's current parameter snapshot.
+- After a macro is changed, show that the pad is modified from its factory preset (for example, an asterisk or EDITED indicator). The user can return to the preset's original values by reselecting it.
+- Do not let the pad's preset selector change the preset or parameters of any FX-chain slot.
+
+### D. FX slot preset workflow
+
+The FX slot should also support preset loading, because it is the sound-design context:
+- Load a factory preset into the selected slot instance.
+- Adjust advanced parameters afterwards without changing the factory preset itself.
+- If the UI and storage model support it, save a user preset; otherwise defer user-preset writing while retaining factory preset loading.
+- Preset loading affects only the selected slot.
+- Presets are portable parameter data. They do not contain or share ring-buffer contents, write positions, filter history, modulation phase or freeze state.
+
+### E. Preset data model and migration
+
+Define one versioned preset schema shared by pad and FX slots. It contains parameter values only, with explicit defaults and range validation. It must not contain runtime DSP state or buffer data.
+
+- Keep factory presets in firmware data / const storage where practical; do not consume the scarce sample bank.
+- Give every preset a stable ID separate from its display name.
+- Validate values on load and clamp unsupported values to the current firmware's supported range.
+- If a future firmware adds parameters, older presets receive documented defaults.
+- Preset selection is stored independently for the pad and each FX slot.
+- Store the pad's edited parameter snapshot independently from its selected preset ID, so a live macro tweak does not mutate the factory preset.
+- Existing saves migrate to CLASSIC DUB (or the closest equivalent derived from their old settings) without losing the legacy pad's audible character.
+- Preset data must not increase per-instance delay-buffer memory.
+
+### F. Additional acceptance criteria
+
+- [ ] Expanded FX slot exposes the advanced CORE / COLOR / MOTION / UTILITY structure without overcrowding the display.
+- [ ] At least 12 distinct factory presets ship with stable IDs and validated parameters.
+- [ ] Each preset has a documented sound intention and has been auditioned on device.
+- [ ] Preset selection on the pad is immediate and does not open a blocking modal.
+- [ ] Pad preset selection changes only the pad instance.
+- [ ] FX slot preset loading changes only the selected slot instance.
+- [ ] Two slots can load different presets and play simultaneously without state leakage.
+- [ ] Live pad macros mark the current preset as edited; reselecting the preset restores its factory values.
+- [ ] Preset changes do not create clicks or unexpectedly erase delay tails.
+- [ ] Factory preset data is immutable at runtime; user edits never overwrite factory entries.
+- [ ] Invalid or older preset data safely falls back to validated defaults.
+
+**Updated product split:** FX slot = detailed sound design and preset authoring/loading. DUB pad = fast preset selection and live performance macros. Both use the same DSP engine and preset definitions, but own completely independent parameters, buffers and runtime state.
