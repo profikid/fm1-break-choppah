@@ -701,7 +701,8 @@ the echoes come back at full. The chain plays **one DUB**: a second DELAY passes
 PRESETS changes it), and PRESETS passes DELAY over in another slot. The slices' ECHO and the black keys' DELAY throw
 into it; with no DUB in the chain they go into the DUB pad's own delay. The chain's DUB and the DUB pad have a fixed
 half of one delay memory each (about 0.34 s): at 170 BPM up to 3/16 (and 1/8T) fits; a longer time is capped, and K1
-(or the pad's picture) then shows the time it plays in ms. Neither ever moves or cuts the other's echoes.
+(or the pad's picture) then shows the time it plays in ms. Neither ever moves or cuts the other's echoes. DRIVE
+roughens the repeats without making them louder, so every echo dies away unless FREEZE holds the loop as it is.
 
 **REVERB** is a plate (after Dattorro's design: diffusers, then a modulated stereo tank): its MIX is how much reverb
 goes over the dry sound. The tail rings on after STOP. There is one: a second REVERB slot passes the sound on. Put it

@@ -292,6 +292,17 @@ console.log("chpk: all good");
     assert.equal(ed2.dubInstances[6].division, 4, "the DUB pad's edited div (its fourth, 3/8) reaches its snapshot");
     assert.ok(Math.abs(ed2.dubInstances[6].feedback - 0.4) <= 1 / 255 && ed2.dub.div === 3, "and its feedback");
   }
+  {   /* a 1.11 FXCH (852 B) made a v2 one: its DELAY and DUB pad as 1.11 played them (no drive, no loop filter, no
+       feedback pan or modulation: 1.11's delay had none), not CLASSIC DUB's colour */
+    const old = fxch.slice(0, P.FXCH_LEGACY_BYTES), od = new DataView(old.buffer);
+    od.setFloat32(4, 3 / 7, true); od.setFloat32(8, 1, true); od.setFloat32(12, 0.3, true); od.setFloat32(16, 0.35, true);
+    old[100] = 1; od.setFloat32(104, 0.6, true); od.setFloat32(108, 0.5, true); od.setFloat32(112, 0.4, true);
+    const v2 = P.readFxChain(P.fxChainChunk(P.readFxChain(old))), s1 = v2.dubInstances[0], pd = v2.dubInstances[6];
+    assert.deepEqual([s1.division, s1.drive, s1.filterMode, s1.modDepth, pd.division, pd.drive, pd.filterMode, pd.modDepth],
+      [3, 0, 0, 0, 2, 0, 0, 0], "no colour 1.11 didn't have");
+    assert.ok(Math.abs(s1.feedbackPan - 0.5) <= 1 / 255 && Math.abs(s1.feedback - 0.95) <= 1 / 255 && Math.abs(s1.mix - 0.35) <= 1 / 255 &&
+      Math.abs(pd.feedback - 0.6) <= 1 / 255 && Math.abs(pd.mix - 0.4) <= 1 / 255, "its CORE kept (FEEDBACK x 95 %, SEND as MIX)");
+  }
   const fx2 = P.readFxChain(P.fxChainChunk({ slots: [{ type: 8, mix: 7 }] }, fxch));
   assert.deepEqual([fx2.slots[0].name, fx2.slots[0].mix, fx2.slots[1].name], ["REVERB", 1, "MB COMP"]);
   const tags = (b) => { const d = new DataView(b.buffer, b.byteOffset), n = d.getUint16(6, true); let at = 16 + 168 * n; const c = d.getUint32(at, true), t = {};

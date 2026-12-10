@@ -283,8 +283,8 @@ BRK_INL void rv_tick(float x, float decay, float damp, uint32_t pre, float *yl, 
                   rv_tap(RV_LDL4, RV(121)));
 }
 /* DUB: two live instances, the chain's (its first DELAY slot) and the DUB pad's, each with its own parameters, history
- * and filters. The app's delay pool holds both: their state at its head, then one line each, split by the times they
- * ask for (a time longer than its share is capped: brk_fx_dub_capped_ms). The throws (ROUTE's ECHO, the black keys'
+ * and filters. The app's delay pool holds both: their state at its head, then a fixed half each (a time longer than its
+ * half is capped: brk_fx_dub_capped_ms). DRIVE colours the loop without raising its small-signal gain. The throws (ROUTE's ECHO, the black keys'
  * DELAY) go into the chain's DUB when it plays, else into the pad's. */
 const char *const BRK_DUB_DIV_NAME[BRK_DUB_DIVS] = {"1/8", "3/16", "1/4", "3/8"};
 const char *const BRK_DUB_PRESET_NAME[BRK_DUB_PRESETS] = {
@@ -338,9 +338,16 @@ BRK_INL float dl_read(const int16_t *buf, uint32_t n, const dl_state_t *s, uint3
     return ((float)buf[2u * (i % n) + ch] * (1.0f - t) + (float)buf[2u * ((i + 1u) % n) + ch] * t) * (1.0f / 32000.0f);
 }
 
+/* the loop's saturation: soft(x * drive) * makeup, its small-signal gain 1; frozen (f 1) the loop passes untouched */
+BRK_INL float dl_sat(float x, float drive, float makeup, float f)
+{
+    float y = soft(x * drive) * makeup;
+    return brk_clampf(y + (x - y) * f, -1.0f, 1.0f);
+}
+
 BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, float x, float *yl, float *yr)
 {
-    float ol, or_, mid, side, fb, pan, cut, drive, makeup, input;
+    float ol, or_, mid, side, fb, pan, cut, drive, makeup, input, rl, rr;
     if (!buf || n < 64u) {
         *yl = *yr = 0.0f;
         return;
@@ -360,8 +367,8 @@ BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, f
         s->phase -= (float)(int32_t)s->phase;
     mid = 0.5f * (ol + or_);
     side = 0.5f * (ol - or_) * s->width_s;
-    ol = mid + side;
-    or_ = mid - side;
+    ol = rl = mid + side;
+    or_ = rr = mid - side;
     s->lp_l += (ol - s->lp_l) * s->tone_s;
     s->lp_r += (or_ - s->lp_r) * s->tone_s;
     ol = s->lp_l;
@@ -378,15 +385,19 @@ BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, f
             or_ -= s->cut_r;
         }
     }
+    ol += (rl - ol) * s->freeze_s;       /* (frozen: the loop as it was caught, its colour no longer taking from it) */
+    or_ += (rr - or_) * s->freeze_s;
     fb = s->fb_s + (0.9992f - s->fb_s) * s->freeze_s;
     if (c->safe && s->freeze_s < 0.5f && fb > 0.95f)
         fb = 0.95f;
     pan = (2.0f * c->feedback_pan - 1.0f) * 0.45f + brk_sin_turns(s->phase) * c->mod_depth * 0.25f;
     drive = 1.0f + 6.0f * s->drive_s;
-    makeup = 1.0f + 0.22f * s->drive_s;
+    makeup = 1.0f / drive;
     input = x * (1.0f - s->freeze_s);
-    buf[2u * s->w] = (int16_t)(soft(input + soft(or_ * fb * (1.0f - pan) * drive) * makeup) * 32000.0f);
-    buf[2u * s->w + 1u] = (int16_t)(soft(soft(ol * fb * (1.0f + pan) * drive) * makeup) * 32000.0f);
+    buf[2u * s->w] = (int16_t)(dl_sat(input + dl_sat(or_ * fb * (1.0f - pan), drive, makeup, s->freeze_s), 1.0f, 1.0f,
+                                      s->freeze_s) * 32000.0f);
+    buf[2u * s->w + 1u] = (int16_t)(dl_sat(dl_sat(ol * fb * (1.0f + pan), drive, makeup, s->freeze_s), 1.0f, 1.0f,
+                                           s->freeze_s) * 32000.0f);
     if (buf[2u * s->w] | buf[2u * s->w + 1u])
         s->quiet = 0u;
     else if (s->quiet < n)

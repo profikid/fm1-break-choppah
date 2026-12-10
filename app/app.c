@@ -246,6 +246,15 @@ static void dub_slot_from_legacy(uint32_t slot)
 {
     brk_dub_params_t p;
     brk_fx_dub_preset(0u, &p);
+    if (slot >= BRK_FX_SLOTS || chs(slot)->type == FXT_DELAY) {   /* 1.11's delay: no colour it didn't have */
+        p.drive = 0.0f;
+        p.width = 1.0f;
+        p.input = p.output = 0.5f;
+        p.mod_rate = p.mod_depth = 0.0f;
+        p.feedback_pan = 0.5f;
+        p.filter_mode = 0u;
+        p.duck = 0.0f;
+    }
     if (slot < BRK_FX_SLOTS) {
         const brk_fxslot_t *s = chs(slot);
         const brk_fxx_t *x = chx(slot);

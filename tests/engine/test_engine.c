@@ -965,6 +965,12 @@ static float dub_run(const float *echo, uint32_t pads, uint32_t blocks, float *p
     if (peak) *peak = pk;
     return pk;
 }
+static void dub_burst(uint32_t len)      /* a 220 Hz note, then silence */
+{
+    uint32_t i;
+    for (i = 0; i < 3000u * BLOCK; i++)
+        buf[i] = i < len ? 0.5f * sinf(6.2831853f * 220.0f * (float)i / (float)BRK_SR) : 0.0f;
+}
 static void test_dub_instances(void)
 {
     static int16_t line[DUB_POOL];
@@ -993,7 +999,7 @@ static void test_dub_instances(void)
     brk_fx_delay_buffer(line, DUB_POOL);
     dub_run(0, 1u << PAD_DUB, blocks, 0);
     CHECK(brk_fx_dub_available(BRK_DUB_CHAIN) && brk_fx_dub_available(BRK_DUB_PAD) &&
-          brk_fx_dub_level(BRK_DUB_CHAIN) > 0.001f && brk_fx_dub_level(BRK_DUB_PAD) > 0.01f,
+          brk_fx_dub_level(BRK_DUB_CHAIN) > 0.001f && brk_fx_dub_level(BRK_DUB_PAD) > 0.001f,
           "the chain's DUB and the pad's both repeat (%.3f / %.3f)", brk_fx_dub_level(BRK_DUB_CHAIN),
           brk_fx_dub_level(BRK_DUB_PAD));
     for (i = 0; i < n; i++) keep[i] = bl[i];
@@ -1007,29 +1013,38 @@ static void test_dub_instances(void)
     /* the chain's DUB quiet: the pad's tail goes on */
     a.feedback = 0.0f; a.mix = 0.0f;
     brk_fx_set_dub(BRK_DUB_CHAIN, &a);
-    for (i = 0; i < n; i++) buf[i] = 0.0f;
+    for (i = 0; i < 3000u * BLOCK; i++) buf[i] = 0.0f;
     dub_run(0, 1u << PAD_DUB, 24u, &peak);
-    CHECK(peak > 0.01f && peak <= 1.0f && brk_fx_dub_level(BRK_DUB_PAD) > 0.005f,
+    CHECK(peak > 0.01f && peak <= 1.0f && brk_fx_dub_level(BRK_DUB_PAD) > 0.001f,
           "the pad keeps its own tail after the chain's DUB changes (peak %.3f)", peak);
+    dub_burst(4096u);
+    dub_run(0, 1u << PAD_DUB, 40u, 0);
+    dub_burst(0u);
     pad.freeze = 1u;
     brk_fx_set_dub(BRK_DUB_PAD, &pad);
     dub_run(0, 0u, 12u, 0);
-    CHECK(brk_fx_dub_level(BRK_DUB_PAD) > 0.005f, "FREEZE holds a pad instance's feedback state");
+    with = dub_run(0, 0u, 130u, 0);      /* (a loop's peak: the line's 0.34 s) */
+    dub_run(0, 0u, 600u, 0);
+    without = dub_run(0, 0u, 130u, 0);
+    CHECK(with > 0.002f && without > 0.5f * with, "FREEZE holds a pad instance's feedback state (%.4f, 1.7 s on %.4f)",
+          with, without);
+    with = without;
     a.division = 3u;                     /* the chain's DUB longer (1/4, then 3/8) while the pad's tail is frozen */
     brk_fx_set_dub(BRK_DUB_CHAIN, &a);
     dub_run(0, 0u, 4u, 0);
     a.division = 4u;
     brk_fx_set_dub(BRK_DUB_CHAIN, &a);
-    dub_run(0, 0u, 12u, 0);
-    CHECK(brk_fx_dub_level(BRK_DUB_PAD) > 0.005f && brk_fx_dub_capped_ms(BRK_DUB_CHAIN) > 0.0f &&
+    without = dub_run(0, 0u, 130u, 0);
+    CHECK(without > 0.9f * with && brk_fx_dub_capped_ms(BRK_DUB_CHAIN) > 0.0f &&
           brk_fx_dub_capped_ms(BRK_DUB_CHAIN) < 529.0f,   /* (3/8 at 170 BPM: six 16ths, 529 ms) */
-          "a longer chain DUB is capped, and the pad's frozen tail stays (%.3f, chain %.0f ms)",
-          brk_fx_dub_level(BRK_DUB_PAD), brk_fx_dub_capped_ms(BRK_DUB_CHAIN));
+          "a longer chain DUB is capped, and the pad's frozen tail stays (%.4f of %.4f, chain %.0f ms)",
+          without, with, brk_fx_dub_capped_ms(BRK_DUB_CHAIN));
     pad.freeze = 0u;
     brk_fx_set_dub(BRK_DUB_PAD, &pad);
-    dub_run(0, 0u, 12u, 0);
-    CHECK(brk_fx_dub_available(BRK_DUB_PAD) && brk_fx_dub_level(BRK_DUB_PAD) < 1.0f,
-          "FREEZE releases smoothly without locking or runaway");
+    dub_run(0, 0u, 3000u, 0);
+    peak = dub_run(0, 0u, 130u, 0);
+    CHECK(brk_fx_dub_available(BRK_DUB_PAD) && peak < 0.1f * without,
+          "FREEZE released: the tail dies away (%.5f, frozen %.4f)", peak, without);
     /* no DUB in the chain: ECHO's throws go into the pad's line (the pad itself off) */
     brk_fx_defaults(&p);
     brk_fx_set(&p);
@@ -1084,12 +1099,11 @@ static void test_dub_instances(void)
     brk_fx_dub_preset(0u, &pad);
     pad.division = 4u; pad.feedback = 0.7f; pad.mix = 1.0f;
     brk_fx_set_dub(BRK_DUB_PAD, &pad);
-    for (i = 0; i < n; i++)
-        buf[i] = i % 5000u == 0u ? 0.65f : 0.0f;
+    dub_burst(8192u);
     dub_run(0, 1u << PAD_DUB, blocks, 0);
     pad.freeze = 1u;
     brk_fx_set_dub(BRK_DUB_PAD, &pad);
-    for (i = 0; i < n; i++) buf[i] = 0.0f;
+    dub_burst(0u);
     dub_run(0, 0u, 12u, 0);
     with = dub_run(0, 0u, 130u, 0);      /* (a loop's peak: the line's 0.34 s) */
     brk_fx_slot_defaults(&p.slot[1], FXT_DELAY); p.slot[1].on = 1u;
@@ -1131,6 +1145,27 @@ static void test_dub_instances(void)
             if (fabsf(bl[i] - buf[i]) > dry) dry = fabsf(bl[i] - buf[i]);
         CHECK(peak_of(bl, 2000u, n) > 0.02f && dry < 1e-3f,
               "SEND full: the dry sound still at full (off by %.5f), the echoes on it (%.3f)", dry, peak_of(bl, 2000u, n));
+    }
+    {   /* CLASSIC DUB (88 %, DRIVE 25 %): one click dies away; DRIVE colours the loop, it doesn't feed it */
+        float early = 0.0f, late = 0.0f;
+        uint32_t b, j;
+        brk_fx_defaults(&p);
+        brk_fx_slot_defaults(&p.slot[0], FXT_DELAY); p.slot[0].on = 1u;
+        brk_fx_set(&p);
+        brk_fx_dub_preset(0u, &a);
+        brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+        brk_fx_delay_buffer(line, DUB_POOL);
+        for (b = 0; b < (12u * BRK_SR) / BLOCK; b++) {
+            for (j = 0; j < BLOCK; j++)
+                buf[j] = b == 40u && j == 0u ? 0.9f : 0.0f;
+            brk_fx_process(buf, 0, 0, 0, 0, bl, br, BLOCK, 0u);
+            for (j = 0; j < BLOCK; j++) {
+                float m = fabsf(bl[j]) > fabsf(br[j]) ? fabsf(bl[j]) : fabsf(br[j]);
+                if (b > 41u && b < (2u * BRK_SR) / BLOCK && m > early) early = m;
+                if (b >= (11u * BRK_SR) / BLOCK && m > late) late = m;
+            }
+        }
+        CHECK(early > 0.005f && late < 0.01f * early, "CLASSIC DUB: one click dies away (%.4f, 11 s on %.6f)", early, late);
     }
     brk_fx_delay_buffer(0, 0u);
 }
@@ -1918,7 +1953,7 @@ static void test_delay_slices(void)
         if (fabsf(br[i]) > mr) { mr = fabsf(br[i]); pkr = i; }
         if (fabsf(bl[i]) > ml) ml = fabsf(bl[i]);
     }
-    CHECK(mr > 0.02f && ml < mr * 0.1f && pkr > 1000u + 2u * T - 64u && pkr < 1000u + 2u * T + 64u,
+    CHECK(mr > 0.005f && ml < mr * 0.1f && pkr > 1000u + 2u * T - 64u && pkr < 1000u + 2u * T + 64u,
           "delay: the second on the right, ping-pong (%u on)", pkr - 1000u);
     brk_fx_delay_buffer(0, 0u);
     /* the slices' own effects, through the engine */
