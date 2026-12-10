@@ -264,7 +264,7 @@ static void dub_slot_from_legacy(uint32_t slot)
             p.tone = s->p[2];
             p.mix = s->mix;
             p.width = x->x[0];
-            p.cutoff = x->x[1];
+            p.cutoff = dub_f((x->x[1] * 5.644f - 1.0f) / 7.6439f, 0.0f, 1.0f);   /* 20 * 2^(x1 * 5.644) Hz */
             p.filter_mode = x->x[1] > 0.005f ? 2u : 0u; /* old DELAY low cut */
             p.duck = x->x[2];
             p.mod_rate = x->x[FXX_RATE];

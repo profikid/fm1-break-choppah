@@ -296,12 +296,21 @@ console.log("chpk: all good");
        feedback pan or modulation: 1.11's delay had none), not CLASSIC DUB's colour */
     const old = fxch.slice(0, P.FXCH_LEGACY_BYTES), od = new DataView(old.buffer);
     od.setFloat32(4, 3 / 7, true); od.setFloat32(8, 1, true); od.setFloat32(12, 0.3, true); od.setFloat32(16, 0.35, true);
+    od.setFloat32(436 + 4, 0.5, true);   /* LOW CUT 0.5: 1.11's one-pole at 20 x 2^(0.5 x 5.644) = 141 Hz */
     old[100] = 1; od.setFloat32(104, 0.6, true); od.setFloat32(108, 0.5, true); od.setFloat32(112, 0.4, true);
     const v2 = P.readFxChain(P.fxChainChunk(P.readFxChain(old))), s1 = v2.dubInstances[0], pd = v2.dubInstances[6];
     assert.deepEqual([s1.division, s1.drive, s1.filterMode, s1.modDepth, pd.division, pd.drive, pd.filterMode, pd.modDepth],
-      [3, 0, 0, 0, 2, 0, 0, 0], "no colour 1.11 didn't have");
+      [3, 0, 2, 0, 2, 0, 0, 0], "no colour 1.11 didn't have (the slot's LOW CUT a high-pass)");
+    const hz = 40 * 2 ** (s1.cutoff * 7.6439);   /* (the DUB's cutoff: 40 x 2^(c x 7.6439) Hz) */
+    assert.ok(Math.abs(hz / 141.4 - 1) < 0.03, `LOW CUT at 1.11's frequency (${hz.toFixed(1)} Hz, want 141)`);
     assert.ok(Math.abs(s1.feedbackPan - 0.5) <= 1 / 255 && Math.abs(s1.feedback - 0.95) <= 1 / 255 && Math.abs(s1.mix - 0.35) <= 1 / 255 &&
       Math.abs(pd.feedback - 0.6) <= 1 / 255 && Math.abs(pd.mix - 0.4) <= 1 / 255, "its CORE kept (FEEDBACK x 95 %, SEND as MIX)");
+  }
+  {   /* a new FXCH (no base, not a 1.11 read): a DELAY put in is CLASSIC DUB, with its colour */
+    const nu = P.readFxChain(P.fxChainChunk({ slots: [{ type: 9 }] })).dubInstances;
+    assert.deepEqual([nu[0].division, nu[0].filterMode, nu[6].filterMode], [2, 1, 1], "CLASSIC DUB's 3/16 and low-pass");
+    assert.ok([[nu[0].feedback, 0.88], [nu[0].tone, 0.78], [nu[0].mix, 0.85], [nu[0].drive, 0.25], [nu[6].drive, 0.25]]
+      .every(([v, w]) => Math.abs(v - w) <= 1 / 255), "88 % feedback, 78 % tone, 85 % mix, its drive");
   }
   const fx2 = P.readFxChain(P.fxChainChunk({ slots: [{ type: 8, mix: 7 }] }, fxch));
   assert.deepEqual([fx2.slots[0].name, fx2.slots[0].mix, fx2.slots[1].name], ["REVERB", 1, "MB COMP"]);

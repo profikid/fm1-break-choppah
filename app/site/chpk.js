@@ -869,7 +869,8 @@ export function readFxChain(b) {
       DUB_FLOATS.forEach((k, j) => { p[k] = f32(dv, o + 4 + 4 * j); });
       return p;
     });
-  }
+  } else
+    result.legacy = true;                /* (no DUB extension: 1.11's chain, migrated as the FM-1 does) */
   return result;
 }
 /* readFxChain's shape back to FXCH, over base (the FXCH it came from: what it doesn't say stays as there) */
@@ -888,7 +889,7 @@ export function fxChainChunk(c, base = null) {
     if (i < FX_SLOTS) {
       const { o, x } = fxAt(i), xs = [0, 1, 2, 4, 5].map((k) => clamp(f32(dv, x + 4 * k), 0, 1));
       return { ...DUB_LEGACY, division: Math.round(clamp(f32(dv, o + 4), 0, 1) * 7), feedback: Math.fround(clamp(f32(dv, o + 8), 0, 1) * F95),
-        tone: f32(dv, o + 12), mix: f32(dv, o + 16), width: xs[0], cutoff: xs[1], filterMode: xs[1] > 0.005 ? 2 : 0, duck: xs[2],
+        tone: f32(dv, o + 12), mix: f32(dv, o + 16), width: xs[0], cutoff: clamp(Math.fround(Math.fround(Math.fround(xs[1] * Math.fround(5.644)) - 1) / Math.fround(7.6439)), 0, 1), filterMode: xs[1] > 0.005 ? 2 : 0, duck: xs[2],
         modRate: xs[3], modDepth: xs[4] > 0.5 ? 2 * (xs[4] - 0.5) : 0 };
     }
     return { ...DUB_LEGACY, division: out[100] < 4 ? out[100] + 1 : 1, feedback: f32(dv, 104), tone: f32(dv, 108), mix: f32(dv, 112) };
@@ -917,10 +918,10 @@ export function fxChainChunk(c, base = null) {
     dv.setFloat32(96, u(c.filter.speed, f32(dv, 96)), true); }
   if (c.dub) { out[100] = num(c.dub.div, 0, 3, out[100]); dv.setFloat32(104, u(c.dub.fb, f32(dv, 104), 0, 0.95), true);
     dv.setFloat32(108, u(c.dub.tone, f32(dv, 108)), true); dv.setFloat32(112, u(c.dub.mix, f32(dv, 112)), true); }
-  const legacy = !c.dubInstances && !baseInst;
+  const legacy = !!c.legacy && !c.dubInstances && !baseInst;   /* (a 1.11 chain read: the FM-1's migration) */
   let dubInstances = legacy ? Array.from({ length: DUB_INSTANCES }, (_, i) =>
     (i < FX_SLOTS ? out[fxAt(i).o] === 9 : !!c.dub) ? legacyDub(i) : { ...DUB_DEFAULT })
-    : (c.dubInstances || baseInst).map((p) => ({ ...p }));
+    : (c.dubInstances || baseInst || Array.from({ length: DUB_INSTANCES }, () => DUB_DEFAULT)).map((p) => ({ ...p }));
   /* a legacy CORE edited here (and not its DUB's own) is the DUB's: the FM-1's dub_adopt_legacy */
   const coreKeys = ["division", "feedback", "tone", "mix"];
   for (let i = 0; i < DUB_INSTANCES && !legacy; i++) {

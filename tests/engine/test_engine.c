@@ -999,7 +999,7 @@ static void test_dub_instances(void)
     brk_fx_delay_buffer(line, DUB_POOL);
     dub_run(0, 1u << PAD_DUB, blocks, 0);
     CHECK(brk_fx_dub_available(BRK_DUB_CHAIN) && brk_fx_dub_available(BRK_DUB_PAD) &&
-          brk_fx_dub_level(BRK_DUB_CHAIN) > 0.001f && brk_fx_dub_level(BRK_DUB_PAD) > 0.001f,
+          brk_fx_dub_level(BRK_DUB_CHAIN) > 0.001f && brk_fx_dub_level(BRK_DUB_PAD) > 0.01f,
           "the chain's DUB and the pad's both repeat (%.3f / %.3f)", brk_fx_dub_level(BRK_DUB_CHAIN),
           brk_fx_dub_level(BRK_DUB_PAD));
     for (i = 0; i < n; i++) keep[i] = bl[i];
@@ -1015,7 +1015,7 @@ static void test_dub_instances(void)
     brk_fx_set_dub(BRK_DUB_CHAIN, &a);
     for (i = 0; i < 3000u * BLOCK; i++) buf[i] = 0.0f;
     dub_run(0, 1u << PAD_DUB, 24u, &peak);
-    CHECK(peak > 0.01f && peak <= 1.0f && brk_fx_dub_level(BRK_DUB_PAD) > 0.001f,
+    CHECK(peak > 0.01f && peak <= 1.0f && brk_fx_dub_level(BRK_DUB_PAD) > 0.005f,
           "the pad keeps its own tail after the chain's DUB changes (peak %.3f)", peak);
     dub_burst(4096u);
     dub_run(0, 1u << PAD_DUB, 40u, 0);
@@ -1146,26 +1146,41 @@ static void test_dub_instances(void)
         CHECK(peak_of(bl, 2000u, n) > 0.02f && dry < 1e-3f,
               "SEND full: the dry sound still at full (off by %.5f), the echoes on it (%.3f)", dry, peak_of(bl, 2000u, n));
     }
-    {   /* CLASSIC DUB (88 %, DRIVE 25 %): one click dies away; DRIVE colours the loop, it doesn't feed it */
-        float early = 0.0f, late = 0.0f;
-        uint32_t b, j;
-        brk_fx_defaults(&p);
-        brk_fx_slot_defaults(&p.slot[0], FXT_DELAY); p.slot[0].on = 1u;
-        brk_fx_set(&p);
-        brk_fx_dub_preset(0u, &a);
-        brk_fx_set_dub(BRK_DUB_CHAIN, &a);
-        brk_fx_delay_buffer(line, DUB_POOL);
-        for (b = 0; b < (12u * BRK_SR) / BLOCK; b++) {
-            for (j = 0; j < BLOCK; j++)
-                buf[j] = b == 40u && j == 0u ? 0.9f : 0.0f;
-            brk_fx_process(buf, 0, 0, 0, 0, bl, br, BLOCK, 0u);
-            for (j = 0; j < BLOCK; j++) {
-                float m = fabsf(bl[j]) > fabsf(br[j]) ? fabsf(bl[j]) : fabsf(br[j]);
-                if (b > 41u && b < (2u * BRK_SR) / BLOCK && m > early) early = m;
-                if (b >= (11u * BRK_SR) / BLOCK && m > late) late = m;
+    {   /* CLASSIC DUB (88 %, DRIVE 25 %) and BROKEN MACHINE (DRIVE 82 %): one loud hit (50 ms at 110 Hz, 0.9) dies away,
+         * but its repeats keep their level on the way (DRIVE colours the loop, it neither feeds nor crushes it) */
+        static const uint32_t ID[2] = {0u, 11u};
+        static const float FLOOR[2] = {0.3f, 0.15f};   /* (the third echo, two passes of 88 % / 82 % feedback: at most
+                                                        * ~10 / ~16 dB under the first, the loop's colour included) */
+        uint32_t q;
+        for (q = 0; q < 2u; q++) {
+            float first = 0.0f, third = 0.0f, late = 0.0f, rt;
+            uint32_t b, j, at = 40u * BLOCK, T;
+            brk_fx_defaults(&p);
+            brk_fx_slot_defaults(&p.slot[0], FXT_DELAY); p.slot[0].on = 1u;
+            brk_fx_set(&p);
+            brk_fx_dub_preset(ID[q], &a);
+            a.mix = 1.0f; a.duck = 0.0f; a.mod_depth = 0.0f;
+            brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+            brk_fx_delay_buffer(line, DUB_POOL);
+            rt = 3.0f * 60.0f / (170.0f * 4.0f);   /* (both 3/16: three 16ths at 170 BPM) */
+            T = (uint32_t)(rt * (float)BRK_SR);
+            for (b = 0; b < (12u * BRK_SR) / BLOCK; b++) {
+                for (j = 0; j < BLOCK; j++)
+                    buf[j] = b * BLOCK + j >= at && b * BLOCK + j < at + 2205u
+                             ? 0.9f * sinf(6.2831853f * 110.0f * (float)(b * BLOCK + j - at) / (float)BRK_SR) : 0.0f;
+                brk_fx_process(buf, 0, 0, 0, 0, bl, br, BLOCK, 0u);
+                for (j = 0; j < BLOCK; j++) {
+                    uint32_t t = b * BLOCK + j;
+                    float m = fabsf(bl[j]) > fabsf(br[j]) ? fabsf(bl[j]) : fabsf(br[j]);
+                    if (t > at + T / 2u && t < at + T + T / 2u && m > first) first = m;
+                    if (t > at + 3u * T - T / 2u && t < at + 3u * T + T / 2u && m > third) third = m;
+                    if (t >= 11u * BRK_SR && m > late) late = m;
+                }
             }
+            CHECK(a.division == 2u && first > 0.05f && third > FLOOR[q] * first && late < 0.01f * first,
+                  "%s: one hit's echoes (%.3f, the third %.3f) die away (11 s on %.6f)", BRK_DUB_PRESET_NAME[ID[q]],
+                  first, third, late);
         }
-        CHECK(early > 0.005f && late < 0.01f * early, "CLASSIC DUB: one click dies away (%.4f, 11 s on %.6f)", early, late);
     }
     brk_fx_delay_buffer(0, 0u);
 }
@@ -1953,7 +1968,7 @@ static void test_delay_slices(void)
         if (fabsf(br[i]) > mr) { mr = fabsf(br[i]); pkr = i; }
         if (fabsf(bl[i]) > ml) ml = fabsf(bl[i]);
     }
-    CHECK(mr > 0.005f && ml < mr * 0.1f && pkr > 1000u + 2u * T - 64u && pkr < 1000u + 2u * T + 64u,
+    CHECK(mr > 0.02f && ml < mr * 0.1f && pkr > 1000u + 2u * T - 64u && pkr < 1000u + 2u * T + 64u,
           "delay: the second on the right, ping-pong (%u on)", pkr - 1000u);
     brk_fx_delay_buffer(0, 0u);
     /* the slices' own effects, through the engine */
