@@ -36,8 +36,8 @@
  *            line (0.74 s at most). One: it is also where the DUB pad and the slices' ECHO throw; without a DELAY slot the delay sits after the chain with the DUB pad's settings
  *   EQ       low (a shelf at 120 Hz), mid (a bell), high (a shelf at 8 kHz): -12..+12 dB each, 0.5 flat; its mix is
  *            the mid's frequency (200 Hz..5 kHz)
- *   TAPE     drive (0..24 dB into a tape curve, even harmonics, made up), warmth (the head bump and the top rolled
- *            off), wow (and flutter: the pitch wanders)
+ *   TAPE     drive (0..24 dB), tone (head bump and top roll-off), character (VINTAGE / WARM / CRUNCH / DUST),
+ *            wow depth, flutter, wow rate and hiss on MORE; the character selects distinct lightweight tape curves
  *   MB COMP  a 3-band (multiband) compressor: low, mid, high (split at 200 Hz and 2.5 kHz by default), each band's
  *            amount (a macro: its threshold and its ratio from untouched to brk_mbc_t's, by default -30 dB and 8:1,
  *            made up by half its reduction at full scale); per band its own attack, release and gain, the splits, a
@@ -150,7 +150,7 @@ BRK_INL float brk_mb_reduce(float over, float slope, float w)
  *   REVERB   width (mono .. wide), low cut (off .. 600 Hz into it), mod (the tank's wobble), diffusion
  *   DELAY    width (mono .. full ping-pong), low cut (off .. 1 kHz in its loop), duck (the echoes under the playing)
  *   EQ       low's frequency (40..400 Hz), mid's Q (0.3..4), high's frequency (2..16 kHz), level (-12..+12 dB)
- *   TAPE     flutter, wow's rate (0.1..3 Hz), hiss
+ *   TAPE     flutter, wow's rate (0.1..3 Hz), hiss, wow depth
  *   CLIP     bias (lopsided: even harmonics), output (-12..0 dB)
  *   BAND GATE attack (0.1..30 ms), release (5..1000 ms), trigger (BG_*: LEVEL DUCK STEP SLICE), what it gates (ALL
  *            BAND BELOW ABOVE)
