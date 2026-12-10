@@ -1149,8 +1149,8 @@ static void test_dub_instances(void)
     {   /* CLASSIC DUB (88 %, DRIVE 25 %) and BROKEN MACHINE (DRIVE 82 %): one loud hit (50 ms at 110 Hz, 0.9) dies away,
          * but its repeats keep their level on the way (DRIVE colours the loop, it neither feeds nor crushes it) */
         static const uint32_t ID[2] = {0u, 11u};
-        static const float FLOOR[2] = {0.3f, 0.15f};   /* (the third echo, two passes of 88 % / 82 % feedback: at most
-                                                        * ~10 / ~16 dB under the first, the loop's colour included) */
+        static const float FLOOR[2] = {0.3f, 0.25f};   /* (the third echo, two passes of 88 % / 82 % feedback: at most
+                                                        * ~10 / ~12 dB under the first, the loop's colour included) */
         uint32_t q;
         for (q = 0; q < 2u; q++) {
             float first = 0.0f, third = 0.0f, late = 0.0f, rt;
@@ -1181,6 +1181,34 @@ static void test_dub_instances(void)
                   "%s: one hit's echoes (%.3f, the third %.3f) die away (11 s on %.6f)", BRK_DUB_PRESET_NAME[ID[q]],
                   first, third, late);
         }
+    }
+    {   /* 1.11's ping-pong: its right side unscaled, FEEDBACK once a left / right pair (echoes 1, 1, f, f, f^2 ...). A
+         * migrated 1.11 DELAY plays the DUB at the root of f, so its third echo is still f of its first (f 0.475: a
+         * 1.11 slot's p[1] 0.5 at its 95 %) and the tail as long, not f^2 */
+        float e1 = 0.0f, e3 = 0.0f;
+        uint32_t b, j, at = 40u * BLOCK, T = (uint32_t)(3.0f * 60.0f / (170.0f * 4.0f) * (float)BRK_SR);
+        brk_fx_defaults(&p);
+        brk_fx_slot_defaults(&p.slot[0], FXT_DELAY); p.slot[0].on = 1u;
+        brk_fx_set(&p);
+        brk_fx_dub_preset(0u, &a);
+        a.division = 2u; a.feedback = sqrtf(0.475f); a.tone = 1.0f; a.mix = 1.0f; a.drive = 0.0f; a.width = 1.0f;
+        a.input = a.output = 0.5f; a.mod_rate = a.mod_depth = 0.0f; a.feedback_pan = 0.5f; a.filter_mode = 0u; a.duck = 0.0f;
+        brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+        brk_fx_delay_buffer(line, DUB_POOL);
+        for (b = 0; b < (2u * BRK_SR) / BLOCK; b++) {
+            for (j = 0; j < BLOCK; j++)
+                buf[j] = b * BLOCK + j >= at && b * BLOCK + j < at + 2205u
+                         ? 0.02f * sinf(6.2831853f * 110.0f * (float)(b * BLOCK + j - at) / (float)BRK_SR) : 0.0f;
+            brk_fx_process(buf, 0, 0, 0, 0, bl, br, BLOCK, 0u);
+            for (j = 0; j < BLOCK; j++) {
+                uint32_t t = b * BLOCK + j;
+                float m = fabsf(bl[j]) > fabsf(br[j]) ? fabsf(bl[j]) : fabsf(br[j]);
+                if (t > at + T / 2u && t < at + T + T / 2u && m > e1) e1 = m;
+                if (t > at + 3u * T - T / 2u && t < at + 3u * T + T / 2u && m > e3) e3 = m;
+            }
+        }
+        CHECK(e1 > 0.002f && fabsf(e3 / e1 - 0.475f) < 0.05f,
+              "a migrated 1.11 DELAY (0.475) keeps 1.11's pair decay: its third echo %.3f of its first", e3 / e1);
     }
     brk_fx_delay_buffer(0, 0u);
 }

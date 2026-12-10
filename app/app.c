@@ -187,7 +187,17 @@ static brk_fxx_t *chx(uint32_t k)
     return k < BRK_FX_SAVED ? &set.fxx[k] : &set.fxx_ext[k - BRK_FX_SAVED];
 }
 static float dub_f(float v, float lo, float hi) { return v >= lo && v <= hi ? v : v > hi ? hi : lo; }   /* (NaN: lo) */
-static float dub_slot_fb(float fb) { return dub_f(fb / 0.95f, 0.0f, 1.0f); }   /* a DELAY slot's p[1]: 95 % at the top */
+/* 1.11's feedback was once a left / right pair (its right side unscaled), the DUB's is every echo: a 1.11 value f is
+ * the DUB's root of f (on its 1/255 grid), the DUB's fb 1.11's fb^2; a DELAY slot's p[1] also 95 % at the top */
+static float dub_root(float f)
+{
+    float t = dub_f(f, 0.0f, 1.0f) * 65025.0f;
+    uint32_t v = 0u;
+    while (v < 255u && (float)(v * v + v) < t)
+        v++;
+    return (float)v * (1.0f / 255.0f);
+}
+static float dub_slot_fb(float fb) { return dub_f(fb * fb / 0.95f, 0.0f, 1.0f); }
 static uint8_t dub_pad_div(uint32_t division) { return (uint8_t)(division <= 1u ? 0u : division >= 4u ? 3u : division - 1u); }
 static void dub_quant(const brk_dub_params_t *p, dub_q_t *q)
 {
@@ -231,7 +241,7 @@ static void dub_mirror_legacy(uint32_t slot)   /* its CORE into the legacy field
         s->mix = p.mix;
     } else {
         set.fx.dub_div = dub_pad_div(p.division);
-        set.fx.dub_fb = p.feedback;
+        set.fx.dub_fb = p.feedback * p.feedback;
         set.fx.dub_tone = p.tone;
         set.fx.dub_mix = p.mix;
     }
@@ -260,7 +270,7 @@ static void dub_slot_from_legacy(uint32_t slot)
         const brk_fxx_t *x = chx(slot);
         if (s->type == FXT_DELAY) {
             p.division = (uint8_t)(dub_f(s->p[0], 0.0f, 1.0f) * (float)(BRK_DLY_DIVS - 1u) + 0.5f);
-            p.feedback = dub_f(s->p[1], 0.0f, 1.0f) * 0.95f;
+            p.feedback = dub_root(dub_f(s->p[1], 0.0f, 1.0f) * 0.95f);
             p.tone = s->p[2];
             p.mix = s->mix;
             p.width = x->x[0];
@@ -273,7 +283,7 @@ static void dub_slot_from_legacy(uint32_t slot)
     } else {
         static const uint8_t PAD_DIV[BRK_DUB_DIVS] = {1u, 2u, 3u, 4u};
         p.division = PAD_DIV[set.fx.dub_div < BRK_DUB_DIVS ? set.fx.dub_div : 0u];
-        p.feedback = set.fx.dub_fb;
+        p.feedback = dub_root(set.fx.dub_fb);
         p.tone = set.fx.dub_tone;
         p.mix = set.fx.dub_mix;
     }
@@ -301,7 +311,7 @@ static void dub_adopt_legacy(uint32_t slot)   /* a legacy CORE value changed (UN
         if (s->p[0] != (float)p.division / (float)(BRK_DLY_DIVS - 1u))
             q.division = (uint8_t)(dub_f(s->p[0], 0.0f, 1.0f) * (float)(BRK_DLY_DIVS - 1u) + 0.5f);
         if (s->p[1] != dub_slot_fb(p.feedback))
-            q.feedback = dub_f(s->p[1], 0.0f, 1.0f) * 0.95f;
+            q.feedback = dub_root(dub_f(s->p[1], 0.0f, 1.0f) * 0.95f);
         if (s->p[2] != p.tone)
             q.tone = s->p[2];
         if (s->mix != p.mix)
@@ -309,8 +319,8 @@ static void dub_adopt_legacy(uint32_t slot)   /* a legacy CORE value changed (UN
     } else {
         if (set.fx.dub_div != dub_pad_div(p.division))
             q.division = PAD_DIV[set.fx.dub_div < BRK_DUB_DIVS ? set.fx.dub_div : 0u];
-        if (set.fx.dub_fb != p.feedback)
-            q.feedback = set.fx.dub_fb;
+        if (set.fx.dub_fb != p.feedback * p.feedback)
+            q.feedback = dub_root(set.fx.dub_fb);
         if (set.fx.dub_tone != p.tone)
             q.tone = set.fx.dub_tone;
         if (set.fx.dub_mix != p.mix)

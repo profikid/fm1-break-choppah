@@ -338,7 +338,7 @@ BRK_INL float dl_read(const int16_t *buf, uint32_t n, const dl_state_t *s, uint3
     return ((float)buf[2u * (i % n) + ch] * (1.0f - t) + (float)buf[2u * ((i + 1u) % n) + ch] * t) * (1.0f / 32000.0f);
 }
 
-/* the loop's saturation: soft(x * drive) * makeup blended in by w (DRIVE's half at most) over the clean x: its
+/* the loop's saturation: soft(x * drive) * makeup blended in by w (a quarter of DRIVE at most) over the clean x: its
  * small-signal gain 1, never above |x|, a loud repeat losing a few dB at most; frozen (f 1) the loop passes untouched */
 BRK_INL float dl_sat(float x, float drive, float makeup, float w, float f)
 {
@@ -388,9 +388,9 @@ BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, f
     drive = 1.0f + 6.0f * s->drive_s;
     makeup = 1.0f / drive;
     input = x * (1.0f - s->freeze_s);
-    buf[2u * s->w] = (int16_t)(dl_sat(input + dl_sat(fr * fb * (1.0f - pan), drive, makeup, 0.5f * s->drive_s,
+    buf[2u * s->w] = (int16_t)(dl_sat(input + dl_sat(fr * fb * (1.0f - pan), drive, makeup, 0.25f * s->drive_s,
                                              s->freeze_s), 1.0f, 1.0f, 1.0f, s->freeze_s) * 32000.0f);
-    buf[2u * s->w + 1u] = (int16_t)(dl_sat(dl_sat(ol * fb * (1.0f + pan), drive, makeup, 0.5f * s->drive_s, s->freeze_s),
+    buf[2u * s->w + 1u] = (int16_t)(dl_sat(dl_sat(ol * fb * (1.0f + pan), drive, makeup, 0.25f * s->drive_s, s->freeze_s),
                                            1.0f, 1.0f, 1.0f, s->freeze_s) * 32000.0f);
     if (buf[2u * s->w] | buf[2u * s->w + 1u])
         s->quiet = 0u;
