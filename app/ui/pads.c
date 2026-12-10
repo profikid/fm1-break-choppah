@@ -788,41 +788,37 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         cv_text(234 - text_w(&FONT_XS, t), 2, &FONT_XS, t, C_WHITE);
         break;
     }
-    case PAD_DUB: {                      /* DUB: two coloured lanes, the echoes bouncing left to right */
+    case PAD_DUB: {                      /* DUB: a feedback engine, echoes orbiting the live break */
         static const uint8_t SP[BRK_DUB_DIVS] = {2, 3, 4, 6};
         float tempo = (float)set.tempo_x10 * 0.1f, step_ms = 60000.0f / (tempo * 4.0f);
-        float per = step_ms * (float)SP[f->dub_div % BRK_DUB_DIVS], ph = (float)(held % (uint32_t)per) / per;
-        int32_t sp = 26 + 8 * (int32_t)SP[f->dub_div % BRK_DUB_DIVS] / 2;
-        int32_t echo_x[10], count = 0;
-        float g = 1.0f;
-        cv_rect(18, 42, 218, 1, C_LINE);
-        cv_rect(18, 76, 218, 1, C_LINE);
-        cv_text(5, 37, &FONT_XS, "L", C_DUB);
-        cv_text(5, 71, &FONT_XS, "R", C_ICE);
-        for (i = 0; i < 10; i++) {
-            int32_t x = 20 + i * sp + (int32_t)(ph * (float)sp);
-            if (x > 236)
-                break;
-            echo_x[count++] = x;
-            g *= f->dub_fb;
-            if (g > 1.0f)                /* (over 100 %: they don't fade) */
-                g = 1.0f;
+        float per = step_ms * (float)SP[f->dub_div % BRK_DUB_DIVS];
+        float ph = (float)(held % (uint32_t)per) / per;
+        float fb = brk_clampf(f->dub_fb, 0.0f, 1.0f);
+        int32_t pulse = 2 + (int32_t)(5.0f * (0.5f + 0.5f * brk_sin_turns(ph)));
+        int32_t radius = 17 + pulse;
+        uint32_t echoes = 3u + (uint32_t)(fb * 5.0f);
+        cv_text(5, 24, &FONT_XS, "FEEDBACK", C_AMB);
+        pct_text(fb, t);
+        cv_text(234 - text_w(&FONT_XS, t), 24, &FONT_XS, t, C_WHITE);
+        fx_ring(120, 61, radius, C_AMB);
+        fx_ring(120, 61, radius + 10, rgb_mix(C_AMB, C_BLACK, 72u));
+        fx_ring(120, 61, radius + 20, rgb_mix(C_HI, C_BLACK, 96u));
+        fx_disc(120, 61, 7, C_AMB);
+        cv_rect(119, 49, 2, 24, C_WHITE);
+        for (i = 0; i < (int32_t)echoes; i++) {
+            float decay = 1.0f;
+            int32_t side = i & 1 ? -1 : 1;
+            int32_t x = 120 + side * (18 + i * 7);
+            int32_t y = 61 + (i & 1 ? -1 : 1) * (8 + (int32_t)(ph * 5.0f));
+            uint16_t col = i & 1 ? C_ICE : C_AMB;
+            int32_t j;
+            for (j = 0; j < i; j++) decay *= fb;
+            col = rgb_mix(col, C_BLACK, (uint32_t)((1.0f - decay) * 176.0f));
+            fx_spoke(120, 61, (float)i / (float)echoes + ph * 0.08f, radius - 3, radius + 5, col);
+            fx_echo_slice(s, x - 8, 16, y, 16, decay, col);
         }
-        g = 1.0f;
-        for (i = 0; i < count; i++) {
-            int32_t cy = i & 1 ? 76 : 42;
-            uint16_t side = i & 1 ? C_ICE : C_DUB;
-            uint32_t shade = g >= 1.0f ? 0u : (uint32_t)((1.0f - g) * 208.0f);
-            uint16_t col = rgb_mix(side, C_BLACK, shade);
-            if (i + 1 < count) {
-                int32_t next_cy = i & 1 ? 42 : 76;
-                fx_line(echo_x[i] + 18, cy, echo_x[i + 1], next_cy, rgb_mix(col, C_BLACK, 64u));
-            }
-            fx_echo_slice(s, echo_x[i], 18, cy, 14, g, col);
-            g *= f->dub_fb;
-            if (g > 1.0f)
-                g = 1.0f;
-        }
+        cv_text(5, 91, &FONT_XS, "PING", C_AMB);
+        cv_text(198, 91, &FONT_XS, "PONG", C_ICE);
         break;
     }
     default: break;
