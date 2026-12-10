@@ -723,7 +723,7 @@ static void fx_type_turn(int32_t d, int sel)
     brk_fxslot_t *sl = usl(k);
     int32_t t = clamp((int32_t)sl->type + (d > 0 ? 1 : -1), 0, BRK_NFXT - 1);
     char n[16];
-    if (x_detail(k) && FXPG == XP_MOD) { /* MOD: PRESETS turns its SHAPE */
+    if (!dub_chain(k) && x_detail(k) && FXPG == XP_MOD) { /* MOD: PRESETS turns its SHAPE */
         brk_fxx_t *x = fxx_of(k);
         uint32_t s = brk_idx(x->x[FXX_SHAPE], BRK_MOD_SHAPES);
         s = (uint32_t)clamp((int32_t)s + (d > 0 ? 1 : -1), 0, BRK_MOD_SHAPES - 1);
@@ -752,7 +752,7 @@ static void fx_type_turn(int32_t d, int sel)
     if (pad && t == FXT_MBCOMP)          /* (MB COMP is the chain's alone) */
         t = clamp(t + (d > 0 ? 1 : -1), 0, BRK_NFXT - 1);
     if (!pad && t == FXT_DELAY && dub_live_slot() >= 0 && (uint32_t)dub_live_slot() != k) {
-        app_warn("ONE DUB", "IN THE CHAIN");   /* (the chain plays one DUB: its type is passed over) */
+        app_warn("SECOND DUB OFF", "CLEAR FIRST DUB"); /* clear or change the existing chain DUB */
         t = clamp(t + (d > 0 ? 1 : -1), 0, BRK_NFXT - 1);
     }
     if ((uint32_t)t == sl->type)

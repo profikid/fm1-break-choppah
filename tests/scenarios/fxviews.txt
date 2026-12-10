@@ -72,7 +72,22 @@ shot v_reverb.png
 turn PRESET 1 10
 wait 600
 shot v_delay.png
+# DUB's PRESETS stays a preset selector on MOTION; SEL + PRESETS exits to the next effect.
+expect fx_type 9
+turn SELECT 2 10
+wait 100
+expect fx_page 2
+expect dub_preset 0
 turn PRESET 1 10
+wait 100
+expect fx_type 9
+expect dub_preset 1
+press SEL
+turn PRESET 1 10
+release SEL
+wait 100
+expect fx_type 10
+expect fx_page 0
 turn K1 8 10
 turn K2 -8 10
 wait 500
