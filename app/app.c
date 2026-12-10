@@ -213,6 +213,43 @@ static uint32_t dub_slot_from_legacy(uint32_t slot)
     set.dub_preset[slot] = 0u;          /* preserve old sound; it will show EDITED when it differs from CLASSIC DUB */
     return slot;
 }
+static float dub_f(float v, float lo, float hi) { return v >= lo && v <= hi ? v : v > hi ? hi : lo; }   /* (NaN: lo) */
+static uint8_t dub_pad_div(uint32_t division) { return (uint8_t)(division <= 1u ? 0u : division >= 4u ? 3u : division - 1u); }
+static int dub_live_slot(void)           /* the chain's DUB: its first DELAY slot (the one that plays), -1 none */
+{
+    uint32_t k;
+    for (k = 0; k < BRK_FX_SLOTS; k++)
+        if (chs(k)->type == FXT_DELAY)
+            return (int)k;
+    return -1;
+}
+static void dub_adopt_legacy(uint32_t slot)   /* a legacy CORE value changed (UNDO, MIDI, an older take): it's the DUB's */
+{
+    brk_dub_params_t *p = &set.dub_params[slot];
+    static const uint8_t PAD_DIV[BRK_DUB_DIVS] = {1u, 2u, 3u, 4u};
+    if (slot < BRK_FX_SLOTS) {
+        const brk_fxslot_t *s = chs(slot);
+        if (s->type != FXT_DELAY)
+            return;
+        if (s->p[0] != (float)(p->division < BRK_DLY_DIVS ? p->division : 0u) / (float)(BRK_DLY_DIVS - 1u))
+            p->division = (uint8_t)(dub_f(s->p[0], 0.0f, 1.0f) * (float)(BRK_DLY_DIVS - 1u) + 0.5f);
+        if (s->p[1] != p->feedback)
+            p->feedback = s->p[1];
+        if (s->p[2] != p->tone)
+            p->tone = s->p[2];
+        if (s->mix != p->mix)
+            p->mix = s->mix;
+    } else {
+        if (set.fx.dub_div != dub_pad_div(p->division))
+            p->division = PAD_DIV[set.fx.dub_div < BRK_DUB_DIVS ? set.fx.dub_div : 0u];
+        if (set.fx.dub_fb != p->feedback)
+            p->feedback = set.fx.dub_fb;
+        if (set.fx.dub_tone != p->tone)
+            p->tone = set.fx.dub_tone;
+        if (set.fx.dub_mix != p->mix)
+            p->mix = set.fx.dub_mix;
+    }
+}
 static void dub_mirror_legacy(uint32_t slot)
 {
     const brk_dub_params_t *p = &set.dub_params[slot];
@@ -225,8 +262,7 @@ static void dub_mirror_legacy(uint32_t slot)
         s->p[2] = p->tone;
         s->mix = p->mix;
     } else {
-        uint32_t d = p->division;
-        set.fx.dub_div = (uint8_t)(d <= 1u ? 0u : d >= 4u ? 3u : d - 1u);
+        set.fx.dub_div = dub_pad_div(p->division);
         set.fx.dub_fb = p->feedback;
         set.fx.dub_tone = p->tone;
         set.fx.dub_mix = p->mix;
@@ -242,30 +278,32 @@ static void dub_defaults(void)
         dub_mirror_legacy(k);
     }
 }
-static void dub_sanitize(void)
+static void dub_sanitize(int adopt)      /* adopt: legacy CORE values that differ win (settings_apply) */
 {
     uint32_t k;
     set.dub_schema = 1u;
     for (k = 0; k < BRK_DUB_PARAM_INSTANCES; k++) {
         brk_dub_params_t *p = &set.dub_params[k];
+        if (adopt)
+            dub_adopt_legacy(k);
         if (set.dub_preset[k] >= BRK_DUB_PRESETS)
             set.dub_preset[k] = 0u;
         p->division = (uint8_t)(p->division < BRK_DLY_DIVS ? p->division : 0u);
         p->filter_mode = (uint8_t)(p->filter_mode <= 2u ? p->filter_mode : 0u);
         p->freeze &= 1u;
         p->safe &= 1u;
-        p->feedback = brk_clampf(p->feedback, 0.0f, 0.98f);
-        p->tone = brk_clampf(p->tone, 0.0f, 1.0f);
-        p->mix = brk_clampf(p->mix, 0.0f, 1.0f);
-        p->drive = brk_clampf(p->drive, 0.0f, 1.0f);
-        p->width = brk_clampf(p->width, 0.0f, 1.0f);
-        p->input = brk_clampf(p->input, 0.0f, 1.0f);
-        p->output = brk_clampf(p->output, 0.0f, 1.0f);
-        p->mod_rate = brk_clampf(p->mod_rate, 0.0f, 1.0f);
-        p->mod_depth = brk_clampf(p->mod_depth, 0.0f, 1.0f);
-        p->feedback_pan = brk_clampf(p->feedback_pan, 0.0f, 1.0f);
-        p->cutoff = brk_clampf(p->cutoff, 0.0f, 1.0f);
-        p->duck = brk_clampf(p->duck, 0.0f, 1.0f);
+        p->feedback = dub_f(p->feedback, 0.0f, 0.98f);
+        p->tone = dub_f(p->tone, 0.0f, 1.0f);
+        p->mix = dub_f(p->mix, 0.0f, 1.0f);
+        p->drive = dub_f(p->drive, 0.0f, 1.0f);
+        p->width = dub_f(p->width, 0.0f, 1.0f);
+        p->input = dub_f(p->input, 0.0f, 1.0f);
+        p->output = dub_f(p->output, 0.0f, 1.0f);
+        p->mod_rate = dub_f(p->mod_rate, 0.0f, 1.0f);
+        p->mod_depth = dub_f(p->mod_depth, 0.0f, 1.0f);
+        p->feedback_pan = dub_f(p->feedback_pan, 0.0f, 1.0f);
+        p->cutoff = dub_f(p->cutoff, 0.0f, 1.0f);
+        p->duck = dub_f(p->duck, 0.0f, 1.0f);
         dub_mirror_legacy(k);
     }
 }
@@ -400,7 +438,7 @@ static int8_t slot_pitch;                /* the break playing's own pitch and sw
 static uint8_t slot_swing;
 static void settings_apply(void)
 {
-    dub_sanitize();                    /* the appended DUB schema is authoritative; mirror its CORE values for old packs */
+    dub_sanitize(1);                   /* the DUB snapshots, with what changed in their legacy CORE fields */
     brk_tempo((float)set.tempo_x10 * 0.1f);
     brk_pitch((float)(set.pitch + slot_pitch));
     brk_swing((float)(slot_swing ? slot_swing : set.swing) * 0.01f);
@@ -413,10 +451,11 @@ static void settings_apply(void)
                 brk_fx_set_ext(k, chs(k));
             brk_fx_set_mbc(k, chm(k));
             brk_fx_set_fxx(k, chx(k));
-            brk_fx_set_dub(k, &set.dub_params[k]);
         }
+        if (dub_live_slot() >= 0)
+            brk_fx_set_dub(BRK_DUB_CHAIN, &set.dub_params[dub_live_slot()]);
     }
-    brk_fx_set_dub(BRK_FX_SLOTS, &set.dub_params[BRK_FX_SLOTS]);
+    brk_fx_set_dub(BRK_DUB_PAD, &set.dub_params[BRK_FX_SLOTS]);
     brk_fx_tempo((float)set.tempo_x10 * 0.1f);
     brk_padset(&set.pads);
     brk_half_mode(set.half_mode == 1u);
@@ -1418,7 +1457,7 @@ BRK_COLD static int snd_from_pack(void)
                 set.dub_preset[j] = *q++;
             for (j = 0; j < sizeof set.dub_params; j++)
                 ((uint8_t *)set.dub_params)[j] = *q++;
-            dub_sanitize();
+            dub_sanitize(0);
         } else {
             for (i = 0; i < BRK_DUB_PARAM_INSTANCES; i++)
                 dub_slot_from_legacy(i);
@@ -2188,7 +2227,7 @@ static void store_load(void)
                 for (k = 0; k < BRK_DUB_PARAM_INSTANCES; k++)
                     dub_slot_from_legacy(k); /* old saves keep their audible pad/slot settings; new controls default safely */
             } else
-                dub_sanitize();
+                dub_sanitize(0);
         }
     }
     if (set.magic != SET_MAGIC || set.tempo_x10 < 400u || set.tempo_x10 > 3000u || set.swing < 50u ||

@@ -95,11 +95,13 @@ typedef struct {
 #define BRK_DUB_DIVS 4u
 extern const char *const BRK_DUB_DIV_NAME[BRK_DUB_DIVS];
 
-/* DUB's shared parameter model. The six chain slots each keep their own parameters; the performance pad uses slot
- * BRK_FX_SLOTS. division is a BRK_DLY_DIVS index. The final two bytes are reserved for schema growth. */
+/* DUB's parameter model. The app keeps one per chain slot and one for the DUB pad (BRK_DUB_PARAM_INSTANCES); the
+ * engine plays two: the chain's DUB (its first DELAY slot) and the pad's. division is a BRK_DLY_DIVS index. */
 #define BRK_DUB_PRESETS 12u
-#define BRK_DUB_CHAIN_INSTANCES 2u   /* the fixed delay pool can hold two FX slots plus the performance pad */
 #define BRK_DUB_PARAM_INSTANCES (BRK_FX_SLOTS + 1u)
+#define BRK_DUB_CHAIN 0u                 /* the engine's instances */
+#define BRK_DUB_PAD 1u
+#define BRK_DUB_LIVE 2u
 typedef struct {
     uint8_t division;                 /* BRK_DLY_DIVS index */
     uint8_t filter_mode;              /* 0 off, 1 low-pass, 2 high-pass */
@@ -113,7 +115,6 @@ typedef struct {
 typedef char brk_dub_params_fit[(sizeof(brk_dub_params_t) == 52u) ? 1 : -1];
 extern const char *const BRK_DUB_PRESET_NAME[BRK_DUB_PRESETS];
 void brk_fx_dub_preset(uint32_t id, brk_dub_params_t *out);
-uint32_t brk_fx_dub_nearest_preset(const brk_dub_params_t *p);
 
 /* MB COMP's detail (PRD A-49a), one per slot (kept apart from brk_fxslot_t: the settings only grow at the end).
  * The slot's p[0..2] stay each band's AMOUNT, a macro scaling the band's threshold and ratio from untouched (0) to as
@@ -291,12 +292,13 @@ void brk_fx_layer(const float *lay);
 void brk_fx_sources(const float *fills, const float *loops, const float *shots);
 void brk_fx_route(const uint8_t *at, const float *wet, uint32_t dj, float pads, float out);
 uint32_t brk_fx_pad_busy(void);          /* bit v: voice v still sounds (on, fading or its tail ringing) */
-/* The fixed DUB pool is split into two independent FX-slot lines and one independent performance-pad line. */
+/* the DUB pool: 16-bit samples in the caller's RAM (the app's pool), holding both DUBs' state and lines, split
+ * between them by the times they ask for */
 void brk_fx_delay_buffer(int16_t *buf, uint32_t n);
-void brk_fx_set_dub(uint32_t instance, const brk_dub_params_t *params);
-int brk_fx_dub_available(uint32_t instance); /* chain slot 0..5, or the pad at BRK_FX_SLOTS */
-float brk_fx_dub_level(uint32_t instance);   /* recent wet peak for the instance-aware visual */
-void brk_fx_dub_swap_slots(uint32_t a, uint32_t b); /* keep a DUB tail attached to its settings on chain reorder */
+void brk_fx_set_dub(uint32_t instance, const brk_dub_params_t *params);   /* BRK_DUB_CHAIN or BRK_DUB_PAD */
+int brk_fx_dub_available(uint32_t instance); /* it has a line (the chain's: a DELAY slot is there) */
+float brk_fx_dub_level(uint32_t instance);   /* recent wet peak, for the screen */
+float brk_fx_dub_capped_ms(uint32_t instance); /* 0: its time fits its line; else the time it plays, ms */
 void brk_fx_tempo(float bpm);
 float brk_fx_dj_now(void);               /* where the DJ filter is right now, -1..1 (for the screen) */
 /* in: the break, through the DJ filter, then the chain; thru: joins it after the DJ filter, into the chain (the drums

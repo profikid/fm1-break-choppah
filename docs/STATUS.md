@@ -46,7 +46,8 @@ voice 5.4 µs a 256-sample block on the host, the legacy four-lane groove benchm
 | PD-004 | P1 | SCRATCH's picture | HOST | `tests/scenarios/pads.txt` (`p_scratch`, `p_scratch_back`, `p_scratch_cut`); 1 Dec 2026 |
 | PD-005 | P1 | GLITCH: the parts on the grid, each its treatment, quantised, back in phase | HOST | engine `test_glitch` (AMOUNT 0 and 100, another pattern, quantised to the next part, a STUT stays on its 1/32, a REV runs backwards, in phase let go); the sound on the device: OPEN; 1 Dec 2026 |
 | PD-006 | P1 | GLITCH's picture | HOST | `tests/scenarios/pads.txt` (`p_glt_wait`, `p_glt`, `p_glt16`); 1 Dec 2026 |
-| PD-007 | P2 | DUB's feedback to 116 % | HOST | engine `test_dub` (after 30 bars of silence: 95 % keeps ~3 % of its echoes' level, 116 % ~21 %, never past full scale); 1 Dec 2026 |
+| PD-007 | P2 | DUB's feedback to 98 % (SAFE off) | HOST | engine `test_dub` (98 % rings longer than 70 %, never past full scale); 10 Dec 2026 (was 116 %, 1 Dec 2026) |
+| PD-010 | P1 | DUB: the chain's DUB and the DUB pad independent (one DUB in the chain), the delay pool split by their times, ECHO and the black keys' DELAY into the pad's without a chain DUB | HOST | engine `test_dub_instances` (a second DELAY passes untouched, the pad's tail kept, FREEZE, ECHO and a black key's DELAY in the pad's line, 3/16 x 2 at 170 BPM not capped, 1/2 at 40 BPM capped and told), `tests/chpk.test.mjs` (FXCH's DUB extension, legacy edits kept); listening and the load on the FM-1: OPEN; 10 Dec 2026 |
 | PD-008 | P1 | RANDOM's MODE: SHUFFLE, DRIFT (within RANGE), TWIST (REV, RPT, X2) | HOST | engine `test_random_modes` (DRIFT +-2 never out of range, the status's slice the one sounding, TWIST 100 % twists); the sound on the device: OPEN; 2 Dec 2026 |
 | PD-009 | P1 | RANDOM's three pictures (roulette, jumps, reels) | HOST | `tests/scenarios/pads.txt` (`p_rnd`, `p_rnd_drift`, `p_rnd_twist`); 2 Dec 2026 |
 

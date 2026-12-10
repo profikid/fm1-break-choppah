@@ -214,6 +214,7 @@ static void pad_knob_turn(int pad, int k, int32_t d)
             q->tone = knob_f(q->tone, d, 0.02f, 0.0f, 1.0f);
         else
             q->mix = knob_f(q->mix, d, 0.02f, 0.0f, 1.0f);
+        dub_mirror_legacy(BRK_FX_SLOTS);
         break;
     }
     default: break;
@@ -810,24 +811,32 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         static const float SP[BRK_DLY_DIVS] = {1, 2, 3, 4, 6, 8, 4.0f / 3.0f, 8.0f / 3.0f};
         const brk_dub_params_t *d = &set.dub_params[BRK_FX_SLOTS];
         float tempo = (float)set.tempo_x10 * 0.1f, step_ms = 60000.0f / (tempo * 4.0f);
-        float per = step_ms * SP[d->division % BRK_DLY_DIVS];
+        float cap = brk_fx_dub_capped_ms(BRK_DUB_PAD);
+        float per = cap > 0.0f ? cap : step_ms * SP[d->division % BRK_DLY_DIVS];
         float ph = per > 1.0f ? (float)(held % (uint32_t)per) / per : 0.0f;
         float fb = brk_clampf(d->feedback, 0.0f, 0.98f), width = d->width;
         float motion = brk_sin_turns(ph + (float)held * (0.0001f + d->mod_rate * 0.0006f)) * d->mod_depth;
-        float level = brk_clampf(brk_fx_dub_level(BRK_FX_SLOTS), 0.0f, 1.0f);
+        float level = brk_clampf(brk_fx_dub_level(BRK_DUB_PAD), 0.0f, 1.0f);
         int32_t pulse = 2 + (int32_t)(5.0f * (0.5f + 0.5f * brk_sin_turns(ph + motion * 0.12f)));
         int32_t cy = pv_num == 256 ? 48 : 53; /* center of the compact strip; centered after full-screen stretching */
         int32_t radius = 12 + pulse, ring_mid, ring_outer;
         uint32_t echoes = 5u;
         ring_mid = radius + (pv_num == 256 ? 6 : 10);
         ring_outer = radius + (pv_num == 256 ? 12 : 20);
-        if (!brk_fx_dub_available(BRK_FX_SLOTS)) {
+        if (!brk_fx_dub_available(BRK_DUB_PAD)) {
             cv_text(5, 24, &FONT_XS, "DUB MEMORY UNAVAILABLE", th_warn);
             break;
         }
         cv_text(5, 24, &FONT_XS, d->freeze ? "FREEZE" : "FEEDBACK", d->freeze ? C_WHITE : C_AMB);
         pct_text(fb, t);
         cv_text(234 - text_w(&FONT_XS, t), 24, &FONT_XS, t, C_WHITE);
+        if (cap > 0.0f) {                /* its time longer than its share of the line: the time it plays */
+            t[0] = 0;
+            text_cat(t, "TIME ");
+            int_text((int32_t)(cap + 0.5f), t + 5);
+            text_cat(t, "MS");
+            cv_text(120 - text_w(&FONT_XS, t) / 2, 24, &FONT_XS, t, th_warn);
+        }
         fx_ring(120, cy, radius, d->freeze ? C_WHITE : C_AMB);
         fx_ring(120, cy, ring_mid, rgb_mix(C_AMB, C_BLACK, 72u));
         fx_ring(120, cy, ring_outer, rgb_mix(C_ICE, C_BLACK, 96u));

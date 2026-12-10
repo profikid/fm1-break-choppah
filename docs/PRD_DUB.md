@@ -189,7 +189,9 @@ Knob changes are immediate and predictable. Navigation follows existing FX accor
 
 ### 9.1 Implementation resource and persistence decision (10 Dec 2026)
 
-The existing `CH_DUB_LEN` allocation is 30,720 interleaved `int16_t` samples (61,440 bytes total). It is partitioned at startup into three fixed, non-aliasing regions of 10,240 samples each: two chain instances and the DUB pad. Each region holds 5,120 stereo frames, about 232 ms at the 22,050 Hz delay rate. A third chain DUB slot is shown as unavailable; it never borrows another instance's line. This keeps the existing delay-buffer allocation size and adds no render-time allocation. The supported two-chain-plus-pad limit and shorter per-instance maximum take priority over the former single-line delay duration.
+The existing `CH_DUB_LEN` allocation is 30,720 interleaved `int16_t` samples (61,440 bytes total); no delay RAM is added. At most **two live instances** play: the chain's DUB (its first DELAY slot, any slot) and the DUB pad. Their runtime state sits at the head of that pool; the rest (about 15,190 stereo frames, 0.69 s at the 22,050 Hz delay rate) is split into two non-aliasing lines by the times they ask for (time + 8 % for modulation): each gets what it needs and half the slack; if both can't, the shorter gets what it needs, else each half. The split moves only when the chain's DUB comes or goes, or one needs more and the other has room; a moved line starts from silence (it reads nothing it hasn't written). A time longer than its line is capped, and the screen shows the time played in ms (`brk_fx_dub_capped_ms`). At 170 BPM, CLASSIC DUB (3/16) in the chain and on the pad both fit.
+
+The chain plays one DUB: a second DELAY slot passes the sound on and says `OFF: ONE DUB`, and PRESETS passes DELAY over in another slot. The slices' ECHO, ROUTE's send and the black keys' DELAY (now a send: K4 SEND, K1–K3 inactive) go into the chain's DUB when it plays, else into the DUB pad's line; the pad's and the chain's settings and tails stay their own. (Superseded on 10 Dec 2026: the first implementation's three fixed 232 ms regions, two chain DUBs and the pad.)
 
 The settings object appends a versioned DUB schema, independent preset IDs and parameter snapshots for six chain slots plus the pad. The `FXCH` pack chunk keeps its first 852 bytes intact and adds a 372-byte extension (schema, seven preset IDs, seven 52-byte parameter records), making the current chunk 1,224 bytes. INFO 13 advertises the extended 1,400-byte `GETSND` image (`FXCH` + 176-byte `SLCE`); INFO 10–12 keep the legacy 1,028-byte image. Pack install strips the extension for older firmware. This preserves old reads while making the new snapshots portable.
 
@@ -198,13 +200,12 @@ Host engine, settings/pack round-trip and UI simulator checks are the software e
 ## 10. Acceptance criteria
 
 ### Architecture / isolation
-- [ ] Two DUB FX slots can be enabled simultaneously.
-- [ ] Each slot can use different time, feedback, tone and mix and both are audible independently.
-- [ ] Changing or bypassing slot A does not alter slot B's buffer, parameters or tail.
+- [ ] The chain's DUB (in any slot) and the DUB pad play at once, each with its own time, feedback, tone and mix (decision of 10 Dec 2026: one chain DUB; a second DELAY slot passes the sound on and says so).
+- [ ] Changing or bypassing the chain's DUB does not alter the pad's buffer, parameters or tail.
 - [ ] The DUB pad remains independent with zero, one or multiple DUB FX slots in the chain.
 - [ ] Turning a DUB pad knob never changes an FX slot value.
 - [ ] Reordering FX slots preserves each slot's settings and independent state.
-- [ ] No first-slot-only ownership guard remains.
+- [ ] The chain's DUB is its first DELAY slot (any slot); moving it along the chain keeps its settings and tail.
 
 ### Sound
 - [ ] Factory defaults produce a clearly audible, musical stereo dub delay on representative breaks.

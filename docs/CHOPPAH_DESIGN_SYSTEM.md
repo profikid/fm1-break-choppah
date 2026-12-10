@@ -368,7 +368,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | Held black key / GATE | RATE | LENGTH | inactive | inactive | |
 | Held black key / RANDOM | MODE | AMOUNT | PITCH | mode-dependent | K4 inactive in SHUFFLE, RANGE in DRIFT, TWIST in TWIST |
 | Held black key / FILTER | TARGET | RESO | SPEED | inactive | |
-| Held black key / DUB | TIME | FEEDBACK | TONE | MIX | If a DELAY slot exists, edits that slot's effect parameters instead |
+| Held black key / DUB | PRESET | FEEDBACK | TONE | MIX | The pad's own DUB (its own settings, line and tail); K1 picks one of the 12 presets (`*`: edited); never edits a chain slot. A time longer than its share of the delay pool shows `TIME n MS` |
 | ARP / LOOP MAIN | LEVEL | FILTER | QUANT | AUTO | |
 | ARP / LOOP MORE | BARS | FROM | GROUP | inactive | |
 | ARP / SHOT MAIN | LEVEL | PITCH | DECAY | BREAK | If chromatic mode is on: ATTACK / DECAY / SUSTAIN / RELEASE |
@@ -390,14 +390,15 @@ The selected effect's metadata defines the labels. Current MAIN assignments:
 | RING MOD | FREQ | SPREAD | inactive | MIX |
 | TREMOLO | RATE | DEPTH | PAN | MIX |
 | REVERB | SIZE | TONE | PRE | MIX |
-| DELAY | TIME | FEEDBK | TONE | SEND |
+| DUB (a chain DELAY: CORE) | TIME | FEEDBACK | TONE | MIX |
+| DELAY (a black key's) | inactive | inactive | inactive | SEND |
 | 3-BAND EQ | LOW | MID | HIGH | FREQ (mid-band frequency) |
 | TAPE | DRIVE | WARMTH | WOW | MIX |
 | MB COMP | LOW | MID | HIGH | MIX |
 | CLIP | DRIVE | KNEE | CEILING | MIX |
 | BAND GATE | THRESH / PATTERN / ROLE | KEY | RANGE | MIX |
 
-BAND GATE K1 changes its label and meaning with trigger mode (threshold, pattern or Slice Map role). DELAY's K4 is SEND, not a generic mix. EQ's K4 is the mid-band frequency. An empty effect or an effect parameter with no label must expose no active control.
+BAND GATE K1 changes its label and meaning with trigger mode (threshold, pattern or Slice Map role). A chain DELAY is DUB: PRESETS picks its preset (12), SELECT walks CORE, COLOR, MOTION, UTILITY, and K1 shows the time it plays in ms when the delay pool caps it. The chain plays one DUB: a second DELAY passes the sound on and shows `OFF: ONE DUB`, and PRESETS passes DELAY over in another slot (`ONE DUB IN THE CHAIN`). A black key's DELAY is a send (K4 SEND) into the DUB: the chain's when it plays, else the DUB pad's. EQ's K4 is the mid-band frequency. An empty effect or an effect parameter with no label must expose no active control.
 
 
 ### 5.2 FX MORE and MB COMP detail maps
@@ -414,7 +415,9 @@ MORE is not a generic fourth knob page. Each effect supplies up to four addition
 | RING MOD | WAVE | MODE | inactive | MIX |
 | TREMOLO | SHAPE | SMOOTH | inactive | MIX |
 | REVERB | WIDTH | LOW CUT | MOD | DIFFUSE |
-| DELAY | WIDTH | LOW CUT | DUCK | MIX |
+| DUB COLOR | DRIVE | WIDTH | FILTER (OFF / LOW-PASS / HIGH-PASS) | CUTOFF |
+| DUB MOTION | MOD RATE | MOD DEPTH | FB PAN | FREEZE |
+| DUB UTILITY | SAFE | INPUT | OUTPUT | DUCK |
 | 3-BAND EQ | LOW F | MID Q | HIGH F | LEVEL |
 | TAPE | FLUTTER | WOW RATE | HISS | MIX |
 | MB COMP | — | — | — | — |

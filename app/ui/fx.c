@@ -41,6 +41,20 @@ static const char *const DUB_FILTER_NAME[3] = {"OFF", "LOW-PASS", "HIGH-PASS"};
 #define DUB_ICE RGB(150, 220, 255)
 static const char *fx_type_name(uint32_t t) { return t == FXT_DELAY ? "DUB" : BRK_FXT_NAME[t % BRK_NFXT]; }
 static int dub_chain(uint32_t slot) { return slot < BRK_FX_SLOTS && chs(slot)->type == FXT_DELAY; }
+static int dub_inst(uint32_t slot)      /* the engine's DUB a slot plays (the pad at BRK_FX_SLOTS), -1: none */
+{
+    return slot == BRK_FX_SLOTS ? (int)BRK_DUB_PAD : dub_chain(slot) && (int)slot == dub_live_slot() ? (int)BRK_DUB_CHAIN : -1;
+}
+static void dub_time_text(uint32_t slot, char *t)   /* its division, or the time it plays when its line caps it */
+{
+    float ms = dub_inst(slot) >= 0 ? brk_fx_dub_capped_ms((uint32_t)dub_inst(slot)) : 0.0f;
+    t[0] = 0;
+    if (ms > 0.0f) {
+        int_text((int32_t)(ms + 0.5f), t);
+        text_cat(t, "MS");
+    } else
+        text_cat(t, BRK_DLY_DIV_NAME[set.dub_params[slot].division % BRK_DLY_DIVS]);
+}
 static void dub_value(uint32_t slot, int i, char *t)
 {
     const brk_dub_params_t *p = &set.dub_params[slot];
@@ -48,7 +62,7 @@ static void dub_value(uint32_t slot, int i, char *t)
     t[0] = 0;
     switch (FXPG) {
     case DUB_CORE:
-        if (i == 0) text_cat(t, BRK_DLY_DIV_NAME[p->division % BRK_DLY_DIVS]);
+        if (i == 0) dub_time_text(slot, t);
         else pct_text(i == 1 ? p->feedback : i == 2 ? p->tone : p->mix, t);
         break;
     case DUB_COLOR:
@@ -58,7 +72,7 @@ static void dub_value(uint32_t slot, int i, char *t)
         else hz_text(40.0f * brk_exp2f(p->cutoff * 7.6439f), t);
         break;
     case DUB_MOTION:
-        if (i == 0) { v = 0.05f * brk_exp2f(p->mod_rate * 7.3219f); hundredths_text((int32_t)(v * 100.0f + 0.5f), t); text_cat(t, "HZ"); }
+        if (i == 0) { v = 0.05f * brk_exp2f(p->mod_rate * 7.3219f); hundredths_text(v, t); text_cat(t, "HZ"); }
         else if (i == 1) pct_text(p->mod_depth, t);
         else if (i == 2) { int32_t pan = (int32_t)((p->feedback_pan - 0.5f) * 200.0f); if (pan > 0) text_cat(t, "R+"); else if (pan < 0) text_cat(t, "L+"); int_text(pan < 0 ? -pan : pan, t + (pan != 0 ? 2 : 0)); text_cat(t, "%"); }
         else text_cat(t, p->freeze ? "HOLD" : "OFF");
@@ -300,7 +314,7 @@ static int x_mixk(int i)
     return (i & 3) == 3 && (FXPG == XP_MOD || !xk(usl(fxk())->type, 3));
 }
 
-static uint32_t fx_npages(uint32_t t) { return t == FXT_EMPTY ? 1u : t == FXT_MBCOMP ? NMBP : NXP; }
+static uint32_t fx_npages(uint32_t t) { return t == FXT_EMPTY || t == FXT_DELAY ? 1u : t == FXT_MBCOMP ? NMBP : NXP; }
 static brk_fxx_t *fxx_of(uint32_t k)     /* slot k's extras, its effect's defaults if they were another's */
 {
     brk_fxx_t *x = uxx(k);
@@ -462,6 +476,8 @@ static const char *base_param_name(uint32_t slot, int i)   /* its MAIN part's */
         return bg_trig(slot) == BG_STEP ? "PATTERN" : "ROLE";
     if (i == 3)
         return sl->type == FXT_EMPTY ? "" : sl->type == FXT_DELAY ? "SEND" : sl->type == FXT_EQ ? "FREQ" : "MIX";
+    if (sl->type == FXT_DELAY && slot >= BRK_FX_SLOTS)   /* (a black key's DELAY: a send into the DUB) */
+        return "";
     return FXP_NAME[sl->type < BRK_NFXT ? sl->type : 0][i & 3];
 }
 
@@ -728,10 +744,16 @@ static void fx_type_turn(int32_t d)
     }
     if (pad && t == FXT_MBCOMP)          /* (MB COMP is the chain's alone) */
         t = clamp(t + (d > 0 ? 1 : -1), 0, BRK_NFXT - 1);
+    if (!pad && t == FXT_DELAY && dub_live_slot() >= 0 && (uint32_t)dub_live_slot() != k) {
+        app_warn("ONE DUB", "IN THE CHAIN");   /* (the chain plays one DUB: its type is passed over) */
+        t = clamp(t + (d > 0 ? 1 : -1), 0, BRK_NFXT - 1);
+    }
     if ((uint32_t)t == sl->type)
         return;
     if (!pad) undo_mark_fx(UNDO_FX_EDIT, k);
     brk_fx_slot_defaults(sl, (int)t);
+    if (!pad && t == FXT_DELAY)
+        dub_mirror_legacy(k);            /* (the slot's own DUB snapshot, as it was left) */
     sl->on = (uint8_t)(t != FXT_EMPTY);
     if (t == FXT_MBCOMP)                 /* an MB COMP put in: its detail from the start, at its AMOUNT */
         brk_mbc_defaults(chm(k));
@@ -773,7 +795,6 @@ static void fx_algo(int32_t d, uint32_t sel)
         set.dub_params[b] = td;
         set.dub_preset[a] = set.dub_preset[b];
         set.dub_preset[b] = tp;
-        brk_fx_dub_swap_slots(a, b);
         changed();
     } else
         FXPG = 0u;                 /* another slot: from its first part */
@@ -784,14 +805,6 @@ static void fx_algo(int32_t d, uint32_t sel)
     else
         page_say();
     ui.redraw |= RG_BLOCKS | RG_FOOT;
-}
-static int delay_slot(void)              /* the chain's DELAY in use (the first one on), -1 none */
-{
-    uint32_t k;
-    for (k = 0; k < BRK_FX_SLOTS; k++)
-        if ((*chs(k)).type == FXT_DELAY && (*chs(k)).on)
-            return (int)k;
-    return -1;
 }
 
 /* an MB COMP band as it acts now (its amount of the detail's threshold and ratio): the threshold (dB), the slope
@@ -1248,11 +1261,16 @@ static void mix_text(uint32_t k, char *t)   /* chain slot k's K4 on its line: it
 static void dub_machine(uint32_t slot, int32_t y, uint32_t now)
 {
     const brk_dub_params_t *p = &set.dub_params[slot];
-    float level = brk_clampf(brk_fx_dub_level(slot), 0.0f, 1.0f), phase = (float)now * (0.00005f + p->mod_rate * 0.00025f);
+    int inst = dub_inst(slot);
+    float level = inst >= 0 ? brk_clampf(brk_fx_dub_level((uint32_t)inst), 0.0f, 1.0f) : 0.0f;
+    float phase = (float)now * (0.00005f + p->mod_rate * 0.00025f);
     uint32_t i;
     cv_rect(4, y, 232, 36, C_BLACK);
-    if (!brk_fx_dub_available(slot)) {
-        cv_text(10, y + 12, &FONT_T, "DUB MEMORY UNAVAILABLE", th_warn);
+    if (inst < 0 || !brk_fx_dub_available((uint32_t)inst)) {
+        char t[24] = "ONE DUB: SLOT ";
+        if (inst < 0 && dub_live_slot() >= 0)
+            int_text(dub_live_slot() + 1, t + 14);
+        cv_text(10, y + 12, &FONT_T, inst < 0 ? t : "DUB MEMORY UNAVAILABLE", th_warn);
         return;
     }
     cv_rect(10, y + 18, 220, 1, C_LINE);
@@ -1338,7 +1356,7 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
         cv_text(50, y + 2, &FONT_T, preset, op ? C_AMB : C_DIM);
         if (dub_is_edited(k)) cv_text(72, y + 2, &FONT_T, "*", C_AMB);
         if (set.dub_params[k].freeze) cv_text(82, y + 2, &FONT_T, "HOLD", C_WHITE);
-        if (!brk_fx_dub_available(k)) cv_text(120, y + 2, &FONT_T, "NO RAM", th_warn);
+        if (dub_inst(k) < 0) cv_text(120, y + 2, &FONT_T, "OFF: ONE DUB", th_warn);
     }
     for (i = 0; i < 3u; i++)
         p[i] = sl->p[i];

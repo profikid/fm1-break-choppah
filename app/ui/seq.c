@@ -9,11 +9,14 @@ static void seq_value(int i, char *t);
 #define EDIT_SNAP 136u                   /* an edit snapshot's bytes: the largest target (an FX slot) */
 typedef struct {
     brk_fxslot_t slot;
-    brk_mbc_t mbc;
+    union {                              /* a DUB slot's snapshot (dub), else its MB COMP detail */
+        brk_mbc_t mbc;
+        struct { brk_dub_params_t p; uint8_t preset; } dub;
+    } u;
     brk_fxx_t fxx;
 } undo_fx_t;
 typedef struct {
-    uint8_t valid, kind, index, side, swapped;
+    uint8_t valid, kind, index, side, swapped, dub;
     uint16_t size;
     uint32_t when, what;
     uint8_t bytes[EDIT_SNAP];
@@ -47,6 +50,27 @@ static void snapshot_swap(edit_snapshot_t *snap, uint8_t kind, uint8_t index, vo
     snap->index = index;
     snap->size = (uint16_t)size;
 }
+static void fx_snap_read(uint32_t k, undo_fx_t *x, uint8_t dub)
+{
+    x->slot = (*chs(k));
+    if (dub) {
+        x->u.dub.p = set.dub_params[k];
+        x->u.dub.preset = set.dub_preset[k];
+    } else
+        x->u.mbc = (*chm(k));
+    x->fxx = (*chx(k));
+}
+static void fx_snap_write(uint32_t k, const undo_fx_t *x, uint8_t dub)
+{
+    (*chs(k)) = x->slot;
+    if (dub) {
+        set.dub_params[k] = x->u.dub.p;
+        set.dub_preset[k] = x->u.dub.preset;
+        dub_mirror_legacy(k);
+    } else
+        (*chm(k)) = x->u.mbc;
+    (*chx(k)) = x->fxx;
+}
 static void undo_mark_target(uint32_t what, uint8_t kind, uint8_t index, const void *src, uint32_t size)
 {
     uint32_t now = plat_ms(), i;
@@ -73,9 +97,8 @@ static void undo_mark_fx(uint32_t what, uint32_t slot)
     uint32_t i, now = plat_ms();
     if (!undo_edit.valid || undo_edit.kind != SNAP_FX || undo_edit.index != (slot % BRK_FX_SLOTS) ||
         undo_edit.what != what || !undo_edit.when || now - undo_edit.when > 1500u) {
-        x.slot = (*chs(slot % BRK_FX_SLOTS));
-        x.mbc = (*chm(slot % BRK_FX_SLOTS));
-        x.fxx = (*chx(slot % BRK_FX_SLOTS));
+        undo_edit.dub = (uint8_t)(chs(slot % BRK_FX_SLOTS)->type == FXT_DELAY);
+        fx_snap_read(slot % BRK_FX_SLOTS, &x, undo_edit.dub);
         for (i = 0; i < sizeof x; i++)
             undo_edit.bytes[i] = p[i];
         undo_edit.valid = 1u;
@@ -103,17 +126,13 @@ static void undo_swap(void)
     }
     if (undo_edit.kind == SNAP_FX) {
         undo_fx_t x;
-        x.slot = (*chs(undo_edit.index));
-        x.mbc = (*chm(undo_edit.index));
-        x.fxx = (*chx(undo_edit.index));
+        fx_snap_read(undo_edit.index, &x, undo_edit.dub);
         for (i = 0; i < sizeof x; i++) {
             uint8_t t = ((uint8_t *)&x)[i];
             ((uint8_t *)&x)[i] = undo_edit.bytes[i];
             undo_edit.bytes[i] = t;
         }
-        (*chs(undo_edit.index)) = x.slot;
-        (*chm(undo_edit.index)) = x.mbc;
-        (*chx(undo_edit.index)) = x.fxx;
+        fx_snap_write(undo_edit.index, &x, undo_edit.dub);
         settings_apply();
         text_cat(detail, "FX SLOT ");
         int_text((int32_t)undo_edit.index + 1, detail + 8);
@@ -176,10 +195,9 @@ static int ab_swap_fx(uint32_t slot)
     undo_fx_t x;
     uint8_t *p = (uint8_t *)&x;
     uint32_t i, k = slot % BRK_FX_SLOTS;
-    x.slot = (*chs(k));
-    x.mbc = (*chm(k));
-    x.fxx = (*chx(k));
     if (!ab_edit.valid || ab_edit.kind != SNAP_FX || ab_edit.index != k || ab_edit.size != sizeof x) {
+        ab_edit.dub = (uint8_t)(chs(k)->type == FXT_DELAY);
+        fx_snap_read(k, &x, ab_edit.dub);
         for (i = 0; i < sizeof x; i++)
             ab_edit.bytes[i] = p[i];
         ab_edit.valid = 1u;
@@ -191,14 +209,13 @@ static int ab_swap_fx(uint32_t slot)
         undo_edit.when = 0u;
         return 0;
     }
+    fx_snap_read(k, &x, ab_edit.dub);
     for (i = 0; i < sizeof x; i++) {
         uint8_t t = p[i];
         p[i] = ab_edit.bytes[i];
         ab_edit.bytes[i] = t;
     }
-    (*chs(k)) = x.slot;
-    (*chm(k)) = x.mbc;
-    (*chx(k)) = x.fxx;
+    fx_snap_write(k, &x, ab_edit.dub);
     settings_apply();
     ab_edit.swapped = 1u;
     ab_edit.side ^= 1u;

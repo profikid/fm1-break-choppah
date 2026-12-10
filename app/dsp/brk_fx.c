@@ -24,7 +24,7 @@ typedef struct { float a1, a2, a3, k; } svf_c;
 typedef struct {
     float lp_l, lp_r, cut_l, cut_r, y_l, y_r, yo_l, yo_r, in_prev;
     float time_s, fb_s, tone_s, mix_s, input_s, output_s, drive_s, width_s, freeze_s, duck, phase, meter;
-    uint32_t w;
+    uint32_t w, fill;                    /* the next frame written; frames written since the line was placed */
     uint8_t odd;
 } dl_state_t;
 
@@ -281,8 +281,10 @@ BRK_INL void rv_tick(float x, float decay, float damp, uint32_t pre, float *yl, 
                   rv_tap(RV_LDL2, RV(2673)) - rv_tap(RV_LDL3, RV(2111)) - rv_tap(RV_LAP6, RV(335)) -
                   rv_tap(RV_LDL4, RV(121)));
 }
-/* The DUB engine is shared, but every configured instance has its own parameter snapshot, delay history and filter
- * state. The pool is split into two FX lines and one performance-pad line (each 5,120 stereo frames on FM-1). */
+/* DUB: two live instances, the chain's (its first DELAY slot) and the DUB pad's, each with its own parameters, history
+ * and filters. The app's delay pool holds both: their state at its head, then one line each, split by the times they
+ * ask for (a time longer than its share is capped: brk_fx_dub_capped_ms). The throws (ROUTE's ECHO, the black keys'
+ * DELAY) go into the chain's DUB when it plays, else into the pad's. */
 const char *const BRK_DUB_DIV_NAME[BRK_DUB_DIVS] = {"1/8", "3/16", "1/4", "3/8"};
 const char *const BRK_DUB_PRESET_NAME[BRK_DUB_PRESETS] = {
     "CLASSIC DUB", "TAPE ECHO", "SPRINGY", "AMEN THROW", "JUNGLE SPACE", "SUBTLE SLAP", "TRIPLE DROP",
@@ -310,54 +312,24 @@ void brk_fx_dub_preset(uint32_t id, brk_dub_params_t *out)
     if (out)
         *out = DUB_PRESET[id < BRK_DUB_PRESETS ? id : 0u];
 }
-uint32_t brk_fx_dub_nearest_preset(const brk_dub_params_t *p)
-{
-    uint32_t i, j, best = 0u;
-    float bd = 1e9f;
-    if (!p)
-        return 0u;
-    for (i = 0; i < BRK_DUB_PRESETS; i++) {
-        const float *a = (const float *)((const uint8_t *)p + 4u), *b = (const float *)((const uint8_t *)&DUB_PRESET[i] + 4u);
-        float d = p->division == DUB_PRESET[i].division ? 0.0f : 1.0f;
-        d += p->filter_mode == DUB_PRESET[i].filter_mode ? 0.0f : 0.5f;
-        d += p->freeze == DUB_PRESET[i].freeze ? 0.0f : 0.5f;
-        for (j = 0; j < 12u; j++) {
-            float e = a[j] - b[j];
-            d += e * e;
-        }
-        if (d < bd) {
-            bd = d;
-            best = i;
-        }
-    }
-    return best;
-}
-
 typedef struct {
-    float time, fb, tone, mix, input, output, drive, width, cutoff, cutoff_coef, mod_rate, mod_depth, feedback_pan, duck;
-    uint8_t filter_mode, freeze, safe;
+    float time, fb, tone, mix, input, output, drive, width, cutoff_coef, mod_rate, mod_depth, feedback_pan, duck;
+    uint8_t filter_mode, freeze, safe, capped;
 } dl_c_t;
-typedef struct { int8_t owner; uint32_t clear_left; } dub_line_meta_t;
-#define DUB_LINES (BRK_DUB_CHAIN_INSTANCES + 1u)
-#define DUB_NO_LINE 0xFFu
-#define DUB_CLEAR_STEP 512u
-static int16_t *dub_buf;
-static uint32_t dub_line_samples, dub_line_frames;
-static dub_line_meta_t dub_line_meta[DUB_LINES];
-static uint8_t dub_slot_line[BRK_FX_SLOTS];
-static dl_state_t dub_slot_state[BRK_FX_SLOTS];
-static dl_state_t dub_pad_state;
-static volatile uint32_t dub_swap_req;
-static volatile brk_dub_params_t p_dub[BRK_DUB_PARAM_INSTANCES];
-static brk_dub_params_t dub_render[BRK_DUB_PARAM_INSTANCES];
-static dl_c_t dl_slot_c[BRK_FX_SLOTS], dl_pad_c;
-static float dub_pad_gate;
+typedef struct { dl_state_t s; dl_c_t c; int16_t *buf; uint32_t n; } dub_t;   /* n: the line's frames of two */
+static dub_t *dub;                       /* [BRK_DUB_LIVE], in the pool (0: no line, no DUB) */
+static int16_t *dub_mem;                 /* the lines: dub_total frames after the state */
+static uint32_t dub_total;
+static volatile brk_dub_params_t p_dub[BRK_DUB_LIVE];
+static uint32_t dub_k = BRK_FX_SLOTS;    /* the chain's DUB this block (its first DELAY), BRK_FX_SLOTS: none */
+static float dub_pad_gate, dub_vsend;    /* the pad's send, eased; the black keys' DELAY sends (the next sample's) */
 
-BRK_INL int16_t *dl_line(uint32_t id) { return dub_buf ? dub_buf + id * dub_line_samples : 0; }
 BRK_INL float dl_read(const int16_t *buf, uint32_t n, const dl_state_t *s, uint32_t ch, float d)
 {
     float r = (float)s->w - d, t;
     uint32_t i;
+    if (d + 1.0f > (float)s->fill)       /* (not written since the line was placed: silence) */
+        return 0.0f;
     if (r < 0.0f)
         r += (float)n;
     i = (uint32_t)r;
@@ -415,6 +387,8 @@ BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, f
     buf[2u * s->w] = (int16_t)(soft(input + soft(or_ * fb * (1.0f - pan) * drive) * makeup) * 32000.0f);
     buf[2u * s->w + 1u] = (int16_t)(soft(soft(ol * fb * (1.0f + pan) * drive) * makeup) * 32000.0f);
     s->w = (s->w + 1u) % n;
+    if (s->fill < n)
+        s->fill++;
     if (brk_absf(ol) > s->meter)
         s->meter = brk_absf(ol);
     if (brk_absf(or_) > s->meter)
@@ -451,20 +425,25 @@ BRK_INL void dl_run(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, fl
     *yr = out_r * s->output_s * duck;
 }
 
+BRK_COLD static float dub_want(const brk_dub_params_t *p)   /* the time asked for, frames at 22.05 kHz */
+{
+    return DLY_STEPS[p->division % BRK_DLY_DIVS] * 22050.0f * 60.0f / (p_bpm * 4.0f);
+}
 BRK_COLD static void dl_settings(dl_c_t *c, const brk_dub_params_t *p, uint32_t n)
 {
-    float want = DLY_STEPS[p->division % BRK_DLY_DIVS] * 22050.0f * 60.0f / (p_bpm * 4.0f);
+    float want = dub_want(p), tone = brk_clampf(p->tone, 0.0f, 1.0f);
     c->time = brk_clampf(want, 32.0f, n > 36u ? (float)(n - 4u) : 32.0f);
+    c->capped = (uint8_t)(want > c->time + 1.0f);
     c->fb = brk_clampf(p->feedback, 0.0f, 0.98f);
-    c->tone = 0.08f + 0.9f * brk_clampf(p->tone, 0.0f, 1.0f) * brk_clampf(p->tone, 0.0f, 1.0f);
+    c->tone = 0.08f + 0.9f * tone * tone;
     c->mix = brk_clampf(p->mix, 0.0f, 1.0f);
     c->input = 2.0f * brk_clampf(p->input, 0.0f, 1.0f);
     c->output = 2.0f * brk_clampf(p->output, 0.0f, 1.0f);
     c->drive = brk_clampf(p->drive, 0.0f, 1.0f);
     c->width = brk_clampf(p->width, 0.0f, 1.0f);
-    c->cutoff = brk_clampf(p->cutoff, 0.0f, 1.0f);
-    c->cutoff_coef = brk_clampf(6.2832f * (40.0f * brk_exp2f(c->cutoff * 7.6439f)) / 22050.0f, 0.002f, 0.92f);
-    c->mod_rate = 0.05f * brk_exp2f(brk_clampf(p->mod_rate, 0.0f, 1.0f) * 7.3219f);
+    c->cutoff_coef = brk_clampf(6.2832f * (40.0f * c_exp2(brk_clampf(p->cutoff, 0.0f, 1.0f) * 7.6439f)) / 22050.0f,
+                                0.002f, 0.92f);
+    c->mod_rate = 0.05f * c_exp2(brk_clampf(p->mod_rate, 0.0f, 1.0f) * 7.3219f);
     c->mod_depth = brk_clampf(p->mod_depth, 0.0f, 1.0f);
     c->feedback_pan = brk_clampf(p->feedback_pan, 0.0f, 1.0f);
     c->duck = brk_clampf(p->duck, 0.0f, 1.0f);
@@ -472,50 +451,73 @@ BRK_COLD static void dl_settings(dl_c_t *c, const brk_dub_params_t *p, uint32_t 
     c->freeze = p->freeze ? 1u : 0u;
     c->safe = p->safe ? 1u : 0u;
 }
+BRK_COLD static uint32_t dub_need(const brk_dub_params_t *p)   /* its time, the modulation's swing and a margin */
+{
+    return (uint32_t)(dub_want(p) * 1.08f) + 8u;
+}
+BRK_COLD static void dub_place(dub_t *d, int16_t *at, uint32_t n)
+{
+    if (d->buf == at && d->n == n)
+        return;
+    d->s = (dl_state_t){0};              /* a line moved: its history from silence (fill 0) */
+    d->buf = n ? at : 0;
+    d->n = n;
+}
+/* the split: moved only when the chain's DUB comes or goes, or one needs more and the other has it to give (then each
+ * gets what it needs and half what's left; if both can't, the shorter what it needs, else each half) */
+BRK_COLD static void dub_layout(uint32_t chain, const brk_dub_params_t *pc, const brk_dub_params_t *pp)
+{
+    dub_t *c = &dub[BRK_DUB_CHAIN], *p = &dub[BRK_DUB_PAD];
+    uint32_t nc = chain ? dub_need(pc) : 0u, np = dub_need(pp), lc;
+    if ((chain != 0u) == (c->n != 0u) && !(nc > c->n && p->n > np) && !(np > p->n && c->n > nc))
+        return;
+    if (!chain)
+        lc = 0u;
+    else if (nc + np <= dub_total)
+        lc = nc + (dub_total - nc - np) / 2u;
+    else
+        lc = nc <= dub_total / 2u ? nc : np <= dub_total / 2u ? dub_total - np : dub_total / 2u;
+    if (chain && !lc)
+        lc = 1u;
+    dub_place(c, dub_mem, lc);
+    dub_place(p, dub_mem + 2u * lc, dub_total - lc);
+}
 
 void brk_fx_delay_buffer(int16_t *buf, uint32_t n)
 {
-    uint32_t i, k;
-    dub_buf = buf;
-    dub_line_samples = n / DUB_LINES;
-    dub_line_samples &= ~1u;             /* each region contains complete interleaved stereo frames */
-    dub_line_frames = dub_line_samples / 2u;
-    for (i = 0; buf && i < n; i++)
+    uintptr_t a = ((uintptr_t)buf + 3u) & ~(uintptr_t)3u, head = (sizeof(dub_t) * BRK_DUB_LIVE + 3u) & ~3u;
+    uint32_t i;
+    dub = 0;
+    dub_mem = 0;
+    dub_total = 0u;
+    dub_pad_gate = dub_vsend = 0.0f;
+    if (!buf || (uint32_t)(a - (uintptr_t)buf) + head + 4u * 64u > 2u * n)
+        return;
+    for (i = 0; i < n; i++)
         buf[i] = 0;
-    for (k = 0; k < BRK_FX_SLOTS; k++)
-        dub_slot_line[k] = DUB_NO_LINE;
-    for (k = 0; k < BRK_FX_SLOTS; k++)
-        dub_slot_state[k] = (dl_state_t){0};
-    dub_swap_req = 0u;
-    for (k = 0; k < DUB_LINES; k++) {
-        dub_line_meta[k].owner = k == BRK_DUB_CHAIN_INSTANCES ? (int8_t)BRK_FX_SLOTS : -1;
-        dub_line_meta[k].clear_left = 0u;
-    }
-    dub_pad_state = (dl_state_t){0};
-    dub_pad_gate = 0.0f;
+    dub_mem = (int16_t *)(a + head);
+    dub_total = (n - (uint32_t)((uintptr_t)dub_mem - (uintptr_t)buf) / 2u) / 2u;
+    dub = (dub_t *)a;
+    dub[BRK_DUB_CHAIN].buf = 0;
+    dub[BRK_DUB_PAD].buf = dub_mem;
+    dub[BRK_DUB_PAD].n = dub_total;
 }
 void brk_fx_set_dub(uint32_t instance, const brk_dub_params_t *params)
 {
-    if (instance < BRK_DUB_PARAM_INSTANCES && params)
+    if (instance < BRK_DUB_LIVE && params)
         *(brk_dub_params_t *)&p_dub[instance] = *params;
 }
 int brk_fx_dub_available(uint32_t instance)
 {
-    if (instance == BRK_FX_SLOTS)
-        return dub_buf && dub_line_frames >= 64u;
-    return instance < BRK_FX_SLOTS && dub_slot_line[instance] != DUB_NO_LINE &&
-           dub_line_meta[dub_slot_line[instance]].clear_left == 0u;
+    return dub && instance < BRK_DUB_LIVE && dub[instance].n >= 64u;
 }
 float brk_fx_dub_level(uint32_t instance)
 {
-    if (instance == BRK_FX_SLOTS)
-        return dub_pad_state.meter;
-    return instance < BRK_FX_SLOTS ? dub_slot_state[instance].meter : 0.0f;
+    return brk_fx_dub_available(instance) ? dub[instance].s.meter : 0.0f;
 }
-void brk_fx_dub_swap_slots(uint32_t a, uint32_t b)
+float brk_fx_dub_capped_ms(uint32_t instance)
 {
-    if (a < BRK_FX_SLOTS && b < BRK_FX_SLOTS && a != b)
-        dub_swap_req = 1u | (a << 4) | (b << 8); /* applied on the render thread with its lines and histories */
+    return brk_fx_dub_available(instance) && dub[instance].c.capped ? dub[instance].c.time * (1000.0f / 22050.0f) : 0.0f;
 }
 
 BRK_COLD static svf_c svf_coef(float hz, float res)
@@ -623,7 +625,7 @@ BRK_COLD void brk_fx_init(void)
     uint32_t k;
     brk_fx_defaults(&d);
     brk_fx_set(&d);
-    for (k = 0; k < BRK_DUB_PARAM_INSTANCES; k++) {
+    for (k = 0; k < BRK_DUB_LIVE; k++) {
         brk_dub_params_t dp;
         brk_fx_dub_preset(0u, &dp);
         brk_fx_set_dub(k, &dp);
@@ -817,68 +819,6 @@ static brk_fxslot_t *slot_of(uint32_t k)
 {
     return k < BRK_FX_SAVED ? &fx.slot[k] : k < BRK_FX_SLOTS ? &ext_sl[k - BRK_FX_SAVED] : &pad_sl[k - BRK_FX_SLOTS];
 }
-static void dub_clear_step(void)
-{
-    uint32_t k;
-    for (k = 0; k < BRK_DUB_CHAIN_INSTANCES; k++)
-        if (dub_line_meta[k].clear_left) {
-            uint32_t n = dub_line_meta[k].clear_left < DUB_CLEAR_STEP ? dub_line_meta[k].clear_left : DUB_CLEAR_STEP;
-            uint32_t i = dub_line_samples - dub_line_meta[k].clear_left;
-            int16_t *buf = dl_line(k);
-            uint32_t j;
-            for (j = 0; buf && j < n; j++)
-                buf[i + j] = 0;
-            dub_line_meta[k].clear_left -= n;
-        }
-}
-static void dub_swap_pending(void)
-{
-    uint32_t req = dub_swap_req, a, b;
-    uint8_t id;
-    dl_state_t state;
-    if (!req)
-        return;
-    dub_swap_req = 0u;
-    a = (req >> 4) & 15u;
-    b = (req >> 8) & 15u;
-    if (a >= BRK_FX_SLOTS || b >= BRK_FX_SLOTS || a == b)
-        return;
-    id = dub_slot_line[a];
-    dub_slot_line[a] = dub_slot_line[b];
-    dub_slot_line[b] = id;
-    state = dub_slot_state[a];
-    dub_slot_state[a] = dub_slot_state[b];
-    dub_slot_state[b] = state;
-    if (dub_slot_line[a] != DUB_NO_LINE)
-        dub_line_meta[dub_slot_line[a]].owner = (int8_t)a;
-    if (dub_slot_line[b] != DUB_NO_LINE)
-        dub_line_meta[dub_slot_line[b]].owner = (int8_t)b;
-}
-static void dub_assign_slots(void)
-{
-    uint32_t k, line;
-    if (!dub_buf || dub_line_frames < 64u)
-        return;
-    for (k = 0; k < BRK_FX_SLOTS; k++) {   /* release a line only when its own slot stops being DUB */
-        if (slot_of(k)->type != FXT_DELAY && dub_slot_line[k] != DUB_NO_LINE) {
-            line = dub_slot_line[k];
-            dub_slot_line[k] = DUB_NO_LINE;
-            dub_line_meta[line].owner = -1;
-            dub_line_meta[line].clear_left = dub_line_samples;
-        }
-    }
-    for (k = 0; k < BRK_FX_SLOTS; k++) {   /* deterministic first two DUB slots; later ones remain safely unavailable */
-        if (slot_of(k)->type != FXT_DELAY || dub_slot_line[k] != DUB_NO_LINE)
-            continue;
-        for (line = 0; line < BRK_DUB_CHAIN_INSTANCES; line++)
-            if (dub_line_meta[line].owner < 0 && !dub_line_meta[line].clear_left) {
-                dub_line_meta[line].owner = (int8_t)k;
-                dub_slot_line[k] = (uint8_t)line;
-                dub_slot_state[k] = (dl_state_t){0};
-                break;
-            }
-    }
-}
 BRK_COLD static void mod_block(uint32_t k, uint32_t n, const float *x)
 {
     brk_fxslot_t *f = slot_of(k);
@@ -1003,15 +943,9 @@ BRK_COLD static void slot_block(uint32_t k, const float *x)
         rvp.g1 = 0.75f * (0.4f + 0.6f * x3);
         rvp.g2 = 0.625f * (0.4f + 0.6f * x3);
         break;
-    case FXT_DELAY:                      /* the delay's settings; mix is the send */
-        if (k >= BRK_FX_SLOTS || dub_slot_line[k] == DUB_NO_LINE ||
-            dub_line_meta[dub_slot_line[k]].clear_left || dub_line_frames < 64u) {
-            c->on = 0u;
-            break;
-        }
-        dl_settings(&dl_slot_c[k], &dub_render[k], dub_line_frames);
-        if (dub_slot_state[k].time_s <= 0.0f)
-            dub_slot_state[k].time_s = dl_slot_c[k].time;
+    case FXT_DELAY:                      /* the chain's DUB (its settings: brk_fx_process); a black key's: mix its send */
+        if (k < BRK_FX_SLOTS && (k != dub_k || !brk_fx_dub_available(BRK_DUB_CHAIN)))
+            c->on = 0u;                  /* (one DUB in the chain: a second passes the sound on) */
         break;
     case FXT_EQ:                         /* three bands; mix is the mid's frequency */
         eq_band(&c->e[0], c->m[0], BAND_LOWSHELF, 40.0f * c_exp2(x0 * 3.3219f), 0.707f, (p0 - 0.5f) * 24.0f);
@@ -1295,11 +1229,11 @@ BRK_INL void slot_run(uint32_t k, float *xl, float *xr)
         yr = u[1];
         break;
     }
-    case FXT_DELAY: {                    /* this slot owns its delay history and wet/dry balance */
-        float el, er, in = 0.5f * (yl + yr), wet;
-        in += cur_throw;                 /* each DUB occurrence receives its own copy of the ROUTE ECHO send */
-        dl_run(&dl_slot_c[k], &dub_slot_state[k], dl_line(dub_slot_line[k]), dub_line_frames, in, &el, &er);
-        wet = dub_slot_state[k].mix_s;
+    case FXT_DELAY: {                    /* the chain's DUB: its own history and wet/dry balance, the throws in */
+        dub_t *d = &dub[BRK_DUB_CHAIN];
+        float el, er, wet;
+        dl_run(&d->c, &d->s, d->buf, d->n, 0.5f * (yl + yr) + cur_throw, &el, &er);
+        wet = d->s.mix_s;
         *xl = yl * (1.0f - wet) + el * wet;
         *xr = yr * (1.0f - wet) + er * wet;
         return;
@@ -1401,7 +1335,7 @@ BRK_COLD void brk_fx_mb_meter(uint32_t slot, float *gr, float *lvl)
 }
 
 /* the block's samples, all four slots: from RAM on the FM-1 (BRK_RAM, one call a block: nothing in it calls out) */
-typedef struct { svf_c djc; dl_c_t dub_c; float wet; int dj_hp, dub_on; float pad_on[BRK_PAD_V]; uint8_t pad_send[BRK_PAD_V];
+typedef struct { svf_c djc; float wet; int dj_hp, dub_on, dub_chain; float pad_on[BRK_PAD_V]; uint8_t pad_send[BRK_PAD_V];
                  uint8_t pad_to[BRK_PAD_V]; const float *lay;
                  /* ROUTE: the sources given, sorted by their slot: samples, slot, share through, DJ filter's state
                   * (0: none), LOOPS or SHOTS (a pad's LAYER) */
@@ -1435,7 +1369,8 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
             h = svf_run(&dj_v, &q->djc, vb, &lp);
             vb = q->dj_hp ? h : lp;
         }
-        cur_throw = ec;                  /* the DUB pad's send is independent; ECHO remains a source send */
+        cur_throw = ec + dub_vsend;      /* the throws: ECHO, and the black keys' DELAY (from the sample before) */
+        dub_vsend = 0.0f;
         cur_verb = vb;
         for (k = 0; k < BRK_FX_ALL; k++) {   /* the chain, slot by slot; then the pads' voices on the whole mix */
             float dl0 = 0.0f, dr0 = 0.0f, ul = 0.0f, ur = 0.0f, gw = 1.0f;
@@ -1456,13 +1391,13 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
                     xl += post[i];
                     xr += post[i];
                 }
-                if (dub_buf && dub_line_frames >= 64u) { /* the pad's separate send/return, always after the chain */
-                    float el, er;
-                    float gate = dub_pad_gate += ((q->dub_on ? 1.0f : 0.0f) - dub_pad_gate) * 0.002f;
-                    float send = x * gate;
-                    dl_run(&q->dub_c, &dub_pad_state, dl_line(BRK_DUB_CHAIN_INSTANCES), dub_line_frames, send, &el, &er);
-                    xl += el * dub_pad_state.mix_s;
-                    xr += er * dub_pad_state.mix_s;
+                if (dub) {               /* the DUB pad's own line after the chain: its send, the throws without a
+                                          * chain DUB */
+                    dub_t *d = &dub[BRK_DUB_PAD];
+                    float el, er, gate = dub_pad_gate += ((q->dub_on ? 1.0f : 0.0f) - dub_pad_gate) * 0.002f;
+                    dl_run(&d->c, &d->s, d->buf, d->n, x * gate + (q->dub_chain ? 0.0f : cur_throw), &el, &er);
+                    xl += el * d->s.mix_s;
+                    xr += er * d->s.mix_s;
                 }
             }
             if (!sc[k].on)
@@ -1486,6 +1421,12 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
                     gw = g;
                 ul = xl;
                 ur = xr;
+                if (sc[k].type == FXT_DELAY) {   /* a black key's DELAY: what it lets in, thrown into the DUB */
+                    dub_vsend += 0.5f * (xl + xr) * sc[k].mix * q->pads;
+                    xl = dl0;
+                    xr = dr0;
+                    continue;
+                }
             }
             tr = md[k].track && !(i & 3u);   /* (its peaks: the screen's slot, every 4th sample) */
             if (tr) {
@@ -1537,11 +1478,20 @@ void brk_fx_process(const float *in, const float *thru, const float *echo, const
     fx = *(const brk_fx_t *)&p_fx;
     for (k = 0; k < BRK_FX_SLOTS - BRK_FX_SAVED; k++)
         ext_sl[k] = *(const brk_fxslot_t *)&p_ext[k];
-    for (k = 0; k < BRK_DUB_PARAM_INSTANCES; k++)
-        dub_render[k] = *(const brk_dub_params_t *)&p_dub[k];
-    dub_swap_pending();
-    dub_clear_step();
-    dub_assign_slots();
+    for (dub_k = 0; dub_k < BRK_FX_SLOTS && slot_of(dub_k)->type != FXT_DELAY; dub_k++)
+        ;
+    if (dub) {                           /* the two DUBs: their lines split, their settings */
+        brk_dub_params_t pc = *(const brk_dub_params_t *)&p_dub[BRK_DUB_CHAIN];
+        brk_dub_params_t pp = *(const brk_dub_params_t *)&p_dub[BRK_DUB_PAD];
+        dub_layout(dub_k < BRK_FX_SLOTS, &pc, &pp);
+        for (k = 0; k < BRK_DUB_LIVE; k++) {
+            dub_t *d = &dub[k];
+            dl_settings(&d->c, k == BRK_DUB_CHAIN ? &pc : &pp, d->n);
+            if (d->s.time_s <= 0.0f)
+                d->s.time_s = d->c.time;
+            d->s.meter *= 0.84f;
+        }
+    }
     wet = p_wet_override < 0.0f ? brk_clampf(fx.wet, 0.0f, 1.0f) : brk_clampf(p_wet_override, 0.0f, 1.0f);
     /* the FILTER pad throws the DJ filter to its target at its speed, with its resonance */
     dj = throw ? brk_clampf(fx.flt_target, -1.0f, 1.0f) : brk_clampf(fx.dj, -1.0f, 1.0f);
@@ -1550,12 +1500,6 @@ void brk_fx_process(const float *in, const float *thru, const float *echo, const
     /* -1 .. 0: low-pass 18 kHz down to 80 Hz; 0 .. 1: high-pass 20 Hz up to 6 kHz (exponential sweeps) */
     dj_hz = dj_hp ? 20.0f * brk_exp2f(dj_s * 8.2f) : 18000.0f * brk_exp2f(dj_s * 7.8f);
     djc = svf_coef(dj_hz, throw ? brk_clampf(fx.flt_res, 0.0f, 0.95f) : 0.35f);
-    dl_settings(&dl_pad_c, &dub_render[BRK_FX_SLOTS], dub_line_frames);
-    if (dub_pad_state.time_s <= 0.0f)
-        dub_pad_state.time_s = dl_pad_c.time;
-    dub_pad_state.meter *= 0.84f;
-    for (k = 0; k < BRK_FX_SLOTS; k++)
-        dub_slot_state[k].meter *= 0.84f;
     rv_taken = 0;
     pads_on = p_pad_on;
     for (k = 0; k < BRK_FX_ALL; k++) {   /* the chain's settings, then the pads', once a block (each modulated first) */
@@ -1601,7 +1545,7 @@ void brk_fx_process(const float *in, const float *thru, const float *echo, const
     {
         fx_q_t q;
         q.djc = djc;
-        q.dub_c = dl_pad_c;
+        q.dub_chain = dub_k < BRK_FX_SLOTS && sc[dub_k].on;
         q.wet = wet;
         q.dj_hp = dj_hp;
         q.dub_on = dub_on;

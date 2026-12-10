@@ -275,6 +275,17 @@ console.log("chpk: all good");
   assert.deepEqual([...P.slicesChunk(pk.slices, slce)], [...slce], "SLCE back as read");
   const ed = P.readSlices(P.slicesChunk({ keys: [{ pitch: 40, mode: "ONE SHOT" }], slicefx: [{ type: "VERB", level: 300 }] }, slce));
   assert.deepEqual([ed.keys[0].pitch, ed.keys[0].mode, ed.slicefx[0].name, ed.slicefx[0].level], [12, 3, "VERB", 100], "edits held in range");
+  {   /* a DELAY slot's p / mix, or the DUB pad's dub, edited over an extended FXCH: the edit is the DUB's, the rest kept */
+    const ed1 = P.readFxChain(P.fxChainChunk({ slots: [{ p: [3 / 7, 0.5, 0.3], mix: 0.2 }] }, fxch)).dubInstances[0];
+    assert.deepEqual([ed1.division, ed1.preset], [3, 2], "slot 1's DUB takes its edited time, keeps its preset");
+    assert.ok(Math.abs(ed1.feedback - 0.5) < 1e-6 && Math.abs(ed1.tone - 0.3) < 1e-6 && Math.abs(ed1.mix - 0.2) < 1e-6,
+      "slot 1's DUB takes its edited feedback, tone and mix");
+    const fc = P.readFxChain(fxch);
+    fc.dub = { ...fc.dub, div: 3, fb: 0.4 };
+    const ed2 = P.readFxChain(P.fxChainChunk(fc, fxch));
+    assert.equal(ed2.dubInstances[6].division, 4, "the DUB pad's edited div (its fourth, 3/8) reaches its snapshot");
+    assert.ok(Math.abs(ed2.dubInstances[6].feedback - 0.4) < 1e-6 && ed2.dub.div === 3, "and its feedback");
+  }
   const fx2 = P.readFxChain(P.fxChainChunk({ slots: [{ type: 8, mix: 7 }] }, fxch));
   assert.deepEqual([fx2.slots[0].name, fx2.slots[0].mix, fx2.slots[1].name], ["REVERB", 1, "MB COMP"]);
   const tags = (b) => { const d = new DataView(b.buffer, b.byteOffset), n = d.getUint16(6, true); let at = 16 + 168 * n; const c = d.getUint32(at, true), t = {};
