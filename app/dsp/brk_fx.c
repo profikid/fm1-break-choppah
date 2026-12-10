@@ -120,7 +120,7 @@ BRK_COLD void brk_fxx_defaults(brk_fxx_t *x, int type)
         {1.0f, 0.0f, 1.0f, 1.0f},        /* REVERB: wide, no low cut, the full wobble, full diffusion */
         {1.0f, 0.0f, 0.0f, 0.0f},        /* DELAY: full ping-pong, no low cut, no ducking */
         {0.47712f, 0.42413f, 2.0f / 3.0f, 0.5f},   /* EQ: 120 Hz, Q 0.9, 8 kHz, 0 dB */
-        {0.1f, 0.50117f, 0.0f, 0.0f},    /* TAPE: a little flutter, wow at 0.55 Hz, no hiss */
+        {0.1f, 0.50117f, 0.0f, 0.0f},        /* TAPE: a little flutter, wow at 0.55 Hz, no hiss */
         {0.0f, 0.0f, 0.0f, 0.0f},        /* MB COMP (its detail is brk_mbc_t) */
         {0.0f, 1.0f, 0.0f, 0.0f},        /* CLIP: no bias, 0 dB out */
         {0.2822f, 0.6f, 0.0f, 1.0f / 3.0f},   /* BAND GATE: 0.5 ms in, 120 ms out, LEVEL, the BAND alone */
@@ -805,15 +805,21 @@ BRK_COLD static void slot_block(uint32_t k, const float *x)
         eq_band(&c->e[2], c->m[2], BAND_HIGHSHELF, 2000.0f * c_exp2(x2 * 3.0f), 0.707f, (p2 - 0.5f) * 24.0f);
         c->q[0] = c_exp2((x3 - 0.5f) * 24.0f * 0.16610f);   /* the level */
         break;
-    case FXT_TAPE: {                     /* g: the drive, a: its make-up, b: the top's roll-off, e[0]: the bump;
-                                          * the wow's depth in samples in m[1][0] */
+    case FXT_TAPE: {                     /* g: drive, a: make-up, b: top roll-off, e[0]: head bump;
+                                          * q[3]: character (VINTAGE/WARM/CRUNCH/DUST), m[1][0]: wow depth */
         float d = p0 * 24.0f;            /* 0 dB: barely bent (0.3 into the curve); 24 dB: deep into it. The make-up
                                           * keeps a peak of 0.9 at 0.9, so the drive packs the quiet parts in */
         c->g = 0.3f * c_exp2(d * 0.1661f);
-        c->a = 0.9f / (soft(c->g * 0.9f + 0.12f) - soft(0.12f));
+        c->q[3] = (float)brk_idx(x3, 4u);
+        {
+            float mode = c->q[3], bias = mode < 0.5f ? 0.12f : mode < 1.5f ? 0.26f :
+                         mode < 2.5f ? 0.04f : 0.08f;
+            float drive = c->g * (mode >= 1.5f && mode < 2.5f ? 1.55f : mode >= 2.5f ? 1.2f : 1.0f);
+            c->a = 0.9f / (soft(drive * 0.9f + bias) - soft(bias));
+        }
         c->b = brk_clampf(c_tan_pi((18000.0f * c_exp2(-p1 * 1.85f)) / (float)BRK_SR) * 2.0f, 0.05f, 1.0f);
         eq_band(&c->e[0], c->m[0], BAND_BELL, 90.0f, 1.2f, p1 * 4.0f);
-        c->m[1][0] = p2 * 66.0f * 0.8f;  /* the wow's depth; the flutter's (both in samples), the wow's step, hiss */
+        c->m[1][0] = p2 * 66.0f * 0.8f;  /* wow depth remains on MAIN for saved-setting compatibility */
         c->m[1][1] = x0 * 66.0f * 0.3f;
         c->m[1][2] = 0.1f * c_exp2(x1 * 4.907f) / (float)BRK_SR;
         c->q[0] = x2 * x2 * 0.02f;
@@ -1007,7 +1013,7 @@ BRK_INL void slot_run(uint32_t k, float *xl, float *xr)
         return;
     case FXT_TAPE: {                     /* the wow first (a short line read wandering), then the drive into a curve
                                           * leaning one way (even harmonics), the bump, the top rolled off */
-        float d, rl, rr, bias = 0.12f;
+        float d, rl, rr, bias, drive = c->g, mode = c->q[3];
         s->ph += c->m[1][2];             /* wow */
         if (s->ph >= 1.0f)
             s->ph -= 1.0f;
@@ -1020,16 +1026,28 @@ BRK_INL void slot_run(uint32_t k, float *xl, float *xr)
         rl = c->m[1][0] + c->m[1][1] > 0.5f ? fl_read(s->fl[0], s->w, d) : yl;
         rr = c->m[1][0] + c->m[1][1] > 0.5f ? fl_read(s->fl[1], s->w, d) : yr;
         s->w = (s->w + 1u) % FL_LEN;
-        rl = (soft(rl * c->g + bias) - soft(bias)) * c->a;
-        rr = (soft(rr * c->g + bias) - soft(bias)) * c->a;
+        /* Four deliberately different tape flavours. These are lightweight character curves, not four
+         * separate processors: VINTAGE is the original balanced tape curve; WARM leans into even harmonics;
+         * CRUNCH pushes a firmer knee; DUST is darker and slightly more driven. */
+        bias = mode < 0.5f ? 0.12f : mode < 1.5f ? 0.26f : mode < 2.5f ? 0.04f : 0.08f;
+        if (mode >= 1.5f && mode < 2.5f)
+            drive *= 1.55f;
+        else if (mode >= 2.5f)
+            drive *= 1.2f;
+        rl = (soft(rl * drive + bias) - soft(bias)) * c->a;
+        rr = (soft(rr * drive + bias) - soft(bias)) * c->a;
+        if (mode >= 1.5f && mode < 2.5f) {
+            rl = knee(rl * 1.35f);
+            rr = knee(rr * 1.35f);
+        }
         if (c->q[0] > 0.0f) {            /* hiss */
             rl += c->q[0] * (brk_randf(&s->rng) - 0.5f);
             rr += c->q[0] * (brk_randf(&s->rng) - 0.5f);
         }
         rl = eq_run(&s->eq[0][0], &c->e[0], c->m[0], rl);
         rr = eq_run(&s->eq[0][1], &c->e[0], c->m[0], rr);
-        s->lp[0] += (rl - s->lp[0]) * c->b;
-        s->lp[1] += (rr - s->lp[1]) * c->b;
+        s->lp[0] += (rl - s->lp[0]) * (mode >= 2.5f ? c->b * 0.62f : c->b);
+        s->lp[1] += (rr - s->lp[1]) * (mode >= 2.5f ? c->b * 0.62f : c->b);
         yl = s->lp[0];
         yr = s->lp[1];
         break;
