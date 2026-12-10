@@ -24,7 +24,8 @@ typedef struct { float a1, a2, a3, k; } svf_c;
 typedef struct {
     float lp_l, lp_r, cut_l, cut_r, y_l, y_r, yo_l, yo_r, in_prev;
     float time_s, fb_s, tone_s, mix_s, input_s, output_s, drive_s, width_s, freeze_s, duck, phase, meter;
-    uint32_t w, fill;                    /* the next frame written; frames written since the line was placed */
+    uint32_t w, fill, quiet;             /* the next frame written; frames written since the line was placed; silent
+                                          * frames written in a row */
     uint8_t odd;
 } dl_state_t;
 
@@ -386,6 +387,10 @@ BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, f
     input = x * (1.0f - s->freeze_s);
     buf[2u * s->w] = (int16_t)(soft(input + soft(or_ * fb * (1.0f - pan) * drive) * makeup) * 32000.0f);
     buf[2u * s->w + 1u] = (int16_t)(soft(soft(ol * fb * (1.0f + pan) * drive) * makeup) * 32000.0f);
+    if (buf[2u * s->w] | buf[2u * s->w + 1u])
+        s->quiet = 0u;
+    else if (s->quiet < n)
+        s->quiet++;
     s->w = (s->w + 1u) % n;
     if (s->fill < n)
         s->fill++;
@@ -463,24 +468,30 @@ BRK_COLD static void dub_place(dub_t *d, int16_t *at, uint32_t n)
     d->buf = n ? at : 0;
     d->n = n;
 }
-/* the split: moved only when the chain's DUB comes or goes, or one needs more and the other has it to give (then each
- * gets what it needs and half what's left; if both can't, the shorter what it needs, else each half) */
+BRK_COLD static void dub_set(dub_t *d, uint32_t tail, uint32_t n)   /* the chain's from the head, the pad's to the tail */
+{
+    dub_place(d, tail ? dub_mem + 2u * (dub_total - n) : dub_mem, n);
+}
+/* a line that needs more than it has: half the pool, or what it needs, from the free room between them (capped to
+ * it); the other moves only when it holds more than half and this one can't have its half */
+BRK_COLD static void dub_grow(dub_t *x, uint32_t tail, uint32_t need, dub_t *o, uint32_t otail)
+{
+    uint32_t half = dub_total / 2u, want = need > half ? need : half, n;
+    if (need <= x->n)
+        return;
+    if (o->n > half && dub_total - o->n < want)
+        dub_set(o, otail, dub_total - half);
+    n = dub_total - o->n;
+    dub_set(x, tail, n < want ? n : want);
+}
 BRK_COLD static void dub_layout(uint32_t chain, const brk_dub_params_t *pc, const brk_dub_params_t *pp)
 {
     dub_t *c = &dub[BRK_DUB_CHAIN], *p = &dub[BRK_DUB_PAD];
-    uint32_t nc = chain ? dub_need(pc) : 0u, np = dub_need(pp), lc;
-    if ((chain != 0u) == (c->n != 0u) && !(nc > c->n && p->n > np) && !(np > p->n && c->n > nc))
-        return;
     if (!chain)
-        lc = 0u;
-    else if (nc + np <= dub_total)
-        lc = nc + (dub_total - nc - np) / 2u;
-    else
-        lc = nc <= dub_total / 2u ? nc : np <= dub_total / 2u ? dub_total - np : dub_total / 2u;
-    if (chain && !lc)
-        lc = 1u;
-    dub_place(c, dub_mem, lc);
-    dub_place(p, dub_mem + 2u * lc, dub_total - lc);
+        dub_set(c, 0u, 0u);
+    dub_grow(p, 1u, dub_need(pp), c, 0u);
+    if (chain)
+        dub_grow(c, 0u, dub_need(pc), p, 1u);
 }
 
 void brk_fx_delay_buffer(int16_t *buf, uint32_t n)
@@ -497,10 +508,7 @@ void brk_fx_delay_buffer(int16_t *buf, uint32_t n)
         buf[i] = 0;
     dub_mem = (int16_t *)(a + head);
     dub_total = (n - (uint32_t)((uintptr_t)dub_mem - (uintptr_t)buf) / 2u) / 2u;
-    dub = (dub_t *)a;
-    dub[BRK_DUB_CHAIN].buf = 0;
-    dub[BRK_DUB_PAD].buf = dub_mem;
-    dub[BRK_DUB_PAD].n = dub_total;
+    dub = (dub_t *)a;                    /* (both lines empty: the first block places them) */
 }
 void brk_fx_set_dub(uint32_t instance, const brk_dub_params_t *params)
 {
@@ -1395,9 +1403,15 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
                                           * chain DUB */
                     dub_t *d = &dub[BRK_DUB_PAD];
                     float el, er, gate = dub_pad_gate += ((q->dub_on ? 1.0f : 0.0f) - dub_pad_gate) * 0.002f;
-                    dl_run(&d->c, &d->s, d->buf, d->n, x * gate + (q->dub_chain ? 0.0f : cur_throw), &el, &er);
-                    xl += el * d->s.mix_s;
-                    xr += er * d->s.mix_s;
+                    float send;
+                    if (gate < 1e-6f)
+                        gate = dub_pad_gate = 0.0f;
+                    send = x * gate + (q->dub_chain ? 0.0f : cur_throw);
+                    if (send != 0.0f || d->s.quiet < d->n) {   /* (nothing in, its whole line silent: idle) */
+                        dl_run(&d->c, &d->s, d->buf, d->n, send, &el, &er);
+                        xl += el * d->s.mix_s;
+                        xr += er * d->s.mix_s;
+                    }
                 }
             }
             if (!sc[k].on)

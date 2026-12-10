@@ -824,6 +824,7 @@ export const SLCE_BYTES = 176, SOUND_BYTES = FXCH_BYTES + SLCE_BYTES;
 export const SOUND_LEGACY_BYTES = FXCH_LEGACY_BYTES + SLCE_BYTES;
 const DUB_DEFAULT = { division: 2, filterMode: 1, freeze: 0, safe: 1, feedback: 0.88, tone: 0.78, mix: 0.85,
   drive: 0.25, width: 1, input: 0.5, output: 0.5, modRate: 0.18, modDepth: 0.05, feedbackPan: 0.6, cutoff: 0.52, duck: 0 };
+const DUB_STEP = Math.fround(1 / 255);
 const DUB_FLOATS = ["feedback", "tone", "mix", "drive", "width", "input", "output", "modRate", "modDepth", "feedbackPan", "cutoff", "duck"];
 export const PATN_TABLE = 272, PATN_MAGIC = 0x32544150, PATN_EVENTS = 1916, NPATTERNS = 16;
 export const SLICE_FX = ["OFF", "LO-PASS", "HI-PASS", "CRUNCH", "DRIVE", "RING MOD", "ECHO", "VERB"];
@@ -834,9 +835,15 @@ const MB_KEYS = ["thr", "ratio", "att", "rel", "gain"];
 /* chain slot i's places in FXCH: its slot (20 B), its MB COMP detail (80), its extras (36); 1-4 first, 5 and 6 after */
 const fxAt = (i) => (i < 4 ? { o: 20 * i, m: 116 + 80 * i, x: 436 + 36 * i } : { o: 580 + 20 * (i - 4), m: 620 + 80 * (i - 4), x: 780 + 36 * (i - 4) });
 /* GETSND's image -> {fxch, slce} (the chunks' bytes) */
+/* GETSND's image -> {fxch, slce}: FXCH's 852 bytes, SLCE, then (INFO 13) FXCH's DUB extension, which goes back after
+   FXCH's 852 (so a client of INFO 10-12, reading 1,028 bytes, still finds SLCE at 852) */
 export function soundChunks(img) {
-  if (!img || img.length !== SOUND_BYTES) throw new Error(`the sound: ${SOUND_BYTES} bytes`);
-  return { fxch: Uint8Array.from(img.subarray(0, FXCH_BYTES)), slce: Uint8Array.from(img.subarray(FXCH_BYTES)) };
+  if (!img || (img.length !== SOUND_BYTES && img.length !== SOUND_LEGACY_BYTES))
+    throw new Error(`the sound: ${SOUND_LEGACY_BYTES} or ${SOUND_BYTES} bytes`);
+  const fxch = new Uint8Array(FXCH_LEGACY_BYTES + img.length - SOUND_LEGACY_BYTES);
+  fxch.set(img.subarray(0, FXCH_LEGACY_BYTES));
+  fxch.set(img.subarray(SOUND_LEGACY_BYTES), FXCH_LEGACY_BYTES);
+  return { fxch, slce: Uint8Array.from(img.subarray(FXCH_LEGACY_BYTES, SOUND_LEGACY_BYTES)) };
 }
 /* FXCH -> {slots: [{type, name, on, p [3], mix, x [8], mb (MB COMP's: thr, ratio, att, rel, gain [3], xlo, xhi, knee,
    out, solo)}], wet, dj, filter {target, res, speed}, dub {div, fb, tone, mix}} (everything 0..1 as the FM-1 keeps it) */
@@ -869,6 +876,7 @@ export function fxChainChunk(c, base = null) {
   if (out.length !== FXCH_BYTES && out.length !== FXCH_LEGACY_BYTES)
     throw new Error(`FXCH: ${FXCH_LEGACY_BYTES} or ${FXCH_BYTES} bytes`);
   const u = (v, d, lo = 0, hi = 1) => (Number.isFinite(+v) && v !== null ? clamp(+v, lo, hi) : d);
+  const dq = (v, d, hi = 1) => Math.fround(Math.round(u(v, d, 0, hi) * 255) * DUB_STEP);   /* (the FM-1 keeps 255ths) */
   /* each DUB's legacy CORE (a DELAY slot's p and mix; the DUB pad's div, fb, tone, mix) as written */
   const legacyCore = (i) => (i < FX_SLOTS ? [4, 8, 12, 16].map((k) => f32(dv, fxAt(i).o + k))
     : [out[100], f32(dv, 104), f32(dv, 108), f32(dv, 112)]).join();
@@ -876,7 +884,10 @@ export function fxChainChunk(c, base = null) {
   const baseInst = out.length === FXCH_BYTES && base ? readFxChain(out).dubInstances || null : null;
   (c.slots || []).slice(0, FX_SLOTS).forEach((s, i) => {
     const { o, m, x } = fxAt(i);
-    if (s.type !== undefined) { const t = num(s.type, 0, FX_TYPES.length - 1, 0); if (t !== out[o]) { out[o] = t; out[x + 32] = t; padDefaults(t).x.forEach((v, k) => dv.setFloat32(x + 4 * k, v, true)); } }   /* (another effect: its own extras) */
+    if (s.type !== undefined) { const t = num(s.type, 0, FX_TYPES.length - 1, 0); if (t !== out[o]) { out[o] = t; out[x + 32] = t; padDefaults(t).x.forEach((v, k) => dv.setFloat32(x + 4 * k, v, true));   /* (another effect: its own extras) */
+      if (t === 9) { const p = (c.dubInstances && c.dubInstances[i]) || (baseInst && baseInst[i]) || DUB_DEFAULT;   /* (a DUB: its own snapshot, as the FM-1's) */
+        dv.setFloat32(o + 4, num(p.division, 0, 7, DUB_DEFAULT.division) / 7, true); dv.setFloat32(o + 8, dq(p.feedback, DUB_DEFAULT.feedback, 0.98), true);
+        dv.setFloat32(o + 12, dq(p.tone, DUB_DEFAULT.tone), true); dv.setFloat32(o + 16, dq(p.mix, DUB_DEFAULT.mix), true); } } }
     if (s.on !== undefined) out[o + 1] = s.on ? 1 : 0;
     (s.p || []).slice(0, 3).forEach((v, k) => dv.setFloat32(o + 4 + 4 * k, u(v, f32(dv, o + 4 + 4 * k)), true));
     if (s.mix !== undefined) dv.setFloat32(o + 16, u(s.mix, f32(dv, o + 16)), true);
@@ -919,23 +930,23 @@ export function fxChainChunk(c, base = null) {
       out[o + 1] = num(p.filterMode, 0, 2, DUB_DEFAULT.filterMode);
       out[o + 2] = num(p.freeze, 0, 1, 0);
       out[o + 3] = num(p.safe, 0, 1, 1);
-      DUB_FLOATS.forEach((k, j) => dv.setFloat32(o + 4 + 4 * j, u(p[k], DUB_DEFAULT[k]), true));
+      DUB_FLOATS.forEach((k, j) => dv.setFloat32(o + 4 + 4 * j, dq(p[k], DUB_DEFAULT[k], j ? 1 : 0.98), true));
     }
     /* Keep the 1.11 prefix readable by older firmware, and canonical with the extended instance snapshot. */
     for (let i = 0; i < FX_SLOTS; i++) {
       const { o } = fxAt(i), p = dubInstances[i] || DUB_DEFAULT;
       if (out[o] !== 9) continue;
       dv.setFloat32(o + 4, num(p.division, 0, 7, DUB_DEFAULT.division) / 7, true);
-      dv.setFloat32(o + 8, u(p.feedback, DUB_DEFAULT.feedback, 0, 0.98), true);
-      dv.setFloat32(o + 12, u(p.tone, DUB_DEFAULT.tone), true);
-      dv.setFloat32(o + 16, u(p.mix, DUB_DEFAULT.mix), true);
+      dv.setFloat32(o + 8, dq(p.feedback, DUB_DEFAULT.feedback, 0.98), true);
+      dv.setFloat32(o + 12, dq(p.tone, DUB_DEFAULT.tone), true);
+      dv.setFloat32(o + 16, dq(p.mix, DUB_DEFAULT.mix), true);
     }
     {
       const p = dubInstances[FX_SLOTS] || DUB_DEFAULT, d = num(p.division, 0, 7, DUB_DEFAULT.division);
       out[100] = d <= 1 ? 0 : d >= 4 ? 3 : d - 1;
-      dv.setFloat32(104, u(p.feedback, DUB_DEFAULT.feedback, 0, 0.95), true);
-      dv.setFloat32(108, u(p.tone, DUB_DEFAULT.tone), true);
-      dv.setFloat32(112, u(p.mix, DUB_DEFAULT.mix), true);
+      dv.setFloat32(104, dq(p.feedback, DUB_DEFAULT.feedback, 0.98), true);
+      dv.setFloat32(108, dq(p.tone, DUB_DEFAULT.tone), true);
+      dv.setFloat32(112, dq(p.mix, DUB_DEFAULT.mix), true);
     }
   }
   return out;

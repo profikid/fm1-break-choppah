@@ -2315,7 +2315,8 @@ int app_sysex(const uint8_t *p, uint32_t n)
         return 1;
     }
     if (cmd == 15u) {                    /* GETSND (INFO version 13, docs/PRD_PACKS.md §3.5) {offset, count <= 256} ->
-                                          * {offset, bytes}: the sound a pack carries, FXCH then SLCE as the user has
+                                          * {offset, bytes}: the sound a pack carries, FXCH's 852 bytes, SLCE, then
+                                          * FXCH's DUB extension (INFO 13), as the user has
                                           * them (a take playing back: theirs, not the take's), any time */
         const settings_t *z = rp.aside ? &rc_shadow : &set;
         uint32_t k = rd32(u + 4), size = SND_FX_BYTES + SND_SL_BYTES;
@@ -2342,16 +2343,20 @@ int app_sysex(const uint8_t *p, uint32_t n)
                 src = (const uint8_t *)z->mbc_ext + at;
             else if ((at -= sizeof z->mbc_ext) < sizeof z->fxx_ext)
                 src = (const uint8_t *)z->fxx_ext + at;
-            else if ((at -= sizeof z->fxx_ext) < 8u)
-                src = (const uint8_t *)&z->dub_schema + at; /* schema and preset IDs */
-            else if ((at -= 8u) < sizeof z->dub_params)
-                src = (const uint8_t *)z->dub_params + at;  /* params may be aligned after the ID bytes */
-            else if ((at -= sizeof z->dub_params) < sizeof z->keys)
+            else if ((at -= sizeof z->fxx_ext) < sizeof z->keys)
                 src = (const uint8_t *)z->keys + at;
             else if ((at -= sizeof z->keys) < sizeof z->slx)
                 src = (const uint8_t *)z->slx + at;
-            else
-                src = (const uint8_t *)&z->pads + (at - sizeof z->slx);
+            else if ((at -= sizeof z->slx) < sizeof z->pads)
+                src = (const uint8_t *)&z->pads + at;
+            else if ((at -= sizeof z->pads) < 8u)   /* (INFO 13: FXCH's DUB extension after the 1.11 image) */
+                src = &z->dub_schema + at;
+            else {
+                static brk_dub_params_t g;
+                at -= 8u;
+                dub_unq(&z->dub_snap[at / sizeof g], &g);
+                src = (const uint8_t *)&g + at % sizeof g;
+            }
             v[4u + i] = *src;
         }
         cu_reply(p[3], 0u, v, 4u + k);

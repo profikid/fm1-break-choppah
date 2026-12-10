@@ -130,7 +130,8 @@ static void pad_knob_value(int pad, int k, char *t)
         else pct_text(f->flt_speed, t);
         break;
     case PAD_DUB: {
-        const brk_dub_params_t *d = &set.dub_params[BRK_FX_SLOTS];
+        brk_dub_params_t dp;
+        const brk_dub_params_t *d = dub_at(BRK_FX_SLOTS, &dp);
         if (k == 0) {
             text_cat(t, DUB_PAD_PRESET_SHORT[set.dub_preset[BRK_FX_SLOTS] % BRK_DUB_PRESETS]);
             if (dub_is_edited(BRK_FX_SLOTS)) text_cat(t, " *");
@@ -202,7 +203,8 @@ static void pad_knob_turn(int pad, int k, int32_t d)
         else f->flt_speed = knob_f(f->flt_speed, d, 0.02f, 0.0f, 1.0f);
         break;
     case PAD_DUB: {
-        brk_dub_params_t *q = &set.dub_params[BRK_FX_SLOTS];
+        brk_dub_params_t dp, *q = &dp;
+        dub_get(BRK_FX_SLOTS, q);
         if (k == 0) {
             int32_t id = (int32_t)set.dub_preset[BRK_FX_SLOTS] + (d > 0 ? 1 : -1);
             if (id < 0) id = BRK_DUB_PRESETS - 1;
@@ -214,7 +216,8 @@ static void pad_knob_turn(int pad, int k, int32_t d)
             q->tone = knob_f(q->tone, d, 0.02f, 0.0f, 1.0f);
         else
             q->mix = knob_f(q->mix, d, 0.02f, 0.0f, 1.0f);
-        dub_mirror_legacy(BRK_FX_SLOTS);
+        if (k)
+            dub_put(BRK_FX_SLOTS, q);
         break;
     }
     default: break;
@@ -809,7 +812,8 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
     }
     case PAD_DUB: {                      /* the pad's own stereo feedback instance */
         static const float SP[BRK_DLY_DIVS] = {1, 2, 3, 4, 6, 8, 4.0f / 3.0f, 8.0f / 3.0f};
-        const brk_dub_params_t *d = &set.dub_params[BRK_FX_SLOTS];
+        brk_dub_params_t dp;
+        const brk_dub_params_t *d = dub_at(BRK_FX_SLOTS, &dp);
         float tempo = (float)set.tempo_x10 * 0.1f, step_ms = 60000.0f / (tempo * 4.0f);
         float cap = brk_fx_dub_capped_ms(BRK_DUB_PAD);
         float per = cap > 0.0f ? cap : step_ms * SP[d->division % BRK_DLY_DIVS];

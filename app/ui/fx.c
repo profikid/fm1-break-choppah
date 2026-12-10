@@ -53,11 +53,12 @@ static void dub_time_text(uint32_t slot, char *t)   /* its division, or the time
         int_text((int32_t)(ms + 0.5f), t);
         text_cat(t, "MS");
     } else
-        text_cat(t, BRK_DLY_DIV_NAME[set.dub_params[slot].division % BRK_DLY_DIVS]);
+        text_cat(t, BRK_DLY_DIV_NAME[set.dub_snap[slot].division % BRK_DLY_DIVS]);
 }
 static void dub_value(uint32_t slot, int i, char *t)
 {
-    const brk_dub_params_t *p = &set.dub_params[slot];
+    brk_dub_params_t dp;
+    const brk_dub_params_t *p = dub_at(slot, &dp);
     float v;
     t[0] = 0;
     switch (FXPG) {
@@ -604,10 +605,11 @@ static void fx_knob_turn(uint32_t slot, int i, int32_t d)
     char t[16];
     float step = 0.02f;
     if (dub_chain(slot)) {
-        brk_dub_params_t *p = &set.dub_params[slot];
+        brk_dub_params_t dp, *p = &dp;
         if (i < 0 || i > 3)
             return;
         undo_mark_fx(UNDO_FX_EDIT, slot);
+        dub_get(slot, p);
         switch (FXPG) {
         case DUB_CORE:
             if (i == 0) p->division = (uint8_t)clamp((int32_t)p->division + d, 0, BRK_DLY_DIVS - 1);
@@ -634,7 +636,7 @@ static void fx_knob_turn(uint32_t slot, int i, int32_t d)
             else p->duck = knob_f(p->duck, d, 0.02f, 0.0f, 1.0f);
             break;
         }
-        dub_mirror_legacy(slot);
+        dub_put(slot, p);
         dub_value(slot, i, t);
         app_say(dub_knob_name(i), t);
         ui.redraw |= RG_BLOCKS | RG_FOOT;
@@ -777,7 +779,7 @@ static void fx_algo(int32_t d, uint32_t sel)
     if (sel) {
         brk_fxslot_t tmp = (*chs(a));
         brk_mbc_t tm = (*chm(a));
-        brk_dub_params_t td = set.dub_params[a];
+        dub_q_t td = set.dub_snap[a];
         uint8_t tp = set.dub_preset[a];
         if ((d > 0 && a == BRK_FX_SLOTS - 1u) || (d < 0 && a == 0u))
             return;                      /* (the ends stay the ends) */
@@ -791,8 +793,8 @@ static void fx_algo(int32_t d, uint32_t sel)
             (*chx(a)) = (*chx(b));
             (*chx(b)) = tx;
         }
-        set.dub_params[a] = set.dub_params[b];
-        set.dub_params[b] = td;
+        set.dub_snap[a] = set.dub_snap[b];
+        set.dub_snap[b] = td;
         set.dub_preset[a] = set.dub_preset[b];
         set.dub_preset[b] = tp;
         changed();
@@ -1260,7 +1262,8 @@ static void mix_text(uint32_t k, char *t)   /* chain slot k's K4 on its line: it
 }
 static void dub_machine(uint32_t slot, int32_t y, uint32_t now)
 {
-    const brk_dub_params_t *p = &set.dub_params[slot];
+    brk_dub_params_t dp;
+    const brk_dub_params_t *p = dub_at(slot, &dp);
     int inst = dub_inst(slot);
     float level = inst >= 0 ? brk_clampf(brk_fx_dub_level((uint32_t)inst), 0.0f, 1.0f) : 0.0f;
     float phase = (float)now * (0.00005f + p->mod_rate * 0.00025f);
@@ -1355,7 +1358,7 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
         int_text((int32_t)set.dub_preset[k] + 1, preset + 1);
         cv_text(50, y + 2, &FONT_T, preset, op ? C_AMB : C_DIM);
         if (dub_is_edited(k)) cv_text(72, y + 2, &FONT_T, "*", C_AMB);
-        if (set.dub_params[k].freeze) cv_text(82, y + 2, &FONT_T, "HOLD", C_WHITE);
+        if (set.dub_snap[k].freeze) cv_text(82, y + 2, &FONT_T, "HOLD", C_WHITE);
         if (dub_inst(k) < 0) cv_text(120, y + 2, &FONT_T, "OFF: ONE DUB", th_warn);
     }
     for (i = 0; i < 3u; i++)

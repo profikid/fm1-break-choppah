@@ -77,7 +77,7 @@ const patn = P.patternsChunk(new Uint8Array(readFileSync("app/build/recorder/rec
 const meta = { id: P.uuid(), name: "SOUND PACK", author: "TEST", slots: [{}] };
 const pk = P.parsePack(P.buildPack({ meta, bank: P.buildBank(bk.slots), fxchChunk: fx2, slceChunk: sl2, patnChunk: patn }));
 const [b1] = P.installImages(pk, 13);
-writeFileSync(`${o}/b1.bin`, b1); writeFileSync(`${o}/want.snd`, new Uint8Array([...fx2, ...sl2])); writeFileSync(`${o}/want.rec`, patn);
+writeFileSync(`${o}/b1.bin`, b1); writeFileSync(`${o}/want.snd`, new Uint8Array([...fx2.subarray(0, 852), ...sl2, ...fx2.subarray(852)])); writeFileSync(`${o}/want.rec`, patn);
 const bare = P.parsePack(P.buildPack({ meta: { ...meta, id: P.uuid(), name: "BARE PACK" }, bank: P.buildBank(bk.slots) }));
 writeFileSync(`${o}/bare.bin`, P.installImages(bare, 13)[0]);
 console.log(`pack_sound: fresh chain ${fx.slots.map((s) => s.name).join(" ")}, key 1 ${sl.keys[0].slices} slice(s); the pack's: DELAY first, BAND GATE fifth, key 1 2 slices -5`);

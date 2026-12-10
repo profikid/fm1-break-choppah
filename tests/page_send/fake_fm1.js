@@ -33,14 +33,15 @@
   let recs = new Uint8Array(RT); recs.set([0x50, 0x41, 0x54, 0x32]);
   for (let i = 0; i < 16; i++) recs[16 + 16 * i + 5] = 0xFF;
   const recBuf = new Uint8Array(RMAX);
-  /* (proto 10) the sound GETSND reads (FXCH then SLCE); a pack's FXCH, SLCE and PATN set as its bank 1 commits */
+  /* (proto 10) the sound GETSND reads (FXCH's 852 bytes, SLCE, then proto 13's DUB extension); a pack's FXCH, SLCE and
+     PATN set as its bank 1 commits */
   let snd = Uint8Array.from({ length: F.proto >= 13 ? 1400 : 1028 }, (_, i) => (i * 11 + 3) & 255);
   if (F.proto >= 13) {
     const dv = new DataView(snd.buffer), floats = [0.88, 0.78, 0.85, 0.25, 1, 0.5, 0.5, 0.18, 0.05, 0.6, 0.52, 0];
-    snd[852] = 1;
+    snd[1028] = 1;
     for (let i = 0; i < 7; i++) {
-      snd[853 + i] = 0;
-      const o = 860 + 52 * i;
+      snd[1029 + i] = 0;
+      const o = 1036 + 52 * i;
       snd[o] = 2; snd[o + 1] = 1; snd[o + 3] = 1;
       floats.forEach((v, j) => dv.setFloat32(o + 4 + 4 * j, v, true));
     }
@@ -50,12 +51,12 @@
   function packSound() {                        /* bank 1's chunks (v2): FXCH, SLCE, PATN into the sound and recordings */
     const f = flash[0];
     if (rd32(f, 0) !== 0x31424843 || (f[4] | f[5] << 8) !== 2) return;
-    let at = 16 + 168 * (f[6] | f[7] << 8), fxLen = F.proto >= 13 ? 1224 : 852;
+    let at = 16 + 168 * (f[6] | f[7] << 8);
     const n = rd32(f, at); at += 4;
     for (let i = 0; i < n && at + 8 <= f.length; i++) {
       const tag = String.fromCharCode(f[at], f[at + 1], f[at + 2], f[at + 3]), len = rd32(f, at + 4), d = f.slice(at + 8, at + 8 + len);
-      if (tag === "FXCH" && (len === 852 || len === 1224)) { snd.set(d, 0); fxLen = len; }
-      else if (tag === "SLCE" && len === 176) snd.set(d, fxLen);
+      if (tag === "FXCH" && (len === 852 || len === 1224)) { snd.set(d.subarray(0, 852), 0); if (len === 1224) snd.set(d.subarray(852), 1028); }
+      else if (tag === "SLCE" && len === 176) snd.set(d, 852);
       else if (tag === "PATN" && len >= RT) recs = d;
       at += 8 + len + (-len & 3);
     }

@@ -1015,6 +1015,16 @@ static void test_dub_instances(void)
     brk_fx_set_dub(BRK_DUB_PAD, &pad);
     dub_run(0, 0u, 12u, 0);
     CHECK(brk_fx_dub_level(BRK_DUB_PAD) > 0.005f, "FREEZE holds a pad instance's feedback state");
+    a.division = 3u;                     /* the chain's DUB longer (1/4, then 3/8) while the pad's tail is frozen */
+    brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+    dub_run(0, 0u, 4u, 0);
+    a.division = 4u;
+    brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+    dub_run(0, 0u, 12u, 0);
+    CHECK(brk_fx_dub_level(BRK_DUB_PAD) > 0.005f && brk_fx_dub_capped_ms(BRK_DUB_CHAIN) > 0.0f &&
+          brk_fx_dub_capped_ms(BRK_DUB_CHAIN) < 529.0f,   /* (3/8 at 170 BPM: six 16ths, 529 ms) */
+          "a longer chain DUB is capped, and the pad's frozen tail stays (%.3f, chain %.0f ms)",
+          brk_fx_dub_level(BRK_DUB_PAD), brk_fx_dub_capped_ms(BRK_DUB_CHAIN));
     pad.freeze = 0u;
     brk_fx_set_dub(BRK_DUB_PAD, &pad);
     dub_run(0, 0u, 12u, 0);

@@ -18,10 +18,10 @@
 // patterns' table, REC_TABLE bytes, then the events, 4 each), 13 PUTREC {offset, bytes} -> {offset}, 14 RECDONE {}
 // (checked, kept and saved; 4: it doesn't check, the FM-1's own back), the last two stopped only.
 // INFO version 10 (CHOPPAH 1.11, docs/PRD_PACKS.md §3.5): 15 GETSND {offset, count} -> {offset, bytes} of the sound a
-// pack carries (chpk.js FXCH then SLCE, SOUND_BYTES), any time. A pack's FXCH, SLCE and PATN are set as it comes in.
+// pack carries (chpk.js soundChunks: FXCH's 852 bytes, SLCE, then INFO 13's DUB extension), any time. A pack's FXCH, SLCE and PATN are set as it comes in.
 // The screen reader's HELLO (F0 7D 53 52 01 01 F7) names the firmware.
 
-import { FXCH_BYTES, FXCH_LEGACY_BYTES, SLCE_BYTES, SOUND_BYTES, SOUND_LEGACY_BYTES } from "./chpk.js";
+import { SOUND_BYTES, SOUND_LEGACY_BYTES, soundChunks } from "./chpk.js";
 
 export const ERR = { 1: "CHOPPAH is playing: stop it (PLAY) and try again.", 2: "The pack doesn't fit.",
   3: "The flash could not be written.", 4: "The pack as written doesn't check: send it again." };
@@ -235,13 +235,12 @@ export class FM1Link {
      its patterns (patn null when nothing is recorded or drummed) */
   async packSound() {
     const img = await this.getSound(), rec = await this.recordings();
-    const fxBytes = this.dev.proto >= 13 ? FXCH_BYTES : FXCH_LEGACY_BYTES;
     let any = false;
     for (let i = 0; i < 16 && !any; i++) {
       const o = 16 + 16 * i;
       any = !!(rec[o + 2] | rec[o + 3] | rec[o + 8] | rec[o + 9] | rec[o + 10] | rec[o + 11] | rec[o + 12] | rec[o + 13]);
     }
-    return { fxch: img.slice(0, fxBytes), slce: img.slice(fxBytes, fxBytes + SLCE_BYTES), patn: any ? rec : null };
+    return { ...soundChunks(img), patn: any ? rec : null };
   }
 
   /* --- the pack's state live (INFO version 4) --- */

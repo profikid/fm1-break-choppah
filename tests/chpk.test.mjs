@@ -241,9 +241,9 @@ console.log("chpk: all good");
   snd[20] = 12; snd[21] = 1; dv.setFloat32(116 + 80 + 76 - 76, 0.3, true); snd[116 + 80 + 76] = 2;   /* slot 2: MB COMP, MID solo */
   dv.setFloat32(80, 0.8, true); dv.setFloat32(84, -0.2, true); snd[100] = 2;
   snd[580] = 14; snd[581] = 1; dv.setFloat32(596, 0.6, true);                         /* slot 5: BAND GATE, on */
-  const F = P.FXCH_BYTES;
-  snd[P.FXCH_LEGACY_BYTES] = 1; snd[P.FXCH_LEGACY_BYTES + 1] = 2;
-  dv.setFloat32(P.FXCH_LEGACY_BYTES + 8 + 4, 0.72, true);                            /* DUB slot 1: independent snapshot */
+  const F = P.FXCH_LEGACY_BYTES, X = F + P.SLCE_BYTES;                                 /* SLCE at 852, the DUB extension after it */
+  snd[X] = 1; snd[X + 1] = 2;
+  dv.setFloat32(X + 8 + 4, 0.72, true);                                            /* DUB slot 1: independent snapshot */
   snd[F] = 4; dv.setInt8(F + 1, -5); snd[F + 2] = 3; snd[F + 3] = 2;                   /* key 1: 2 slices, -5, REVERSE */
   snd[F + 64 + 4] = 6; snd[F + 64 + 5] = 40; snd[F + 64 + 7] = 90;                    /* slice 2: ECHO 40 %, level 90 */
   snd[F + 128] = 2; dv.setFloat32(F + 136, -0.5, true);                               /* the pads: roll 1 at 1/16, decay */
@@ -268,7 +268,10 @@ console.log("chpk: all good");
   assert.equal(pk.patterns.patterns[0].next, null); assert.equal(pk.patnChunk.length, img.length, "PATN cut to its events");
   assert.ok(P.hasPatterns(pk.patnChunk));
   const fxRound = P.fxChainChunk(pk.fxChain, fxch), fxRead = P.readFxChain(fxRound);
-  assert.deepEqual([...fxRound.subarray(P.FXCH_LEGACY_BYTES)], [...fxch.subarray(P.FXCH_LEGACY_BYTES)], "DUB extension back as read");
+  assert.deepEqual([...fxch.subarray(P.FXCH_LEGACY_BYTES)], [...snd.subarray(X)], "the DUB extension read from after SLCE");
+  assert.deepEqual([...slce], [...snd.subarray(F, X)], "SLCE read from a legacy client's place");
+  assert.ok(Math.abs(fxRead.dubInstances[0].feedback - 0.72) <= 1 / 255, "DUB extension back as read, on the device's 1/255 grid");
+  assert.deepEqual([...P.fxChainChunk(fxRead, fxRound)], [...fxRound], "a second round trip changes nothing");
   assert.ok(Math.abs(fxRead.slots[0].p[0] - fxRead.dubInstances[0].division / 7) < 1e-6,
     "legacy DUB time is canonical with its extended instance snapshot");
   assert.equal(P.readFxChain(fxch.slice(0, P.FXCH_LEGACY_BYTES)).dubInstances, undefined, "legacy FXCH remains readable");
@@ -278,13 +281,13 @@ console.log("chpk: all good");
   {   /* a DELAY slot's p / mix, or the DUB pad's dub, edited over an extended FXCH: the edit is the DUB's, the rest kept */
     const ed1 = P.readFxChain(P.fxChainChunk({ slots: [{ p: [3 / 7, 0.5, 0.3], mix: 0.2 }] }, fxch)).dubInstances[0];
     assert.deepEqual([ed1.division, ed1.preset], [3, 2], "slot 1's DUB takes its edited time, keeps its preset");
-    assert.ok(Math.abs(ed1.feedback - 0.5) < 1e-6 && Math.abs(ed1.tone - 0.3) < 1e-6 && Math.abs(ed1.mix - 0.2) < 1e-6,
+    assert.ok(Math.abs(ed1.feedback - 0.5) <= 1 / 255 && Math.abs(ed1.tone - 0.3) <= 1 / 255 && Math.abs(ed1.mix - 0.2) <= 1 / 255,
       "slot 1's DUB takes its edited feedback, tone and mix");
     const fc = P.readFxChain(fxch);
     fc.dub = { ...fc.dub, div: 3, fb: 0.4 };
     const ed2 = P.readFxChain(P.fxChainChunk(fc, fxch));
     assert.equal(ed2.dubInstances[6].division, 4, "the DUB pad's edited div (its fourth, 3/8) reaches its snapshot");
-    assert.ok(Math.abs(ed2.dubInstances[6].feedback - 0.4) < 1e-6 && ed2.dub.div === 3, "and its feedback");
+    assert.ok(Math.abs(ed2.dubInstances[6].feedback - 0.4) <= 1 / 255 && ed2.dub.div === 3, "and its feedback");
   }
   const fx2 = P.readFxChain(P.fxChainChunk({ slots: [{ type: 8, mix: 7 }] }, fxch));
   assert.deepEqual([fx2.slots[0].name, fx2.slots[0].mix, fx2.slots[1].name], ["REVERB", 1, "MB COMP"]);

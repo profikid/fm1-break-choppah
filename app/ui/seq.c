@@ -11,7 +11,7 @@ typedef struct {
     brk_fxslot_t slot;
     union {                              /* a DUB slot's snapshot (dub), else its MB COMP detail */
         brk_mbc_t mbc;
-        struct { brk_dub_params_t p; uint8_t preset; } dub;
+        struct { dub_q_t q; uint8_t preset; } dub;
     } u;
     brk_fxx_t fxx;
 } undo_fx_t;
@@ -54,7 +54,7 @@ static void fx_snap_read(uint32_t k, undo_fx_t *x, uint8_t dub)
 {
     x->slot = (*chs(k));
     if (dub) {
-        x->u.dub.p = set.dub_params[k];
+        x->u.dub.q = set.dub_snap[k];
         x->u.dub.preset = set.dub_preset[k];
     } else
         x->u.mbc = (*chm(k));
@@ -64,7 +64,7 @@ static void fx_snap_write(uint32_t k, const undo_fx_t *x, uint8_t dub)
 {
     (*chs(k)) = x->slot;
     if (dub) {
-        set.dub_params[k] = x->u.dub.p;
+        set.dub_snap[k] = x->u.dub.q;
         set.dub_preset[k] = x->u.dub.preset;
         dub_mirror_legacy(k);
     } else

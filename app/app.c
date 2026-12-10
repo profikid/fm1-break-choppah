@@ -36,6 +36,10 @@ static uint8_t th_prev[16], th_prev_on; /* a theme the builder previews (SysEx T
 #define NPFX 11u                         /* the ARP page's black keys: an effect slot each (PRD B-55) */
 #define SET_MAGIC 0x37504843u            /* "CHP7" (the soundboard gone, the drums and patterns in): another magic
                                           * loads defaults */
+typedef struct {                         /* a DUB snapshot as kept: brk_dub_params_t, its twelve floats in 255ths */
+    uint8_t division, filter_mode, freeze, safe;
+    uint8_t v[12];
+} dub_q_t;
 /* From CHP7 on the settings only grow at the end: a shorter save (an older firmware's) loads into the front and the
  * fields after it keep their defaults (SET_SIZE_MIN: CHP7's size; an append keeps it). A change that isn't an append
  * needs a new magic (and loses the saves). */
@@ -156,9 +160,9 @@ typedef struct {
     /* (appended 7 Dec 2026: CLOCK IN x2, PRD M-008; older saves: the clock as it comes) */
     uint8_t clk_x2;                      /* an outside clock followed twice as fast */
     /* (appended for DUB v1: one complete parameter snapshot and factory preset ID per FX slot, plus the pad) */
-    uint8_t dub_schema;                  /* 1: dub_preset and dub_params below are valid */
+    uint8_t dub_schema;                  /* 1: dub_preset and dub_snap below are valid */
     uint8_t dub_preset[BRK_DUB_PARAM_INSTANCES];
-    brk_dub_params_t dub_params[BRK_DUB_PARAM_INSTANCES];
+    dub_q_t dub_snap[BRK_DUB_PARAM_INSTANCES];
 } settings_t;
 #define SET_SIZE_MIN offsetof(settings_t, rsv2)   /* the shortest save that loads: CHP7's first size */
 _Static_assert(offsetof(settings_t, rsv2) == 524u && offsetof(settings_t, mbc) == 552u,
@@ -182,7 +186,62 @@ static brk_fxx_t *chx(uint32_t k)
     k %= BRK_FX_SLOTS;
     return k < BRK_FX_SAVED ? &set.fxx[k] : &set.fxx_ext[k - BRK_FX_SAVED];
 }
-static uint32_t dub_slot_from_legacy(uint32_t slot)
+static float dub_f(float v, float lo, float hi) { return v >= lo && v <= hi ? v : v > hi ? hi : lo; }   /* (NaN: lo) */
+static uint8_t dub_pad_div(uint32_t division) { return (uint8_t)(division <= 1u ? 0u : division >= 4u ? 3u : division - 1u); }
+static void dub_quant(const brk_dub_params_t *p, dub_q_t *q)
+{
+    const float *f = &p->feedback;
+    uint32_t i;
+    q->division = (uint8_t)(p->division < BRK_DLY_DIVS ? p->division : 0u);
+    q->filter_mode = (uint8_t)(p->filter_mode <= 2u ? p->filter_mode : 0u);
+    q->freeze = (uint8_t)(p->freeze ? 1u : 0u);
+    q->safe = (uint8_t)(p->safe ? 1u : 0u);
+    for (i = 0; i < 12u; i++)            /* (feedback first: 98 % at most) */
+        q->v[i] = (uint8_t)(dub_f(f[i], 0.0f, i ? 1.0f : 0.98f) * 255.0f + 0.5f);
+}
+static void dub_unq(const dub_q_t *q, brk_dub_params_t *p)
+{
+    float *f = &p->feedback;
+    uint32_t i;
+    p->division = q->division;
+    p->filter_mode = q->filter_mode;
+    p->freeze = q->freeze;
+    p->safe = q->safe;
+    for (i = 0; i < 12u; i++)
+        f[i] = (float)q->v[i] * (1.0f / 255.0f);
+}
+static void dub_get(uint32_t slot, brk_dub_params_t *p) { dub_unq(&set.dub_snap[slot % BRK_DUB_PARAM_INSTANCES], p); }
+static const brk_dub_params_t *dub_at(uint32_t slot, brk_dub_params_t *buf)   /* slot's snapshot, in buf */
+{
+    dub_get(slot, buf);
+    return buf;
+}
+static void dub_mirror_legacy(uint32_t slot)   /* its CORE into the legacy fields older packs and takes know */
+{
+    brk_dub_params_t p;
+    dub_get(slot, &p);
+    if (slot < BRK_FX_SLOTS) {
+        brk_fxslot_t *s = chs(slot);
+        if (s->type != FXT_DELAY)
+            return;
+        s->p[0] = (float)p.division / (float)(BRK_DLY_DIVS - 1u);
+        s->p[1] = p.feedback;
+        s->p[2] = p.tone;
+        s->mix = p.mix;
+    } else {
+        set.fx.dub_div = dub_pad_div(p.division);
+        set.fx.dub_fb = p.feedback;
+        set.fx.dub_tone = p.tone;
+        set.fx.dub_mix = p.mix;
+    }
+}
+static void dub_put(uint32_t slot, const brk_dub_params_t *p)
+{
+    slot %= BRK_DUB_PARAM_INSTANCES;
+    dub_quant(p, &set.dub_snap[slot]);
+    dub_mirror_legacy(slot);
+}
+static void dub_slot_from_legacy(uint32_t slot)
 {
     brk_dub_params_t p;
     brk_fx_dub_preset(0u, &p);
@@ -190,7 +249,7 @@ static uint32_t dub_slot_from_legacy(uint32_t slot)
         const brk_fxslot_t *s = chs(slot);
         const brk_fxx_t *x = chx(slot);
         if (s->type == FXT_DELAY) {
-            p.division = (uint8_t)(s->p[0] * (float)(BRK_DLY_DIVS - 1u) + 0.5f);
+            p.division = (uint8_t)(dub_f(s->p[0], 0.0f, 1.0f) * (float)(BRK_DLY_DIVS - 1u) + 0.5f);
             p.feedback = s->p[1];
             p.tone = s->p[2];
             p.mix = s->mix;
@@ -203,18 +262,14 @@ static uint32_t dub_slot_from_legacy(uint32_t slot)
         }
     } else {
         static const uint8_t PAD_DIV[BRK_DUB_DIVS] = {1u, 2u, 3u, 4u};
-        uint32_t d = set.fx.dub_div < BRK_DUB_DIVS ? set.fx.dub_div : 0u;
-        p.division = PAD_DIV[d];
+        p.division = PAD_DIV[set.fx.dub_div < BRK_DUB_DIVS ? set.fx.dub_div : 0u];
         p.feedback = set.fx.dub_fb;
         p.tone = set.fx.dub_tone;
         p.mix = set.fx.dub_mix;
     }
-    set.dub_params[slot] = p;
     set.dub_preset[slot] = 0u;          /* preserve old sound; it will show EDITED when it differs from CLASSIC DUB */
-    return slot;
+    dub_put(slot, &p);
 }
-static float dub_f(float v, float lo, float hi) { return v >= lo && v <= hi ? v : v > hi ? hi : lo; }   /* (NaN: lo) */
-static uint8_t dub_pad_div(uint32_t division) { return (uint8_t)(division <= 1u ? 0u : division >= 4u ? 3u : division - 1u); }
 static int dub_live_slot(void)           /* the chain's DUB: its first DELAY slot (the one that plays), -1 none */
 {
     uint32_t k;
@@ -225,115 +280,87 @@ static int dub_live_slot(void)           /* the chain's DUB: its first DELAY slo
 }
 static void dub_adopt_legacy(uint32_t slot)   /* a legacy CORE value changed (UNDO, MIDI, an older take): it's the DUB's */
 {
-    brk_dub_params_t *p = &set.dub_params[slot];
     static const uint8_t PAD_DIV[BRK_DUB_DIVS] = {1u, 2u, 3u, 4u};
+    brk_dub_params_t p;
+    float l[4];
+    uint8_t div;
+    dub_get(slot, &p);
     if (slot < BRK_FX_SLOTS) {
         const brk_fxslot_t *s = chs(slot);
         if (s->type != FXT_DELAY)
             return;
-        if (s->p[0] != (float)(p->division < BRK_DLY_DIVS ? p->division : 0u) / (float)(BRK_DLY_DIVS - 1u))
-            p->division = (uint8_t)(dub_f(s->p[0], 0.0f, 1.0f) * (float)(BRK_DLY_DIVS - 1u) + 0.5f);
-        if (s->p[1] != p->feedback)
-            p->feedback = s->p[1];
-        if (s->p[2] != p->tone)
-            p->tone = s->p[2];
-        if (s->mix != p->mix)
-            p->mix = s->mix;
+        l[0] = s->p[0];
+        l[1] = s->p[1];
+        l[2] = s->p[2];
+        l[3] = s->mix;
+        div = (uint8_t)(dub_f(l[0], 0.0f, 1.0f) * (float)(BRK_DLY_DIVS - 1u) + 0.5f);
+        if (l[0] == (float)p.division / (float)(BRK_DLY_DIVS - 1u))
+            div = p.division;
     } else {
-        if (set.fx.dub_div != dub_pad_div(p->division))
-            p->division = PAD_DIV[set.fx.dub_div < BRK_DUB_DIVS ? set.fx.dub_div : 0u];
-        if (set.fx.dub_fb != p->feedback)
-            p->feedback = set.fx.dub_fb;
-        if (set.fx.dub_tone != p->tone)
-            p->tone = set.fx.dub_tone;
-        if (set.fx.dub_mix != p->mix)
-            p->mix = set.fx.dub_mix;
+        l[0] = 0.0f;
+        l[1] = set.fx.dub_fb;
+        l[2] = set.fx.dub_tone;
+        l[3] = set.fx.dub_mix;
+        div = set.fx.dub_div == dub_pad_div(p.division) ? p.division : PAD_DIV[set.fx.dub_div < BRK_DUB_DIVS ? set.fx.dub_div : 0u];
     }
-}
-static void dub_mirror_legacy(uint32_t slot)
-{
-    const brk_dub_params_t *p = &set.dub_params[slot];
-    if (slot < BRK_FX_SLOTS) {
-        brk_fxslot_t *s = chs(slot);
-        if (s->type != FXT_DELAY)
-            return;
-        s->p[0] = (float)(p->division < BRK_DLY_DIVS ? p->division : 0u) / (float)(BRK_DLY_DIVS - 1u);
-        s->p[1] = p->feedback;
-        s->p[2] = p->tone;
-        s->mix = p->mix;
-    } else {
-        set.fx.dub_div = dub_pad_div(p->division);
-        set.fx.dub_fb = p->feedback;
-        set.fx.dub_tone = p->tone;
-        set.fx.dub_mix = p->mix;
-    }
+    if (div == p.division && l[1] == p.feedback && l[2] == p.tone && l[3] == p.mix)
+        return;
+    p.division = div;
+    p.feedback = l[1];
+    p.tone = l[2];
+    p.mix = l[3];
+    dub_put(slot, &p);
 }
 static void dub_defaults(void)
 {
+    brk_dub_params_t p;
     uint32_t k;
     set.dub_schema = 1u;
+    brk_fx_dub_preset(0u, &p);
     for (k = 0; k < BRK_DUB_PARAM_INSTANCES; k++) {
         set.dub_preset[k] = 0u;
-        brk_fx_dub_preset(0u, &set.dub_params[k]);
-        dub_mirror_legacy(k);
+        dub_put(k, &p);
     }
 }
 static void dub_sanitize(int adopt)      /* adopt: legacy CORE values that differ win (settings_apply) */
 {
+    brk_dub_params_t p;
     uint32_t k;
     set.dub_schema = 1u;
     for (k = 0; k < BRK_DUB_PARAM_INSTANCES; k++) {
-        brk_dub_params_t *p = &set.dub_params[k];
         if (adopt)
             dub_adopt_legacy(k);
         if (set.dub_preset[k] >= BRK_DUB_PRESETS)
             set.dub_preset[k] = 0u;
-        p->division = (uint8_t)(p->division < BRK_DLY_DIVS ? p->division : 0u);
-        p->filter_mode = (uint8_t)(p->filter_mode <= 2u ? p->filter_mode : 0u);
-        p->freeze &= 1u;
-        p->safe &= 1u;
-        p->feedback = dub_f(p->feedback, 0.0f, 0.98f);
-        p->tone = dub_f(p->tone, 0.0f, 1.0f);
-        p->mix = dub_f(p->mix, 0.0f, 1.0f);
-        p->drive = dub_f(p->drive, 0.0f, 1.0f);
-        p->width = dub_f(p->width, 0.0f, 1.0f);
-        p->input = dub_f(p->input, 0.0f, 1.0f);
-        p->output = dub_f(p->output, 0.0f, 1.0f);
-        p->mod_rate = dub_f(p->mod_rate, 0.0f, 1.0f);
-        p->mod_depth = dub_f(p->mod_depth, 0.0f, 1.0f);
-        p->feedback_pan = dub_f(p->feedback_pan, 0.0f, 1.0f);
-        p->cutoff = dub_f(p->cutoff, 0.0f, 1.0f);
-        p->duck = dub_f(p->duck, 0.0f, 1.0f);
-        dub_mirror_legacy(k);
+        dub_get(k, &p);
+        dub_put(k, &p);
     }
 }
 static int dub_is_edited(uint32_t slot)
 {
     brk_dub_params_t base;
-    const brk_dub_params_t *p;
-    const float *a, *b;
+    dub_q_t q;
+    const uint8_t *a = (const uint8_t *)&q, *b;
     uint32_t i;
     if (slot >= BRK_DUB_PARAM_INSTANCES)
         return 0;
     brk_fx_dub_preset(set.dub_preset[slot], &base);
-    p = &set.dub_params[slot];
-    if (p->division != base.division || p->filter_mode != base.filter_mode || p->freeze != base.freeze || p->safe != base.safe)
-        return 1;
-    a = (const float *)((const uint8_t *)p + 4u);
-    b = (const float *)((const uint8_t *)&base + 4u);
-    for (i = 0; i < 12u; i++)
-        if (brk_absf(a[i] - b[i]) > 0.0001f)
+    dub_quant(&base, &q);
+    b = (const uint8_t *)&set.dub_snap[slot];
+    for (i = 0; i < sizeof q; i++)
+        if (a[i] != b[i])
             return 1;
     return 0;
 }
 static void dub_load_preset(uint32_t slot, uint32_t preset)
 {
+    brk_dub_params_t p;
     if (slot >= BRK_DUB_PARAM_INSTANCES)
         return;
     preset %= BRK_DUB_PRESETS;
     set.dub_preset[slot] = (uint8_t)preset;
-    brk_fx_dub_preset(preset, &set.dub_params[slot]);
-    dub_mirror_legacy(slot);
+    brk_fx_dub_preset(preset, &p);
+    dub_put(slot, &p);
 }
 static uint8_t set_dirty;
 static uint8_t foot_dirty;               /* a setting changed: the slicer's foot shows the new value */
@@ -452,10 +479,17 @@ static void settings_apply(void)
             brk_fx_set_mbc(k, chm(k));
             brk_fx_set_fxx(k, chx(k));
         }
-        if (dub_live_slot() >= 0)
-            brk_fx_set_dub(BRK_DUB_CHAIN, &set.dub_params[dub_live_slot()]);
+        if (dub_live_slot() >= 0) {
+            brk_dub_params_t p;
+            dub_get((uint32_t)dub_live_slot(), &p);
+            brk_fx_set_dub(BRK_DUB_CHAIN, &p);
+        }
     }
-    brk_fx_set_dub(BRK_DUB_PAD, &set.dub_params[BRK_FX_SLOTS]);
+    {
+        brk_dub_params_t p;
+        dub_get(BRK_FX_SLOTS, &p);
+        brk_fx_set_dub(BRK_DUB_PAD, &p);
+    }
     brk_fx_tempo((float)set.tempo_x10 * 0.1f);
     brk_padset(&set.pads);
     brk_half_mode(set.half_mode == 1u);
@@ -937,11 +971,12 @@ static void midi_recover(void);
 static uint32_t pk_patn_len;
 #define SND_FX_LEGACY_BYTES ((uint32_t)(sizeof(brk_fx_t) + sizeof set.mbc + sizeof set.fxx + sizeof set.fx_ext + \
                                         sizeof set.mbc_ext + sizeof set.fxx_ext)) /* the original 852-byte FXCH */
-#define SND_FX_BYTES (SND_FX_LEGACY_BYTES + 8u + sizeof set.dub_params) /* DUB schema + IDs + complete snapshots */
+#define SND_DUB_BYTES (8u + BRK_DUB_PARAM_INSTANCES * (uint32_t)sizeof(brk_dub_params_t))   /* schema, IDs, snapshots */
+#define SND_FX_BYTES (SND_FX_LEGACY_BYTES + SND_DUB_BYTES)
 #define SND_SL_BYTES ((uint32_t)(sizeof set.keys + sizeof set.slx + sizeof(brk_padset_t)))
 _Static_assert(sizeof(brk_fx_t) == 116u && sizeof set.mbc == 320u && sizeof set.fxx == 144u && sizeof set.fx_ext == 40u &&
                sizeof set.mbc_ext == 160u && sizeof set.fxx_ext == 72u && sizeof set.keys == 64u && sizeof set.slx == 64u &&
-               sizeof(brk_padset_t) == 48u && sizeof set.dub_params == BRK_DUB_PARAM_INSTANCES * 52u,
+               sizeof(brk_padset_t) == 48u && SND_DUB_BYTES == 372u && sizeof(dub_q_t) == 16u,
                "legacy FXCH 852, DUB extension and SLCE 176 bytes: chpk.js reads them");
 static uint32_t pk_loop_len, pk_shot_len, pk_layer;
 static uint32_t pk_tag;                  /* pk_tag: the pack's id, hashed (0: no pack of v2) */
@@ -1455,8 +1490,12 @@ BRK_COLD static int snd_from_pack(void)
             set.dub_schema = *q++;
             for (j = 0; j < BRK_DUB_PARAM_INSTANCES; j++)
                 set.dub_preset[j] = *q++;
-            for (j = 0; j < sizeof set.dub_params; j++)
-                ((uint8_t *)set.dub_params)[j] = *q++;
+            for (j = 0; j < BRK_DUB_PARAM_INSTANCES; j++) {
+                brk_dub_params_t dp;
+                for (i = 0; i < sizeof dp; i++)
+                    ((uint8_t *)&dp)[i] = *q++;
+                dub_put(j, &dp);
+            }
             dub_sanitize(0);
         } else {
             for (i = 0; i < BRK_DUB_PARAM_INSTANCES; i++)
@@ -2223,7 +2262,7 @@ static void store_load(void)
             set.rt_wet[2] = set.rt_wet[3] = 0u;
         if (set.magic == SET_MAGIC) {
             uint32_t k;
-            if (sz < (int)(offsetof(settings_t, dub_params) + sizeof set.dub_params) || set.dub_schema != 1u) {
+            if (sz < (int)(offsetof(settings_t, dub_snap) + sizeof set.dub_snap) || set.dub_schema != 1u) {
                 for (k = 0; k < BRK_DUB_PARAM_INSTANCES; k++)
                     dub_slot_from_legacy(k); /* old saves keep their audible pad/slot settings; new controls default safely */
             } else
