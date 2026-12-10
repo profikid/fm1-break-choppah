@@ -120,7 +120,7 @@ BRK_COLD void brk_fxx_defaults(brk_fxx_t *x, int type)
         {1.0f, 0.0f, 1.0f, 1.0f},        /* REVERB: wide, no low cut, the full wobble, full diffusion */
         {1.0f, 0.0f, 0.0f, 0.0f},        /* DELAY: full ping-pong, no low cut, no ducking */
         {0.47712f, 0.42413f, 2.0f / 3.0f, 0.5f},   /* EQ: 120 Hz, Q 0.9, 8 kHz, 0 dB */
-        {0.1f, 0.50117f, 0.0f, 0.0f},    /* TAPE: a little flutter, wow at 0.55 Hz, no hiss */
+        {0.1f, 0.50117f, 0.0f, 0.15f},   /* TAPE: a little flutter, wow at 0.55 Hz, no hiss, gentle wow depth */
         {0.0f, 0.0f, 0.0f, 0.0f},        /* MB COMP (its detail is brk_mbc_t) */
         {0.0f, 1.0f, 0.0f, 0.0f},        /* CLIP: no bias, 0 dB out */
         {0.2822f, 0.6f, 0.0f, 1.0f / 3.0f},   /* BAND GATE: 0.5 ms in, 120 ms out, LEVEL, the BAND alone */
@@ -810,11 +810,16 @@ BRK_COLD static void slot_block(uint32_t k, const float *x)
         float d = p0 * 24.0f;            /* 0 dB: barely bent (0.3 into the curve); 24 dB: deep into it. The make-up
                                           * keeps a peak of 0.9 at 0.9, so the drive packs the quiet parts in */
         c->g = 0.3f * c_exp2(d * 0.1661f);
-        c->a = 0.9f / (soft(c->g * 0.9f + 0.12f) - soft(0.12f));
+        c->q[3] = (float)brk_idx(p2, 4u);
+        {
+            float mode = c->q[3], bias = mode < 0.5f ? 0.12f : mode < 1.5f ? 0.26f :
+                         mode < 2.5f ? 0.04f : 0.08f;
+            float drive = c->g * (mode >= 1.5f && mode < 2.5f ? 1.55f : mode >= 2.5f ? 1.2f : 1.0f);
+            c->a = 0.9f / (soft(drive * 0.9f + bias) - soft(bias));
+        }
         c->b = brk_clampf(c_tan_pi((18000.0f * c_exp2(-p1 * 1.85f)) / (float)BRK_SR) * 2.0f, 0.05f, 1.0f);
         eq_band(&c->e[0], c->m[0], BAND_BELL, 90.0f, 1.2f, p1 * 4.0f);
         c->m[1][0] = x3 * 66.0f * 0.8f; /* wow depth moved to MORE so the main page can select a tape character */
-        c->q[3] = (float)brk_idx(p2, 4u);
         c->m[1][1] = x0 * 66.0f * 0.3f;
         c->m[1][2] = 0.1f * c_exp2(x1 * 4.907f) / (float)BRK_SR;
         c->q[0] = x2 * x2 * 0.02f;
