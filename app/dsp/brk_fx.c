@@ -15,6 +15,11 @@
 #else
 #define BRK_AUDIO_RAM __attribute__((noinline))
 #endif
+#if defined(__clang__)
+#define BRK_SIZE_OPT __attribute__((minsize))
+#else
+#define BRK_SIZE_OPT
+#endif
 /* Block-rate settings and defaults favour size; the app's DSP units use -Os to fit the firmware image. */
 #if defined(__clang__)
 #define BRK_COLD __attribute__((noinline, minsize))
@@ -426,7 +431,8 @@ BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, f
     *yr = or_;
 }
 
-BRK_AUDIO_RAM __attribute__((minsize)) static void dl_run(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, float x, float *yl, float *yr)
+BRK_AUDIO_RAM BRK_SIZE_OPT static void dl_run(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, float x, float *yl,
+                                                 float *yr)
 {
     float in, out_l, out_r, duck = 1.0f;
     s->mix_s += (c->mix - s->mix_s) * 0.002f;
