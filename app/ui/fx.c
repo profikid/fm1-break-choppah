@@ -33,7 +33,7 @@ static uint8_t *fx_pg(void) { return ui.page == PG_ARP ? &pfx_part : &ui.fx_page
 static const char *const FXP_NAME[BRK_NFXT][3] = {
     {"", "", ""}, {"CUTOFF", "RESO", "MODE"}, {"BITS", "RATE", "DRIVE"}, {"GAIN", "TONE", "LEVEL"},
     {"AMOUNT", "ATTACK", "RELEASE"}, {"RATE", "DEPTH", "FEEDBK"}, {"FREQ", "SPREAD", ""}, {"RATE", "DEPTH", "PAN"},
-    {"SIZE", "TONE", "PRE"}, {"TIME", "FEEDBK", "TONE"}, {"LOW", "MID", "HIGH"}, {"DRIVE", "TONE", "CHAR"},
+    {"SIZE", "TONE", "PRE"}, {"TIME", "FEEDBK", "TONE"}, {"LOW", "MID", "HIGH"}, {"DRIVE", "WARMTH", "WOW"},
     {"LOW", "MID", "HIGH"}, {"DRIVE", "KNEE", "CEILING"}, {"THRESH", "KEY", "RANGE"}};
 
 /* ------------------------------------------------------- MB COMP's detail --- */
@@ -231,7 +231,7 @@ static const xk_t XK[] = {
     {"FLUTTER", XU_PCT, 0, 0, {{0}}},
     {"WOW RATE", XU_HZF, 0, 0, {.r = {0.1f, 3.0f}}},
     {"HISS", XU_PCT, 0, 0, {{0}}},
-    {"WOW DEPTH", XU_PCT, 0, 0, {{0}}},
+    {"CHARACTER", XU_CH, 4, 0, {.ch = CH_TAPE}},
     {"BIAS", XU_PCT, 0, 0, {{0}}},
     {"OUTPUT", XU_DB, 0, 0, {.r = {-12.0f, 0.0f}}},
     {"ATTACK", XU_MSL, 0, 0, {.r = {0.1f, 30.0f}}},
@@ -451,7 +451,6 @@ static void fx_value(uint32_t slot, int i, char *t)
         return;
     }
     case FXT_TAPE * 4 + 0: int_text((int32_t)(v * 24.0f + 0.5f), t); text_cat(t, " DB"); return;
-    case FXT_TAPE * 4 + 2: text_cat(t, CH_TAPE[brk_idx(v, 4u)]); return;
     case FXT_CLIP * 4 + 0: text_cat(t, "+"); int_text((int32_t)(v * 24.0f + 0.5f), t + 1); text_cat(t, " DB"); return;
     case FXT_CLIP * 4 + 1: text_cat(t, v < 0.34f ? "SOFT " : v < 0.67f ? "MID " : "HARD ");
         {
