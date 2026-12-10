@@ -5,12 +5,17 @@
 #include "brk.h"
 #include "brk_math.h"
 
-/* the block-rate code's maths: the shared copies (brk_math.c); the per-sample code has them inlined (BRK_INL) */
+/* Block-rate maths has shared copies (brk_math.c); the per-sample helpers stay inline (BRK_INL) where practical. */
 #define c_exp2 brk_exp2f_c
 #define c_log2 brk_log2f_c
 #define c_tan_pi brk_tan_pi_c
 #define FL_LEN 256u
-/* the block-rate code (settings mapped once a block, defaults): small, not fast; the per-sample code stays -O2 */
+#if defined(__PI32V2__)
+#define BRK_AUDIO_RAM __attribute__((noinline, section(".app_ram")))
+#else
+#define BRK_AUDIO_RAM __attribute__((noinline))
+#endif
+/* Block-rate settings and defaults favour size; the app's DSP units use -Os to fit the firmware image. */
 #if defined(__clang__)
 #define BRK_COLD __attribute__((noinline, minsize))
 #else
@@ -290,9 +295,12 @@ const char *const BRK_DUB_DIV_NAME[BRK_DUB_DIVS] = {"1/8", "3/16", "1/4", "3/8"}
 const char *const BRK_DUB_PRESET_NAME[BRK_DUB_PRESETS] = {
     "CLASSIC DUB", "TAPE ECHO", "SPRINGY", "AMEN THROW", "JUNGLE SPACE", "SUBTLE SLAP", "TRIPLE DROP",
     "DOTTED CHAOS", "GHOST TRAIL", "FEEDBACK RIDE", "FROZEN CLOUD", "BROKEN MACHINE"};
+typedef struct { uint8_t division, filter_mode, freeze, safe, value[12]; } dub_preset_t;
+#define DUB_Q(v) ((uint8_t)((v) * 255.0f + 0.5f))
 #define DUB_P(div, fb, tone, mix, drive, width, input, output, rate, depth, pan, cutoff, duck, mode, freeze, safe) \
-    {div, mode, freeze, safe, fb, tone, mix, drive, width, input, output, rate, depth, pan, cutoff, duck}
-static const brk_dub_params_t DUB_PRESET[BRK_DUB_PRESETS] = {
+    {div, mode, freeze, safe, {DUB_Q(fb), DUB_Q(tone), DUB_Q(mix), DUB_Q(drive), DUB_Q(width), DUB_Q(input), \
+                               DUB_Q(output), DUB_Q(rate), DUB_Q(depth), DUB_Q(pan), DUB_Q(cutoff), DUB_Q(duck)}}
+static const dub_preset_t DUB_PRESET[BRK_DUB_PRESETS] = {
     DUB_P(2, 0.88f, 0.78f, 0.85f, 0.25f, 1.0f, 0.50f, 0.50f, 0.18f, 0.05f, 0.60f, 0.52f, 0.00f, 1, 0, 1),
     DUB_P(2, 0.76f, 0.40f, 0.82f, 0.72f, 0.86f, 0.50f, 0.50f, 0.26f, 0.16f, 0.68f, 0.38f, 0.05f, 1, 0, 1),
     DUB_P(1, 0.58f, 0.86f, 0.78f, 0.22f, 0.68f, 0.50f, 0.50f, 0.32f, 0.11f, 0.52f, 0.72f, 0.00f, 0, 0, 1),
@@ -307,11 +315,22 @@ static const brk_dub_params_t DUB_PRESET[BRK_DUB_PRESETS] = {
     DUB_P(2, 0.82f, 0.68f, 0.82f, 0.82f, 0.90f, 0.54f, 0.50f, 0.48f, 0.62f, 0.88f, 0.50f, 0.02f, 1, 0, 1),
 };
 #undef DUB_P
+#undef DUB_Q
+typedef char dub_preset_fit[(sizeof(dub_preset_t) == 16u) ? 1 : -1];
 
 void brk_fx_dub_preset(uint32_t id, brk_dub_params_t *out)
 {
-    if (out)
-        *out = DUB_PRESET[id < BRK_DUB_PRESETS ? id : 0u];
+    if (out) {
+        const dub_preset_t *p = &DUB_PRESET[id < BRK_DUB_PRESETS ? id : 0u];
+        float *v = &out->feedback;
+        uint32_t i;
+        out->division = p->division;
+        out->filter_mode = p->filter_mode;
+        out->freeze = p->freeze;
+        out->safe = p->safe;
+        for (i = 0; i < 12u; i++)
+            v[i] = (float)p->value[i] * (1.0f / 255.0f);
+    }
 }
 typedef struct {
     float time, fb, tone, mix, input, output, drive, width, cutoff_coef, mod_rate, mod_depth, feedback_pan, duck;
@@ -407,7 +426,7 @@ BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, f
     *yr = or_;
 }
 
-BRK_INL void dl_run(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, float x, float *yl, float *yr)
+BRK_AUDIO_RAM __attribute__((minsize)) static void dl_run(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, float x, float *yl, float *yr)
 {
     float in, out_l, out_r, duck = 1.0f;
     s->mix_s += (c->mix - s->mix_s) * 0.002f;
@@ -1314,14 +1333,14 @@ BRK_COLD void brk_fx_mb_meter(uint32_t slot, float *gr, float *lvl)
     }
 }
 
-/* the block's samples, all four slots: from RAM on the FM-1 (BRK_RAM, one call a block: nothing in it calls out) */
+/* the block's samples and slots: app RAM on the FM-1; its audio helpers stay in RAM too */
 typedef struct { svf_c djc; float wet; int dj_hp, dub_on, dub_chain; float pad_on[BRK_PAD_V]; uint8_t pad_send[BRK_PAD_V];
                  uint8_t pad_to[BRK_PAD_V]; const float *lay;
                  /* ROUTE: the sources given, sorted by their slot: samples, slot, share through, DJ filter's state
                   * (0: none), LOOPS or SHOTS (a pad's LAYER) */
                  const float *sp[BRK_SRC]; uint8_t sa[BRK_SRC], ns, lay_m, djb; float sw[BRK_SRC], sd[BRK_SRC], pads, out;
                  svf_t *sf[BRK_SRC]; } fx_q_t;
-BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *thru, const float *echo, const float *verb,
+BRK_AUDIO_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *thru, const float *echo, const float *verb,
                                const float *post, float *l, float *r, uint32_t n)
 {
     uint32_t i, k;
