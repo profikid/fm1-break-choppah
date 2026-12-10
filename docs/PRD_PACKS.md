@@ -129,15 +129,15 @@ page's effect pads were already the pack's (`PADS`, 1.8).
 
 | Chunk | Content (the FM-1's own bytes, little-endian) |
 | --- | --- |
-| `FXCH` | the FX chain, 852 B: `brk_fx_t` (slots 1-4, the chain's wet, the DJ filter, the FILTER pad's throw, the DUB pad's delay), `brk_mbc_t` × 4 (MB COMP's detail), `brk_fxx_t` × 4 (each slot's MORE and MOD pages), then slots 5 and 6 (A-49i: `fx_ext`, `mbc_ext`, `fxx_ext`) |
+| `FXCH` | the legacy FX-chain image, 852 B, through INFO 12; INFO 13 uses 1,224 B: the same 852-byte prefix followed by a 372-byte DUB extension (schema byte `1`, seven preset IDs, and seven 52-byte DUB parameter snapshots). Instances 0–5 are chain slots 1–6; instance 6 is the DUB pad. The legacy prefix still contains `brk_fx_t`, `brk_mbc_t` × 4, `brk_fxx_t` × 4, and slots 5–6. |
 | `SLCE` | the slices, 176 B: `brk_keyset_t` × 16 (each white key's loop: length, pitch, start, mode), `brk_slicefx_t` × 16 (each slice's own effect and level), `brk_padset_t` (the HOME pads' own settings: rolls, gate, reverse, half / double, tape stop, random) |
 | `PATN` | the patterns: the recorder's image as GETREC reads it (the PAT2 table, 272 B, then its events, 4 B each, up to 1,916) |
 
 | ID | Requirement | Pri | Acceptance |
 | --- | --- | --- | --- |
 | PS-101 | When another pack comes in (its id new to the FM-1), its `FXCH`, `SLCE` and `PATN` become the FM-1's settings and patterns, each checked (a value out of range held in it, a table that doesn't check: the FM-1's own patterns kept). A pack without them leaves the FM-1's own. From then on they are the player's: SAVE keeps the changes; installing the pack again sets them back | P0 | *tests/pack_sound.sh: the chain, the slices and the take are the pack's as it comes in and after a reboot; PLAY plays the take; a pack without them changes nothing* |
-| PS-102 | INFO version 10: GETSND (15) {offset, count} → {offset, bytes}, the sound as the player has it (`FXCH` then `SLCE`; a take playing back: the player's, not the take's), any time | P0 | *tests/pack_sound.sh, fm1link.test.mjs* |
-| PS-103 | chpk.js reads and writes them (`readFxChain` / `fxChainChunk`, `readSlices` / `slicesChunk`, `readPatterns` / `patternsChunk`, `soundChunks`), checks them in `parsePack`, and `installImages` puts them in bank 1 for an FM-1 of INFO 10 only; fm1link.js `getSound`, `packSound` (the sound and the recordings of a connected FM-1, for a pack) | P0 | *tests/chpk.test.mjs, tests/fm1link.test.mjs (taken from one stand-in FM-1, installed on another)* |
+| PS-102 | INFO version 10–12: GETSND (15) returns the legacy 1,028-byte sound image. INFO 13 returns 1,400 bytes: the same first 1,028 (FXCH's 852-byte prefix, then `SLCE`), then `FXCH`'s 372-byte DUB extension | P0 | *tests/pack_sound.sh, tests/fm1link.test.mjs* |
+| PS-103 | chpk.js reads and writes legacy and extended `FXCH`, checks both in `parsePack`, and sends the 1,224-byte layout only to INFO 13+ devices; older devices receive the original 852-byte prefix. fm1link.js `getSound` / `packSound` branches by INFO version | P0 | *tests/chpk.test.mjs, tests/fm1link.test.mjs (legacy and INFO 13 extended round trips)* |
 | PS-104 | The hub: a pack's page says what it carries (the chain's effects, the slices with effects of their own, the patterns recorded); its owner takes them from a connected FM-1 into a new version ("Take sound and patterns from the FM-1") or removes them; the MCP server reads and edits them | P1 | *choppah-hub* |
 
 Patterns hold slices, pads, the layer's loops and shots by number: they play best on the pack they were recorded

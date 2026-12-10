@@ -4,20 +4,14 @@
 #pragma once
 #include <stdint.h>
 
-/* block-rate code (settings mapped, defaults, offline shapes): built for size, the per-sample code at -O2 */
+/* Block-rate settings and offline helpers are small; inner sample helpers in the FX engine stay inline. */
 #if defined(__clang__)
 #define BRK_COLD __attribute__((noinline, minsize))
 #else
 #define BRK_COLD __attribute__((noinline, cold))
 #endif
-/* the per-sample code of a unit that defines BRK_ENGINE first (brk_fx.c): run from RAM on the FM-1 (BRK_RAM: section
- * .ram_text, out of the flash cache's way, stored packed), so everything it uses is inlined into it (BRK_INL): RAM
- * code may call nothing (the build checks). Elsewhere (the UI, the other units) plain inline */
-#if defined(__PI32V2__)
-#define BRK_RAM __attribute__((noinline, section(".ram_text")))
-#else
-#define BRK_RAM __attribute__((noinline))
-#endif
+/* The audio worker runs from .app_ram. Helpers it calls are inlined unless they need one shared RAM implementation.
+ * Elsewhere (the UI and other units), use plain inline. */
 #ifdef BRK_ENGINE
 #define BRK_INL static inline __attribute__((always_inline))
 #else

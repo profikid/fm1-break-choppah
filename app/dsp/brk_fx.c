@@ -5,12 +5,22 @@
 #include "brk.h"
 #include "brk_math.h"
 
-/* the block-rate code's maths: the shared copies (brk_math.c); the per-sample code has them inlined (BRK_INL) */
+/* Block-rate maths has shared copies (brk_math.c); the per-sample helpers stay inline (BRK_INL) where practical. */
 #define c_exp2 brk_exp2f_c
 #define c_log2 brk_log2f_c
 #define c_tan_pi brk_tan_pi_c
 #define FL_LEN 256u
-/* the block-rate code (settings mapped once a block, defaults): small, not fast; the per-sample code stays -O2 */
+#if defined(__PI32V2__)
+#define BRK_AUDIO_RAM __attribute__((noinline, section(".app_ram")))
+#else
+#define BRK_AUDIO_RAM __attribute__((noinline))
+#endif
+#if defined(__clang__)
+#define BRK_SIZE_OPT __attribute__((minsize))
+#else
+#define BRK_SIZE_OPT
+#endif
+/* Block-rate settings and defaults favour size; the app's DSP units use -Os to fit the firmware image. */
 #if defined(__clang__)
 #define BRK_COLD __attribute__((noinline, minsize))
 #else
@@ -21,6 +31,13 @@ BRK_INL float soft(float x) { return x / (1.0f + brk_absf(x)); }
 static volatile float p_bpm = 170.0f;
 typedef struct { float ic1, ic2; } svf_t;  /* a TPT state-variable filter (Simper) */
 typedef struct { float a1, a2, a3, k; } svf_c;
+typedef struct {
+    float lp_l, lp_r, cut, y_l, y_r, yo_l, yo_r, in_prev;
+    float time_s, fb_s, tone_s, mix_s, input_s, output_s, drive_s, width_s, freeze_s, duck, phase, meter;
+    uint32_t w, fill, quiet;             /* the next frame written; frames written since the line was placed; silent
+                                          * frames written in a row */
+    uint8_t odd;
+} dl_state_t;
 
 static volatile brk_fx_t p_fx;
 static volatile float p_wet_override = -1.0f; /* session performance macro; negative follows the saved FX setting */
@@ -275,85 +292,237 @@ BRK_INL void rv_tick(float x, float decay, float damp, uint32_t pre, float *yl, 
                   rv_tap(RV_LDL2, RV(2673)) - rv_tap(RV_LDL3, RV(2111)) - rv_tap(RV_LAP6, RV(335)) -
                   rv_tap(RV_LDL4, RV(121)));
 }
-/* the delay: a stereo ping-pong at 22.05 kHz on the 16-bit line the app hands over (left and right interleaved), at
- * a DELAY slot or after the chain (the DUB pad's settings) */
+/* DUB: two live instances, the chain's (its first DELAY slot) and the DUB pad's, each with its own parameters, history
+ * and filters. The app's delay pool holds both: their state at its head, then a fixed half each (a time longer than its
+ * half is capped: brk_fx_dub_capped_ms). DRIVE colours the loop without raising its small-signal gain. The throws (ROUTE's ECHO, the black keys'
+ * DELAY) go into the chain's DUB when it plays, else into the pad's. */
 const char *const BRK_DUB_DIV_NAME[BRK_DUB_DIVS] = {"1/8", "3/16", "1/4", "3/8"};
-static const uint8_t DUB_DIV_DLY[BRK_DUB_DIVS] = {1u, 2u, 3u, 4u};   /* the DUB pad's times among the delay's */
-static int16_t *dub_buf;
-static uint32_t dub_n, dub_w;            /* (dub_n: frames of two) */
-static float dub_send;                   /* the DUB pad's throw, eased */
-static struct {
-    float lp_l, lp_r, y_l, y_r, yo_l, yo_r, in_prev, time_s, lcz, duck;
-    uint8_t odd;
-} dl;
-/* a block's: frames, feedback, the tone's coefficient, return; the DELAY slot's extras: the loop's low cut (a one-pole
- * coefficient, 0 none), width, ducking */
-typedef struct { float time, fb, tone, ret, lc, width, duck; } dl_c_t;
+const char *const BRK_DUB_PRESET_NAME[BRK_DUB_PRESETS] = {
+    "CLASSIC DUB", "TAPE ECHO", "SPRINGY", "AMEN THROW", "JUNGLE SPACE", "SUBTLE SLAP", "TRIPLE DROP",
+    "DOTTED CHAOS", "GHOST TRAIL", "FEEDBACK RIDE", "FROZEN CLOUD", "BROKEN MACHINE"};
+typedef struct { uint8_t division, filter_mode, freeze, safe, value[12]; } dub_preset_t;
+#define DUB_Q(v) ((uint8_t)((v) * 255.0f + 0.5f))
+#define DUB_P(div, fb, tone, mix, drive, width, input, output, rate, depth, pan, cutoff, duck, mode, freeze, safe) \
+    {div, mode, freeze, safe, {DUB_Q(fb), DUB_Q(tone), DUB_Q(mix), DUB_Q(drive), DUB_Q(width), DUB_Q(input), \
+                               DUB_Q(output), DUB_Q(rate), DUB_Q(depth), DUB_Q(pan), DUB_Q(cutoff), DUB_Q(duck)}}
+static const dub_preset_t DUB_PRESET[BRK_DUB_PRESETS] = {
+    DUB_P(2, 0.88f, 0.78f, 0.85f, 0.25f, 1.0f, 0.50f, 0.50f, 0.18f, 0.05f, 0.60f, 0.52f, 0.00f, 1, 0, 1),
+    DUB_P(2, 0.76f, 0.40f, 0.82f, 0.72f, 0.86f, 0.50f, 0.50f, 0.26f, 0.16f, 0.68f, 0.38f, 0.05f, 1, 0, 1),
+    DUB_P(1, 0.58f, 0.86f, 0.78f, 0.22f, 0.68f, 0.50f, 0.50f, 0.32f, 0.11f, 0.52f, 0.72f, 0.00f, 0, 0, 1),
+    DUB_P(3, 0.84f, 0.74f, 0.87f, 0.32f, 1.00f, 0.50f, 0.50f, 0.12f, 0.04f, 0.62f, 0.50f, 0.10f, 1, 0, 1),
+    DUB_P(4, 0.80f, 0.50f, 0.88f, 0.38f, 1.00f, 0.50f, 0.52f, 0.22f, 0.12f, 0.70f, 0.42f, 0.12f, 1, 0, 1),
+    DUB_P(1, 0.30f, 0.82f, 0.38f, 0.12f, 0.58f, 0.42f, 0.48f, 0.08f, 0.00f, 0.50f, 0.68f, 0.18f, 1, 0, 1),
+    DUB_P(6, 0.68f, 0.72f, 0.78f, 0.28f, 1.00f, 0.50f, 0.50f, 0.14f, 0.04f, 0.75f, 0.52f, 0.00f, 1, 0, 1),
+    DUB_P(4, 0.90f, 0.66f, 0.84f, 0.58f, 0.92f, 0.50f, 0.50f, 0.62f, 0.34f, 0.92f, 0.48f, 0.08f, 1, 0, 1),
+    DUB_P(3, 0.57f, 0.28f, 0.42f, 0.10f, 0.82f, 0.50f, 0.42f, 0.13f, 0.02f, 0.56f, 0.30f, 0.20f, 1, 0, 1),
+    DUB_P(4, 0.94f, 0.76f, 0.88f, 0.35f, 1.00f, 0.50f, 0.50f, 0.20f, 0.08f, 0.78f, 0.55f, 0.04f, 1, 0, 1),
+    DUB_P(4, 0.84f, 0.62f, 0.74f, 0.32f, 1.00f, 0.50f, 0.50f, 0.08f, 0.02f, 0.50f, 0.46f, 0.00f, 1, 0, 1),
+    DUB_P(2, 0.82f, 0.68f, 0.82f, 0.82f, 0.90f, 0.54f, 0.50f, 0.48f, 0.62f, 0.88f, 0.50f, 0.02f, 1, 0, 1),
+};
+#undef DUB_P
+#undef DUB_Q
+typedef char dub_preset_fit[(sizeof(dub_preset_t) == 16u) ? 1 : -1];
 
-BRK_INL float dl_read(uint32_t ch, float d)   /* d frames back, linear */
+void brk_fx_dub_preset(uint32_t id, brk_dub_params_t *out)
 {
-    float r = (float)dub_w - d, t;
+    if (out) {
+        const dub_preset_t *p = &DUB_PRESET[id < BRK_DUB_PRESETS ? id : 0u];
+        float *v = &out->feedback;
+        uint32_t i;
+        out->division = p->division;
+        out->filter_mode = p->filter_mode;
+        out->freeze = p->freeze;
+        out->safe = p->safe;
+        for (i = 0; i < 12u; i++)
+            v[i] = (float)p->value[i] * (1.0f / 255.0f);
+    }
+}
+typedef struct {
+    float time, fb, tone, mix, input, output, drive, width, cutoff_coef, mod_rate, mod_depth, feedback_pan, duck;
+    uint8_t filter_mode, freeze, safe, capped;
+} dl_c_t;
+typedef struct { dl_state_t s; dl_c_t c; int16_t *buf; uint32_t n; } dub_t;   /* n: the line's frames of two */
+static dub_t *dub;                       /* [BRK_DUB_LIVE], in the pool (0: no line, no DUB) */
+static int16_t *dub_mem;                 /* the lines: dub_total frames after the state */
+static uint32_t dub_total;
+static volatile brk_dub_params_t p_dub[BRK_DUB_LIVE];
+static uint32_t dub_k = BRK_FX_SLOTS;    /* the chain's DUB this block (its first DELAY), BRK_FX_SLOTS: none */
+static float dub_pad_gate, dub_vsend;    /* the pad's send, eased; the black keys' DELAY sends (the next sample's) */
+
+BRK_INL float dl_read(const int16_t *buf, uint32_t n, const dl_state_t *s, uint32_t ch, float d)
+{
+    float r = (float)s->w - d, t;
     uint32_t i;
-    while (r < 0.0f)
-        r += (float)dub_n;
+    if (d + 1.0f > (float)s->fill)       /* (not written since the line was placed: silence) */
+        return 0.0f;
+    if (r < 0.0f)
+        r += (float)n;
     i = (uint32_t)r;
     t = r - (float)i;
-    return ((float)dub_buf[2u * (i % dub_n) + ch] * (1.0f - t) + (float)dub_buf[2u * ((i + 1u) % dub_n) + ch] * t)
-           * (1.0f / 32000.0f);
+    return ((float)buf[2u * (i % n) + ch] * (1.0f - t) + (float)buf[2u * ((i + 1u) % n) + ch] * t) * (1.0f / 32000.0f);
 }
 
-/* one 22.05 kHz frame: x in (mono), the echoes out. Left takes the input and right's echo fed back, right takes
- * left's echo: the repeats bounce between the sides, darker each time */
-BRK_INL void dl_tick(const dl_c_t *c, float x, float *yl, float *yr)
+/* the loop's saturation: soft(x * drive) * makeup blended in by w (a quarter of DRIVE at most) over the clean x: its
+ * small-signal gain 1, never above |x|, a loud repeat losing a few dB at most; frozen (f 1) the loop passes untouched */
+BRK_INL float dl_sat(float x, float drive, float makeup, float w, float f)
 {
-    float ol, or_;
-    dl.time_s += (c->time - dl.time_s) * 0.0005f;   /* a new time glides there (a tape's bend) */
-    ol = dl_read(0u, dl.time_s);
-    or_ = dl_read(1u, dl.time_s);
-    dl.lp_l += (ol - dl.lp_l) * c->tone;
-    dl.lp_r += (or_ - dl.lp_r) * c->tone;
-    or_ = dl.lp_r;
-    if (c->lc > 0.0f) {                  /* the loop's low cut: each repeat thinner */
-        dl.lcz += (or_ - dl.lcz) * c->lc;
-        or_ -= dl.lcz;
+    float y = x + (soft(x * drive) * makeup - x) * w;
+    return brk_clampf(y + (x - y) * f, -1.0f, 1.0f);
+}
+
+BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, float x, float *yl, float *yr)
+{
+    float ol, or_, mid, side, fb, pan, drive, makeup, input, rl, rr, fr;
+    if (!buf || n < 64u) {
+        *yl = *yr = 0.0f;
+        return;
     }
-    dub_buf[2u * dub_w] = (int16_t)(soft(x + or_ * c->fb) * 32000.0f);
-    dub_buf[2u * dub_w + 1u] = (int16_t)(soft(dl.lp_l) * 32000.0f);
-    dub_w = (dub_w + 1u) % dub_n;
-    *yl = dl.lp_l;
-    *yr = dl.lp_r;
+    s->time_s += (c->time - s->time_s) * 0.0005f;
+    s->fb_s += (c->fb - s->fb_s) * 0.0015f;
+    s->tone_s += (c->tone - s->tone_s) * 0.0015f;
+    s->drive_s += (c->drive - s->drive_s) * 0.0015f;
+    s->width_s += (c->width - s->width_s) * 0.0015f;
+    s->freeze_s += ((float)c->freeze - s->freeze_s) * 0.0015f;
+    ol = dl_read(buf, n, s, 0u, brk_clampf(s->time_s + brk_sin_turns(s->phase) * c->time * c->mod_depth * 0.08f,
+                                          32.0f, (float)(n - 4u)));
+    or_ = dl_read(buf, n, s, 1u, brk_clampf(s->time_s + brk_sin_turns(s->phase) * c->time * c->mod_depth * 0.08f,
+                                          32.0f, (float)(n - 4u)));
+    s->phase += c->mod_rate / 22050.0f;
+    if (s->phase >= 1.0f)
+        s->phase -= (float)(int32_t)s->phase;
+    mid = 0.5f * (ol + or_);
+    side = 0.5f * (ol - or_) * s->width_s;
+    ol = rl = mid + side;
+    or_ = rr = mid - side;
+    s->lp_l += (ol - s->lp_l) * s->tone_s;
+    s->lp_r += (or_ - s->lp_r) * s->tone_s;
+    ol = s->lp_l + (rl - s->lp_l) * s->freeze_s;   /* (frozen: the loop as it was caught, its colour no longer taking
+                                                     * from it) */
+    or_ = s->lp_r + (rr - s->lp_r) * s->freeze_s;
+    fr = or_;                            /* the filter in the feedback (right into left): each round darker or thinner */
+    if (c->filter_mode) {
+        s->cut += (or_ - s->cut) * c->cutoff_coef;
+        fr = c->filter_mode == 1u ? s->cut : or_ - s->cut;
+        fr += (or_ - fr) * s->freeze_s;
+    }
+    fb = s->fb_s + (0.9992f - s->fb_s) * s->freeze_s;
+    if (c->safe && s->freeze_s < 0.5f && fb > 0.95f)
+        fb = 0.95f;
+    pan = (2.0f * c->feedback_pan - 1.0f) * 0.45f + brk_sin_turns(s->phase) * c->mod_depth * 0.25f;
+    drive = 1.0f + 6.0f * s->drive_s;
+    makeup = 1.0f / drive;
+    input = x * (1.0f - s->freeze_s);
+    buf[2u * s->w] = (int16_t)(dl_sat(input + dl_sat(fr * fb * (1.0f - pan), drive, makeup, 0.25f * s->drive_s,
+                                             s->freeze_s), 1.0f, 1.0f, 1.0f, s->freeze_s) * 32000.0f);
+    buf[2u * s->w + 1u] = (int16_t)(dl_sat(dl_sat(ol * fb * (1.0f + pan), drive, makeup, 0.25f * s->drive_s, s->freeze_s),
+                                           1.0f, 1.0f, 1.0f, s->freeze_s) * 32000.0f);
+    if (buf[2u * s->w] | buf[2u * s->w + 1u])
+        s->quiet = 0u;
+    else if (s->quiet < n)
+        s->quiet++;
+    s->w = (s->w + 1u) % n;
+    if (s->fill < n)
+        s->fill++;
+    if (brk_absf(ol) > s->meter)
+        s->meter = brk_absf(ol);
+    if (brk_absf(or_) > s->meter)
+        s->meter = brk_absf(or_);
+    *yl = ol;
+    *yr = or_;
 }
 
-/* the delay at the full rate: a frame every other sample, linear between */
-BRK_INL void dl_run(const dl_c_t *c, float x, float *yl, float *yr)
+BRK_AUDIO_RAM BRK_SIZE_OPT static void dl_run(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, float x, float *yl,
+                                                 float *yr)
 {
-    if (dl.odd) {
-        dl.yo_l = dl.y_l;
-        dl.yo_r = dl.y_r;
-        dl_tick(c, 0.5f * (x + dl.in_prev), &dl.y_l, &dl.y_r);
-        *yl = 0.5f * (dl.yo_l + dl.y_l);
-        *yr = 0.5f * (dl.yo_r + dl.y_r);
+    float in, out_l, out_r, duck = 1.0f;
+    s->mix_s += (c->mix - s->mix_s) * 0.002f;
+    s->input_s += (c->input - s->input_s) * 0.002f;
+    s->output_s += (c->output - s->output_s) * 0.002f;
+    in = x * s->input_s;
+    if (c->duck > 0.0f) {
+        float a = brk_absf(x);
+        s->duck += (a - s->duck) * (a > s->duck ? 0.01f : 0.0003f);
+        duck = 1.0f - c->duck * brk_clampf(s->duck * 4.0f, 0.0f, 1.0f);
+    }
+    if (s->odd) {
+        s->yo_l = s->y_l;
+        s->yo_r = s->y_r;
+        dl_tick(c, s, buf, n, 0.5f * (in + s->in_prev), &s->y_l, &s->y_r);
+        out_l = 0.5f * (s->yo_l + s->y_l);
+        out_r = 0.5f * (s->yo_r + s->y_r);
     } else {
-        *yl = dl.y_l;
-        *yr = dl.y_r;
+        out_l = s->y_l;
+        out_r = s->y_r;
     }
-    dl.in_prev = x;
-    dl.odd ^= 1u;
+    s->in_prev = in;
+    s->odd ^= 1u;
+    *yl = out_l * s->output_s * duck;
+    *yr = out_r * s->output_s * duck;
 }
 
-BRK_COLD static void dl_settings(dl_c_t *c, uint32_t div, float fb, float tone, float ret)
+BRK_COLD static float dub_want(const brk_dub_params_t *p)   /* the time asked for, frames at 22.05 kHz */
 {
-    float want = DLY_STEPS[div % BRK_DLY_DIVS] * 22050.0f * 60.0f / (p_bpm * 4.0f);
-    c->time = brk_clampf(want, 32.0f, (float)(dub_n - 4u));
-    if (dl.time_s <= 0.0f)
-        dl.time_s = c->time;
-    c->fb = brk_clampf(fb, 0.0f, 1.16f);   /* (DUB to 116 %: a runaway, held by soft(); the slot sends at most 0.95) */
-    tone = brk_clampf(tone, 0.0f, 1.0f);
+    return DLY_STEPS[p->division % BRK_DLY_DIVS] * 22050.0f * 60.0f / (p_bpm * 4.0f);
+}
+BRK_COLD static void dl_settings(dl_c_t *c, const brk_dub_params_t *p, uint32_t n)
+{
+    float want = dub_want(p), tone = brk_clampf(p->tone, 0.0f, 1.0f);
+    c->time = brk_clampf(want, 32.0f, n > 36u ? (float)(n - 4u) : 32.0f);
+    c->capped = (uint8_t)(want > c->time + 1.0f);
+    c->fb = brk_clampf(p->feedback, 0.0f, 0.98f);
     c->tone = 0.08f + 0.9f * tone * tone;
-    c->ret = ret;
-    c->lc = 0.0f;
-    c->width = 1.0f;
-    c->duck = 0.0f;
+    c->mix = brk_clampf(p->mix, 0.0f, 1.0f);
+    c->input = 2.0f * brk_clampf(p->input, 0.0f, 1.0f);
+    c->output = 2.0f * brk_clampf(p->output, 0.0f, 1.0f);
+    c->drive = brk_clampf(p->drive, 0.0f, 1.0f);
+    c->width = brk_clampf(p->width, 0.0f, 1.0f);
+    c->cutoff_coef = brk_clampf(6.2832f * (40.0f * c_exp2(brk_clampf(p->cutoff, 0.0f, 1.0f) * 7.6439f)) / 22050.0f,
+                                0.002f, 0.92f);
+    c->mod_rate = 0.05f * c_exp2(brk_clampf(p->mod_rate, 0.0f, 1.0f) * 7.3219f);
+    c->mod_depth = brk_clampf(p->mod_depth, 0.0f, 1.0f);
+    c->feedback_pan = brk_clampf(p->feedback_pan, 0.0f, 1.0f);
+    c->duck = brk_clampf(p->duck, 0.0f, 1.0f);
+    c->filter_mode = p->filter_mode <= 2u ? p->filter_mode : 0u;
+    c->freeze = p->freeze ? 1u : 0u;
+    c->safe = p->safe ? 1u : 0u;
+}
+void brk_fx_delay_buffer(int16_t *buf, uint32_t n)
+{
+    uintptr_t a = ((uintptr_t)buf + 3u) & ~(uintptr_t)3u, head = (sizeof(dub_t) * BRK_DUB_LIVE + 3u) & ~3u;
+    uint32_t i;
+    dub = 0;
+    dub_mem = 0;
+    dub_total = 0u;
+    dub_pad_gate = dub_vsend = 0.0f;
+    if (!buf || (uint32_t)(a - (uintptr_t)buf) + head + 4u * 64u > 2u * n)
+        return;
+    for (i = 0; i < n; i++)
+        buf[i] = 0;
+    dub_mem = (int16_t *)(a + head);
+    dub_total = (n - (uint32_t)((uintptr_t)dub_mem - (uintptr_t)buf) / 2u) / 2u;
+    dub = (dub_t *)a;                    /* fixed halves: the chain's from the head, the pad's to the tail */
+    dub[BRK_DUB_CHAIN] = (dub_t){0};
+    dub[BRK_DUB_PAD] = (dub_t){0};
+    dub[BRK_DUB_CHAIN].buf = dub_mem;
+    dub[BRK_DUB_PAD].buf = dub_mem + 2u * (dub_total / 2u);
+    dub[BRK_DUB_CHAIN].n = dub[BRK_DUB_PAD].n = dub_total / 2u;
+}
+void brk_fx_set_dub(uint32_t instance, const brk_dub_params_t *params)
+{
+    if (instance < BRK_DUB_LIVE && params)
+        *(brk_dub_params_t *)&p_dub[instance] = *params;
+}
+int brk_fx_dub_available(uint32_t instance)
+{
+    return dub && instance < BRK_DUB_LIVE && dub[instance].n >= 64u;
+}
+float brk_fx_dub_level(uint32_t instance)
+{
+    return brk_fx_dub_available(instance) ? dub[instance].s.meter : 0.0f;
+}
+float brk_fx_dub_capped_ms(uint32_t instance)
+{
+    return brk_fx_dub_available(instance) && dub[instance].c.capped ? dub[instance].c.time * (1000.0f / 22050.0f) : 0.0f;
 }
 
 BRK_COLD static svf_c svf_coef(float hz, float res)
@@ -414,7 +583,7 @@ BRK_COLD void brk_fx_slot_defaults(brk_fxslot_t *s, int type)
         {0.35f, 0.0f, 0.0f, 0.5f},       /* RING MOD: 100 Hz */
         {0.6f, 0.7f, 0.0f, 1.0f},        /* TREMOLO: 1/16 */
         {0.6f, 0.4f, 0.25f, 0.3f},       /* REVERB: a medium plate, 15 ms ahead */
-        {2.0f / 7.0f, 0.5f, 0.5f, 0.35f},   /* DELAY: 3/16, feedback 0.47 */
+        {2.0f / 7.0f, 0.88f, 0.78f, 0.85f}, /* DUB: 3/16, confident feedback, tone and return */
         {0.5f, 0.5f, 0.5f, 0.5f},        /* EQ: flat, the mid at 1 kHz */
         {0.4f, 0.5f, 0.15f, 1.0f},       /* TAPE: 10 dB of drive, a little wow */
         {0.5f, 0.35f, 0.45f, 1.0f},      /* MULTIBAND: the low held down, the rest lighter */
@@ -449,17 +618,6 @@ void brk_fx_defaults(brk_fx_t *p)
     p->dub_mix = 0.85f;                   /* the throw should be unmistakable */
 }
 
-void brk_fx_delay_buffer(int16_t *buf, uint32_t n)
-{
-    uint32_t i;
-    dub_n = 0u;                          /* (the render skips the delay until the line is clear) */
-    for (i = 0; buf && i < n; i++)
-        buf[i] = 0;
-    dub_buf = buf;
-    dub_w = 0u;
-    dl.lp_l = dl.lp_r = dl.y_l = dl.y_r = dl.yo_l = dl.yo_r = dl.in_prev = dl.time_s = 0.0f;
-    dub_n = buf ? n / 2u : 0u;           /* frames of left and right */
-}
 void brk_fx_tempo(float bpm) { p_bpm = brk_clampf(bpm, 40.0f, 300.0f); }
 float brk_fx_dj_now(void) { return dj_s; }
 
@@ -472,6 +630,11 @@ BRK_COLD void brk_fx_init(void)
     uint32_t k;
     brk_fx_defaults(&d);
     brk_fx_set(&d);
+    for (k = 0; k < BRK_DUB_LIVE; k++) {
+        brk_dub_params_t dp;
+        brk_fx_dub_preset(0u, &dp);
+        brk_fx_set_dub(k, &dp);
+    }
     brk_mbc_defaults(&m);
     for (k = 0; k < BRK_FX_SLOTS; k++) {
         brk_fxx_t x;
@@ -651,8 +814,6 @@ void brk_fx_set_mbc(uint32_t slot, const brk_mbc_t *m)
         *(brk_mbc_t *)&p_mbc[slot] = *m;   /* (whole, as brk_fx_set: the render copies it per block) */
 }
 static int rv_taken;                     /* a slot has the reverb this block (the first REVERB in the chain) */
-static int dl_taken;                     /* and the delay (the first DELAY, when the line is there) */
-static dl_c_t dl_slot_c;                 /* the DELAY slot's settings this block */
 static float cur_throw, cur_verb;        /* this sample's throws into the delay and the reverb */
 
 
@@ -787,16 +948,9 @@ BRK_COLD static void slot_block(uint32_t k, const float *x)
         rvp.g1 = 0.75f * (0.4f + 0.6f * x3);
         rvp.g2 = 0.625f * (0.4f + 0.6f * x3);
         break;
-    case FXT_DELAY:                      /* the delay's settings; mix is the send */
-        if (dl_taken || !c->on || !dub_n) {
-            c->on = 0u;
-            break;
-        }
-        dl_taken = 1;
-        dl_settings(&dl_slot_c, (uint32_t)(p0 * (float)(BRK_DLY_DIVS - 1u) + 0.5f), p1 * 0.95f, p2, 1.0f);
-        dl_slot_c.width = x0;
-        dl_slot_c.lc = x1 > 0.005f ? brk_clampf(6.2832f * 20.0f * c_exp2(x1 * 5.644f) / 22050.0f, 0.0f, 0.5f) : 0.0f;
-        dl_slot_c.duck = x2;
+    case FXT_DELAY:                      /* the chain's DUB (its settings: brk_fx_process); a black key's: mix its send */
+        if (k < BRK_FX_SLOTS && (k != dub_k || !brk_fx_dub_available(BRK_DUB_CHAIN)))
+            c->on = 0u;                  /* (one DUB in the chain: a second passes the sound on) */
         break;
     case FXT_EQ:                         /* three bands; mix is the mid's frequency */
         eq_band(&c->e[0], c->m[0], BAND_LOWSHELF, 40.0f * c_exp2(x0 * 3.3219f), 0.707f, (p0 - 0.5f) * 24.0f);
@@ -1098,20 +1252,11 @@ BRK_INL void slot_run(uint32_t k, float *xl, float *xr)
         yr = u[1];
         break;
     }
-    case FXT_DELAY: {                    /* in: what reaches it at the send, and the throws; out: the dry and the
-                                          * echoes at full */
-        float el, er, in = 0.5f * (yl + yr), m;
-        dl_run(&dl_slot_c, in * c->mix + cur_throw, &el, &er);
-        m = 0.5f * (el + er);            /* width: the ping-pong narrowed to the middle */
-        el = m + (el - m) * dl_slot_c.width;
-        er = m + (er - m) * dl_slot_c.width;
-        if (dl_slot_c.duck > 0.0f) {     /* the echoes duck under what plays */
-            float a = brk_absf(in), g;
-            dl.duck += (a - dl.duck) * (a > dl.duck ? 0.01f : 0.0003f);
-            g = 1.0f - dl_slot_c.duck * brk_clampf(dl.duck * 4.0f, 0.0f, 1.0f);
-            el *= g;
-            er *= g;
-        }
+    case FXT_DELAY: {                    /* the chain's DUB: its SEND into its own history, the throws in, the echoes
+                                          * back at full over the untouched sound */
+        dub_t *d = &dub[BRK_DUB_CHAIN];
+        float el, er;
+        dl_run(&d->c, &d->s, d->buf, d->n, 0.5f * (yl + yr) * d->s.mix_s + cur_throw, &el, &er);
         *xl = yl + el;
         *xr = yr + er;
         return;
@@ -1212,14 +1357,14 @@ BRK_COLD void brk_fx_mb_meter(uint32_t slot, float *gr, float *lvl)
     }
 }
 
-/* the block's samples, all four slots: from RAM on the FM-1 (BRK_RAM, one call a block: nothing in it calls out) */
-typedef struct { svf_c djc; dl_c_t dub_c; float wet; int dj_hp, dub_on; float pad_on[BRK_PAD_V]; uint8_t pad_send[BRK_PAD_V];
+/* the block's samples and slots: app RAM on the FM-1; its audio helpers stay in RAM too */
+typedef struct { svf_c djc; float wet; int dj_hp, dub_on, dub_chain; float pad_on[BRK_PAD_V]; uint8_t pad_send[BRK_PAD_V];
                  uint8_t pad_to[BRK_PAD_V]; const float *lay;
                  /* ROUTE: the sources given, sorted by their slot: samples, slot, share through, DJ filter's state
                   * (0: none), LOOPS or SHOTS (a pad's LAYER) */
                  const float *sp[BRK_SRC]; uint8_t sa[BRK_SRC], ns, lay_m, djb; float sw[BRK_SRC], sd[BRK_SRC], pads, out;
                  svf_t *sf[BRK_SRC]; } fx_q_t;
-BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *thru, const float *echo, const float *verb,
+BRK_AUDIO_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *thru, const float *echo, const float *verb,
                                const float *post, float *l, float *r, uint32_t n)
 {
     uint32_t i, k;
@@ -1247,8 +1392,8 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
             h = svf_run(&dj_v, &q->djc, vb, &lp);
             vb = q->dj_hp ? h : lp;
         }
-        dub_send += ((q->dub_on ? 1.0f : 0.0f) - dub_send) * 0.002f;
-        cur_throw = x * dub_send + ec;
+        cur_throw = ec + dub_vsend;      /* the throws: ECHO, and the black keys' DELAY (from the sample before) */
+        dub_vsend = 0.0f;
         cur_verb = vb;
         for (k = 0; k < BRK_FX_ALL; k++) {   /* the chain, slot by slot; then the pads' voices on the whole mix */
             float dl0 = 0.0f, dr0 = 0.0f, ul = 0.0f, ur = 0.0f, gw = 1.0f;
@@ -1269,12 +1414,19 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
                     xl += post[i];
                     xr += post[i];
                 }
-                if (dub_n && !dl_taken) {    /* the delay after the chain: the throws in, the echoes at the DUB pad's
-                                              * mix (the black keys' effects after it: on the whole mix) */
-                    float el, er;
-                    dl_run(&q->dub_c, cur_throw, &el, &er);
-                    xl += el * q->dub_c.ret;
-                    xr += er * q->dub_c.ret;
+                if (dub) {               /* the DUB pad's own line after the chain: its send, the throws without a
+                                          * chain DUB */
+                    dub_t *d = &dub[BRK_DUB_PAD];
+                    float el, er, gate = dub_pad_gate += ((q->dub_on ? 1.0f : 0.0f) - dub_pad_gate) * 0.002f;
+                    float send;
+                    if (gate < 1e-6f)
+                        gate = dub_pad_gate = 0.0f;
+                    send = x * gate + (q->dub_chain ? 0.0f : cur_throw);
+                    if (send != 0.0f || d->s.quiet < d->n) {   /* (nothing in, its whole line silent: idle) */
+                        dl_run(&d->c, &d->s, d->buf, d->n, send, &el, &er);
+                        xl += el * d->s.mix_s;
+                        xr += er * d->s.mix_s;
+                    }
                 }
             }
             if (!sc[k].on)
@@ -1298,6 +1450,12 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
                     gw = g;
                 ul = xl;
                 ur = xr;
+                if (sc[k].type == FXT_DELAY) {   /* a black key's DELAY: what it lets in, thrown into the DUB */
+                    dub_vsend += 0.5f * (xl + xr) * sc[k].mix * q->pads;
+                    xl = dl0;
+                    xr = dr0;
+                    continue;
+                }
             }
             tr = md[k].track && !(i & 3u);   /* (its peaks: the screen's slot, every 4th sample) */
             if (tr) {
@@ -1344,12 +1502,26 @@ void brk_fx_process(const float *in, const float *thru, const float *echo, const
     uint32_t k, i;
     svf_c djc;
     float dj, dj_hz, wet;
-    dl_c_t dub_c;
     int dj_hp, throw = (pads >> PAD_FILTER) & 1u, dub_on = (pads >> PAD_DUB) & 1u;
     uint32_t pads_on;
     fx = *(const brk_fx_t *)&p_fx;
     for (k = 0; k < BRK_FX_SLOTS - BRK_FX_SAVED; k++)
         ext_sl[k] = *(const brk_fxslot_t *)&p_ext[k];
+    for (dub_k = 0; dub_k < BRK_FX_SLOTS && slot_of(dub_k)->type != FXT_DELAY; dub_k++)
+        ;
+    if (dub) {                           /* the two DUBs' settings (their lines fixed halves) */
+        brk_dub_params_t pc = *(const brk_dub_params_t *)&p_dub[BRK_DUB_CHAIN];
+        brk_dub_params_t pp = *(const brk_dub_params_t *)&p_dub[BRK_DUB_PAD];
+        if (dub_k >= BRK_FX_SLOTS && dub[BRK_DUB_CHAIN].s.fill)
+            dub[BRK_DUB_CHAIN].s = (dl_state_t){0};
+        for (k = 0; k < BRK_DUB_LIVE; k++) {
+            dub_t *d = &dub[k];
+            dl_settings(&d->c, k == BRK_DUB_CHAIN ? &pc : &pp, d->n);
+            if (d->s.time_s <= 0.0f)
+                d->s.time_s = d->c.time;
+            d->s.meter *= 0.84f;
+        }
+    }
     wet = p_wet_override < 0.0f ? brk_clampf(fx.wet, 0.0f, 1.0f) : brk_clampf(p_wet_override, 0.0f, 1.0f);
     /* the FILTER pad throws the DJ filter to its target at its speed, with its resonance */
     dj = throw ? brk_clampf(fx.flt_target, -1.0f, 1.0f) : brk_clampf(fx.dj, -1.0f, 1.0f);
@@ -1358,10 +1530,7 @@ void brk_fx_process(const float *in, const float *thru, const float *echo, const
     /* -1 .. 0: low-pass 18 kHz down to 80 Hz; 0 .. 1: high-pass 20 Hz up to 6 kHz (exponential sweeps) */
     dj_hz = dj_hp ? 20.0f * brk_exp2f(dj_s * 8.2f) : 18000.0f * brk_exp2f(dj_s * 7.8f);
     djc = svf_coef(dj_hz, throw ? brk_clampf(fx.flt_res, 0.0f, 0.95f) : 0.35f);
-    if (dub_n)                           /* the delay after the chain (no DELAY slot): the DUB pad's settings */
-        dl_settings(&dub_c, DUB_DIV_DLY[fx.dub_div % BRK_DUB_DIVS], fx.dub_fb, fx.dub_tone,
-                    brk_clampf(fx.dub_mix, 0.0f, 1.0f));
-    rv_taken = dl_taken = 0;
+    rv_taken = 0;
     pads_on = p_pad_on;
     for (k = 0; k < BRK_FX_ALL; k++) {   /* the chain's settings, then the pads', once a block (each modulated first) */
         brk_fxx_t xx;
@@ -1406,7 +1575,7 @@ void brk_fx_process(const float *in, const float *thru, const float *echo, const
     {
         fx_q_t q;
         q.djc = djc;
-        q.dub_c = dub_c;
+        q.dub_chain = dub_k < BRK_FX_SLOTS && sc[dub_k].on;
         q.wet = wet;
         q.dj_hp = dj_hp;
         q.dub_on = dub_on;

@@ -151,7 +151,7 @@
     <p>First match wins.</p>
     <div class="stack">
       <div class="layer"><div class="rank">1</div><b>A white key held</b><ul><li>Anywhere but SEQ, EDIT and ENV (tap tempo)</li><li>Its loop: LENGTH, PITCH, START, MODE</li><li>FX flips to its slice effect: EFFECT, AMOUNT, TONE, LEVEL</li><li>SEL resets the key</li></ul></div>
-      <div class="layer"><div class="rank">2</div><b>A pad held</b><ul><li>Any page; a pad pressed after the key wins</li><li>Rolls: RATE, DECAY, PITCH, LEVEL</li><li>FILTER: TARGET, RESO, SPEED</li><li>DUB: TIME, FEEDBACK, TONE, MIX</li></ul></div>
+      <div class="layer"><div class="rank">2</div><b>A pad held</b><ul><li>Any page; a pad pressed after the key wins</li><li>Rolls: RATE, DECAY, PITCH, LEVEL</li><li>FILTER: TARGET, RESO, SPEED</li><li>DUB: PRESET, FEEDBACK, TONE, MIX</li></ul></div>
       <div class="layer"><div class="rank">3</div><b>The page</b><ul><li>What the explorer shows</li><li>ALGORITHM changes the break; SCRATCH held: jog the record</li><li>Tempo belongs to TAP; MASTER is the volume</li><li>SELECT (the menu) and PRESETS follow the page</li></ul></div>
     </div>
   </div>
@@ -187,6 +187,7 @@
       { n: "MOD", k: ["RATE", "DEPTH", "TARGET", "MIX"], strip: "THE OPEN SLOT · MODULATOR CYCLE", note: "PRESETS selects SHAPE; ENV follows the effect's input" } ],
       algo: "The list: CHAIN, each slot, its parts", presets: "Effect (MOD: shape)", keys: "slices",
       notes: [["SEL + FX", "The slot on (opens) or bypassed (folds)"], ["FX held + ALGO", "Move the slot along the chain"], ["Key held + FX", "That key's slice effect on K1–K4"],
+              ["DUB (a chain DELAY)", "PRESETS: its 12 presets · SEL + PRESETS: another effect · K1–K4 TIME FEEDBACK TONE MIX (CORE: MIX is the send), COLOR, MOTION, UTILITY"],
               ["MB COMP on", "SELECT steps AMOUNT · LOW · MID · HIGH · GAIN · X-OVER, then the next slot"],
               ["MB COMP · band", "THRESH · RATIO · ATTACK · RELEASE"], ["MB COMP · GAIN / X-OVER", "LOW MID HIGH SOLO · LOW X HIGH X KNEE OUTPUT"]] },
     { id: "glo", btn: "GLO", name: "GLOBAL", sub: "CONNECT, PLAY, SYSTEM, PACK", again: "next section (4)", subs: [

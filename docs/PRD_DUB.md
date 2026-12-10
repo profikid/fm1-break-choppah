@@ -187,16 +187,27 @@ Knob changes are immediate and predictable. Navigation follows existing FX accor
 - Optional processing may be reduced under overload before audio stability is compromised.
 - A one-hour soak at the maximum supported instance configuration must complete without audio underruns.
 
+### 9.1 Implementation resource and persistence decision (10 Dec 2026)
+
+The existing `CH_DUB_LEN` allocation is 30,720 interleaved `int16_t` samples (61,440 bytes total); no delay RAM is added. At most **two live instances** play: the chain's DUB (its first DELAY slot, any slot) and the DUB pad. Their runtime state sits at the head of that pool; the rest (about 15,190 stereo frames, 0.69 s at the 22,050 Hz delay rate) is split into two fixed, non-aliasing halves (about 7,595 frames, 0.34 s each): the chain's DUB from the head, the pad's to the tail. They never move, so adding, removing or editing one instance (its time, the tempo, a pack, UNDO, A/B) never moves or clears the other's line or tail; the chain's line starts from silence each time a DUB comes into the chain. The pad's line is not run while nothing goes into it and its whole length has been silent. A time longer than its line is capped, and the screen shows the time played in ms (`brk_fx_dub_capped_ms`). At 170 BPM, CLASSIC DUB (3/16) in the chain and on the pad both fit; 1/4 and longer are capped. The chain DUB's MIX keeps DELAY's send meaning (the dry sound untouched, MIX into the line, the echoes and throws back at full); a 1.11 DELAY's FEEDBACK p[1] is the DUB's feedback squared / 95 % (p[1] = fb² / 0.95, fb = √(p[1] · 0.95) on the 1/255 grid; the pad's `dub_fb` = fb²), both ways, and a migrated or adopted 1.11 value whose root is above 95 % has SAFE off (1.11 had none).
+
+The chain plays one DUB: a second DELAY slot passes the sound on and says `OFF: ONE DUB` (SEL + PRESETS changes its effect, as on any DUB slot), and PRESETS passes DELAY over in another slot. The slices' ECHO, ROUTE's send and the black keys' DELAY (now a send: K4 SEND, K1–K3 inactive) go into the chain's DUB when it plays, else into the DUB pad's line; the pad's and the chain's settings and tails stay their own. (Superseded on 10 Dec 2026: the first implementation's three fixed 232 ms regions, two chain DUBs and the pad. With two live lines the cap is about 344 ms each; the earlier "about 232 ms" limit no longer applies.)
+
+DRIVE saturates the loop without raising its small-signal gain: a normalized saturation (`soft(x · drive) / drive`) blended in over the clean loop by up to a quarter (DRIVE / 4), so with FREEZE off every repeat is quieter than the one before, and a loud repeat loses only a few dB to the colour: one hit into CLASSIC DUB or BROKEN MACHINE keeps its third echo within ~10 / ~12 dB of the first and dies away (engine test). The FILTER (LOW-PASS / HIGH-PASS at CUTOFF) is in the feedback, right into left, as 1.11's LOW CUT was: the first echoes pass it by, each round after darker or thinner. FREEZE holds the loop as it was caught: the loop's tone, filter and saturation fade out of it while it is frozen, and fade back in when it is released. A 1.11 DELAY slot or DUB pad migrates (a settings save, a 852-byte `FXCH`, chpk.js's conversion of a 1.11 pack) onto CLASSIC DUB's CORE with no colour 1.11 didn't have, and with its tail as long: 1.11 wrote its right side unscaled, so its FEEDBACK f fell once a left / right pair (echoes 1, 1, f, f, …), where the DUB's falls every echo, so the migrated feedback is the root of f (after a slot's 95 %), on the 1/255 grid, and the legacy fields carry the DUB's feedback squared back (`dub_root`, chpk.js `dubRoot`); the new presets are not converted; no drive, no loop filter but the slot's old LOW CUT, as a high-pass at its 1.11 frequency (20 · 2^(x · 5.644) Hz: CUTOFF = (x · 5.644 − 1) / 7.6439), centred feedback pan, no modulation but the slot's own MOD, unity input and output.
+
+The settings object appends a versioned DUB schema, independent preset IDs and parameter snapshots for six chain slots plus the pad, kept compact (16 bytes each: four bytes and twelve values in 255ths, 120 bytes in all); the legacy fields (a DELAY slot's p / mix, the pad's `dub_*`) mirror their snapshot, and an edit made through them (undo, A/B, MIDI, a take, an older editor) is adopted into it. The `FXCH` pack chunk keeps its first 852 bytes intact and adds a 372-byte extension (schema, seven preset IDs, seven 52-byte float parameter records, read onto the same 1/255 grid), making the current chunk 1,224 bytes. INFO 13's `GETSND` image is 1,400 bytes in the legacy order: `FXCH`'s first 852 bytes, the 176-byte `SLCE` at 852 (where INFO 10–12 clients read it), then the 372-byte DUB extension at 1,028; INFO 10–12 return the legacy 1,028 bytes. Pack install strips the extension for older firmware. This preserves old reads while making the new snapshots portable.
+
+Host engine, settings/pack round-trip and UI simulator checks are the software evidence for this implementation. Target firmware size/RAM verification, listening and the maximum-instance soak on a physical FM-1 remain release acceptance items.
+
 ## 10. Acceptance criteria
 
 ### Architecture / isolation
-- [ ] Two DUB FX slots can be enabled simultaneously.
-- [ ] Each slot can use different time, feedback, tone and mix and both are audible independently.
-- [ ] Changing or bypassing slot A does not alter slot B's buffer, parameters or tail.
+- [ ] The chain's DUB (in any slot) and the DUB pad play at once, each with its own time, feedback, tone and mix (decision of 10 Dec 2026: one chain DUB; a second DELAY slot passes the sound on and says so).
+- [ ] Changing or bypassing the chain's DUB does not alter the pad's buffer, parameters or tail.
 - [ ] The DUB pad remains independent with zero, one or multiple DUB FX slots in the chain.
 - [ ] Turning a DUB pad knob never changes an FX slot value.
 - [ ] Reordering FX slots preserves each slot's settings and independent state.
-- [ ] No first-slot-only ownership guard remains.
+- [ ] The chain's DUB is its first DELAY slot (any slot); moving it along the chain keeps its settings and tail.
 
 ### Sound
 - [ ] Factory defaults produce a clearly audible, musical stereo dub delay on representative breaks.

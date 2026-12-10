@@ -937,7 +937,7 @@ static void input(void)
         else {
             sl->on ^= 1u;
             ui.fx_page = 0u;
-            app_say(BRK_FXT_NAME[sl->type], sl->on ? "ON" : "BYPASS");
+            app_say(fx_type_name(sl->type), sl->on ? "ON" : "BYPASS");
             changed();
         }
         ui.redraw |= RG_FOOT | RG_BLOCKS;
@@ -1067,13 +1067,15 @@ static void input(void)
         } else if (k == EN_PRESET && btn & 1u << B_SEL &&
                    ((ui.page == PG_ARP && arp_kind == AK_PAD) ||
                     (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS)))
-            fx_type_turn(d);             /* ARP pad or GLO > PACK pad: SEL + PRESETS chooses its effect */
+            fx_type_turn(d, 1);          /* ARP pad or GLO > PACK pad: SEL + PRESETS chooses its effect */
+        else if (k == EN_PRESET && btn & 1u << B_SEL && ui.page == PG_FX && !ui.fx_chain && dub_chain(fxk()))
+            fx_type_turn(d, 1);          /* a chain DUB: SEL + PRESETS its effect (PRESETS: its preset) */
         else if (k == EN_PRESET && btn & 1u << B_SEL && ui.page == PG_ARP && (arp_kind == AK_LOOP || arp_kind == AK_SHOT))
             ly_presets(d);               /* ARP, SEL held: which of the pack's loops or shots the key plays (LY-021) */
         else if (k == EN_PRESET && btn & 1u << B_SEL)
             pattern_pick(d);             /* SEL held: the pattern, on any other page */
         else if (k == EN_PRESET && ui.page == PG_FX)
-            fx_type_turn(d);             /* the focused slot's effect */
+            fx_type_turn(d, 0);          /* the focused slot's effect */
         else if (k == EN_PRESET && ui.page == PG_MIX)
             rt_in_at(d);                 /* ROUTE: IN AT, the slot the row's source goes in at */
         else if (k == EN_PRESET)
@@ -1337,7 +1339,7 @@ static void draw_tabs(void)
         } else {
             int_text((int32_t)pfx_sel + 1, pn + 4);
             tab(x, pn, 1);
-            text_cat(part, BRK_FXT_NAME[usl(fxk())->type % BRK_NFXT]);
+            text_cat(part, fx_type_name(usl(fxk())->type));
             if (FXPG) {
                 text_cat(part, " ");
                 text_cat(part, fx_part_name());
@@ -1380,7 +1382,7 @@ static void draw_tabs(void)
             x += 15;                     /* (six of them: A-49i) */
         }
         if (!ui.fx_chain) {
-            text_cat(part, BRK_FXT_NAME[(*chs(ui.fx_focus % BRK_FX_SLOTS)).type]);
+            text_cat(part, fx_type_name((*chs(ui.fx_focus % BRK_FX_SLOTS)).type));
             if (FXPG) {            /* "< MB COMP X-OVER >", "< FILTER MOD >" */
                 text_cat(part, " ");
                 text_cat(part, fx_part_name());
@@ -1508,7 +1510,7 @@ static void page_say(void)
         text_cat(t, "PAD ");
         int_text((int32_t)pfx_sel + 1, t + 4);
         text_cat(t, " ");
-        text_cat(t, BRK_FXT_NAME[usl(fxk())->type % BRK_NFXT]);
+        text_cat(t, fx_type_name(usl(fxk())->type));
         if (FXPG) {
             text_cat(t, " ");
             text_cat(t, fx_part_name());
@@ -1522,7 +1524,7 @@ static void page_say(void)
         text_cat(t, "SLOT ");
         int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, t + 5);
         text_cat(t, " ");
-        text_cat(t, BRK_FXT_NAME[(*chs(ui.fx_focus % BRK_FX_SLOTS)).type]);
+        text_cat(t, fx_type_name((*chs(ui.fx_focus % BRK_FX_SLOTS)).type));
         if (FXPG) {
             text_cat(t, " ");
             text_cat(t, fx_part_name());
@@ -1614,8 +1616,6 @@ static const char *foot_knob(uint32_t i, char *t)
         name = pad_knob_name(ui.shown, (int)i);
         if (!name)
             return 0;
-        if (ui.shown == PAD_DUB && delay_slot() >= 0)
-            name = fx_param_name((uint32_t)delay_slot(), (int)i);   /* (TIME FEEDBK TONE SEND) */
         pad_knob_value(ui.shown, (int)i, t);
         return name;
     }
@@ -1625,7 +1625,7 @@ static const char *foot_knob(uint32_t i, char *t)
         static char cn[16];
         uint32_t c = chain_k(i), ty = (*chs(c)).type % BRK_NFXT;
         cn[0] = 0;
-        text_cat(cn, (*chs(c)).type == FXT_EMPTY ? "EMPTY" : BRK_FXT_NAME[ty]);
+        text_cat(cn, (*chs(c)).type == FXT_EMPTY ? "EMPTY" : fx_type_name(ty));
         if ((*chs(c)).type != FXT_EMPTY)
             mix_text(c, t);
         else
@@ -2316,8 +2316,9 @@ int app_sysex(const uint8_t *p, uint32_t n)
         cu_reply(p[3], 0u, v, sizeof v);
         return 1;
     }
-    if (cmd == 15u) {                    /* GETSND (INFO version 10, docs/PRD_PACKS.md §3.5) {offset, count <= 256} ->
-                                          * {offset, bytes}: the sound a pack carries, FXCH then SLCE as the user has
+    if (cmd == 15u) {                    /* GETSND (INFO version 13, docs/PRD_PACKS.md §3.5) {offset, count <= 256} ->
+                                          * {offset, bytes}: the sound a pack carries, FXCH's 852 bytes, SLCE, then
+                                          * FXCH's DUB extension (INFO 13), as the user has
                                           * them (a take playing back: theirs, not the take's), any time */
         const settings_t *z = rp.aside ? &rc_shadow : &set;
         uint32_t k = rd32(u + 4), size = SND_FX_BYTES + SND_SL_BYTES;
@@ -2348,8 +2349,16 @@ int app_sysex(const uint8_t *p, uint32_t n)
                 src = (const uint8_t *)z->keys + at;
             else if ((at -= sizeof z->keys) < sizeof z->slx)
                 src = (const uint8_t *)z->slx + at;
-            else
-                src = (const uint8_t *)&z->pads + (at - sizeof z->slx);
+            else if ((at -= sizeof z->slx) < sizeof z->pads)
+                src = (const uint8_t *)&z->pads + at;
+            else if ((at -= sizeof z->pads) < 8u)   /* (INFO 13: FXCH's DUB extension after the 1.11 image) */
+                src = &z->dub_schema + at;
+            else {
+                static brk_dub_params_t g;
+                at -= 8u;
+                dub_unq(&z->dub_snap[at / sizeof g], &g);
+                src = (const uint8_t *)&g + at % sizeof g;
+            }
             v[4u + i] = *src;
         }
         cu_reply(p[3], 0u, v, 4u + k);
@@ -2422,7 +2431,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
         if (cmd == 1u) {
             const bank_header_t *h0 = (const bank_header_t *)plat_data(PK_BASE[0]);
             const bank_header_t *h1 = (const bank_header_t *)plat_data(PK_BASE[1]);
-            uint32_t v[6] = {12u | (uint32_t)playing_now() << 8 | n_user << 16 | PK_SECT[0] << 24, PK_CAP(0),
+            uint32_t v[6] = {13u | (uint32_t)playing_now() << 8 | n_user << 16 | PK_SECT[0] << 24, PK_CAP(0),
                              pk_n[0] ? 16u + h0->data_size : 0u, PK_BANKS | pk_n[0] << 8 | pk_n[1] << 16, PK_CAP(1),
                              pk_n[1] ? 16u + h1->data_size : 0u};
             cu_reply(p[3], 0u, (const uint8_t *)v, 24u);
@@ -2645,8 +2654,8 @@ int app_expect(const char *what, int *got)
                                     "fx_type", "fx5_mix", "fx6_mix", "bg_trig", "mpage", "rt_row", "rt_at", "rt_wet",
                                     "rt_send", "rt_dj", "x152", "out_db", "x154", "meter_sh",
                                     "midi_present", "midi_invalid", "midi_run", "midi_done", "midi_ev", "midi_recovered",
-                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click"};
-    int v[171];
+                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset"};
+    int v[172];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -2849,6 +2858,7 @@ int app_expect(const char *what, int *got)
     v[168] = ui.shown >= 100 && duo_keys(&st, brk_get_break());   /* the split view on screen (PRD S-041) */
     v[169] = gt_next > 0u;               /* tears thrown in this split view (S-041) */
     v[170] = set.click;                   /* TAP metronome click level */
+    v[171] = set.dub_preset[ui.fx_focus % BRK_FX_SLOTS];
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

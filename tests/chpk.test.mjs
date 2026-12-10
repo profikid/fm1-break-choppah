@@ -241,7 +241,9 @@ console.log("chpk: all good");
   snd[20] = 12; snd[21] = 1; dv.setFloat32(116 + 80 + 76 - 76, 0.3, true); snd[116 + 80 + 76] = 2;   /* slot 2: MB COMP, MID solo */
   dv.setFloat32(80, 0.8, true); dv.setFloat32(84, -0.2, true); snd[100] = 2;
   snd[580] = 14; snd[581] = 1; dv.setFloat32(596, 0.6, true);                         /* slot 5: BAND GATE, on */
-  const F = P.FXCH_BYTES;
+  const F = P.FXCH_LEGACY_BYTES, X = F + P.SLCE_BYTES;                                 /* SLCE at 852, the DUB extension after it */
+  snd[X] = 1; snd[X + 1] = 2;
+  dv.setFloat32(X + 8 + 4, 0.72, true);                                            /* DUB slot 1: independent snapshot */
   snd[F] = 4; dv.setInt8(F + 1, -5); snd[F + 2] = 3; snd[F + 3] = 2;                   /* key 1: 2 slices, -5, REVERSE */
   snd[F + 64 + 4] = 6; snd[F + 64 + 5] = 40; snd[F + 64 + 7] = 90;                    /* slice 2: ECHO 40 %, level 90 */
   snd[F + 128] = 2; dv.setFloat32(F + 136, -0.5, true);                               /* the pads: roll 1 at 1/16, decay */
@@ -257,6 +259,7 @@ console.log("chpk: all good");
   assert.equal(P.readFxChain(P.fxChainChunk({ slots: [{}, {}, {}, {}, {}, { type: 9, on: 1 }] }, fxch)).slots[5].name, "DELAY", "slot 6 written");
   assert.equal(pk.fxChain.slots[0].p[0], 0.25); assert.equal(pk.fxChain.slots[1].mb.solo, 2);
   assert.ok(Math.abs(pk.fxChain.wet - 0.8) < 1e-6); assert.equal(pk.fxChain.dub.div, 2);
+  assert.equal(pk.fxChain.dubInstances[0].preset, 2); assert.ok(Math.abs(pk.fxChain.dubInstances[0].feedback - 0.72) < 1e-6);
   assert.deepEqual(pk.slices.keys[0], { len: 4, slices: 2, pitch: -5, start: 3, mode: 2, modeName: "REVERSE" });
   assert.deepEqual(pk.slices.slicefx[1], { type: 6, name: "ECHO", amount: 40, tone: 0, level: 90 });
   assert.equal(pk.slices.pads.roll_div[0], 2); assert.equal(pk.slices.pads.roll_decay, -0.5);
@@ -264,16 +267,62 @@ console.log("chpk: all good");
   assert.equal(pk.patterns.patterns[1].next, 2); assert.equal(pk.patterns.patterns[1].take, true);
   assert.equal(pk.patterns.patterns[0].next, null); assert.equal(pk.patnChunk.length, img.length, "PATN cut to its events");
   assert.ok(P.hasPatterns(pk.patnChunk));
-  assert.deepEqual([...P.fxChainChunk(pk.fxChain, fxch)], [...fxch], "FXCH back as read");
+  const fxRound = P.fxChainChunk(pk.fxChain, fxch), fxRead = P.readFxChain(fxRound);
+  assert.deepEqual([...fxch.subarray(P.FXCH_LEGACY_BYTES)], [...snd.subarray(X)], "the DUB extension read from after SLCE");
+  assert.deepEqual([...slce], [...snd.subarray(F, X)], "SLCE read from a legacy client's place");
+  assert.ok(Math.abs(fxRead.dubInstances[0].feedback - 0.72) <= 1 / 255, "DUB extension back as read, on the device's 1/255 grid");
+  assert.deepEqual([...P.fxChainChunk(fxRead, fxRound)], [...fxRound], "a second round trip changes nothing");
+  assert.ok(Math.abs(fxRead.slots[0].p[0] - fxRead.dubInstances[0].division / 7) < 1e-6,
+    "legacy DUB time is canonical with its extended instance snapshot");
+  assert.equal(P.readFxChain(fxch.slice(0, P.FXCH_LEGACY_BYTES)).dubInstances, undefined, "legacy FXCH remains readable");
   assert.deepEqual([...P.slicesChunk(pk.slices, slce)], [...slce], "SLCE back as read");
   const ed = P.readSlices(P.slicesChunk({ keys: [{ pitch: 40, mode: "ONE SHOT" }], slicefx: [{ type: "VERB", level: 300 }] }, slce));
   assert.deepEqual([ed.keys[0].pitch, ed.keys[0].mode, ed.slicefx[0].name, ed.slicefx[0].level], [12, 3, "VERB", 100], "edits held in range");
+  {   /* a DELAY slot's p / mix, or the DUB pad's dub, edited over an extended FXCH: the edit is the DUB's, the rest kept */
+    const ed1 = P.readFxChain(P.fxChainChunk({ slots: [{ p: [3 / 7, 0.5, 0.3], mix: 0.2 }] }, fxch)).dubInstances[0];
+    assert.deepEqual([ed1.division, ed1.preset], [3, 2], "slot 1's DUB takes its edited time, keeps its preset");
+    assert.ok(Math.abs(ed1.feedback ** 2 - 0.5 * 0.95) <= 2 / 255 && Math.abs(ed1.tone - 0.3) <= 1 / 255 && Math.abs(ed1.mix - 0.2) <= 1 / 255,
+      "slot 1's DUB takes its edited feedback (1.11's DELAY: p[1] x 95 % a left / right pair, the DUB's two echoes), tone and mix");
+    const top = P.readFxChain(P.fxChainChunk({ slots: [{ p: [3 / 7, 1, 0.3] }] }, fxch));
+    assert.ok(Math.abs(top.dubInstances[0].feedback ** 2 - 0.95) <= 2 / 255 && Math.abs(top.slots[0].p[1] - 1) <= 1 / 255,
+      "a 1.11 DELAY's full FEEDBACK (95 % a pair) is the DUB's root of it, and back");
+    assert.equal(top.dubInstances[0].safe, 0, "SAFE off for it (1.11 had none: 95 % a pair, not SAFE's 95 % an echo)");
+    const fc = P.readFxChain(fxch);
+    fc.dub = { ...fc.dub, div: 3, fb: 0.4 };
+    const ed2 = P.readFxChain(P.fxChainChunk(fc, fxch));
+    assert.equal(ed2.dubInstances[6].division, 4, "the DUB pad's edited div (its fourth, 3/8) reaches its snapshot");
+    assert.ok(Math.abs(ed2.dubInstances[6].feedback ** 2 - 0.4) <= 2 / 255 && ed2.dub.div === 3, "and its feedback");
+  }
+  {   /* a 1.11 FXCH (852 B) made a v2 one: its DELAY and DUB pad as 1.11 played them (no drive, no loop filter, no
+       feedback pan or modulation: 1.11's delay had none), not CLASSIC DUB's colour */
+    const old = fxch.slice(0, P.FXCH_LEGACY_BYTES), od = new DataView(old.buffer);
+    od.setFloat32(4, 3 / 7, true); od.setFloat32(8, 1, true); od.setFloat32(12, 0.3, true); od.setFloat32(16, 0.35, true);
+    od.setFloat32(436 + 4, 0.5, true);   /* LOW CUT 0.5: 1.11's one-pole at 20 x 2^(0.5 x 5.644) = 141 Hz */
+    old[100] = 1; od.setFloat32(104, 0.6, true); od.setFloat32(108, 0.5, true); od.setFloat32(112, 0.4, true);
+    const v2 = P.readFxChain(P.fxChainChunk(P.readFxChain(old))), s1 = v2.dubInstances[0], pd = v2.dubInstances[6];
+    assert.deepEqual([s1.division, s1.drive, s1.filterMode, s1.modDepth, pd.division, pd.drive, pd.filterMode, pd.modDepth],
+      [3, 0, 2, 0, 2, 0, 0, 0], "no colour 1.11 didn't have (the slot's LOW CUT a high-pass)");
+    const hz = 40 * 2 ** (s1.cutoff * 7.6439);   /* (the DUB's cutoff: 40 x 2^(c x 7.6439) Hz) */
+    assert.ok(Math.abs(hz / 141.4 - 1) < 0.03, `LOW CUT at 1.11's frequency (${hz.toFixed(1)} Hz, want 141)`);
+    assert.ok(Math.abs(s1.feedbackPan - 0.5) <= 1 / 255 && Math.abs(s1.feedback ** 2 - 0.95) <= 2 / 255 && Math.abs(s1.mix - 0.35) <= 1 / 255 &&
+      Math.abs(pd.feedback ** 2 - 0.6) <= 2 / 255 && Math.abs(pd.mix - 0.4) <= 1 / 255, "its CORE kept (1.11's pair decay over two DUB echoes, SEND as MIX)");
+    assert.deepEqual([s1.safe, pd.safe], [0, 1], "SAFE off only where its 95 % would cut 1.11's tail (the slot's 95 % a pair)");
+  }
+  {   /* a new FXCH (no base, not a 1.11 read): a DELAY put in is CLASSIC DUB, with its colour */
+    const nu = P.readFxChain(P.fxChainChunk({ slots: [{ type: 9 }] })).dubInstances;
+    assert.deepEqual([nu[0].division, nu[0].filterMode, nu[6].filterMode], [2, 1, 1], "CLASSIC DUB's 3/16 and low-pass");
+    assert.ok([[nu[0].feedback, 0.88], [nu[0].tone, 0.78], [nu[0].mix, 0.85], [nu[0].drive, 0.25], [nu[6].drive, 0.25]]
+      .every(([v, w]) => Math.abs(v - w) <= 1 / 255), "88 % feedback, 78 % tone, 85 % mix, its drive");
+  }
   const fx2 = P.readFxChain(P.fxChainChunk({ slots: [{ type: 8, mix: 7 }] }, fxch));
   assert.deepEqual([fx2.slots[0].name, fx2.slots[0].mix, fx2.slots[1].name], ["REVERB", 1, "MB COMP"]);
   const tags = (b) => { const d = new DataView(b.buffer, b.byteOffset), n = d.getUint16(6, true); let at = 16 + 168 * n; const c = d.getUint32(at, true), t = {};
     at += 4; for (let i = 0; i < c; i++) { const len = d.getUint32(at + 4, true); t[String.fromCharCode(...b.subarray(at, at + 4))] = b.subarray(at + 8, at + 8 + len); at += 8 + len + (-len & 3); } return t; };
   const t10 = tags(P.installImages(pk, 10)[0]);
-  assert.deepEqual([...t10.FXCH], [...fxch]); assert.deepEqual([...t10.SLCE], [...slce]); assert.deepEqual([...t10.PATN], [...img]);
+  assert.deepEqual([...t10.FXCH], [...fxch.subarray(0, P.FXCH_LEGACY_BYTES)], "INFO 10 gets the legacy FXCH prefix");
+  assert.deepEqual([...t10.SLCE], [...slce]); assert.deepEqual([...t10.PATN], [...img]);
+  const t13 = tags(P.installImages(pk, 13)[0]);
+  assert.deepEqual([...t13.FXCH], [...fxch], "INFO 13 keeps the DUB instance extension");
   const t9 = tags(P.installImages(pk, 9)[0]);
   assert.ok(!t9.FXCH && !t9.SLCE && !t9.PATN, "an FM-1 before 1.11: none of them");
   const bad = img.slice(); bad[16 + 16 + 5] = 40;

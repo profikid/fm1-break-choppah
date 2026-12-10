@@ -346,13 +346,13 @@ DR, RM, EC, VB; LV for a level alone). SEL while held resets the layer shown.
 
 | Knob | Sets |
 | --- | --- |
-| K1 EFFECT | OFF · LO-PASS · HI-PASS · CRUNCH · DRIVE · RING MOD · ECHO (throws the slice into the FX chain's delay) · VERB (throws it into the reverb) |
+| K1 EFFECT | OFF · LO-PASS · HI-PASS · CRUNCH · DRIVE · RING MOD · ECHO (throws the slice into the DUB) · VERB (throws it into the reverb) |
 | K2 AMOUNT | How much: darker, thinner, crunchier, harder, the ring's pitch, the throw's level |
 | K3 TONE | The filters' resonance, RING MOD's mix |
 | K4 LEVEL | The slice's own level: accents, or ghost notes of single hits |
 
-ECHO and VERB throw only that slice: put a DELAY (or a REVERB) in the FX chain with its SEND (MIX) low, and only the
-slices you marked ring out, the classic dub throw. (Without a DELAY slot, ECHO goes into the delay after the chain.)
+ECHO and VERB throw only that slice: put a DELAY (DUB) or a REVERB in the FX chain with its MIX low, and only the
+slices you marked ring out, the classic dub throw. (Without a DUB in the chain, ECHO goes into the DUB pad's delay.)
 
 ![Key 5 held, its slice effect: LO-PASS at 80 %, level 80 %](img/screen-slicefx.png "A slice effect")
 
@@ -373,7 +373,7 @@ slice's loop view does, and nothing draws over it while you hold the pad:
 | GAT | Gate | Rate (1/8, 1/16, 1/32) | Length | | |
 | RND | Random slices, by its MODE (below) | Mode: SHUFFLE, DRIFT or TWIST | Amount (the steps rolled) | Random pitch (0–12 semitones) | DRIFT: range (1–8 slices). TWIST: twist (0–100 %) |
 | FLT | Throws the DJ filter | Target (LP … HP) | Resonance | Speed | |
-| DUB | Throws the break into the delay (stereo ping-pong); the echoes ring on. With a DELAY in the FX chain it throws into that one, and K1–K4 are that DELAY's | Time (1/8, 3/16, 1/4, 3/8; the DELAY's all eight) | Feedback (0–116 %: past 100 % the echoes ring on for many bars, held by the loop's clip) | Tone | Mix (the DELAY's: Send) |
+| DUB | Throws the break into its own stereo dub delay; the echoes ring on. Its settings, line and tail are its own, whatever the FX chain holds | Preset (12, from CLASSIC DUB; `*` once edited) | Feedback (0–98 %) | Tone | Mix |
 
 **GLITCH.** Hold GLT and the bar is cut into parts on the grid (K1: eighths by default), and each part gets its own
 treatment, the glitch-hop way: **STUT** repeats its first 1/32, **BUZZ** its first 1/64, **CRSH** crushes it (fewer
@@ -583,7 +583,7 @@ knobs and MOD's tempo-synced modulator work as on the FX page (§6). The pads un
 | 1 · 2 · 3 | FILTER: a resonant low-pass · a high-pass · a band-pass |
 | 4 · 5 · 6 | CRUNCH · DRIVE · RING MOD |
 | 7 · 8 · 9 | FLANGER · TREMOLO (a 1/16 gate) · TAPE (wow) |
-| 10 · 11 | DELAY (a 3/16 throw) · REVERB |
+| 10 · 11 | DELAY (a send into the DUB) · REVERB |
 
 SAVE keeps each key's effect and settings.
 
@@ -646,7 +646,8 @@ so on; it stops at either end. On **CHAIN**, K1–K4 are slots 1–4's mixes and
 | --- | --- |
 | SELECT | Through the list: CHAIN, each slot and its parts (MAIN, MORE, MOD; an MB COMP its six) |
 | FX again | The next slot (from CHAIN: slot 1), on its first part |
-| PRESETS | The effect in that slot, through the library (EMPTY first); a new effect comes in on, at its own starting settings. On MOD: the modulator's shape |
+| PRESETS | The effect in that slot, through the library (EMPTY first); a new effect comes in on, at its own starting settings. On MOD: the modulator's shape. On a DUB: its preset |
+| SEL + PRESETS | On a DUB: the slot's effect (another effect, or EMPTY to take the DUB out); elsewhere the pattern |
 | K1–K3 · K4 | Its settings · its mix (on every part; on CHAIN, K1–K4 are slots 1–4's mixes, SEL + K1 / K2 slots 5 and 6's) |
 | SEL + FX | That slot on (it opens) / bypassed (it folds) |
 | FX held + SELECT | Moves that slot along the chain (the order is the sound: DRIVE before a FILTER is not a FILTER before DRIVE) |
@@ -665,7 +666,7 @@ slot is on, grey when it passes a bypassed slot, dark when that source goes in l
 | RING MOD | Frequency (20 Hz – 2 kHz) | Spread (the right side higher) | |
 | TREMOLO | Rate on the tempo (1/2 … 1/32, 1/8T) | Depth | Pan (0 tremolo … 100 % auto-pan) |
 | REVERB | Size (short room … long hall) | Tone (bright … dark) | Pre-delay (0 – 60 ms) |
-| DELAY | Time on the tempo (1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 1/8T, 1/4T) | Feedback | Tone (dark … bright repeats) |
+| DELAY (DUB) | Time on the tempo (1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 1/8T, 1/4T; in ms when capped) | Feedback (0–98 %) | Tone (dark … bright repeats) |
 | EQ | Low (a shelf at 120 Hz) | Mid (a bell; K4 is its frequency, 200 Hz – 5 kHz) | High (a shelf at 8 kHz) |
 | TAPE | Drive (0 – 24 dB into a tape curve: denser, warmer, even harmonics; the peaks kept level) | Warmth (the low head bump, the top rolled off) | Wow (and flutter: the pitch wanders like a worn machine) |
 | MB COMP | Low amount | Mid amount | High amount (five more parts of its own: below) |
@@ -693,10 +694,18 @@ OFFBEAT for a chopped shuffle, choke the kick's low end on SLICE KICK+SNR, or pu
 
 ![CHAIN with SEL held: K1 and K2 are slots 5 and 6's mixes](img/screen-fx-six.png "Six slots")
 
-**DELAY** is a stereo ping-pong: the echoes bounce left, right, left, each darker. Its K4 is **SEND**, how much of the
-sound reaching it goes in (the echoes come back at full), so with SEND low only throws ring out: the DUB pad, the
-the slices' ECHO. There is one delay (0.74 s at most: 1/2 at 162 BPM and up; slower, it holds the
-longest it can).
+**DELAY** in the chain is **DUB**, a stereo ping-pong dub delay: the echoes bounce left, right, left, each darker.
+**PRESETS** picks one of its 12 presets (CLASSIC DUB first; `*` once edited), and its parts are CORE (TIME, FEEDBACK,
+TONE, MIX), COLOR, MOTION and UTILITY (below); **SEL + PRESETS** changes the slot's effect (EMPTY takes the DUB out).
+Its MIX is a send, as DELAY's always was: the sound passes untouched, MIX is how much of it goes into the echoes, and
+the echoes come back at full. The chain plays **one DUB**: a second DELAY passes the sound on (`OFF: ONE DUB`; SEL +
+PRESETS changes it), and PRESETS passes DELAY over in another slot. The slices' ECHO and the black keys' DELAY throw
+into it; with no DUB in the chain they go into the DUB pad's own delay. The chain's DUB and the DUB pad have a fixed
+half of one delay memory each (about 0.34 s): at 170 BPM up to 3/16 (and 1/8T) fits; a longer time is capped, and K1
+(or the pad's picture) then shows the time it plays in ms. Neither ever moves or cuts the other's echoes. DRIVE
+roughens the repeats without making them louder, so every echo dies away unless FREEZE holds the loop as it is.
+The FILTER sits in the feedback: the first echoes pass it by, and each round after is darker (LOW-PASS) or thinner
+(HIGH-PASS).
 
 **REVERB** is a plate (after Dattorro's design: diffusers, then a modulated stereo tank): its MIX is how much reverb
 goes over the dry sound. The tail rings on after STOP. There is one: a second REVERB slot passes the sound on. Put it
@@ -737,7 +746,9 @@ beside the picture, the effect's level in and out.
 | RING MOD | Wave: SINE · TRI · SQUARE | Mode: RING · AM | | |
 | TREMOLO | Shape: SINE · TRI · SQUARE · SAW | Smooth (the edges rounded) | | |
 | REVERB | Width | Low cut into it (OFF … 600 Hz) | Mod (the tail's wobble) | Diffusion |
-| DELAY | Width (mono … full ping-pong) | Low cut in its loop (each echo thinner) | Duck (the echoes duck under what plays) | |
+| DUB COLOR | Drive | Width (mono … full ping-pong) | Filter in its loop (OFF · LOW-PASS · HIGH-PASS) | Cutoff |
+| DUB MOTION | Mod rate | Mod depth | Feedback pan | Freeze (holds the loop) |
+| DUB UTILITY | Safe (feedback held under 95 %) | Input | Output | Duck (the echoes duck under what plays) |
 | EQ | Low shelf's frequency (40 – 400 Hz) | Mid's Q (0.3 – 4) | High shelf's frequency (2 – 16 kHz) | Level (±12 dB) |
 | TAPE | Flutter | Wow's rate (0.1 – 3 Hz) | Hiss | |
 | CLIP | Bias (lopsided) | Output (−12 … 0 dB) | | |
@@ -1065,7 +1076,7 @@ first the effects only the break should get, and last the ones everything shares
 | PRESETS | IN AT: the slot that source goes in at (1–6) |
 | K1 LEVEL | Its level: the same as its fader on LEVELS |
 | K2 WET | How much goes through the chain (100 %: all; 0 %: AROUND, none) |
-| K3 SEND | How much is thrown into the chain's DELAY and REVERB (or the DUB delay without a DELAY slot) |
+| K3 SEND | How much is thrown into the chain's DELAY and REVERB (or the DUB pad's delay without a DUB in the chain) |
 | K4 DJ | The DJ filter on it, or not (at first on BREAK) |
 
 **MASTER** is what comes after slot 6: the black keys' effect pads, then the limiter and the MASTER pot. **K1 FX** is

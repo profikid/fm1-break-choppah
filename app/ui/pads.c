@@ -8,9 +8,12 @@ static const char *const PAD_KNOB[BRK_NPADS][4] = {
     {"RATE", "DECAY", "PITCH", "LEVEL"}, {"RATE", "DECAY", "PITCH", "LEVEL"}, {"RATE", "DECAY", "PITCH", "LEVEL"},
     {"SPEED", 0, 0, 0}, {"GRID", "LENGTH", "AMOUNT", "PATTERN"}, {"MODE", "SPEED", 0, "PITCH"}, {"MODE", "STOP", "SPIN UP", 0},
     {"RATE", "LENGTH", 0, 0}, {"MODE", "AMOUNT", "PITCH", 0}, {"TARGET", "RESO", "SPEED", 0},
-    {"TIME", "FEEDBACK", "TONE", "MIX"}};
+    {"PRESET", "FEEDBACK", "TONE", "MIX"}};
 static const char *const PAD_TITLE[BRK_NPADS] = {"ROLL", "ROLL", "ROLL", "REVERSE", "GLITCH", "HALF SPEED",
                                                   "TAPE STOP", "GATE", "RANDOM", "FILTER", "DUB"};
+/* The DUB preset is also shown beside its full name in the pad visual. Keep K1's value inside one knob column. */
+static const char *const DUB_PAD_PRESET_SHORT[BRK_DUB_PRESETS] = {
+    "CLASSIC", "TAPE", "SPRING", "AMEN", "JUNGLE", "SLAP", "TRIPLET", "DOTTED", "GHOST", "RIDE", "FROZEN", "BROKEN"};
 static const char *const DBL_MODE_NAME[BRK_DBL_MODES] = {"CHOP", "SPEED"};   /* DOUBLE: the pitch kept, or higher */
 static const char *const STOP_MODE_NAME[BRK_STOP_MODES] = {"TAPE", "SCRATCH"};
 static const char *const RND_MODE_NAME[BRK_RND_MODES] = {"SHUFFLE", "DRIFT", "TWIST"};
@@ -126,11 +129,16 @@ static void pad_knob_value(int pad, int k, char *t)
         else if (k == 1) pct_text(f->flt_res, t);
         else pct_text(f->flt_speed, t);
         break;
-    case PAD_DUB:                        /* with a DELAY in the chain, the pad throws into it: its settings */
-        if (delay_slot() >= 0) fx_value((uint32_t)delay_slot(), k, t);
-        else if (k == 0) text_cat(t, BRK_DUB_DIV_NAME[f->dub_div % BRK_DUB_DIVS]);
-        else pct_text(k == 1 ? f->dub_fb : k == 2 ? f->dub_tone : f->dub_mix, t);
+    case PAD_DUB: {
+        brk_dub_params_t dp;
+        const brk_dub_params_t *d = dub_at(BRK_FX_SLOTS, &dp);
+        if (k == 0) {
+            text_cat(t, DUB_PAD_PRESET_SHORT[set.dub_preset[BRK_FX_SLOTS] % BRK_DUB_PRESETS]);
+            if (dub_is_edited(BRK_FX_SLOTS)) text_cat(t, " *");
+        } else
+            pct_text(k == 1 ? d->feedback : k == 2 ? d->tone : d->mix, t);
         break;
+    }
     default: break;
     }
 }
@@ -194,21 +202,29 @@ static void pad_knob_turn(int pad, int k, int32_t d)
         else if (k == 1) f->flt_res = knob_f(f->flt_res, d, 0.02f, 0.0f, 0.95f);
         else f->flt_speed = knob_f(f->flt_speed, d, 0.02f, 0.0f, 1.0f);
         break;
-    case PAD_DUB:
-        if (delay_slot() >= 0) {         /* the DELAY slot's own settings */
-            fx_knob_turn((uint32_t)delay_slot(), k, d);
-            return;
-        }
-        if (k == 0) f->dub_div = (uint8_t)clamp((int32_t)f->dub_div + d, 0, BRK_DUB_DIVS - 1);
-        else if (k == 1) f->dub_fb = knob_f(f->dub_fb, d, 0.02f, 0.0f, 1.16f);   /* (over 100 %: it runs away,
-                                                                                    * held by the loop's clip) */
-        else if (k == 2) f->dub_tone = knob_f(f->dub_tone, d, 0.02f, 0.0f, 1.0f);
-        else f->dub_mix = knob_f(f->dub_mix, d, 0.02f, 0.0f, 1.0f);
+    case PAD_DUB: {
+        brk_dub_params_t dp, *q = &dp;
+        dub_get(BRK_FX_SLOTS, q);
+        if (k == 0) {
+            int32_t id = (int32_t)set.dub_preset[BRK_FX_SLOTS] + (d > 0 ? 1 : -1);
+            if (id < 0) id = BRK_DUB_PRESETS - 1;
+            if (id >= (int32_t)BRK_DUB_PRESETS) id = 0;
+            dub_load_preset(BRK_FX_SLOTS, (uint32_t)id);
+        } else if (k == 1)
+            q->feedback = knob_f(q->feedback, d, 0.02f, 0.0f, 0.98f);
+        else if (k == 2)
+            q->tone = knob_f(q->tone, d, 0.02f, 0.0f, 1.0f);
+        else
+            q->mix = knob_f(q->mix, d, 0.02f, 0.0f, 1.0f);
+        if (k)
+            dub_put(BRK_FX_SLOTS, q);
         break;
+    }
     default: break;
     }
     pad_knob_value(pad, k, t);
-    app_say(pad_knob_name(pad, k), t);
+    app_say(pad == PAD_DUB && k == 0 ? "PRESET" : pad_knob_name(pad, k),
+            pad == PAD_DUB && k == 0 ? BRK_DUB_PRESET_NAME[set.dub_preset[BRK_FX_SLOTS] % BRK_DUB_PRESETS] : t);
     changed();
 }
 
@@ -673,6 +689,12 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         text_cat(t, BRK_ROLL_DIV_NAME[p->roll_div[pad] % BRK_ROLL_DIVS]);
     }
     cv_text(6, 0, &FONT_B, t, C_HI);
+    if (pad == PAD_DUB) {
+        const char *preset = BRK_DUB_PRESET_NAME[set.dub_preset[BRK_FX_SLOTS] % BRK_DUB_PRESETS];
+        int32_t x = 42 + text_w(&FONT_T, preset);
+        cv_text(42, 2, &FONT_T, preset, C_AMB);
+        if (dub_is_edited(BRK_FX_SLOTS)) cv_text(x, 2, &FONT_T, "*", C_AMB);
+    }
     if (pad == PAD_RANDOM)
         cv_text(12 + text_w(&FONT_B, t), 3, &FONT_XS, RND_MODE_NAME[set.rnd_mode % BRK_RND_MODES], C_GRAY);
     switch (pad <= PAD_ROLL32 ? 0 : pad) {
@@ -788,37 +810,59 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         cv_text(234 - text_w(&FONT_XS, t), 2, &FONT_XS, t, C_WHITE);
         break;
     }
-    case PAD_DUB: {                      /* DUB: a feedback engine, echoes orbiting the live break */
-        static const uint8_t SP[BRK_DUB_DIVS] = {2, 3, 4, 6};
+    case PAD_DUB: {                      /* the pad's own stereo feedback instance */
+        static const float SP[BRK_DLY_DIVS] = {1, 2, 3, 4, 6, 8, 4.0f / 3.0f, 8.0f / 3.0f};
+        brk_dub_params_t dp;
+        const brk_dub_params_t *d = dub_at(BRK_FX_SLOTS, &dp);
         float tempo = (float)set.tempo_x10 * 0.1f, step_ms = 60000.0f / (tempo * 4.0f);
-        float per = step_ms * (float)SP[f->dub_div % BRK_DUB_DIVS];
-        float ph = (float)(held % (uint32_t)per) / per;
-        float fb = brk_clampf(f->dub_fb, 0.0f, 1.0f);
-        int32_t pulse = 2 + (int32_t)(5.0f * (0.5f + 0.5f * brk_sin_turns(ph)));
-        int32_t radius = 17 + pulse;
-        uint32_t echoes = 3u + (uint32_t)(fb * 5.0f);
-        cv_text(5, 24, &FONT_XS, "FEEDBACK", C_AMB);
+        float cap = brk_fx_dub_capped_ms(BRK_DUB_PAD);
+        float per = cap > 0.0f ? cap : step_ms * SP[d->division % BRK_DLY_DIVS];
+        float ph = per > 1.0f ? (float)(held % (uint32_t)per) / per : 0.0f;
+        float fb = brk_clampf(d->feedback, 0.0f, 0.98f), width = d->width;
+        float motion = brk_sin_turns(ph + (float)held * (0.0001f + d->mod_rate * 0.0006f)) * d->mod_depth;
+        float level = brk_clampf(brk_fx_dub_level(BRK_DUB_PAD), 0.0f, 1.0f);
+        int32_t pulse = 2 + (int32_t)(5.0f * (0.5f + 0.5f * brk_sin_turns(ph + motion * 0.12f)));
+        int32_t cy = pv_num == 256 ? 48 : 53; /* center of the compact strip; centered after full-screen stretching */
+        int32_t radius = 12 + pulse, ring_mid, ring_outer;
+        uint32_t echoes = 5u;
+        ring_mid = radius + (pv_num == 256 ? 6 : 10);
+        ring_outer = radius + (pv_num == 256 ? 12 : 20);
+        if (!brk_fx_dub_available(BRK_DUB_PAD)) {
+            cv_text(5, 24, &FONT_XS, "DUB MEMORY UNAVAILABLE", th_warn);
+            break;
+        }
+        cv_text(5, 24, &FONT_XS, d->freeze ? "FREEZE" : "FEEDBACK", d->freeze ? C_WHITE : C_AMB);
         pct_text(fb, t);
         cv_text(234 - text_w(&FONT_XS, t), 24, &FONT_XS, t, C_WHITE);
-        fx_ring(120, 61, radius, C_AMB);
-        fx_ring(120, 61, radius + 10, rgb_mix(C_AMB, C_BLACK, 72u));
-        fx_ring(120, 61, radius + 20, rgb_mix(C_HI, C_BLACK, 96u));
-        fx_disc(120, 61, 7, C_AMB);
-        cv_rect(119, 49, 2, 24, C_WHITE);
+        if (cap > 0.0f) {                /* its time longer than its share of the line: the time it plays */
+            t[0] = 0;
+            text_cat(t, "TIME ");
+            int_text((int32_t)(cap + 0.5f), t + 5);
+            text_cat(t, "MS");
+            cv_text(120 - text_w(&FONT_XS, t) / 2, 24, &FONT_XS, t, th_warn);
+        }
+        fx_ring(120, cy, radius, d->freeze ? C_WHITE : C_AMB);
+        fx_ring(120, cy, ring_mid, rgb_mix(C_AMB, C_BLACK, 72u));
+        fx_ring(120, cy, ring_outer, rgb_mix(C_ICE, C_BLACK, 96u));
+        fx_disc(120, cy, 7, d->freeze ? C_WHITE : C_AMB);
+        cv_rect(119, cy - 12, 2, 24, C_WHITE);
         for (i = 0; i < (int32_t)echoes; i++) {
-            float decay = 1.0f;
+            float decay = 1.0f, brightness;
             int32_t side = i & 1 ? -1 : 1;
-            int32_t x = 120 + side * (18 + i * 7);
-            int32_t y = 61 + (i & 1 ? -1 : 1) * (8 + (int32_t)(ph * 5.0f));
+            int32_t x = 120 + side * (18 + i * 7) + (int32_t)(motion * width * 10.0f);
+            int32_t y = cy + (i & 1 ? -1 : 1) * (6 + (int32_t)(ph * 4.0f));
             uint16_t col = i & 1 ? C_ICE : C_AMB;
             int32_t j;
             for (j = 0; j < i; j++) decay *= fb;
-            col = rgb_mix(col, C_BLACK, (uint32_t)((1.0f - decay) * 176.0f));
-            fx_spoke(120, 61, (float)i / (float)echoes + ph * 0.08f, radius - 3, radius + 5, col);
-            fx_echo_slice(s, x - 8, 16, y, 16, decay, col);
+            brightness = decay * brk_clampf(d->tone + (1.0f - d->tone) * (1.0f - (float)i / (float)echoes), 0.0f, 1.0f);
+            col = rgb_mix(C_BLACK, col, (uint32_t)(brightness * 220.0f));
+            fx_spoke(120, cy, (float)i / (float)echoes + ph * 0.08f, radius - 3, radius + 5, col);
+            fx_echo_slice(s, x - 8, 16, y, 16, brightness, col);
         }
-        cv_text(5, 91, &FONT_XS, "PING", C_AMB);
-        cv_text(198, 91, &FONT_XS, "PONG", C_ICE);
+        cv_rect(5, 90, 230, 3, C_BLOCK);
+        cv_rect(5, 90, (int32_t)(230.0f * level), 3, d->freeze ? C_WHITE : C_AMB);
+        cv_text(5, 72, &FONT_XS, "PING", C_AMB);
+        cv_text(198, 72, &FONT_XS, d->freeze ? "HELD" : "PONG", C_ICE);
         break;
     }
     default: break;
