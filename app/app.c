@@ -199,12 +199,17 @@ static float dub_root(float f)
     return (float)v * (1.0f / 255.0f);
 }
 static float dub_slot_fb(float fb) { return dub_f(fb * fb / 0.95f, 0.0f, 1.0f); }
-static uint8_t dub_pad_div(uint32_t division) { return (uint8_t)(division <= 1u ? 0u : division >= 4u ? 3u : division - 1u); }
+static uint8_t dub_note_div(uint32_t division) { return (uint8_t)(division < BRK_DLY_DIVS ? division : 0u); }
+static uint8_t dub_pad_div(uint32_t division)
+{
+    division = dub_note_div(division);
+    return (uint8_t)(division <= 1u ? 0u : division >= 4u ? 3u : division - 1u);
+}
 static void dub_quant(const brk_dub_params_t *p, dub_q_t *q)
 {
     const float *f = &p->feedback;
     uint32_t i;
-    q->division = (uint8_t)(p->division < BRK_DLY_DIVS ? p->division : 0u);
+    q->division = (uint8_t)(p->division < BRK_DUB_DIV_CHOICES ? p->division : 0u);
     q->filter_mode = (uint8_t)(p->filter_mode <= 2u ? p->filter_mode : 0u);
     q->freeze = (uint8_t)(p->freeze ? 1u : 0u);
     q->safe = (uint8_t)(p->safe ? 1u : 0u);
@@ -236,7 +241,7 @@ static void dub_mirror_legacy(uint32_t slot)   /* its CORE into the legacy field
         brk_fxslot_t *s = chs(slot);
         if (s->type != FXT_DELAY)
             return;
-        s->p[0] = (float)p.division / (float)(BRK_DLY_DIVS - 1u);
+        s->p[0] = (float)dub_note_div(p.division) / (float)(BRK_DLY_DIVS - 1u);
         s->p[1] = dub_slot_fb(p.feedback);
         s->p[2] = p.tone;
         s->mix = p.mix;
@@ -311,7 +316,7 @@ static void dub_adopt_legacy(uint32_t slot)   /* a legacy CORE value changed (UN
         const brk_fxslot_t *s = chs(slot);
         if (s->type != FXT_DELAY)
             return;
-        if (s->p[0] != (float)p.division / (float)(BRK_DLY_DIVS - 1u))
+        if (s->p[0] != (float)dub_note_div(p.division) / (float)(BRK_DLY_DIVS - 1u))
             q.division = (uint8_t)(dub_f(s->p[0], 0.0f, 1.0f) * (float)(BRK_DLY_DIVS - 1u) + 0.5f);
         if (s->p[1] != dub_slot_fb(p.feedback))
             q.feedback = dub_root(dub_f(s->p[1], 0.0f, 1.0f) * 0.95f);

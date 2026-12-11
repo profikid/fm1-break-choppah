@@ -69,6 +69,9 @@ static inline float brk_bg_att_ms(float v) { return 0.1f * brk_exp2f(v * 8.2288f
 static inline float brk_bg_rel_ms(float v) { return 5.0f * brk_exp2f(v * 7.6439f); }    /* 5 .. 1000 */
 #define BRK_DLY_DIVS 8u
 extern const char *const BRK_DLY_DIV_NAME[BRK_DLY_DIVS];
+#define BRK_DUB_MS_COUNT 18u
+#define BRK_DUB_DIV_CHOICES (BRK_DLY_DIVS + BRK_DUB_MS_COUNT)
+extern const uint16_t BRK_DUB_MS[BRK_DUB_MS_COUNT];
 extern const char *const BRK_FXT_NAME[BRK_NFXT];
 #define BRK_TREM_DIVS 6u
 extern const char *const BRK_TREM_DIV_NAME[BRK_TREM_DIVS];
@@ -96,14 +99,15 @@ typedef struct {
 extern const char *const BRK_DUB_DIV_NAME[BRK_DUB_DIVS];
 
 /* DUB's parameter model. The app keeps one per chain slot and one for the DUB pad (BRK_DUB_PARAM_INSTANCES); the
- * engine plays two: the chain's DUB (its first DELAY slot) and the pad's. division is a BRK_DLY_DIVS index. */
+ * engine plays two: the chain's DUB (its first DELAY slot) and the pad's. division is a note index or an offset
+ * BRK_DUB_MS index. */
 #define BRK_DUB_PRESETS 12u
 #define BRK_DUB_PARAM_INSTANCES (BRK_FX_SLOTS + 1u)
 #define BRK_DUB_CHAIN 0u                 /* the engine's instances */
 #define BRK_DUB_PAD 1u
 #define BRK_DUB_LIVE 2u
 typedef struct {
-    uint8_t division;                 /* BRK_DLY_DIVS index */
+    uint8_t division;                 /* note index, or a millisecond choice after BRK_DLY_DIVS */
     uint8_t filter_mode;              /* 0 off, 1 low-pass, 2 high-pass */
     uint8_t freeze;                   /* controlled recirculation, independent of the feedback knob */
     uint8_t safe;                     /* cap feedback at the safe limit unless frozen */

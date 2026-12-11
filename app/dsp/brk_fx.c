@@ -38,6 +38,7 @@ typedef struct {
                                           * frames written in a row */
     uint8_t odd;
 } dl_state_t;
+#define DL_MIN_FRAMES 22.05f             /* 1 ms at the DUB line's 22.05 kHz rate */
 
 static volatile brk_fx_t p_fx;
 static volatile float p_wet_override = -1.0f; /* session performance macro; negative follows the saved FX setting */
@@ -55,6 +56,8 @@ const char *const BRK_BG_ROLE_NAME[BRK_BG_ROLES] = {"KICK", "SNARE", "HAT", "PER
 const uint8_t BRK_BG_ROLE[BRK_BG_ROLES] = {1u, 2u, 4u, 8u, 3u, 6u, 15u};   /* (1 << ROLE_KICK ...) */
 const char *const BRK_DLY_DIV_NAME[BRK_DLY_DIVS] = {"1/16", "1/8", "3/16", "1/4", "3/8", "1/2", "1/8T", "1/4T"};
 static const float DLY_STEPS[BRK_DLY_DIVS] = {1.0f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f, 4.0f / 3.0f, 8.0f / 3.0f};
+const uint16_t BRK_DUB_MS[BRK_DUB_MS_COUNT] = {1u, 2u, 3u, 4u, 5u, 6u, 8u, 10u, 12u,
+                                                15u, 18u, 22u, 27u, 33u, 40u, 50u, 60u, 80u};
 const char *const BRK_TREM_DIV_NAME[BRK_TREM_DIVS] = {"1/2", "1/4", "1/8", "1/16", "1/32", "1/8T"};
 static const float TREM_STEPS[BRK_TREM_DIVS] = {8.0f, 4.0f, 2.0f, 1.0f, 0.5f, 4.0f / 3.0f};   /* 16ths a cycle */
 
@@ -384,9 +387,9 @@ BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, f
     s->width_s += (c->width - s->width_s) * 0.0015f;
     s->freeze_s += ((float)c->freeze - s->freeze_s) * 0.0015f;
     ol = dl_read(buf, n, s, 0u, brk_clampf(s->time_s + brk_sin_turns(s->phase) * c->time * c->mod_depth * 0.08f,
-                                          32.0f, (float)(n - 4u)));
+                                          DL_MIN_FRAMES, (float)(n - 4u)));
     or_ = dl_read(buf, n, s, 1u, brk_clampf(s->time_s + brk_sin_turns(s->phase) * c->time * c->mod_depth * 0.08f,
-                                          32.0f, (float)(n - 4u)));
+                                          DL_MIN_FRAMES, (float)(n - 4u)));
     s->phase += c->mod_rate / 22050.0f;
     if (s->phase >= 1.0f)
         s->phase -= (float)(int32_t)s->phase;
@@ -462,12 +465,15 @@ BRK_AUDIO_RAM BRK_SIZE_OPT static void dl_run(const dl_c_t *c, dl_state_t *s, in
 
 BRK_COLD static float dub_want(const brk_dub_params_t *p)   /* the time asked for, frames at 22.05 kHz */
 {
-    return DLY_STEPS[p->division % BRK_DLY_DIVS] * 22050.0f * 60.0f / (p_bpm * 4.0f);
+    if (p->division >= BRK_DLY_DIVS)
+        return p->division < BRK_DUB_DIV_CHOICES ? (float)BRK_DUB_MS[p->division - BRK_DLY_DIVS] * 22.05f :
+               22050.0f * 60.0f / (p_bpm * 4.0f);
+    return DLY_STEPS[p->division] * 22050.0f * 60.0f / (p_bpm * 4.0f);
 }
 BRK_COLD static void dl_settings(dl_c_t *c, const brk_dub_params_t *p, uint32_t n)
 {
     float want = dub_want(p), tone = brk_clampf(p->tone, 0.0f, 1.0f);
-    c->time = brk_clampf(want, 32.0f, n > 36u ? (float)(n - 4u) : 32.0f);
+    c->time = brk_clampf(want, DL_MIN_FRAMES, n > 36u ? (float)(n - 4u) : 32.0f);
     c->capped = (uint8_t)(want > c->time + 1.0f);
     c->fb = brk_clampf(p->feedback, 0.0f, 0.98f);
     c->tone = 0.08f + 0.9f * tone * tone;

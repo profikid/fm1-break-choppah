@@ -1085,6 +1085,26 @@ static void test_dub_instances(void)
     CHECK(a.division == 2u && brk_fx_dub_capped_ms(BRK_DUB_CHAIN) == 0.0f && brk_fx_dub_capped_ms(BRK_DUB_PAD) == 0.0f,
           "CLASSIC DUB (3/16) at 170 BPM in the chain and on the pad: neither capped (%.0f / %.0f ms)",
           brk_fx_dub_capped_ms(BRK_DUB_CHAIN), brk_fx_dub_capped_ms(BRK_DUB_PAD));
+    {   /* below 1/16 the custom ms range is a true time, while 1/16 remains tempo-synced */
+        float one, eighty, sixteenth;
+        brk_fx_delay_buffer(line, 7500u); /* about 83 ms per line: 80 ms fits, 1/16 at 170 BPM is capped */
+        a.division = BRK_DLY_DIVS;
+        brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+        dub_run(0, 0u, 2u, 0);
+        one = brk_fx_dub_capped_ms(BRK_DUB_CHAIN);
+        a.division = BRK_DLY_DIVS + BRK_DUB_MS_COUNT - 1u;
+        brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+        dub_run(0, 0u, 2u, 0);
+        eighty = brk_fx_dub_capped_ms(BRK_DUB_CHAIN);
+        a.division = 0u;
+        brk_fx_set_dub(BRK_DUB_CHAIN, &a);
+        dub_run(0, 0u, 2u, 0);
+        sixteenth = brk_fx_dub_capped_ms(BRK_DUB_CHAIN);
+        CHECK(one == 0.0f && eighty == 0.0f && sixteenth > 80.0f && sixteenth < 88.0f,
+              "DUB's 1 ms and 80 ms choices fit below the 1/16 note (%0.0f / %0.0f / %.1f ms capped)",
+              one, eighty, sixteenth);
+        brk_fx_delay_buffer(line, DUB_POOL);
+    }
     brk_fx_tempo(40.0f);
     pad.division = 5u;                   /* 1/2 at 40 BPM: 3 s */
     brk_fx_set_dub(BRK_DUB_PAD, &pad);
