@@ -1229,8 +1229,7 @@ static void split_roulette(void)
     was = st.bar16;
 }
 
-/* SPLIT open on HOME's accordion, its rows from y: A and B, each its bar; MAIN: the mode (and whether it is in);
- * B: what B plays (its TEMPO, PITCH, LEVEL) */
+/* SPLIT open on HOME's accordion: when off, one clear K1 prompt; when on, A and B, the mode and B's settings. */
 static void split_pair_cards(int32_t y, int on)
 {
     if (on) {
@@ -1260,18 +1259,12 @@ static void split_body(int32_t y)
     int on = set.split != 0u;
     brk_status(&st);
     if (!set.split) {
-        cv_rect(8, y, 224, 15, C_BLOCK);
-        cv_rect(8, y, 3, 15, C_AMB);
-        cv_text(16, y + 1, &FONT_T, "SPLIT OFF", C_WHITE);
-        {
-            const char *nav = sp_part ? "SELECT: MAIN" : "K1 / MODE";
-            cv_text(232 - text_w(&FONT_XS, nav), y + 3, &FONT_XS, nav, C_AMB);
-        }
-        split_pair_cards(y + 18, 0);
-        cv_text(8, y + 44, &FONT_T, "TWO BREAKS / ONE PATTERN", C_WHITE);
-        cv_rect(8, y + 59, 224, 14, C_HI);
-        cv_text(16, y + 60, &FONT_T, sp_part ? "SELECT TO MAIN / K1 TO BAR" : "TURN K1 TO BAR", C_BLACK);
-        cv_text(8, y + 78, &FONT_XS, "SEL + ENV: PAGE GUIDE", C_AMB);
+        const char *prompt = sp_part ? "SELECT, THEN TURN K1 TO SPLIT" : "TURN K1 TO SPLIT";
+        cv_rect(8, y + 12, 224, 40, C_HI);
+        if (sp_part)
+            cv_text(8 + (224 - text_w(&FONT_XS, prompt)) / 2, y + 24, &FONT_XS, prompt, C_BLACK);
+        else
+            cv_text(8 + (224 - text_w(&FONT_B, prompt)) / 2, y + 24, &FONT_B, prompt, C_BLACK);
         return;
     }
     for (k = 0; k < 2u; k++) {
