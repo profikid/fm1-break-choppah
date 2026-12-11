@@ -2053,7 +2053,7 @@ static void draw_foot(const brk_status_t *st)
         vc = foot_knob_value_color(state);
         cv_text(4 + (int32_t)i * 60, super ? 0 : 18, &FONT_T, name, nc);
         if (dub_preset && i == 0u)
-            cv_text(120 - text_w(&FONT_T, t) / 2, super ? 12 : 30, &FONT_T, t, vc);
+            cv_text(4 + (int32_t)i * 60, super ? 12 : 30, &FONT_T, t, vc);
         else
             cv_text(4 + (int32_t)i * 60, super ? 12 : 30, &FONT_XS,
                     state == FOOT_UNAVAILABLE ? (ui.page == PG_TAP ? "EXT CLOCK" : "PACK ONLY") : t, vc);

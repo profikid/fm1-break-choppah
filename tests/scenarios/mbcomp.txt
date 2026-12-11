@@ -6,7 +6,7 @@ tap PLAY
 wait 400
 tap FX
 wait 200
-turn PRESET 10 10
+turn PRESET 12 10
 wait 200
 expect fx_page 0
 # AMOUNT: the low pressed hard, the mid and high a little

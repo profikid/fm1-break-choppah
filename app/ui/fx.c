@@ -1344,7 +1344,7 @@ static void dub_view_dot(int32_t x, int32_t y, uint16_t c, uint32_t lower)
 {
     dub_view_rect(x, y, 1, 1, c, lower);
 }
-static int32_t dub_round(float v) { return (int32_t)(v + 64.5f) - 64; }
+static int32_t st_round(float v) { return (int32_t)(v + 64.5f) - 64; }
 static void dub_view_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c, uint32_t lower)
 {
     int32_t dx = x1 > x0 ? x1 - x0 : x0 - x1, dy = y1 > y0 ? y1 - y0 : y0 - y1;
@@ -1362,85 +1362,77 @@ static void dub_view_disc(int32_t cx, int32_t cy, int32_t r, uint16_t c, uint32_
         dub_view_rect(cx - w, cy + dy, 2 * w + 1, 1, c, lower);
     }
 }
-static void dub_visual(uint32_t slot, uint32_t now, int32_t x0, int32_t w, uint32_t lower)
+static void dub_visual(uint32_t slot, uint32_t now, uint32_t lower)
 {
     brk_dub_params_t dp;
     const brk_dub_params_t *p = dub_at(slot, &dp);
     int inst = dub_inst(slot);
     float level = inst >= 0 ? brk_clampf(brk_fx_dub_level((uint32_t)inst), 0.0f, 1.0f) : 0.0f;
     float phase = (float)now * (0.00005f + p->mod_rate * 0.00025f);
-    int32_t cx = x0 + w / 2, cy = 51, radius = w < 160 ? 28 : 32, ring, j;
+    uint32_t idx = set.dub_preset[slot] % BRK_DUB_PRESETS;
+    uint32_t tint = idx * 256u / BRK_DUB_PRESETS;      /* the preset's own colour theme */
+    uint16_t warm = rgb_mix(C_AMB, DUB_ICE, tint), cool = rgb_mix(DUB_ICE, C_WHITE, tint);
+    int32_t cx = 120, cy = 54, rx = 100, ry = 26, ring, j;
     uint32_t i;
     char t[32];
-    const char *name = BRK_DUB_PRESET_NAME[set.dub_preset[slot] % BRK_DUB_PRESETS];
-    dub_view_text(x0 + 4, 1, &FONT_XS, name, C_AMB, lower);
+    const char *name = BRK_DUB_PRESET_NAME[idx];
+    dub_view_text(4, 0, &FONT_XS, name, C_AMB, lower);
+    if (dub_is_edited(slot))
+        dub_view_text(4 + text_w(&FONT_XS, name), 0, &FONT_XS, "*", C_AMB, lower);
     t[0] = 0;
     text_cat(t, "FB ");
     pct_text(p->feedback, t + 3);
-    dub_view_text(x0 + w - 4 - text_w(&FONT_XS, t), 1, &FONT_XS, t, C_WHITE, lower);
+    dub_view_text(236 - text_w(&FONT_XS, t), 0, &FONT_XS, t, C_WHITE, lower);
     t[0] = 0;
     text_cat(t, "TIME ");
     dub_time_text(slot, t + 5);
-    dub_view_text(x0 + 4, 9, &FONT_XS, t, C_GRAY, lower);
+    dub_view_text(4, 12, &FONT_XS, t, C_GRAY, lower);
+    if (p->freeze)
+        dub_view_text(236 - text_w(&FONT_XS, "HOLD"), 12, &FONT_XS, "HOLD", C_WHITE, lower);
     if (inst < 0 || !brk_fx_dub_available((uint32_t)inst)) {
         if (inst < 0 && dub_live_slot() >= 0) {
             t[0] = 0;
             text_cat(t, "ONE DUB: SLOT ");
             int_text(dub_live_slot() + 1, t + text_len(t));
-        } else
+        } else {
+            t[0] = 0;
             text_cat(t, "DUB MEMORY UNAVAILABLE");
-        dub_view_text(x0 + 4, 44, &FONT_XS, t, th_warn, lower);
+        }
+        dub_view_text(4, 44, &FONT_XS, t, th_warn, lower);
     } else {
         for (ring = 0; ring < 3; ring++) {
-            int32_t r = radius - 14 + ring * 7;
-            uint16_t c = ring == 1 ? DUB_ICE : ring == 2 ? C_AMB : C_LINE;
-            for (j = 0; j < 48; j++) {
-                float a = (float)j * (1.0f / 48.0f);
-                dub_view_dot(cx + dub_round(brk_sin_turns(a + 0.25f) * (float)r),
-                             cy + dub_round(brk_sin_turns(a) * (float)r), c, lower);
+            float s = 0.56f + 0.22f * (float)ring;
+            uint16_t c = ring == 1 ? cool : ring == 2 ? warm : C_LINE;
+            for (j = 0; j < 128; j++) {
+                float a = (float)j * (1.0f / 128.0f);
+                dub_view_dot(cx + st_round(brk_sin_turns(a + 0.25f) * rx * s),
+                             cy + st_round(brk_sin_turns(a) * ry * s), c, lower);
             }
         }
         for (i = 0; i < 5u; i++) {
             float decay = 1.0f, a = phase + (float)i * 0.2f;
             float tone = p->tone + (1.0f - p->tone) * (1.0f - (float)i / 5.0f);
-            int32_t r0 = 7, r1 = radius - 3, steps = r1 - r0, q;
-            uint16_t c = i & 1u ? DUB_ICE : C_AMB;
+            uint16_t c = i & 1u ? cool : warm;
+            int32_t q;
             for (j = 0; j < (int32_t)i; j++)
                 decay *= p->feedback;
             c = rgb_mix(C_BLACK, c, (uint32_t)(brk_clampf(decay * tone, 0.0f, 1.0f) * 230.0f));
-            for (q = 0; q <= steps; q++) {
-                float r = (float)(r0 + q);
-                dub_view_dot(cx + dub_round(brk_sin_turns(a + 0.25f) * r),
-                             cy + dub_round(brk_sin_turns(a) * r), c, lower);
+            for (q = 0; q <= 40; q++) {
+                float s = 0.22f + (float)q * 0.017f;
+                dub_view_dot(cx + st_round(brk_sin_turns(a + 0.25f) * rx * s),
+                             cy + st_round(brk_sin_turns(a) * ry * s), c, lower);
             }
             {
-                int32_t ex = cx + dub_round(brk_sin_turns(a + 0.25f) * (float)(radius + 3));
-                int32_t ey = cy + dub_round(brk_sin_turns(a) * (float)(radius + 3));
+                int32_t ex = cx + st_round(brk_sin_turns(a + 0.25f) * (float)(rx + 4));
+                int32_t ey = cy + st_round(brk_sin_turns(a) * (float)(ry + 4));
                 int32_t eh = 2 + (int32_t)(5.0f * decay * tone);
                 dub_view_line(ex - 2, ey, ex + 2, ey + (int32_t)(p->mod_depth * 2.0f), c, lower);
                 dub_view_rect(ex - 1, ey - eh / 2, 3, eh, c, lower);
             }
         }
-        dub_view_disc(cx, cy, 5, p->freeze ? C_WHITE : C_AMB, lower);
-        dub_view_rect(x0 + 4, 87, w - 8, 3, C_BLOCK, lower);
-        dub_view_rect(x0 + 4, 87, (int32_t)((float)(w - 8) * level), 3, p->freeze ? C_WHITE : C_AMB, lower);
-    }
-}
-static void dub_preset_rows(uint32_t slot, uint32_t first, uint32_t count, uint32_t lower)
-{
-    uint32_t i, selected = set.dub_preset[slot] % BRK_DUB_PRESETS;
-    for (i = first; i < first + count && i < BRK_DUB_PRESETS; i++) {
-        char n[3];
-        int32_t y = (int32_t)(i < 6u ? i * 7u : DUB_VIEW_SPLIT + (i - 6u) * 7u);
-        int active = i == selected;
-        n[0] = (char)('0' + (i + 1u) / 10u);
-        n[1] = (char)('0' + (i + 1u) % 10u);
-        n[2] = 0;
-        dub_view_rect(4, y, 111, 7, active ? C_HI : C_BLACK, lower);
-        dub_view_text(7, y, &FONT_XS, n, active ? C_BLACK : C_DIM, lower);
-        dub_view_text(24, y, &FONT_XS, BRK_DUB_PRESET_NAME[i], active ? C_BLACK : C_WHITE, lower);
-        if (active && dub_is_edited(slot))
-            dub_view_text(108, y, &FONT_XS, "*", C_BLACK, lower);
+        dub_view_disc(cx, cy, 6, p->freeze ? C_WHITE : warm, lower);
+        dub_view_rect(4, 86, 232, 3, C_BLOCK, lower);
+        dub_view_rect(4, 86, (int32_t)(232.0f * level), 3, p->freeze ? C_WHITE : warm, lower);
     }
 }
 static void dub_tabs(void)
@@ -1455,25 +1447,15 @@ static void dub_tabs(void)
 }
 static void draw_dub_detail(uint32_t slot, uint32_t now)
 {
-    uint32_t preset = FXPG == DUB_PRESET_PAGE;
     cv_begin(240, 52, C_BLACK);
     dub_tabs();
-    if (preset) {
-        cv_rect(119, 10, 1, 42, C_LINE);
-        dub_preset_rows(slot, 0u, 6u, 0u);
-    }
-    dub_visual(slot, now, preset ? 122 : 0, preset ? 114 : 240, 0u);
+    dub_visual(slot, now, 0u);
     cv_blit(0, 88);
 
     cv_begin(240, 52, C_BLACK);
-    if (preset) {
-        cv_rect(119, 0, 1, 52, C_LINE);
-        dub_preset_rows(slot, 6u, 6u, 1u);
-    }
-    dub_visual(slot, now, preset ? 122 : 0, preset ? 114 : 240, 1u);
+    dub_visual(slot, now, 1u);
     cv_blit(0, 140);
 }
-static int32_t st_round(float v) { return (int32_t)(v + 64.5f) - 64; }
 static void st_ring(int32_t cx, int32_t cy, float v, uint16_t c)   /* a mix: 40 dots round from the top, v of them lit */
 {
     uint32_t j, n = (uint32_t)(brk_clampf(v, 0.0f, 1.0f) * 40.0f + 0.5f);
@@ -1817,13 +1799,18 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
             here ? C_BLACK : op ? C_WHITE : C_GRAY);
     cv_text(x0 + (mini ? 20 : 24), y + (mini ? -1 : 1), mini ? &FONT_T : &FONT_XS, t ? fx_type_name(t) : "EMPTY",
             op ? C_WHITE : C_GRAY);
-    if (t == FXT_DELAY && !full && !mini) {
+    if (t == FXT_DELAY && !full) {      /* its DUB: the preset, the edited mark, HOLD, the chain's one DUB */
         char preset[8] = "P";
+        int32_t mx = x0 + (mini ? 38 : 50);
         int_text((int32_t)set.dub_preset[k] + 1, preset + 1);
-        cv_text(50, y + 2, &FONT_T, preset, op ? C_AMB : C_DIM);
-        if (dub_is_edited(k)) cv_text(72, y + 2, &FONT_T, "*", C_AMB);
-        if (set.dub_snap[k].freeze) cv_text(82, y + 2, &FONT_T, "HOLD", C_WHITE);
-        if (dub_inst(k) < 0) cv_text(120, y + 2, &FONT_T, "OFF: ONE DUB", th_warn);
+        cv_text(mx, y + (mini ? -1 : 2), &FONT_T, preset, op ? C_AMB : C_DIM);
+        if (dub_is_edited(k))
+            cv_text(mx + (mini ? 15 : 22), y + (mini ? -1 : 2), &FONT_T, "*", C_AMB);
+        if (dub_inst(k) < 0)            /* the chain's one DUB is in another slot */
+            cv_text(mini ? x0 + w - 2 - text_w(&FONT_T, "OFF: ONE DUB") : 120, y + (mini ? -1 : 2), &FONT_T,
+                    "OFF: ONE DUB", th_warn);
+        else if (set.dub_snap[k].freeze)
+            cv_text(mx + (mini ? 19 : 32), y + (mini ? -1 : 2), &FONT_T, "HOLD", C_WHITE);
     }
     for (i = 0; i < 3u; i++)
         p[i] = sl->p[i];
@@ -1838,7 +1825,8 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
     if (t && t != FXT_EQ && !mini)       /* its mix, round */
         st_ring(204, y + 9, sl->mix, op ? C_HI : C_GRAY);
     mix_text(k, v);
-    cv_text(x0 + w - 2 - text_w(&FONT_T, v), y + (mini ? -1 : 3), &FONT_T, v, op ? C_WHITE : C_GRAY);
+    if (!(mini && t == FXT_DELAY && dub_inst(k) < 0))   /* an off DUB's warning stands where its mix would be */
+        cv_text(x0 + w - 2 - text_w(&FONT_T, v), y + (mini ? -1 : 3), &FONT_T, v, op ? C_WHITE : C_GRAY);
     if (w > 200)                         /* ROUTE (PRD 8.5): B L S, in a dedicated column clear of the picture */
         for (i = 0; i < BRK_SRC; i++) {
             static const char *const SRC[BRK_SRC] = {"B", "", "L", "S"};   /* (source 1, FILLS: gone) */
@@ -1850,9 +1838,6 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
         }
     if (!full)
         return;
-    if (dub_chain(k)) {
-        return;
-    }
     cv_rect(4, top, 232, 36, C_BLACK);   /* the picture: the settings as the modulator leaves them now */
     for (i = 0; i < 4u; i++)
         p[i] = m->p[i];

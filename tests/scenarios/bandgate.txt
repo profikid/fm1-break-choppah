@@ -74,7 +74,7 @@ shot g_chain.png
 tap FX
 wait 200
 expect fx_focus 0
-turn PRESET 10 10
+turn PRESET 12 10
 wait 400
 shot g_mb.png
 tap LFO

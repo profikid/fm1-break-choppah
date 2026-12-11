@@ -633,7 +633,7 @@ each slot shows the chain at a glance: amber on, grey bypassed, an outline empty
 so on; it stops at either end. On **CHAIN**, K1–K4 are slots 1–4's mixes and **SEL + K1 / K2** slots 5 and 6's
 (the foot names them while SEL is held), so you can balance the whole chain without going into a slot.
 
-![FILTER open in slot 2 on its MOD part: the cutoff swept; CRUNCH on a line, FLANGER and slot 4 folded](img/screen-fxchain.png "The FX chain")
+![FILTER open in slot 2 on its MOD part: the cutoff swept; CRUNCH on a line, the other slots empty](img/screen-fxchain.png "The FX chain")
 
 | Control | Does |
 | --- | --- |
@@ -691,9 +691,10 @@ kick's low end on SLICE KICK+SNR, or put MOD's ENV on its threshold.
 ![CHAIN with SEL held: K1 and K2 are slots 5 and 6's mixes](img/screen-fx-six.png "Six slots")
 
 **DELAY** in the chain is **DUB**, a stereo ping-pong dub delay: the echoes bounce left, right, left, each darker.
-Its parts are PRESET, CORE (TIME, FEEDBACK, TONE, MIX), COLOR, MOTION and UTILITY. PRESET is first. Its body lists all
-12 sounds and highlights the selected one; **K1** picks a sound, and its value shows the full preset name (CLASSIC DUB
-first; `*` once edited). K2–K4 are inactive. On CORE, turn TIME below 1/16 for stepped short times from 80 ms down to
+Its parts are PRESET, CORE (TIME, FEEDBACK, TONE, MIX), COLOR, MOTION and UTILITY. PRESET is first. Its body is the
+live echo visual over the whole of the DUB's view, with the selected sound's name on it (CLASSIC DUB first; `*` once
+edited) and the visual in that sound's own colours; **K1** picks a sound, and its value shows the full preset name on
+the left, under the knob's name. K2–K4 are inactive. On CORE, turn TIME below 1/16 for stepped short times from 80 ms down to
 1 ms. The PRESETS encoder keeps cycling the slot's effect like it does for
 other FX slots, and **SEL + PRESETS** still picks the pattern.
 Its MIX is a send, as DELAY's always was: the sound passes untouched, MIX is how much of it goes into the echoes, and
@@ -707,10 +708,10 @@ The FILTER sits in the feedback: the first echoes pass it by, and each round aft
 (HIGH-PASS).
 
 With DUB open, the six FX slot summaries fold into the same compact strip used by MB COMP, leaving the full lower
-screen for the effect. PRESET shows one list of all 12 sounds beside the live echo visual; CORE, COLOR, MOTION and
-UTILITY give that visual the full width.
+screen for the effect: its tabs (PRESET, CORE, COLOR, MOTION, UTILITY) above the live echo visual. The folded strip
+keeps the DUB's own line: its preset number, its `*`, HOLD and `OFF: ONE DUB` (where the slot's mix would be).
 
-![DUB PRESET: one list beside its live echo visual](img/screen-fx-dub-preset.png "DUB PRESET")
+![DUB PRESET: the live echo visual with the sound's name on it](img/screen-fx-dub-preset.png "DUB PRESET")
 
 ![DUB CORE: time, feedback, tone and mix](img/screen-fx-dub-core.png "DUB CORE")
 
