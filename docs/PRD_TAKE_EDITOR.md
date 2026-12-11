@@ -33,7 +33,7 @@
 | ALGORITHM | Horizontal timeline zoom on EDIT: 16 → 8 → 4 → 2 patterns, selected-pattern detail, then bars through 16ths and a final SUPERZOOM with the header and effect-pad strip removed; elsewhere, next / previous break (quantised while playing) |
 | PRESETS / SEL + PRESETS | Which pattern or take to open |
 | SAVE / SEL + SAVE | Save / undo–redo (an edit, a tool, an overdub pass) |
-| SEL alone | The page's SEL combinations (B-47) |
+| SEL held | Full-screen combinations for the current page and its shifted knob assignments; release to return |
 
 **In short:** SELECT navigates the overview, then selects events and recenters at timeline zoom; SEL + SELECT changes track focus, EDIT in, SEL + EDIT out, knobs edit the selected event.
 

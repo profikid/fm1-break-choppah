@@ -489,7 +489,6 @@ static void split_key(uint32_t i, uint32_t keys, uint32_t btn)
         return;
     h = i >= b->split;
     if (btn & 1u << B_SEL) {
-        ui.tap_combo = 1u;               /* (not SEL's card) */
         if (brk_get_half() >= 0) {
             rc_half(-1);
             app_say("LOOP", "A AND B");
@@ -921,6 +920,13 @@ static void input(void)
     uint32_t keys = plat_keys(), btn = plat_buttons(), now = plat_ms(), i, pk = keys ^ phys_was;
     uint32_t kdn, kup, bdn = btn & ~ui.btn;
     int k;
+    {
+        uint8_t help = (uint8_t)!!(btn & 1u << B_SEL);
+        if (help != ui.help) {
+            ui.help = help;
+            ui.redraw |= RG_ALL;
+        }
+    }
     if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
         bdn &= ~link_input(bdn);        /* LINK owns SEL (link/approve) and HOME (decline) here */
     for (i = 0; i < 27u; i++) {          /* NOTES OUT: the white keys (where they play slices) and the black keys */
@@ -953,7 +959,8 @@ static void input(void)
         for (k = 0; k < NE; k++)
             if (plat_enc(k))
                 ui.touched = 1u;
-        ui.home_hold = ui.fx_hold = ui.tap_pend = 0u;
+        ui.home_hold = ui.fx_hold = 0u;
+        ui.help = 0u;
         ui.keys = keys;
         ui.btn = btn;
         return;
@@ -1070,7 +1077,6 @@ static void input(void)
         global_button();
     if (bdn & 1u << B_EDIT) {            /* EDIT: the session editor (ui/edit.c); again: zoom in, SEL + EDIT: out */
         if (ui.page == PG_EDIT) {
-            ui.tap_combo |= (uint8_t)!!(btn & 1u << B_SEL);
             ed_zoom(!!(btn & 1u << B_SEL));
         } else {
             slices_let_go(keys);
@@ -1080,7 +1086,6 @@ static void input(void)
         }
     }
     if (bdn & 1u << B_LFO && btn & 1u << B_SEL) {   /* SEL + LFO: save A, then swap A/B in SEQ or FX */
-        ui.tap_combo = 1u;
         ab_toggle();
     } else if (bdn & 1u << B_LFO) {    /* LFO opens the mixer, then walks its accordion sections */
         if (ui.page == PG_MIX)
@@ -1093,7 +1098,6 @@ static void input(void)
         page_say();
     }
     if (bdn & 1u << B_ENV && btn & 1u << B_SEL) {   /* SEL + ENV: the current page's feature guide */
-        ui.tap_combo = 1u;
         if (ui.guide) {
             ui.guide = 0u;
             ui.guide_redraw = 0u;
@@ -1167,7 +1171,6 @@ static void input(void)
         app_say("KEY", ui.key_layer ? "SLICE FX" : "LOOP");
         foot_dirty = 1u;
     } else if (bdn & 1u << B_FX && btn & 1u << B_SEL && ui.page == PG_ARP && arp_kind == AK_PAD) {
-        ui.tap_combo = 1u;               /* SEL + FX on ARP's pad: its TARGET (LY-035) */
         pad_target_step();
     } else if (bdn & 1u << B_FX && btn & 1u << B_SEL && ui.page == PG_FX) {   /* SEL + FX: the slot on or bypassed:
                                           * it opens or folds with it (A-49c), the cursor on its head */
@@ -1205,23 +1208,6 @@ static void input(void)
         ui.key_turned = 1u;
         changed();
         app_say(ui.key_layer ? "SLICE FX" : "KEY", "RESET");
-    } else if (bdn & 1u << B_SEL) {      /* a press, if it comes up alone (below) */
-        ui.tap_pend = 1u;
-        ui.tap_t = now;
-        ui.tap_combo = (uint8_t)((btn & ~(1u << B_SEL)) != 0u);   /* (another button already held: a combination) */
-    }
-    if (ui.tap_pend && (btn & 1u << B_SEL) && (bdn & ~(1u << B_SEL)))
-        ui.tap_combo = 1u;               /* another button with SEL held */
-    if (ui.help && ((bdn & ~(1u << B_SEL)) || kdn))
-        ui.help = 0u;                    /* the card open: any other button or key closes it */
-    if (ui.tap_pend && !(btn & 1u << B_SEL)) {   /* SEL up alone: the combinations card, open or closed */
-        ui.tap_pend = 0u;
-        if (!ui.tap_combo) {
-            ui.help ^= 1u;
-            ui.help_t = now;
-            if (ui.help)
-                app_say("SEL", "COMBINATIONS");
-        }
     }
     if (bdn & 1u << B_SAVE && btn & 1u << B_SEL)   /* SEL + SAVE: undo (again: redo) */
         undo_swap();
@@ -1263,12 +1249,8 @@ static void input(void)
         mo_quiet = !dp;                  /* (a CC's turn goes nowhere out) */
         cc_sent = 0u;
         ui.touched = 1u;
-        if (btn & 1u << B_SEL)
-            ui.tap_combo = 1u;           /* (SEL + a knob is no tap) */
         if (ui.fx_hold)
             ui.fx_turned = 1u;           /* (FX + a knob: not the next slot) */
-        if (!(btn & 1u << B_SEL))
-            ui.help = 0u;                /* (a knob closes the card) */
         if (k == EN_ALGO && ui.page == PG_EDIT)
             ed_zoom_turn(d);             /* EDIT repurposes ALGORITHM as the horizontal timeline zoom */
         else if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
@@ -1757,40 +1739,150 @@ static void page_say(void)
         ui.guide_redraw = 1u;             /* page and accordion changes update the contextual guide */
 }
 
-/* SEL held alone: its combinations, on the strip (FX page: its own two) */
+static const char *foot_knob(uint32_t i, char *t);
+
+static void help_context(char *t)
+{
+    static const char *const PAGE_TITLE[NPAGES] = {"HOME", "HOME", "FX", "GLOBAL", "EDIT", "MIXER",
+                                                    "SEQUENCER", "HOME", "TAP TEMPO", "ARP", "HOME"};
+    t[0] = 0;
+    text_cat(t, PAGE_TITLE[ui.page % NPAGES]);
+    if (ui.page == PG_SPLIT && sp_b()) {
+        text_cat(t, " / SPLIT B");
+    } else if (home_page()) {
+        text_cat(t, " / ");
+        text_cat(t, HS_NAME[home_sec()]);
+    } else if (ui.page == PG_FX) {
+        text_cat(t, ui.fx_chain ? " / CHAIN" : " / SLOT ");
+        if (!ui.fx_chain) {
+            int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, t + text_len(t));
+            text_cat(t, " ");
+            text_cat(t, fx_type_name((*chs(ui.fx_focus % BRK_FX_SLOTS)).type));
+            if (FXPG) {
+                text_cat(t, " ");
+                text_cat(t, fx_part_name());
+            }
+        }
+    } else if (ui.page == PG_GLOBAL) {
+        text_cat(t, " / ");
+        text_cat(t, GPART[ui.gpage % GPARTS]);
+    } else if (ui.page == PG_MIX) {
+        text_cat(t, " / ");
+        text_cat(t, ui.mpage == 1u ? "ROUTE" : ui.mpage == 2u ? "GROOVE" : "LEVELS");
+    } else if (ui.page == PG_SEQ) {
+        text_cat(t, " / ");
+        text_cat(t, SEQ_LANE_NAME[ui.seq_lane % NSEQL]);
+    } else if (ui.page == PG_EDIT) {
+        text_cat(t, " / ");
+        text_cat(t, ed.lvl == ED_SESSION ? "SESSION" : ed.lvl == ED_PATTERN ? "PATTERN" :
+                    ed.lvl == ED_BAR ? "BAR" : "EVENT");
+    } else if (ui.page == PG_ARP) {
+        text_cat(t, arp_kind == AK_PAD ? " / PAD" : arp_kind == AK_LOOP ? " / LOOP" :
+                    arp_kind == AK_SHOT ? " / SHOT" : " / KEY");
+    }
+}
+
+/* While SEL is held, replace the whole display with the current page's combinations and shifted knobs. */
 static void draw_help(void)
 {
-    static const char *const L[8][2] = {{"SEL", "THIS CARD"}, {"ALGORITHM", "BREAK"}, {"+ PRESETS", "PATTERN"},
-                                        {"+ REC", "CLEAR PATTERN"}, {"+ ARP", "RANDOM PATTERN"},
-                                        {"+ SAVE", "UNDO / REDO"}, {"", ""},
-                                        {"KEY + SEL", "RESET THE KEY"}};
+    const char *left[9] = {"+ ALGORITHM", "+ SELECT", "+ PRESETS", "+ REC", "+ ARP", "+ SAVE",
+                           "+ LFO", "+ ENV", "KEY + SEL"};
+    const char *right[9] = {"BREAK", "PAGE MENU", "PATTERN", "CLEAR PATTERN", "RANDOM PATTERN",
+                            "UNDO / REDO", "FX OR SEQ ONLY", "PAGE GUIDE", "RESET KEY SETTINGS"};
+    char context[48], value[16];
     uint32_t i, band;
-    for (band = 0; band < 2u; band++) {
-        cv_begin(240, 52, C_BLACK);
-        for (i = band * 4u; i < band * 4u + 4u; i++) {
-            const char *a = L[i][0], *b = L[i][1];
-            if (i == 1u && ui.page == PG_EDIT)
-                b = "ZOOM TIMELINE";
-            if (i == 3u && ui.page == PG_SEQ)
-                b = "CLEAR LANE";
-            if (ui.page == PG_ARP && i == 7u) {
-                a = "+ BLACK KEY";
-                b = "HOLD ITS EFFECT";
-            } else if (i == 7u && (ui.page == PG_SEQ || ui.page == PG_FX)) {
-                a = "+ LFO";
-                b = "A/B COMPARE";
-            } else if (i == 7u) {
-                a = "+ ENV";
-                b = "PAGE GUIDE";
-            }
-            if (ui.page == PG_FX && i >= 6u) {
-                a = i == 6u ? "+ FX" : "+ LFO";
-                b = i == 6u ? "BYPASS SLOT" : "A/B COMPARE";
-            }
-            cv_text(10, (int32_t)(i % 4u) * 13, &FONT_XS, a, C_HI);
-            cv_text(104, (int32_t)(i % 4u) * 13, &FONT_XS, b, C_WHITE);
+    help_context(context);
+    if (ui.page == PG_EDIT)
+        right[1] = "CHANGE TRACK";
+    else if (ui.page == PG_ARP)
+        right[1] = "SELECT SHOWN KEY";
+    else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)
+        right[1] = "PACK PART / ITEM";
+    else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
+        right[1] = "SELECT DEVICE";
+    else if (ui.page == PG_GLOBAL)
+        right[1] = "GLOBAL ITEM";
+    else if (ui.page == PG_FX)
+        right[1] = "FX SLOT / PART";
+    else if (ui.page == PG_SEQ)
+        right[1] = "SELECT LANE";
+    else if (ui.page == PG_MIX)
+        right[1] = "MIXER ITEM";
+    else if (home_page())
+        right[1] = "HOME PART";
+    if (key_tuned() >= 0) {
+        left[8] = "+ FX";
+        right[8] = "KEY LOOP / SLICE FX";
+    } else if (ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
+        right[0] = "JOG THE RECORD";
+    if (ui.page == PG_EDIT) {
+        right[0] = "ZOOM TIMELINE";
+        right[3] = "PUNCH SELECTED ITEM";
+    } else if (ui.page == PG_SEQ)
+        right[3] = "CLEAR LANE";
+    if (ui.page == PG_TAP)
+        right[1] = "NO PAGE MENU";
+    if (ui.page == PG_ARP && arp_kind == AK_PAD)
+        right[2] = "PAD EFFECT";
+    else if (ui.page == PG_ARP && (arp_kind == AK_LOOP || arp_kind == AK_SHOT))
+        right[2] = "KEY LOOP / SHOT";
+    else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS)
+        right[2] = "PAD EFFECT";
+    if (ui.page == PG_FX || ui.page == PG_SEQ)
+        right[6] = "A/B COMPARE";
+    if (key_tuned() >= 0) {
+        /* FX with a held white key changes that key between its loop and slice effect. */
+    } else if (ui.page == PG_FX) {
+        left[8] = "+ FX";
+        right[8] = "BYPASS SLOT";
+    } else if (ui.page == PG_ARP && arp_kind == AK_PAD) {
+        left[8] = "+ FX";
+        right[8] = "SET PAD TARGET";
+    } else if (ui.page == PG_ARP) {
+        left[8] = "+ FX";
+        right[8] = "OPEN FX PAGE";
+    } else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK) {
+        left[8] = "SEL";
+        right[8] = "CONNECT / APPROVE";
+    } else if (ui.page == PG_EDIT && ed.lvl == ED_SESSION) {
+        left[8] = "+ WHITE KEY";
+        right[8] = "ADD / REMOVE CHAIN";
+    } else if (ui.page == PG_EDIT || ui.page == PG_SEQ || ui.page == PG_TAP) {
+        left[8] = "";
+        right[8] = "";
+    }
+
+    for (band = 0; band < 4u; band++) {
+        int32_t top = (int32_t)band * 60;
+        cv_begin(240, 60, C_BLACK);
+        if (!band) {
+            cv_text(8, 4, &FONT_B, "SEL COMBINATIONS", C_WHITE);
+            cv_text(8, 24, &FONT_T, context, C_HI);
+            cv_text(8, 34, &FONT_XS, "RELEASE SEL TO RETURN", C_GRAY);
+            cv_rect(8, 42, 224, 1, C_LINE);
         }
-        cv_blit(0, 88u + band * 52u);
+        for (i = 0; i < 9u; i++) {
+            int32_t y = i == 0u ? 45 : i <= 3u ? 63 + ((int32_t)i - 1) * 16 :
+                        i <= 6u ? 123 + ((int32_t)i - 4) * 16 : 183 + ((int32_t)i - 7) * 16;
+            if (!left[i][0])
+                continue;
+            if (y < top || y + 14 > top + 60)
+                continue;
+            cv_rect(8, y - top, 224, 14, i & 1u ? C_BLACK : C_BLOCK);
+            cv_text(13, y - top + 2, &FONT_XS, left[i], C_HI);
+            cv_text(112, y - top + 2, &FONT_XS, right[i], C_WHITE);
+        }
+        if (band == 3u) {
+            cv_rect(8, 216 - top, 224, 1, C_LINE);
+            for (i = 0; i < 4u; i++) {
+                value[0] = 0;
+                const char *name = foot_knob(i, value);
+                int32_t x = 4 + (int32_t)i * 60;
+                cv_text(x + 2, 219 - top, &FONT_XS, name && name[0] ? name : "-", C_HI);
+                cv_text(x + 2, 230 - top, &FONT_XS, value[0] ? value : "-", C_WHITE);
+            }
+        }
+        cv_blit(0, (uint32_t)top);
     }
 }
 
@@ -1988,20 +2080,78 @@ static void sp_cat(const char *s)
 }
 static void screen_text(int all)         /* into sp_buf: the screen's name, its knobs; all: the transport too */
 {
-    static const char *const SELC[8] = {"ALGORITHM BREAK", "PRESETS PATTERN", "REC CLEAR PATTERN", "ARP RANDOM PATTERN",
-                                        "SAVE UNDO OR REDO", "KEY RESETS THE KEY", ""};
     uint32_t i;
-    char t[24];
+    char t[48], k[8];
     brk_status_t ss;
     brk_status(&ss);
     sp_buf[0] = 0;
-    if (ui.help) {                       /* SEL alone: its combinations */
-        sp_cat("SEL BUTTON COMBINATIONS: SEL WITH");
-        for (i = 0; SELC[i][0]; i++) {
-            sp_cat(i ? ", " : " ");
-            sp_cat(i == 0u && ui.page == PG_EDIT ? "ALGORITHM ZOOM" : SELC[i]);
+    if (ui.help) {                       /* SEL held: this page's combinations and shifted knobs */
+        sp_cat("SEL HELD. ");
+        help_context(t);
+        sp_cat(t);
+        sp_cat(". ALGORITHM ");
+        sp_cat(ui.page == PG_EDIT ? "ZOOMS TIMELINE" : ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH
+                ? "JOGS THE RECORD" : "CHANGES BREAK");
+        sp_cat(". SELECT ");
+        if (ui.page == PG_EDIT)
+            sp_cat("CHANGES TRACK");
+        else if (ui.page == PG_ARP)
+            sp_cat("SELECTS SHOWN KEY");
+        else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)
+            sp_cat("CHANGES PACK PART OR ITEM");
+        else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
+            sp_cat("SELECTS DEVICE");
+        else if (ui.page == PG_GLOBAL)
+            sp_cat("CHANGES GLOBAL ITEM");
+        else if (ui.page == PG_FX)
+            sp_cat("SELECTS FX SLOT OR PART");
+        else if (ui.page == PG_SEQ)
+            sp_cat("SELECTS LANE");
+        else if (ui.page == PG_MIX)
+            sp_cat("SELECTS MIXER ITEM");
+        else if (ui.page == PG_TAP)
+            sp_cat("HAS NO PAGE MENU");
+        else
+            sp_cat("OPENS PAGE MENU");
+        sp_cat(". PRESETS ");
+        if (ui.page == PG_ARP && arp_kind == AK_PAD)
+            sp_cat("CHANGES PAD EFFECT");
+        else if (ui.page == PG_ARP)
+            sp_cat("SELECTS LOOP OR SHOT");
+        else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS)
+            sp_cat("CHANGES PAD EFFECT");
+        else
+            sp_cat("CHANGES PATTERN");
+        sp_cat(". REC ");
+        sp_cat(ui.page == PG_EDIT ? "PUNCHES SELECTION" : ui.page == PG_SEQ ? "CLEARS LANE" : "CLEARS PATTERN");
+        sp_cat(". ARP RANDOMIZES PATTERN. SAVE UNDOES OR REDOES. ENV OPENS OR CLOSES PAGE GUIDE.");
+        if (ui.page == PG_FX || ui.page == PG_SEQ)
+            sp_cat(" LFO COMPARES A AND B.");
+        if (key_tuned() >= 0)
+            sp_cat(" FX CHANGES KEY LOOP OR SLICE FX.");
+        else if (ui.page == PG_FX)
+            sp_cat(" FX BYPASSES SLOT.");
+        else if (ui.page == PG_ARP)
+            sp_cat(arp_kind == AK_PAD ? " FX SETS PAD TARGET." : " FX OPENS FX PAGE.");
+        else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
+            sp_cat(" SELECT CONNECTS OR APPROVES.");
+        else if (ui.page == PG_EDIT && ed.lvl == ED_SESSION)
+            sp_cat(" WHITE KEY ADDS OR REMOVES CHAIN.");
+        else
+            sp_cat(" KEY RESETS KEY SETTINGS.");
+        for (i = 0; i < 4u; i++) {
+            const char *n = foot_knob(i, t);
+            if (n && n[0]) {
+                sp_cat(". K");
+                int_text((int32_t)i + 1, k);
+                sp_cat(k);
+                sp_cat(" ");
+                sp_cat(n);
+                sp_cat(" ");
+                sp_cat(t[0] ? t : "-");
+            }
         }
-        sp_cat(".");
+        sp_cat(". RELEASE SEL TO RETURN.");
         return;
     }
     if (ui.shown >= 100 && !ui.key_layer && duo_keys(&ss, brk_get_break())) {   /* the split view: both */
@@ -2055,6 +2205,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
 static void speak(uint32_t now)
 {
     static uint32_t ctx_was, play_was;
+    static uint8_t help_was;
     static int32_t shown_was = -1;
     uint32_t ctx, play = (uint32_t)playing_now();
     if (ann_on() && !ui.intro && !demo.on && !(up.on && !up.done)) {
@@ -2065,14 +2216,16 @@ static void speak(uint32_t now)
         if (ann_where()) {
             screen_text(1);
             ann_say(sp_buf, 0, ANN_NOW);
-        } else if (ctx != ctx_was && !(ui.shown < 0 && shown_was >= 0 && ctx - (uint32_t)(ui.shown + 1) ==
-                                       ctx_was - (uint32_t)(shown_was + 1))) {   /* (a key or pad let go: quiet) */
+        } else if (ctx != ctx_was && !(help_was && !ui.help) &&
+                   !(ui.shown < 0 && shown_was >= 0 && ctx - (uint32_t)(ui.shown + 1) ==
+                     ctx_was - (uint32_t)(shown_was + 1))) {   /* (a held overlay closes: keep its action announcement) */
             screen_text(0);
             ann_later(sp_buf, ANN_NOW, 200u, now);
         } else if (play != play_was)
             ann_say(play ? "PLAY" : "STOP", 0, ANN_NOW);
         ctx_was = ctx;
         play_was = play;
+        help_was = ui.help;
         shown_was = ui.shown;
     }
     ann_tick(now);
@@ -2164,7 +2317,7 @@ void app_frame(void)
         lcd_fill(0, 0, 240, 240, C_BLACK);
         ui.redraw = RG_ALL;
     }
-    if ((ui.page == PG_TAP) != (ui.drawn_page == PG_TAP)) {   /* into or out of TAP: the whole screen again */
+    if (!ui.help && (ui.page == PG_TAP) != (ui.drawn_page == PG_TAP)) {   /* into or out of TAP: the whole screen again */
         lcd_fill(0, 44, 240, 148, C_BLACK);
         ui.redraw = RG_ALL;
     }
@@ -2186,11 +2339,11 @@ void app_frame(void)
         drawn_nw = nw;
     }
     ui.drawn_page = ui.page;
-    if (ui.page == PG_TAP && now - ui.panel_drawn >= 40u)   /* TAP: the metronome swings, ~25 times a second */
+    if (!ui.help && ui.page == PG_TAP && now - ui.panel_drawn >= 40u)   /* TAP: the metronome swings, ~25 times a second */
         ui.redraw |= RG_BLOCKS;
     if (ui.ntaps && now - ui.taps[(ui.ntaps - 1u) % TAPS] > 2000u) {   /* a pause: the run is over */
         ui.ntaps = 0u;
-        ui.redraw |= ui.page == PG_TAP ? RG_BLOCKS : 0;
+        ui.redraw |= !ui.help && ui.page == PG_TAP ? RG_BLOCKS : 0;
     }
     if (ui.lobo_t) {                     /* RESET ALL's screen: 3 s, or until a key or button (after its own turn) */
         if (now - ui.lobo_t > 3000u || (ui.touched && now - ui.lobo_t > 500u)) {
@@ -2216,7 +2369,8 @@ void app_frame(void)
             wave_click_active = 1u;
         }
         if (wave_click_active && now - wave_click_at < 180u && now - wave_drawn >= 33u)
-            ui.redraw |= RG_WAVE;
+            if (!ui.help)
+                ui.redraw |= RG_WAVE;
     } else {
         wave_click_beat = 0xFFFFFFFFu;
         wave_click_at = 0u;
@@ -2228,18 +2382,19 @@ void app_frame(void)
         ui.last_slice = st.slice;
         ui.last_layer = st.layer;
         ui.last_half = st.half;
-        ui.redraw |= RG_WAVE | RG_BLOCKS;
+        if (!ui.help)
+            ui.redraw |= RG_WAVE | RG_BLOCKS;
     }
     if (ui.keys != ui.last_keys) {
         ui.last_keys = ui.keys;
         ui.redraw |= RG_BLOCKS;
     }
-    if ((ui.page == PG_SPLIT || ui.page == PG_LOOP) &&
+    if (!ui.help && (ui.page == PG_SPLIT || ui.page == PG_LOOP) &&
         now - ui.panel_drawn >= (ui.page == PG_SPLIT && !set.split ? 66u : 200u)) /* the off cue animates; other panels redraw at 5 Hz */
         ui.redraw |= RG_BLOCKS;
-    if (ui.page == PG_GLOBAL && now - ui.panel_drawn >= 100u)   /* GLOBAL's lights, the clock's beats: 10 a second */
+    if (!ui.help && ui.page == PG_GLOBAL && now - ui.panel_drawn >= 100u)   /* GLOBAL's lights, the clock's beats: 10 a second */
         ui.redraw |= RG_BLOCKS;
-    if (ui.page == PG_MIX && now - ui.mix_drawn >= 33u)   /* the MIXER's meters: about 30 times a second */
+    if (!ui.help && ui.page == PG_MIX && now - ui.mix_drawn >= 33u)   /* the MIXER's meters: about 30 times a second */
         ui.redraw |= RG_BLOCKS;
     brk_fx_watch(ui.page == PG_FX || ui.page == PG_ARP ? eng_slot(fxk()) : BRK_FX_ALL);   /* (the engine meters it alone) */
     {                                    /* ARP: a key on or let go, a voice quiet: its view and the foot */
@@ -2249,7 +2404,7 @@ void app_frame(void)
         brk_ly_status(&ls);
         pv = (pfx_on() | brk_fx_pad_busy() << 16 | (uint32_t)(eng_slot(fxk()) < BRK_FX_ALL) << 24) ^
              (uint32_t)(ls.on | ls.pend << 4) << 25;
-        if (pv != pfx_seen && ui.page == PG_ARP)
+        if (!ui.help && pv != pfx_seen && ui.page == PG_ARP)
             ui.redraw |= RG_BLOCKS | RG_FOOT;
         pfx_seen = pv;
     }
@@ -2260,7 +2415,7 @@ void app_frame(void)
             app_warn("OVERLOAD", "FX SLOT BYPASSED");
         shed_seen = sh;
     }
-    if ((ui.page == PG_FX || ui.page == PG_ARP) && (usl(fxk())->type != FXT_EMPTY || arp_kind != AK_PAD) &&
+    if (!ui.help && (ui.page == PG_FX || ui.page == PG_ARP) && (usl(fxk())->type != FXT_EMPTY || arp_kind != AK_PAD) &&
         now - ui.panel_drawn >= 66u)
         ui.redraw |= RG_BLOCKS;          /* an effect focused (or the layer): its picture, about 15 times a second */
     if (foot_dirty) {
@@ -2285,7 +2440,10 @@ void app_frame(void)
             int will_home_roller = ui.page == PG_HOME && want >= PAD_ROLL8 && want <= PAD_ROLL32;
             int was_wave_dub = ui.shown == PAD_DUB && ui.page != PG_TAP && ui.page != PG_ARP && !nowave();
             int will_wave_dub = want == PAD_DUB && ui.page != PG_TAP && ui.page != PG_ARP && !nowave();
-            if ((want >= 0) != (ui.shown >= 0) || want < -1 || ui.shown < -1) {
+            if (want == -2 || ui.shown == -2) {
+                lcd_fill(0, 0, 240, 240, C_BLACK);
+                ui.redraw |= RG_ALL;
+            } else if ((want >= 0) != (ui.shown >= 0) || want < -1 || ui.shown < -1) {
                 lcd_fill(0, key_full() ? 44 : 86, 240, key_full() ? 148 : 106, C_BLACK);   /* (no waveform: all of it) */
                 if (ui.guide)
                     ui.guide_redraw = 1u;    /* the held-view clear also wipes the static tutorial panel */
@@ -2298,7 +2456,7 @@ void app_frame(void)
     }
     if (!(ui.shown >= 100 && duo_keys(&st, b)))
         ui.redraw |= (uint8_t)gt_off();  /* the split view over: its tears gone, the parts under them again */
-    if (ui.shown != -1) {                /* the animation runs at about 30 frames a second (the help card stays) */
+    if (ui.shown != -1) {                /* the animation runs at about 30 frames a second (the held view stays) */
         if (ui.shown == PAD_TAPESTOP)
             ui.reel += 0.06f * st.tape;
         if (ui.shown >= 0 && now - ui.fx_drawn >= 33u)
@@ -2321,7 +2479,15 @@ void app_frame(void)
         ui.last_hdr = hdr;
         ui.redraw |= RG_HEAD | (ui.page == PG_TAP ? RG_BLOCKS : 0);
     }
-    ui.redraw |= (uint8_t)gt_tick(now);  /* the split view's tears: where one moved or went, the parts under it again */
+    if (!ui.help)
+        ui.redraw |= (uint8_t)gt_tick(now);  /* the split view's tears: where one moved or went, the parts under it again */
+    if (ui.help) {
+        if (ui.redraw || ui.guide_redraw)
+            draw_help();
+        ui.redraw = 0u;
+        ui.guide_redraw = 0u;
+        return;
+    }
     if (ui.redraw & RG_HEAD)
         draw_head(&st, b, now);
     /* The guide replaces the header and tabs while staying over the live page. */

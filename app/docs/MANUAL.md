@@ -77,8 +77,7 @@ the MIXER route's IN AT, or a pattern on the other pages; with SEL held it keeps
 ARP where it selects the shown effect, loop or shot.
 It no longer changes the break. **SEQ is where the pattern is sequenced**
 (the break's steps and the kick, snare and hat lanes), **EDIT is your recordings** (the session editor: §5); the white keys play slices everywhere but SEQ, EDIT and ENV (tap tempo). **SEL +
-PRESETS is the pattern on every page** but ARP (the shown key's effect, loop or shot). A page's button pressed again is its next part. **Press SEL** alone and the strip
-lists its combinations (SEL again, or any other button, key or knob, closes it). **SEL + ENV** opens a feature guide
+PRESETS is the pattern on every page** but ARP (the shown key's effect, loop or shot). A page's button pressed again is its next part. **Hold SEL** to show the current page's combinations full screen with its shifted knob names and values; release SEL to return. **SEL + ENV** opens a feature guide
 for the current page. It stays open as you navigate, describes each page and section, and closes in place when you press
 SEL + ENV again. The guide is also advertised on the power-on screen. On SEQ or FX,
 **SEL + LFO** stores the current pattern or master FX slot as A; make a change, then press SEL + LFO again
@@ -86,8 +85,6 @@ to swap between the stored A and the current B. The screen reader announces “A
 Choosing a different pattern or FX slot stores a new A. Undoing an edit or moving FX slots invalidates the comparison; store A again to compare. The snapshot is temporary (RAM only) and is not saved by SAVE. **SEL + SAVE** swaps the last
 supported edit back and forth (undo/redo): pattern steps and lanes, and a master
 FX slot's settings. The control map (§11) shows all of it at once.
-
-![SEL pressed: its combinations on the strip; the HOME knobs](img/screen-selhelp.png "SEL pressed")
 
 ### The demo
 
@@ -120,7 +117,7 @@ speaks with its own voice, or hands the words to your own screen reader (VoiceOv
 - A knob says its name and value when it stops turning. Every message on the screen is said (saved, cleared, next
   pattern, next break), and PLAY says play or stop.
 - Warnings are heard whole: an FX slot bypassed for overload, nothing to undo.
-- SEL pressed alone reads its combinations. SEL + SAVE announces the recovered edit; SEL + LFO announces when A is stored or swapped.
+- While SEL is held, the reader announces the current page's combinations and shifted knobs. SEL + SAVE announces the recovered edit; SEL + LFO announces when A is stored or swapped.
 
 The words CHOPPAH sends are spelled out in full (CMPLX is complexity, R16 is the 1/16 roll pad, 3/16 is three
 sixteenths); the list lives on this site and costs the FM-1 no space. The reader page needs nothing installed.
@@ -133,7 +130,7 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 | White keys | Slices 1–16. Playing: at the next snap point (GLOBAL: 1 slice, an 8th on the 2-bar breaks, by default; OFF, 1/8 … 4 slices). Stopped: at once. Held: the key loops (below), playing or stopped |
 | ALGORITHM | Next / previous break on every page except EDIT (timeline zoom); while the SCRATCH effect pad is held outside EDIT: jog the record (§4) |
 | ENV | **Tap tempo**, a page of its own (below) |
-| SEL (pressed alone) | The combinations card: every SEL combination on the strip. SEL used with something else (SEL + a knob, SEL + PRESETS, SEL + REC…) does that instead |
+| SEL (held) | Full-screen combinations for the current page and its shifted knob assignments; release SEL to return |
 | SEL + PRESETS | The pattern; on ARP, the shown pad's effect or loop / shot selection instead |
 | SEL + SAVE | **Undo** the last pattern wipe (SEL + ARP, SEL + REC, a drum lane's FILL, CLR / 4X4 or COPY); again: redo |
 | OCT− / OCT+ | Pitch in semitones (hold to go faster). Both: back to 0 |

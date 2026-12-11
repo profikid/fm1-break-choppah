@@ -35,10 +35,10 @@ said STP PAD. MODE TAPE
 key b6 up
 wait 400
 said_none
-tap SEL
+press SEL
 wait 400
-said SEL BUTTON COMBINATIONS
-tap SEL
+said SEL HELD
+release SEL
 wait 400
 said HOME
 tap PLAY

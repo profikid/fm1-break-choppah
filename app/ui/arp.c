@@ -137,7 +137,6 @@ static void ly_loop_key(uint32_t i, int down, uint32_t btn, uint32_t now)
             ly_part = 0u;
         arp_li = (uint8_t)i;
         if (btn & 1u << B_SEL) {         /* SEL + the key: restart from bar 1 at the next bar (a drop) */
-            ui.tap_combo = 1u;
             lk_mode[i] = 0u;
             ly_lat |= b;
             brk_ly_restart(i);
@@ -260,7 +259,6 @@ static void arp_keys(uint32_t *kdn, uint32_t *kup, uint32_t btn, uint32_t now)
         else {
             if (btn & 1u << B_SEL) {     /* SEL + the key: latched, or let go */
                 pfx_latched ^= (uint16_t)b;
-                ui.tap_combo = 1u;
             } else
                 pfx_held |= (uint16_t)b;
             pfx_say(i);

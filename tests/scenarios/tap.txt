@@ -1,6 +1,6 @@
 # CHOPPAH: tap tempo on ENV (a white key tap takes ~90 ms here: 285 ms between = 375 ms a beat), K4 the click's level (0 off). The tempo
 # follows from the second tap (the mean of the last eight); a 2 s pause starts again; K1 / K2 set it, K3 halves or
-# doubles. SEL taps nothing now: pressed alone it opens the SEL combinations card
+# doubles. Hold SEL to show the current page's combinations full screen; release to return.
 #   app/build/host/choppah_host tests/scenarios/tap.txt app/build/scenarios
 wait 2600
 tap PLAY
@@ -46,11 +46,11 @@ tap HOME
 wait 200
 expect page 0
 shot t_home_after.png
-tap SEL
+press SEL
 wait 200
 expect help 1
 expect_bpm 161 162
-tap SEL
+release SEL
 wait 200
 expect help 0
 press SEL
@@ -58,10 +58,11 @@ turn SELECT 1 10
 release SEL
 wait 200
 expect help 0
-tap SEL
+press SEL
 wait 100
 expect help 1
 tap HOME
+release SEL
 wait 100
 expect help 0
 tap ENV

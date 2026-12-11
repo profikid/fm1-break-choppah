@@ -1,7 +1,7 @@
 # CHOPPAH: SELECT picks the page menu; ALGORITHM changes the break except on EDIT (timeline zoom; SCRATCH jog outside EDIT).
 # PRESETS keeps its page-specific task; SEL + PRESETS is the pattern on other pages;
 # the SEQ drum lanes' K1-K4 (FILL, ROTATE, CLR / 4X4, COPY); SEL + SAVE undoes (and redoes); HOME K3 FX, K4
-# COMPLEXITY; SEL pressed alone shows its combinations; the drums' route lives on the MIXER only
+# COMPLEXITY; holding SEL shows full-screen current-page combinations; the drums' route lives on the MIXER only
 #   app/build/host/choppah_host tests/scenarios/controls.txt app/build/scenarios
 wait 2600
 tap GLO
@@ -138,11 +138,11 @@ turn K3 -10 10
 turn K4 12 10
 wait 300
 shot h_k34.png
-tap SEL
+press SEL
 wait 300
 expect help 1
 shot sel_help.png
-tap SEL
+release SEL
 wait 200
 expect help 0
 tap LFO
@@ -156,10 +156,10 @@ expect page 4
 expect ed_lvl 0
 tap FX
 wait 100
-tap SEL
+press SEL
 wait 300
 shot sel_help_fx.png
-tap SEL
+release SEL
 wait 200
 tap HOME
 wait 150

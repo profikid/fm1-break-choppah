@@ -182,7 +182,8 @@ When a feature or module is OFF, every knob that controls that feature must be v
 ### 3.3 SEL modifier
 
 - SEL is the shift/modifier key.
-- SEL combinations must be discoverable through the existing help strip.
+- While SEL is held, show the current page's combinations full screen with its shifted knob names and values; releasing SEL returns to the page.
+- The full-screen combinations view must identify the current page or section and remain current as the user navigates while holding SEL.
 - SEL + control may expose a secondary operation, but the normal and modified operation must remain unambiguous.
 - Holding SEL must never cause a control to change meaning without immediate visual indication.
 
