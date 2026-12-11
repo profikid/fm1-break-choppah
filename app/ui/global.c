@@ -958,7 +958,7 @@ static void glo_pitch(int32_t y)
 {
     const brk_break_t *b = brk_get_break();
     float sps = key_sps(b), ratio = pitch_keeps() ? 1.0f : brk_exp2f((float)set.pitch * (-1.0f / 12.0f));
-    float slice_ms = 150000.0f * sps / (float)(set.tempo_x10 ? set.tempo_x10 : 1700u);
+    float slice_ms = 150000.0f * sps / (float)(set.tempo_x10 ? set.tempo_x10 : APP_DEFAULT_TEMPO_X10);
     int32_t w = (int32_t)(120.0f * ratio + 0.5f), x, g;
     uint32_t sn = snap_index(), k;
     char t[16], v[12];

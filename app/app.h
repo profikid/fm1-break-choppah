@@ -9,6 +9,7 @@
 
 #define APP_NAME "CHOPPAH"
 #define APP_TAGLINE "AMEN CHOPPER"
+#define APP_DEFAULT_TEMPO_X10 1600u     /* 160 BPM */
 #define APP_SPLASH_RGB RGB(255, 184, 70)
 #define APP_SYS_TEXT                     /* the platform's own screens (crash, safe mode, update, calibration) write in
                                           * CHOPPAH's faces (app_sys_* in app.c): fm1-base's own 15- and 31-pixel ones

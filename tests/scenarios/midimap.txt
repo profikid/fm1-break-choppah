@@ -40,7 +40,20 @@ expect pads 1
 midi USB 81 40 00
 wait 60
 expect pads 0
-# CC 24-39: slot 1's MIX (CC 27)
+# CC 24-39: an empty slot ignores its MIX (CC 27)
+midi USB B1 1B 00
+wait 60
+expect fx1_mix 127
+midi USB B0 1B 7F
+wait 60
+expect fx1_mix 127
+# populate slot 1 before testing its MIX CC and the channel filter
+tap FX
+wait 100
+turn PRESET 1 10
+wait 100
+tap HOME
+wait 100
 midi USB B1 1B 00
 wait 60
 expect fx1_mix 0

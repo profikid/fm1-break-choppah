@@ -131,7 +131,7 @@ turn ALGO 1 10
 wait 300
 expect brk 0
 # ALGORITHM never changes tempo; tempo remains on TAP's K1 / K2.
-expect_bpm 169 171
+expect_bpm 159 161
 tap HOME
 wait 100
 turn K3 -10 10

@@ -410,7 +410,7 @@ static void settings_defaults(void)
         z[k] = 0u;
     set.magic = SET_MAGIC;
     set.rsv = BRK_BANK_SCHEMA;            /* reserved byte: old saves have zero and need break-index migration */
-    set.tempo_x10 = 1700u;               /* jungle tempo */
+    set.tempo_x10 = APP_DEFAULT_TEMPO_X10;
     set.swing = 50u;
     set.gen.anchor = 0.7f;
     set.gen.roll = 0.3f;
