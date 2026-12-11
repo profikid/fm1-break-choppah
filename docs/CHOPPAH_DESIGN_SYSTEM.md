@@ -204,13 +204,12 @@ Every page specification must define: purpose, entry/exit, sections, selection/f
 
 Purpose: the primary live break-playing view.
 
-Parts: **PERFORM → SPLIT (MAIN / B) → GENERATOR → LOOP**.
+Parts: **PERFORM → SPLIT (MAIN / B) → GENERATOR**. The HOME LOOP tab is removed; pack loop settings remain part of the pack configuration.
 
 - PERFORM is the default playable view.
 - SPLIT presents two breaks as a performance relationship, not as a separate instrument. Each half identifies its current LIVE / SOLO / MUTED / OFF state; a break change waiting for the bar line is explicitly marked NEXT BAR.
 - GENERATOR rearranges the currently loaded break while retaining the break as the sound source.
 - GENERATOR K3 ROLL and K4 FILL report OFF at zero and remain editable so they can be re-enabled; K1 COMPLEXITY and K2 ANCHOR remain ordinary numeric controls at zero. Do not dim the whole page or treat zero as unavailable.
-- LOOP exposes the pack break's own loop window.
 - SELECT walks the parts and their sub-items; HOME advances parts.
 - A held slice or pad view has priority over the background page.
 
@@ -327,7 +326,6 @@ The following registry is the current as-built baseline, not a claim that every 
 | HOME / GENERATOR | COMPLEXITY | ANCHOR | ROLL | FILL | ROLL/FILL at zero display OFF; knobs remain editable to re-enable |
 | HOME / SPLIT MAIN | SPLIT MODE | BREAK B | BAR OF A | BAR OF B | Main split context |
 | HOME / SPLIT B or SEL + knob | OPTION | B TEMPO | B PITCH | B LEVEL | Secondary context must be indicated |
-| HOME / LOOP | LENGTH | FROM | PITCH | GAIN | Pack break only |
 | FX / slot MAIN | effect-specific | effect-specific | effect-specific | MIX / SEND / FREQ | Exact names by effect are listed below |
 | FX / slot MORE | effect-specific | effect-specific | effect-specific | effect-specific / MIX | Use effect metadata and foot labels |
 | FX / slot MOD | RATE | DEPTH | TARGET | MIX | PRESETS selects SHAPE |
