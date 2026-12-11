@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // Capture the same EDIT session screen from two emulator builds for PR review.
 // Usage: node run.mjs <emulator-directory> <output.png>
-const { spawn } = require("node:child_process");
-const { setTimeout: sleep } = require("node:timers/promises");
-const puppeteer = require("puppeteer-core");
+import { spawn } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const puppeteer = require(process.env.PUPPETEER_CORE_PATH || "puppeteer-core");
 const [emuDir, output] = process.argv.slice(2);
 if (!emuDir || !output) throw new Error("usage: run.mjs <emulator-directory> <output.png>");
 const port = 8765;
