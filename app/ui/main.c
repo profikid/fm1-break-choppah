@@ -2234,7 +2234,8 @@ void app_frame(void)
         ui.last_keys = ui.keys;
         ui.redraw |= RG_BLOCKS;
     }
-    if ((ui.page == PG_SPLIT || ui.page == PG_LOOP) && now - ui.panel_drawn >= 200u)   /* their panels: 5 a second */
+    if ((ui.page == PG_SPLIT || ui.page == PG_LOOP) &&
+        now - ui.panel_drawn >= (ui.page == PG_SPLIT && !set.split ? 66u : 200u)) /* the off cue animates; other panels redraw at 5 Hz */
         ui.redraw |= RG_BLOCKS;
     if (ui.page == PG_GLOBAL && now - ui.panel_drawn >= 100u)   /* GLOBAL's lights, the clock's beats: 10 a second */
         ui.redraw |= RG_BLOCKS;
