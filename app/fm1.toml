@@ -15,7 +15,7 @@ usb_audio_out = false
 words = "words.tsv"
 include = ["dsp"]
 o2 = ["dsp/*.c"]               # the DSP units, each built separately
-o2_cflags = ["-Os"]             # size-optimize the DSP so the redesigned two-line DUB fits the app slot
+o2_cflags = ["-Oz"]            # minimize DSP code size; the app image was 200 B over the FM-1 slot
 unity_opt = "z"                # the platform, app and UI at -Oz: smaller
 backup = true                  # backup and restore over USB (fm1-base device/backup.c; app.h APP_BACKUP_OBJS): the hub's
                                # snapshots (choppah.app/hub/snapshots, PRD_PACKS §10.12) and the site's backup page
