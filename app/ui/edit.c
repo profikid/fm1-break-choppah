@@ -1817,12 +1817,16 @@ static void ed_draw_session_overview(const brk_status_t *st)
         char t[4];
         uint16_t bg, ink;
         int selected = i == ed.session_bar;
-        int playing = rp.run && pattern == set.pattern % NPAT;
+        int playing = 0;
+        if (rp.run && pattern == set.pattern % NPAT) {
+            int32_t now = rc_tick(st) - (int32_t)rp.t0;
+            playing = now >= 0 && local == (uint32_t)now / ED_BAR_T;
+        }
         ed_overview_col(i, first, count, &x, &w);
         if (selected) {
             bg = C_HI;
             ink = C_BLACK;
-            cv_rect(x + 1, body_y, w > 1 ? w - 1 : 1, body_h, rgb_mix(C_HI, C_BLACK, 224u));
+            cv_rect(x, body_y, w, body_h, rgb_mix(C_HI, C_BLACK, 224u));
         } else if (playing) {
             bg = C_BLOCK;
             ink = C_HI;
@@ -1831,7 +1835,7 @@ static void ed_draw_session_overview(const brk_status_t *st)
             ink = C_DIM;
         }
         if (local == 0u || w >= 8) {
-            cv_rect(x + 1, ED_TRACK_TOP, w > 1 ? w - 1 : 1, ED_OV_HEAD - 1, bg);
+            cv_rect(x, ED_TRACK_TOP, w, ED_OV_HEAD - 1, bg);
             if (local == 0u) {
                 t[0] = 'P';
                 int_text((int32_t)pattern + 1, t + 1);
@@ -2120,8 +2124,7 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
         if (ed.pat != set.pattern % NPAT || (ed.lvl == ED_PATTERN && bar != ed.bar && bar < pat_bars(ed.pat)) ||
             (ed.lvl == ED_SESSION && !ed.hold)) {
             ed.pat = (uint8_t)(set.pattern % NPAT);
-            if (bar < pat_bars(ed.pat))
-                ed.bar = (uint8_t)bar;
+            ed.bar = (uint8_t)(bar < pat_bars(ed.pat) ? bar : 0u);
             if (ed.lvl == ED_SESSION)
                 ed.session_bar = (uint8_t)(ed.pat * RC_BARS_MAX + ed.bar);
             ui.redraw |= RG_BLOCKS | RG_FOOT;
