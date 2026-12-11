@@ -1,5 +1,6 @@
 # CHOPPAH: six slots in the chain (PRD A-49i) and BAND GATE (A-49j). FX again walks to slot 5; PRESETS puts BAND GATE
-# in it (open: its picture, what passes with it shut); MORE's K3 is its TRIGGER (STEP: K1 becomes the PATTERN); slot
+# in it (open: keyed-band response, threshold and release); MAIN K3 is GATES, MORE K1 RANGE and K4 TRIGGER (STEP:
+# MAIN K1 becomes the PATTERN); slot
 # 6 takes an effect too; CHAIN's K1-K4 are slots 1-4's mixes and SEL + K1 / K2 slots 5 and 6's; an MB COMP open keeps
 # its own view with the six slots as two columns of short lines; the MIXER lights six
 #   app/build/host/choppah_host tests/scenarios/bandgate.txt app/build/scenarios
@@ -21,16 +22,17 @@ wait 300
 expect fx_type 14
 expect bg_trig 0
 shot g_gate.png
-# the key down to the kick's band, a deeper range
+# the key down to the kick's band, GATES to ALL, then a deeper RANGE on MORE
 turn K2 -6 10
-turn K3 10 10
+turn K3 -1 10
 wait 300
 shot g_gate_key.png
-# MORE: the trigger to STEP; MAIN's K1 is then its pattern
+# MORE: lower RANGE and change the trigger to STEP; MAIN's K1 is then its pattern
 turn SELECT 1 10
 wait 200
 expect fx_page 1
-turn K3 2 10
+turn K1 10 10
+turn K4 2 10
 wait 300
 expect bg_trig 2
 shot g_gate_more.png
@@ -93,7 +95,7 @@ tap FX
 wait 200
 expect fx_focus 4
 turn SELECT 1 10
-turn K3 1 10
+turn K4 1 10
 wait 200
 expect bg_trig 3
 turn SELECT -1 10

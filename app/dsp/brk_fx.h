@@ -48,10 +48,10 @@
  *            ceiling
  *   BAND GATE a gate keyed on a frequency band (PRD A-49j, after digitalfishphones' Floorfish): threshold (-60..0 dB;
  *            with the STEP trigger its pattern, BRK_BG_PAT_NAME, with SLICE the role, BRK_BG_ROLE_NAME), key (the
- *            band it listens to, 40 Hz .. 16 kHz, an octave wide), range (how far it closes: 0 .. -60 dB); its MORE:
- *            attack, release, the trigger (LEVEL: open while the band is over the threshold; DUCK: closed while it
- *            is; STEP: open on the pattern's 16ths; SLICE: open on the slices of a role, the Slice Map's) and what it
- *            gates (ALL the sound, the BAND alone, BELOW the band, ABOVE it: the rest passes untouched) */
+ *            band it listens to, 40 Hz .. 16 kHz, an octave wide), range (how far it closes: 0 .. -60 dB); MAIN:
+ *            threshold, key and what it gates (ALL the sound, the BAND alone, BELOW the band, ABOVE it: the rest
+ *            passes untouched); MORE: range, attack, release, trigger (LEVEL: open over threshold; DUCK: closed
+ *            while it is; STEP: open on the pattern's 16ths; SLICE: open on the Slice Map's role hits) */
 enum { FXT_EMPTY, FXT_FILTER, FXT_CRUNCH, FXT_DRIVE, FXT_PUNCH, FXT_FLANGER, FXT_RING, FXT_TREMOLO, FXT_REVERB,
        FXT_DELAY, FXT_EQ, FXT_TAPE, FXT_MBCOMP, FXT_CLIP, FXT_BGATE, BRK_NFXT };
 enum { BG_LEVEL, BG_DUCK, BG_STEP, BG_SLICE, BG_TRIGS };   /* BAND GATE's trigger (x[2]) */

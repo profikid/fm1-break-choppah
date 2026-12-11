@@ -397,9 +397,9 @@ The selected effect's metadata defines the labels. Current MAIN assignments:
 | TAPE | DRIVE | WARMTH | WOW | MIX |
 | MB COMP | LOW | MID | HIGH | MIX |
 | CLIP | DRIVE | KNEE | CEILING | MIX |
-| BAND GATE | THRESH / PATTERN / ROLE | KEY | RANGE | MIX |
+| BAND GATE | THRESH / PATTERN / ROLE | KEY | GATES | MIX |
 
-BAND GATE K1 changes its label and meaning with trigger mode (threshold, pattern or Slice Map role). A chain DELAY is DUB: PRESETS cycles its effect like any other FX slot, SEL + PRESETS picks the pattern, and SELECT walks PRESET, CORE, COLOR, MOTION and UTILITY. PRESET is first; its body lists all 12 sounds with the selected one highlighted, K1 selects a sound, and K1's value shows its full name. CORE's TIME turns from 1/16 into stepped 1–80 ms choices at its short end; if a tempo division is capped by the delay pool, K1 shows the time it plays. The chain DUB's K4 MIX is a send (the sound untouched, the echoes at full). The chain plays one DUB: a second DELAY passes the sound on and shows `OFF: ONE DUB`; PRESETS can change it. Trying to add DELAY in another slot while a DUB is active skips over DELAY (`ONE DUB IN THE CHAIN`). A black key's DELAY is a send (K4 SEND) into the DUB: the chain's when it plays, else the DUB pad's. EQ's K4 is the mid-band frequency. An empty effect or an effect parameter with no label must expose no active control.
+BAND GATE keeps its threshold, key, gates and mix on MAIN; K1 changes to PATTERN or ROLE for STEP and SLICE. MORE maps RANGE, ATTACK, RELEASE and TRIGGER to K1–K4. On the FX page its focused view follows MB COMP: two columns of three compact slots above the full detail, with a keyed-band response, live input/threshold meter (or pattern / role for STEP / SLICE), gate-scope map and release contour down to RANGE. New slots start at −40 dB. A chain DELAY is DUB: PRESETS cycles its effect like any other FX slot, SEL + PRESETS picks the pattern, and SELECT walks PRESET, CORE, COLOR, MOTION and UTILITY. PRESET is first; its body lists all 12 sounds with the selected one highlighted, K1 selects a sound, and K1's value shows its full name. CORE's TIME turns from 1/16 into stepped 1–80 ms choices at its short end; if a tempo division is capped by the delay pool, K1 shows the time it plays. The chain DUB's K4 MIX is a send (the sound untouched, the echoes at full). The chain plays one DUB: a second DELAY passes the sound on and shows `OFF: ONE DUB`; PRESETS can change it. Trying to add DELAY in another slot while a DUB is active skips over DELAY (`ONE DUB IN THE CHAIN`). A black key's DELAY is a send (K4 SEND) into the DUB: the chain's when it plays, else the DUB pad's. EQ's K4 is the mid-band frequency. An empty effect or an effect parameter with no label must expose no active control.
 
 
 ### 5.2 FX MORE and MB COMP detail maps
@@ -424,7 +424,7 @@ MORE is not a generic fourth knob page. Each effect supplies up to four addition
 | TAPE | FLUTTER | WOW RATE | HISS | MIX |
 | MB COMP | — | — | — | — |
 | CLIP | BIAS | OUTPUT | inactive | MIX |
-| BAND GATE | ATTACK | RELEASE | TRIGGER | GATES |
+| BAND GATE | RANGE | ATTACK | RELEASE | TRIGGER |
 
 An em dash means there is no MORE page for that effect; MB COMP has its own six-page detail map below. A missing K1–K3 parameter position is inactive; K4 remains MIX unless a fourth MORE parameter exists.
 
