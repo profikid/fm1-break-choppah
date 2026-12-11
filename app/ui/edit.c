@@ -410,6 +410,8 @@ static void ed_zoom(int out)             /* EDIT: in (from EVENT round to SESSIO
     }
     if (ed.lvl != was) {
         ed.zoom = 0u;
+        if (was == ED_PATTERN && ed.lvl == ED_SESSION)
+            ed.session_bar = (uint8_t)(ed.pat * RC_BARS_MAX + ed.bar);
         if (was_event_edit && !ed_event_edit()) {
             ed.ev = -1;
             ed.hold = 0u;
@@ -575,6 +577,10 @@ static void ed_key(uint32_t i, int down, int sel)
             ed_chain_toggle(i);
             return;
         }
+        ed.pat = (uint8_t)i;
+        ed.bar = 0u;
+        ed.session_bar = (uint8_t)(i * RC_BARS_MAX);
+        ed.hold = 1u;
         if (!rp.run) {
             ed.pat = (uint8_t)i;
             ed.hold = 1u;
