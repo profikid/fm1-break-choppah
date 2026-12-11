@@ -517,7 +517,7 @@ static void ab_toggle(void)
 
 static const char *const GUIDE_SAY[20] = {"START PLAYBACK", "WHITE KEY: SLICE", "HOLD WHITE KEY", "R8 ROLL",
                                             "HOLD KEY + FX", "TURN ALGO", "PRESS SEQ", "SELECT STEP",
-                                            "TURN KNOB", "PRESS SAVE", "PRESS EDIT", "PRESS REC",
+                                            "EDIT STEP", "PRESS SAVE", "PRESS EDIT", "PRESS REC",
                                             "PLAY KEYS", "PRESS REC", "PRESS HOME", "HOLD R16",
                                             "PRESS ARP", "BLACK KEY", "PRESS SAVE", "COMPLETE"};
 static void guide_advance(void)
@@ -614,7 +614,7 @@ static void draw_guide(void)
                                            "Turn ALGORITHM to load another break.",
                                            "Press SEQ to open the pattern sequencer.",
                                            "Press a white key to select a step.",
-                                           "Turn a knob to change the selected step.",
+                                           "Turn K1 to edit the selected slice.",
                                            "Press SAVE to keep your pattern edits.",
                                            "Press EDIT to open the session editor.",
                                            "Press REC to arm a new take.",
@@ -634,7 +634,7 @@ static void draw_guide(void)
                                            "The new break replaces the current one.",
                                            "Your page is restored when you exit.",
                                            "The selected step is highlighted.",
-                                           "Follow the knob labels on screen.",
+                                           "On an empty step, turn right to add one.",
                                            "Save the pattern before recording a take.",
                                            "EDIT is the session view for your take.",
                                            "Start playback if the pattern is stopped.",
@@ -1044,8 +1044,20 @@ static void input(void)
             app_say("GUIDE", "PRESS FX AGAIN");
         } else if (ui.guide && ui.guide_step == 5u && k == EN_ALGO)
             guide_advance();
-        else if (ui.guide && ui.guide_step == 8u && k >= EN_K1 && k < (int)EN_K1 + 4 && ui.page == PG_SEQ)
-            guide_advance();
+        else if (ui.guide && ui.guide_step == 8u && k == EN_K1 && ui.page == PG_SEQ && !rc.on &&
+                 key_tuned() < 0 && ui.pad_focus < 0) {
+            int h = rc_hit_at(set.pattern, ui.seq_step);
+            int edited = 0;
+            if (h < 0)
+                edited = d > 0;            /* an empty 16th becomes a hit when K1 turns right */
+            else {
+                uint32_t p = set.pattern % NPAT;
+                int32_t old_slice = rc_ev[pats.p[p].first + (uint32_t)h].a & 15u;
+                edited = clamp(old_slice + d, 0, 15) != old_slice;
+            }
+            if (edited)
+                guide_advance();           /* K1 on an empty step, or a slice change on a populated one */
+        }
         mo_quiet = !dp;                  /* (a CC's turn goes nowhere out) */
         cc_sent = 0u;
         ui.touched = 1u;

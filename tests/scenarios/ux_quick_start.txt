@@ -43,6 +43,9 @@ expect guide_step 7
 tapkey w0
 wait 100
 expect guide_step 8
+turn K2 1
+wait 100
+expect guide_step 8
 turn K1 1 10
 wait 100
 expect guide_step 9
