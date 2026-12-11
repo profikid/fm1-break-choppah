@@ -12,7 +12,7 @@ expect guide_page 0
 expect page 0
 shot 01-perform.png
 
-# HOME cycles through its three additional feature pages while the guide stays open.
+# HOME cycles through the available feature parts while the guide stays open; built-in breaks omit LOOP.
 tap HOME
 wait 100
 expect page 10
@@ -25,13 +25,9 @@ expect guide_page 1
 shot 03-generator.png
 tap HOME
 wait 100
-expect page 7
-expect guide_page 7
-shot 04-loop.png
-tap HOME
-wait 100
 expect page 0
 expect guide_page 0
+shot 04-perform-again.png
 
 # Every main page keeps its own guide context.
 tap FX
