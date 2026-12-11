@@ -7,6 +7,7 @@ This directory is the working register for CHOPPAH's distribution, forks/derivat
 
 ## Registers
 
+- [Compatibility and execution targets](COMPATIBILITY.md) — physical FM-1, browser/mobile emulation, Android/iOS apps, desktop standalone and DAW plugins (AU/VST3/CLAP).
 - [Distribution](DISTRIBUTION.md) — firmware hubs, catalogues, indexes, emulator listings and listing checks.
 - [Forks and derivatives](FORKS.md) — direct GitHub forks, independent derivatives, downstream forks and affiliated projects.
 - [Social and community feedback](SOCIAL.md) — public posts, comments, feature requests, criticism, videos and follow-up status.
