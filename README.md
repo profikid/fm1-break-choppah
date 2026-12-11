@@ -58,6 +58,7 @@ For day-to-day use, refer to the [online manual](https://choppah.app/manual/) ra
 
 ## Community and third-party resources
 
+- **[CHOPPAH ecosystem register](docs/ecosystem/README.md)** — distribution listings, forks and derivatives, and public community feedback.
 - [The Firmware Hub](https://thefirmwarehub.com/) — FM-1 firmware catalogue.
 - [mutant.cloud](https://mutant.cloud/#/p/choppah) — community firmware catalogue and browser installer.
 - [fm1-editor.com](https://fm1-editor.com/firmware/) — community firmware directory.
