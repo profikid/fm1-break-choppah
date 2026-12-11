@@ -16,6 +16,7 @@ static const char *const ED_LVL[ED_NLVL] = {"SESSION", "PATTERN", "BAR", "EVENT"
 static const char *const ED_LANE[EF_N] = {"ALL", "FX PADS", "SLICES", "AUTOMATION"};
 static struct {
     uint8_t lvl, pat, bar, step;         /* the level, and what is framed at each */
+    uint8_t session_bar;                 /* SESSION's absolute bar, 0..127 (16 slots of 8 bars) */
     uint8_t focus;                       /* the lane in focus (EF_*) */
     uint8_t tool;                        /* K4 TOOLS' pick */
     uint8_t hold;                        /* SELECT walked: the view stays there while playing (the next PLAY lets go) */
@@ -344,6 +345,7 @@ static void ed_open(void)                /* EDIT from another page: SESSION, the
     ed.recit = 0u;
     ed.pat = (uint8_t)(set.pattern % NPAT);
     ed.bar = ed.step = 0u;
+    ed.session_bar = (uint8_t)(ed.pat * RC_BARS_MAX);
     ed.ev = -1;
     ed.hold = 0u;
     ed.tool = 1u;                        /* CLEAR TRACK is ready on K4 when EDIT opens */
@@ -359,7 +361,11 @@ static void ed_say(void)                 /* where you are, said */
         ed_name(ed.pat, t, ed_at(ed.pat, (uint32_t)ed.ev));
     else if (ed_event_edit())
         text_cat(t, "EMPTY");
-    else if (ed.lvl == ED_SESSION) {
+    else if (ed.lvl == ED_SESSION && ed.zoom < 4u) {
+        text_cat(t, "BAR ");
+        int_text((int32_t)ed.session_bar + 1, t + 4);
+        text_cat(t, " / 128");
+    } else if (ed.lvl == ED_SESSION) {
         t[0] = 'P';
         int_text((int32_t)ed.pat + 1, t + 1);
     } else if (ed.lvl == ED_PATTERN) {
@@ -424,13 +430,26 @@ static void ed_walk(int32_t d)           /* SELECT: the level's next or previous
             ed.step = (uint8_t)(e->t / RC_TPS % 16u);
         }
     }
-    else if (ed.lvl == ED_SESSION) {     /* REC, then P1 .. P16 */
-        int32_t k = clamp((ed.recit ? -1 : (int32_t)ed.pat) + d, -1, (int32_t)NPAT - 1);
-        ed.recit = (uint8_t)(k < 0);
+    else if (ed.lvl == ED_SESSION && ed.zoom < 4u) { /* REC, then bars 1..128 */
+        if (ed.recit) {
+            if (d > 0) {
+                ed.recit = 0u;
+                ed.session_bar = 0u;
+            }
+        } else if (d < 0 && !ed.session_bar)
+            ed.recit = 1u;
+        else
+            ed.session_bar = (uint8_t)clamp((int32_t)ed.session_bar + d, 0, 127);
         ed.ev = -1;
-        if (k >= 0) {
-            ed.pat = (uint8_t)k;
-        }
+        ed.pat = (uint8_t)(ed.session_bar / RC_BARS_MAX);
+        ed.bar = (uint8_t)(ed.session_bar % RC_BARS_MAX);
+    } else if (ed.lvl == ED_SESSION) { /* at pattern zoom, retain direct P1..P16 selection */
+        int32_t k = clamp((int32_t)ed.pat + d, 0, (int32_t)NPAT - 1);
+        ed.recit = 0u;
+        ed.ev = -1;
+        ed.pat = (uint8_t)k;
+        ed.session_bar = (uint8_t)(ed.pat * RC_BARS_MAX);
+        ed.bar = 0u;
     }
     else if (ed.lvl == ED_PATTERN)
         ed.bar = (uint8_t)clamp((int32_t)ed.bar + d, 0, (int32_t)pat_bars(ed.pat) - 1);
@@ -1324,8 +1343,14 @@ static void ed_zoom_name(char *t)
         return;
     }
     if (ed.lvl == ED_SESSION && ed.zoom < 4u) {
-        int_text((int32_t)(NPAT >> ed.zoom), t);
-        text_cat(t, " PATTERNS");
+        uint32_t bars = 128u >> ed.zoom;
+        int_text((int32_t)bars, t);
+        text_cat(t, " BARS");
+        if (ed.zoom == 3u) {
+            text_cat(t, " ");
+            int_text((int32_t)(ed.session_bar / 16u) + 1, t + text_len(t));
+            text_cat(t, "/8");
+        }
         return;
     }
     span = ed_view_span(ed.pat);
@@ -1731,15 +1756,13 @@ static int ed_overview_event(uint32_t p, const rc_ev_t *e, uint32_t *track, uint
 }
 static void ed_overview_window(uint32_t *first, uint32_t *count)
 {
-    uint32_t anchor = rp.run ? set.pattern % NPAT : ed.pat;
-    *count = NPAT >> ed.zoom;
-    *first = anchor > *count / 2u ? anchor - *count / 2u : 0u;
-    if (*first + *count > NPAT)
-        *first = NPAT - *count;
+    uint32_t anchor = ed.session_bar;
+    *count = 128u >> ed.zoom;           /* 128, 64, 32, then eight 16-bar pages */
+    *first = (anchor / *count) * *count; /* page-aligned: all eight 16-bar windows are reachable */
 }
-static void ed_overview_col(uint32_t p, uint32_t first, uint32_t count, int32_t *x, int32_t *w)
+static void ed_overview_col(uint32_t bar, uint32_t first, uint32_t count, int32_t *x, int32_t *w)
 {
-    uint32_t col = p - first;
+    uint32_t col = bar - first;
     int32_t x0 = ED_OV_X + (int32_t)(col * (uint32_t)ED_OV_W / count);
     int32_t x1 = ED_OV_X + (int32_t)((col + 1u) * (uint32_t)ED_OV_W / count);
     *x = x0;
@@ -1753,21 +1776,27 @@ static uint32_t ed_chain_rank(uint32_t pattern)
             return i + 1u;
     return 0u;
 }
-static void ed_draw_session_overview(void)
+static void ed_draw_session_overview(const brk_status_t *st)
 {
     static const uint8_t ORDER[3] = {EF_SLICES, EF_PADS, EF_AUTO};
     uint8_t visible[EF_N] = {0u, 0u, 0u, 0u}, row_slot[EF_N] = {0u, 0u, 0u, 0u};
     int32_t row_y[EF_N] = {0, 0, 0, 0}, row_h[EF_N] = {0, 0, 0, 0};
-    uint32_t p, i, track, subrow, shown = 0u, k, first, count, end;
+    uint32_t p, i, track, subrow, shown = 0u, k, first, count, end, p0, p1;
     int32_t body_y = ED_TRACK_TOP + ED_OV_HEAD, body_h = ED_TRACK_BOTTOM - body_y;
     ed_overview_window(&first, &count);
     end = first + count;
+    p0 = first / RC_BARS_MAX;
+    p1 = (end - 1u) / RC_BARS_MAX;
     cv_rect(4, ED_TRACK_TOP, 232, ED_TRACK_BOTTOM - ED_TRACK_TOP, C_BLACK);
-    for (p = first; p < end; p++) {
+
+    /* Each pattern owns a fixed eight-bar slot. Short patterns and empty slots leave blank space; later patterns
+     * never slide left when one is shorter or empty. */
+    for (p = p0; p <= p1; p++) {
         const pat_t *q = &pats.p[p];
         for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
+            uint32_t bar = p * RC_BARS_MAX + ed_at(p, i)->t / ED_BAR_T;
             uint16_t color;
-            if (ed_overview_event(p, ed_at(p, i), &track, &subrow, &color))
+            if (bar >= first && bar < end && ed_overview_event(p, ed_at(p, i), &track, &subrow, &color))
                 visible[track] = 1u;
         }
     }
@@ -1775,51 +1804,57 @@ static void ed_draw_session_overview(void)
         if (visible[ORDER[k]])
             row_slot[ORDER[k]] = (uint8_t)shown++;
 
-    /* Sixteen pattern sections; only beat lines cross the overview, with no track gridlines. */
-    for (p = first; p < end; p++) {
+    /* Each column is one bar. Pattern boundaries are stronger than the inner bar guides. */
+    for (i = first; i < end; i++) {
+        uint32_t pattern = i / RC_BARS_MAX, local = i % RC_BARS_MAX;
         int32_t x, w;
-        char t[4], rank_text[4];
+        char t[4];
         uint16_t bg, ink;
-        uint32_t rank = ed_chain_rank(p);
-        int pending_flash = ed.queued == (int8_t)p && ((plat_ms() / 180u) & 1u) == 0u;
-        ed_overview_col(p, first, count, &x, &w);
-        if (pending_flash) {
-            bg = C_WHITE;
-            ink = C_BLACK;
-        } else if (p == ed.pat) {
-            cv_rect(x + 1, body_y, w - 1, body_h, rgb_mix(C_HI, C_BLACK, 224u));
+        int selected = i == ed.session_bar;
+        int playing = rp.run && pattern == set.pattern % NPAT;
+        ed_overview_col(i, first, count, &x, &w);
+        if (selected) {
             bg = C_HI;
             ink = C_BLACK;
-        } else if (p == set.pattern % NPAT) {
+            cv_rect(x + 1, body_y, w > 1 ? w - 1 : 1, body_h, rgb_mix(C_HI, C_BLACK, 224u));
+        } else if (playing) {
             bg = C_BLOCK;
             ink = C_HI;
         } else {
             bg = C_BLACK;
             ink = C_DIM;
         }
-        cv_rect(x + 1, ED_TRACK_TOP, w - 1, ED_OV_HEAD - 1, bg);
-        int_text((int32_t)p + 1, t);
-        ed_micro_text(x + (w - (int32_t)text_len(t) * 4) / 2, ED_TRACK_TOP + 3, t, ink);
-        if (rank) {
-            int_text((int32_t)rank, rank_text);
-            ed_micro_text(x + (w - (int32_t)text_len(rank_text) * 4) / 2, ED_TRACK_TOP + 8, rank_text,
-                          bg == C_HI ? C_BLACK : C_HI);
+        if (local == 0u || w >= 8) {
+            cv_rect(x + 1, ED_TRACK_TOP, w > 1 ? w - 1 : 1, ED_OV_HEAD - 1, bg);
+            if (local == 0u) {
+                t[0] = 'P';
+                int_text((int32_t)pattern + 1, t + 1);
+            } else
+                int_text((int32_t)local + 1, t);
+            if (w >= (int32_t)text_len(t) * 4 + 2)
+                ed_micro_text(x + (w - (int32_t)text_len(t) * 4) / 2, ED_TRACK_TOP + 3, t, ink);
+            if (local == 0u) {
+                uint32_t rank = ed_chain_rank(pattern);
+                if (rank && w >= 12) {
+                    char rank_text[4];
+                    int_text((int32_t)rank, rank_text);
+                    ed_micro_text(x + (w - (int32_t)text_len(rank_text) * 4) / 2, ED_TRACK_TOP + 8,
+                                  rank_text, ink == C_BLACK ? C_BLACK : C_HI);
+                }
+                if (ed.loop_pat == (int8_t)pattern)
+                    ed_micro_text(x + 1, ED_TRACK_TOP + 1, "L", ink);
+            }
         }
-        if (ed.loop_pat == (int8_t)p)
-            ed_micro_text(x + 1, ED_TRACK_TOP + 1, "L", bg == C_HI ? C_BLACK : C_HI);
-        /* Each pattern section starts on a beat: one downbeat guide, no subdivisions. */
-        cv_rect(x, body_y, 1, body_h, C_LINE);
+        cv_rect(x, body_y, 1, body_h, local == 0u ? C_LINE : rgb_mix(C_LINE, C_BLACK, 128u));
     }
     if (!shown) {
         cv_text(8, body_y + body_h / 2 - 5, &FONT_T, "NO RECORDED TRACKS", C_DIM);
-        return;
-    }
-    {
+    } else {
         int32_t gap = shown > 1u ? ED_OV_GAP : 0;
         int32_t rows_h = body_h - (int32_t)(shown - 1u) * gap;
         for (k = 0; k < 3u; k++) {
             const char *name;
-            uint16_t c;
+            uint16_t color;
             uint32_t lane = ORDER[k];
             int32_t y, h;
             if (!visible[lane])
@@ -1829,32 +1864,44 @@ static void ed_draw_session_overview(void)
             row_y[lane] = y;
             row_h[lane] = h;
             name = ED_OV_LANE[lane];
-            c = lane == ed.focus ? C_WHITE : ed_row_color(lane - 1u);
-            ed_micro_text(2, y + (h - 5) / 2, name, c);
+            color = lane == ed.focus ? C_WHITE : ed_row_color(lane - 1u);
+            ed_micro_text(2, y + (h - 5) / 2, name, color);
+        }
+        for (p = p0; p <= p1; p++) {
+            const pat_t *q = &pats.p[p];
+            for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
+                uint32_t tick = p * RC_BARS_MAX * ED_BAR_T + ed_at(p, i)->t;
+                uint32_t bar = tick / ED_BAR_T;
+                uint16_t color;
+                int32_t px, py, ih;
+                uint32_t rows;
+                if (bar < first || bar >= end ||
+                    !ed_overview_event(p, ed_at(p, i), &track, &subrow, &color) || !visible[track])
+                    continue;
+                rows = track == EF_AUTO ? EA_N : 16u;
+                ih = row_h[track] - 4;
+                if (ih < 1)
+                    ih = 1;
+                py = row_y[track] + 2 + (int32_t)(subrow * (uint32_t)ih / rows);
+                px = ED_OV_X + (int32_t)((tick - first * ED_BAR_T) * (uint32_t)ED_OV_W /
+                                          (count * ED_BAR_T));
+                if (px >= ED_OV_X + ED_OV_W)
+                    px = ED_OV_X + ED_OV_W - 1;
+                cv_rect(px, py, 2, 2, color);
+            }
         }
     }
-    for (p = first; p < end; p++) {
-        const pat_t *q = &pats.p[p];
-        uint32_t span = pat_ticks(p);
-        int32_t x, w;
-        ed_overview_col(p, first, count, &x, &w);
-        if (!span)
-            span = 4u * RC_TPS;
-        for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
-            uint16_t color;
-            int32_t px, py, ih;
-            uint32_t count;
-            if (!ed_overview_event(p, ed_at(p, i), &track, &subrow, &color) || !visible[track])
-                continue;
-            count = track == EF_AUTO ? EA_N : 16u;
-            ih = row_h[track] - 4;
-            if (ih < 1)
-                ih = 1;
-            py = row_y[track] + 2 + (int32_t)(subrow * (uint32_t)ih / count);
-            px = x + 1 + (int32_t)((uint32_t)ed_at(p, i)->t * (uint32_t)(w > 2 ? w - 2 : 1) / span);
-            if (px >= x + w)
-                px = x + w - 1;
-            cv_rect(px, py, 2, 2, color);
+
+    /* The playhead spans pattern slots, not the current pattern's local eight-bar window. */
+    if (rp.run) {
+        int32_t now = rc_tick(st) - (int32_t)rp.t0;
+        if (now >= 0) {
+            uint32_t tick = (set.pattern % NPAT) * RC_BARS_MAX * ED_BAR_T + (uint32_t)now;
+            uint32_t lo = first * ED_BAR_T, hi = end * ED_BAR_T;
+            if (tick >= lo && tick < hi) {
+                int32_t x = ED_OV_X + (int32_t)((tick - lo) * (uint32_t)ED_OV_W / (count * ED_BAR_T));
+                cv_rect(x, body_y, 2, body_h, C_HI);
+            }
         }
     }
 }
@@ -1895,7 +1942,7 @@ static void ed_scene(const brk_status_t *st)
 {
     uint32_t track, p = ed.pat;
     if (ed.lvl == ED_SESSION && !ed.recit && ed.zoom < 4u) {
-        ed_draw_session_overview();
+        ed_draw_session_overview(st);
         return;
     }
     for (track = 1u; track < EF_N; track++)
@@ -2061,13 +2108,16 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
     }
     if (ed.hold)
         return;
-    if (ed.pat != set.pattern % NPAT || (ed.lvl == ED_PATTERN && st->steps)) {
+    if (ed.pat != set.pattern % NPAT || (ed.lvl == ED_PATTERN && st->steps) || ed.lvl == ED_SESSION) {
         int32_t now = rc_tick(st) - (int32_t)rp.t0;
         uint32_t bar = now > 0 ? (uint32_t)now / ED_BAR_T : 0u;
-        if (ed.pat != set.pattern % NPAT || (ed.lvl == ED_PATTERN && bar != ed.bar && bar < pat_bars(ed.pat))) {
+        if (ed.pat != set.pattern % NPAT || (ed.lvl == ED_PATTERN && bar != ed.bar && bar < pat_bars(ed.pat)) ||
+            (ed.lvl == ED_SESSION && !ed.hold)) {
             ed.pat = (uint8_t)(set.pattern % NPAT);
             if (bar < pat_bars(ed.pat))
                 ed.bar = (uint8_t)bar;
+            if (ed.lvl == ED_SESSION)
+                ed.session_bar = (uint8_t)(ed.pat * RC_BARS_MAX + ed.bar);
             ui.redraw |= RG_BLOCKS | RG_FOOT;
         }
     }
