@@ -7,27 +7,27 @@ wait 2600
 tap ENV
 turn K1 20 10
 wait 200
-expect_bpm 189 191
+expect_bpm 179 181
 backup out:snap.chbk
 wait 100
 turn K1 -40 10
 wait 200
-expect_bpm 149 151
+expect_bpm 139 141
 tap PLAY
 wait 300
 restore out:snap.chbk
 expect restore_rc 10
-expect_bpm 149 151
+expect_bpm 139 141
 tap PLAY
 wait 300
 restore out:snap.chbk
 expect restore_rc 0
 wait 300
-expect_bpm 189 191
+expect_bpm 179 181
 shot bk_restored.png
 backup out:bad.chbk
 turn K1 -40 10
 wait 200
 backup_damage out:bad.chbk
 restore out:bad.chbk
-expect_bpm 149 151
+expect_bpm 139 141

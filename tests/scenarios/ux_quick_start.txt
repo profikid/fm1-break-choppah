@@ -85,6 +85,8 @@ expect page 0
 tap FX
 wait 100
 expect page 2
+turn PRESET 1 10
+wait 100
 turn K4 -1 10
 wait 100
 expect fx_mix 98
