@@ -434,9 +434,9 @@ static void ed_walk(int32_t d)           /* SELECT: the level's next or previous
         if (ed.recit) {
             if (d > 0) {
                 ed.recit = 0u;
-                ed.session_bar = 0u;
+                ed.session_bar = (uint8_t)clamp(d - 1, 0, 127);
             }
-        } else if (d < 0 && !ed.session_bar)
+        } else if (d < 0 && (int32_t)ed.session_bar + d < 0)
             ed.recit = 1u;
         else
             ed.session_bar = (uint8_t)clamp((int32_t)ed.session_bar + d, 0, 127);
