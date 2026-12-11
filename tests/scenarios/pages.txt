@@ -1,5 +1,5 @@
-# CHOPPAH: every page button, again for its next part, and SELECT where it picks a part: each one says the button
-# and the part in the header (as its tabs show), and lights its button
+# CHOPPAH: every page button, and HOME's available parts (LOOP only for pack breaks): each one says the button and
+# the part in the header (as its tabs show), and lights its button
 #   app/build/host/choppah_host tests/scenarios/pages.txt app/build/scenarios
 wait 2600
 expect page 0
@@ -11,10 +11,6 @@ tap HOME
 wait 120
 expect page 1
 shot n_arp.png
-tap HOME
-wait 120
-expect page 7
-shot n_loop.png
 tap HOME
 wait 120
 expect page 0

@@ -145,6 +145,12 @@ static void break_ask(uint32_t i)
 {
     midi_send3(0xC0u, 16u + i, 0u, MO_PC);   /* (a program change out: 16 + the break) */
     set.brk = (uint8_t)i;                /* turning on fast just moves the target */
+    if (ui.page == PG_LOOP && !home_loop_available()) {
+        ui.page = PG_HOME;
+        sp_part = 0u;
+        page_say();
+        ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
+    }
     brk_next = (int32_t)i;
     set_dirty = 1u;
     app_say(playing_now() ? "NEXT BREAK" : "BREAK", break_name(i));
@@ -180,7 +186,7 @@ static void home_walk(int32_t d)
             sp_part ^= 1u;
             continue;
         }
-        if (dir > 0 ? s >= HS_N - 1u : !s)
+        if (dir > 0 ? s >= home_part_count() - 1u : !s)
             break;
         s = (uint32_t)((int32_t)s + dir);
         ui.page = HS_PG[s];
@@ -1034,7 +1040,7 @@ static void input(void)
         }
         muted = 0u;
     }
-    if (bdn & 1u << B_HOME) {            /* HOME: PERFORM; again (let go alone), SPLIT, GENERATOR, LOOP, and back */
+    if (bdn & 1u << B_HOME) {            /* HOME: PERFORM; again, SPLIT, GENERATOR, and LOOP for a pack break */
         if (home_page()) {
             ui.home_hold = 1u;
             ui.home_combo = 0u;
@@ -1047,8 +1053,14 @@ static void input(void)
     if (ui.home_hold && !(btn & 1u << B_HOME)) {
         ui.home_hold = 0u;
         if (!ui.home_combo && home_page()) {
-            ui.page = ui.page == PG_HOME ? PG_SPLIT : ui.page == PG_SPLIT ? PG_GEN : ui.page == PG_GEN ? PG_LOOP
-                        : PG_HOME;
+            if (ui.page == PG_HOME)
+                ui.page = PG_SPLIT;
+            else if (ui.page == PG_SPLIT)
+                ui.page = PG_GEN;
+            else if (ui.page == PG_GEN)
+                ui.page = home_loop_available() ? PG_LOOP : PG_HOME;
+            else
+                ui.page = PG_HOME;
             sp_part = 0u;
             ui.redraw |= RG_FOOT | RG_BLOCKS;
             page_say();
@@ -1934,7 +1946,7 @@ static void draw_foot(const brk_status_t *st)
     for (i = 0; i < 4u; i++) {
         const char *name = foot_knob(i, t);
         int unavailable = ui.shown < 0 &&
-            ((ui.page == PG_LOOP && !(set.brk < n_user && set.brk < BANK_SLOTS)) ||
+            ((ui.page == PG_LOOP && !home_loop_available()) ||
              (ui.page == PG_TAP && i < 3u && ext_active()));
         uint8_t state;
         uint16_t nc, vc;

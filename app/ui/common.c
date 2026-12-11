@@ -75,7 +75,9 @@ static void arp_pack_label(char *t);
 static void arp_pack_draw(void);
 static int slices_page(void) { return ui.page != PG_SEQ && ui.page != PG_TAP; }
 static int pads_page(void) { return ui.page != PG_ARP; }   /* the black keys are the pads (not ARP's) */
-static int home_page(void) { return ui.page == PG_HOME || ui.page == PG_GEN || ui.page == PG_SPLIT || ui.page == PG_LOOP; }
+static int home_loop_available(void) { return sset_of(set.brk) != 0; }
+static int home_page(void) { return ui.page == PG_HOME || ui.page == PG_GEN || ui.page == PG_SPLIT ||
+                                    (ui.page == PG_LOOP && home_loop_available()); }
 enum { RG_HEAD = 1, RG_WAVE = 2, RG_BLOCKS = 4, RG_FOOT = 8, RG_ALL = 15, RG_FX = 16 };
 #define RG_BREAK (RG_WAVE | RG_BLOCKS)   /* a break lands: its waveform and Slice Map rows redraw in EDIT and HOME */
 /* Edit recovery declarations: implementations live in seq.c, which is included after FX and the shared pages. */

@@ -99,7 +99,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   break B (repitched to A's bar) in `pcm_a`; `brk_break_t.split` is its first half's slice count, which the engine
   uses for the half latch (`brk_half`) and the layer (a second key lane, `kl[1]`, with voices `lv[2]`). ALGORITHM's break turn (`break_turn`, ui/main.c) moves break B while bar 2 is latched. Without a
   split (`split` 0) the engine behaves as before. Its page is HOME's second part (`PG_SPLIT`: HOME cycles PERFORM,
-  SPLIT, GENERATOR, LOOP since 1.9; `split_value` / `split_turn` / `draw_split` in ui/global.c), since v1.5.1 (it was GLOBAL's).
+  SPLIT, GENERATOR, and LOOP only for pack breaks since 1.9; `split_value` / `split_turn` / `draw_split` in ui/global.c), since v1.5.1 (it was GLOBAL's).
   **Its MODE** (1.9, PRD S-035..S-040): K1 OFF / BAR (the split as before, first) / BEAT / ROLES / PHRASE / ROULETTE,
   SEL + K1..K4 the mode's option and B's TEMPO, PITCH, LEVEL (settings appended `split_mode` .. `split_gain`).
   `split_load` drives `app/dsp/brk_split.c` (in-place repitch, B slice by slice, BEAT's swaps, ROLES' swap by the
@@ -181,7 +181,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   break's settings (`slot_apply`: gain, tempo, the loop's window tiled over the two bars by `slot_window`, pitch and
   swing on top of the global ones; `slot_roles` through the tiling) come from `mq.ss[]` (OBJ_MQ, 1.6's 88-byte saves
   load into its front), which `pk_take` fills from the pack's SSET when the pack changes (its id hashed into
-  `mq.tag`; a v1 pack's tag is its bank's CRC); HOME's fourth part LOOP
+  `mq.tag`; a v1 pack's tag is its bank's CRC); HOME's LOOP part is available on pack breaks
   (`PG_LOOP`, page 7, ui/global.c) edits them, SEL + a knob: the pack's own. The theme (`theme_apply`): gfx.c's
   `pal[]` and CHOPPAH's ground (`C_BLACK` is `th_bg` in the app) and blocks. **Since 1.9 a pack is on everywhere**
   (`pack_on()`: its theme, its pads and its layer under every break, a built-in one too) until GLO > PACK turns it
