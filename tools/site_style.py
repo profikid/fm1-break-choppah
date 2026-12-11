@@ -113,8 +113,8 @@ def install(site):
 
 
 def library(out):
-    """the break manager's library: Cyberworm's Amens in breaks/ (cw/, huge/; the classics are left out: the firmware
-    has them; breaks/breaks.txt: the tempo, the bars it holds, the name) as 16-bit mono WAV at its own rate in
+    """the break manager's library: Cyberworm's Amens in breaks/ (cw/, huge/; the classic originals stay in classics/ (the firmware bank uses the marked subset in breaks/breaks.txt); the tempo,
+    bars and name live there too) as 16-bit mono WAV at its own rate in
     breaks/lib/, and lib/index.json listing them. The page makes a break of one as it would of a file (no loss: it
     ends at 22.05 kHz)"""
     import array
