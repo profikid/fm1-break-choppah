@@ -16,7 +16,8 @@ try {
   await sleep(900);
   browser = await puppeteer.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome",
     headless: "new", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 1100, deviceScaleFactor: 2 });
   page.on("pageerror", e => console.error("emulator page error:", e.message));
   await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: "load" });
   await page.click("#go");
@@ -25,7 +26,8 @@ try {
   const edit = page.locator('.hit[aria-label="EDIT"]');
   await edit.click();
   await sleep(1200);
-  await page.locator("#device").screenshot({ path: output });
+  const device = await page.$("#device");
+  await device.screenshot({ path: output });
   const status = await page.locator("#status").textContent();
   console.log(JSON.stringify({ output, status, screen: "EDIT session overview" }));
 } finally {
