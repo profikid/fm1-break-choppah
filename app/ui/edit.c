@@ -1814,48 +1814,48 @@ static void ed_draw_session_overview(const brk_status_t *st)
     for (i = first; i < end; i++) {
         uint32_t pattern = i / RC_BARS_MAX, local = i % RC_BARS_MAX;
         int32_t x, w;
-        char t[4];
-        uint16_t bg, ink;
         int selected = i == ed.session_bar;
-        int playing = 0;
-        if (rp.run && pattern == set.pattern % NPAT) {
-            int32_t now = rc_tick(st) - (int32_t)rp.t0;
-            playing = now >= 0 && local == (uint32_t)now / ED_BAR_T;
-        }
         ed_overview_col(i, first, count, &x, &w);
-        if (selected) {
+        if (selected)
+            cv_rect(x, body_y, w, body_h, rgb_mix(C_HI, C_BLACK, 224u));
+        cv_rect(x, body_y, 1, body_h, local == 0u ? C_LINE : rgb_mix(C_LINE, C_BLACK, 128u));
+    }
+
+    /* Pattern headers span their complete eight-bar slots, so P1..P16 remain legible even at the full 128-bar zoom. */
+    for (p = p0; p <= p1; p++) {
+        int32_t x, w, last_x, last_w;
+        char t[4], rank_text[4];
+        uint16_t bg, ink;
+        uint32_t rank = ed_chain_rank(p);
+        int queued_flash = ed.queued == (int8_t)p && ((plat_ms() / 180u) & 1u) == 0u;
+        ed_overview_col(p * RC_BARS_MAX, first, count, &x, &w);
+        ed_overview_col(p * RC_BARS_MAX + RC_BARS_MAX - 1u, first, count, &last_x, &last_w);
+        w = last_x + last_w - x;
+        if (queued_flash) {
+            bg = C_WHITE;
+            ink = C_BLACK;
+        } else if (p == ed.pat) {
             bg = C_HI;
             ink = C_BLACK;
-            cv_rect(x, body_y, w, body_h, rgb_mix(C_HI, C_BLACK, 224u));
-        } else if (playing) {
+        } else if (rp.run && p == set.pattern % NPAT) {
             bg = C_BLOCK;
             ink = C_HI;
         } else {
             bg = C_BLACK;
             ink = C_DIM;
         }
-        if (local == 0u || w >= 8) {
-            cv_rect(x, ED_TRACK_TOP, w, ED_OV_HEAD - 1, bg);
-            if (local == 0u) {
-                t[0] = 'P';
-                int_text((int32_t)pattern + 1, t + 1);
-            } else
-                int_text((int32_t)local + 1, t);
-            if (w >= (int32_t)text_len(t) * 4 + 2)
-                ed_micro_text(x + (w - (int32_t)text_len(t) * 4) / 2, ED_TRACK_TOP + 3, t, ink);
-            if (local == 0u) {
-                uint32_t rank = ed_chain_rank(pattern);
-                if (rank && w >= 12) {
-                    char rank_text[4];
-                    int_text((int32_t)rank, rank_text);
-                    ed_micro_text(x + (w - (int32_t)text_len(rank_text) * 4) / 2, ED_TRACK_TOP + 8,
-                                  rank_text, ink == C_BLACK ? C_BLACK : C_HI);
-                }
-                if (ed.loop_pat == (int8_t)pattern)
-                    ed_micro_text(x + 1, ED_TRACK_TOP + 1, "L", ink);
-            }
+        cv_rect(x, ED_TRACK_TOP, w, ED_OV_HEAD - 1, bg);
+        t[0] = 'P';
+        int_text((int32_t)p + 1, t + 1);
+        if (w >= (int32_t)text_len(t) * 4)
+            ed_micro_text(x + (w - (int32_t)text_len(t) * 4) / 2, ED_TRACK_TOP + 3, t, ink);
+        if (rank && w >= 12) {
+            int_text((int32_t)rank, rank_text);
+            ed_micro_text(x + (w - (int32_t)text_len(rank_text) * 4) / 2, ED_TRACK_TOP + 8,
+                          rank_text, ink == C_BLACK ? C_BLACK : C_HI);
         }
-        cv_rect(x, body_y, 1, body_h, local == 0u ? C_LINE : rgb_mix(C_LINE, C_BLACK, 128u));
+        if (ed.loop_pat == (int8_t)p)
+            ed_micro_text(x + 1, ED_TRACK_TOP + 1, "L", ink);
     }
     if (!shown) {
         cv_text(8, body_y + body_h / 2 - 5, &FONT_T, "NO RECORDED TRACKS", C_DIM);
