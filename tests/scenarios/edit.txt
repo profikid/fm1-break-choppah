@@ -210,7 +210,8 @@ turn K4 1 10
 release SEL
 wait 50
 expect ed_next 1
-turn SELECT 1 10
+# SELECT advances absolute session bars: P2 starts at bar 9, not bar 2.
+turn SELECT 8 10
 wait 50
 expect ed_pat 1
 expect ed_bars 4
