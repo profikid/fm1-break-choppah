@@ -55,7 +55,7 @@ The mail as it stands (v0.89):
 - **Name:** CHOPPAH
 - **By:** Laurens Profittlich
 - **Kind:** `drums`
-- **Text** (`fmhub.json`, 297 characters): An Amen break chopper: eight classic breaks cut into 16 slices on the
+- **Text** (`fmhub.json`, 297 characters): An Amen break chopper: five classic breaks cut into 16 slices on the
   white keys, hold a key to loop it. Black keys are momentary pads: rolls, reverse, freeze, tape stop, gate, filter
   and dub throws. A generator rearranges the break live; a four-slot FX chain and a DJ filter sit on the output.
 - **Picture:** `docs/img/card.png` (240 × 240 PNG, 9 KB): CHOPPAH's own card picture, the FM-1's screen in its face.

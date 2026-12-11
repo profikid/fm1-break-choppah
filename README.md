@@ -72,15 +72,14 @@ M-VAVE's original firmware first ([docs/FLASHING.md](docs/FLASHING.md)).
 
 ## Breaks
 
-CHOPPAH has 6 breaks on ALGORITHM, 2 bars each at 22.05 kHz, from the records: The Winstons "Amen, Brother", James
-Brown "Funky Drummer" and "Cold Sweat", Jimmy McGriff "The Worm", Lyn Collins "Think (About It)" and the Incredible
-Bongo Band "Apache". The Amen is the record's bars 3 and 4, the crash in the second. (Bobby Byrd's "Hot Pants" went
+CHOPPAH has 5 breaks on ALGORITHM, 2 bars each at 22.05 kHz, from the records: The Winstons "Amen, Brother", James
+Brown "Funky Drummer" and "Cold Sweat", Lyn Collins "Think (About It)" and the Incredible Bongo Band "Apache". The Amen is the record's bars 3 and 4, the crash in the second. (Bobby Byrd's "Hot Pants" went
 out in 1.9, for GLO > PACK, and Lightnin' Rod's "Sport" in 2.0, for the fills: the flash has room for one or the
 other.)
 
 The recordings are in [`breaks/`](breaks/): those ten classic breaks (`classics/`, Rotary Connection and Skull Snaps
 too, left out for room) and 60 royalty-free Amen loops by Dmitriy "Cyberworm" Vasilyev (`cw/`, `huge/`).
-[`breaks/breaks.txt`](breaks/breaks.txt) lists them all and marks with `*` the 6 that go into the firmware (it has
+[`breaks/breaks.txt`](breaks/breaks.txt) lists them all and marks with `*` the 5 that go into the firmware (it has
 400 KB for breaks). `./build.sh` builds the marked ones into `app/bank_data.h` (generated,
 git-ignored) whenever the list or a WAV changes; to use other breaks, move the `*`s, or add WAVs and lines, and
 build. `./build.sh bank` builds just the bank and says whether it fits ([breaks/README.md](breaks/README.md)).

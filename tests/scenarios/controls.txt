@@ -129,7 +129,7 @@ tap ENV
 wait 100
 turn ALGO 1 10
 wait 300
-expect brk 5
+expect brk 0
 # ALGORITHM never changes tempo; tempo remains on TAP's K1 / K2.
 expect_bpm 169 171
 tap HOME

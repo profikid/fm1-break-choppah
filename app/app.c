@@ -36,6 +36,7 @@ static uint8_t th_prev[16], th_prev_on; /* a theme the builder previews (SysEx T
 #define NPFX 11u                         /* the ARP page's black keys: an effect slot each (PRD B-55) */
 #define SET_MAGIC 0x37504843u            /* "CHP7" (the soundboard gone, the drums and patterns in): another magic
                                           * loads defaults */
+#define BRK_BANK_SCHEMA 1u               /* built-in bank indices after THE WORM left the firmware */
 typedef struct {                         /* a DUB snapshot as kept: brk_dub_params_t, its twelve floats in 255ths */
     uint8_t division, filter_mode, freeze, safe;
     uint8_t v[12];
@@ -408,6 +409,7 @@ static void settings_defaults(void)
     for (k = 0; k < sizeof set; k++)     /* (every field: no leftovers from a save that didn't load) */
         z[k] = 0u;
     set.magic = SET_MAGIC;
+    set.rsv = BRK_BANK_SCHEMA;            /* reserved byte: old saves have zero and need break-index migration */
     set.tempo_x10 = 1700u;               /* jungle tempo */
     set.swing = 50u;
     set.gen.anchor = 0.7f;
@@ -1702,6 +1704,21 @@ static void breaks_count(void)
     n_breaks += n_user;
 }
 
+/* The built-in bank no longer contains THE WORM (old slot 2). Preserve saved sounds and takes:
+ * old WORM and THINK both resolve to THINK; later built-in slots move down by one. Pack slots stay put. */
+static uint32_t break_schema_index(uint32_t old)
+{
+    uint32_t bank;
+    if (old < n_user)
+        return old;
+    bank = old - n_user;
+    if (bank == 2u || bank == 3u)
+        bank = 2u;
+    else if (bank > 3u)
+        bank--;
+    return n_user + bank;
+}
+
 /* break i's name, for the screen before it is in */
 static const char *break_name(uint32_t i)
 {
@@ -2251,6 +2268,7 @@ static void evac_end(void)               /* the canvas back to the screen */
 }
 
 static void store_load(void);
+static void rc_break_schema_migrate(void);
 static void link_boot(void);             /* (ui/global.c: GLOBAL's LINK from the start) */
 static int link_sx(uint32_t pkt);        /* (ui/global.c: the link's own SysEx, from a Bluetooth link) */
 void app_init(void)
@@ -2274,6 +2292,7 @@ void app_init(void)
  * restore over USB (app_backup_restored) */
 static void store_load(void)
 {
+    int legacy_break_schema = 0;
     settings_defaults();                 /* (what a shorter, older save doesn't reach keeps these) */
     {
         int sz = plat_store_size(OBJ_SETTINGS);
@@ -2284,6 +2303,7 @@ static void store_load(void)
             set.rt_wet[2] = set.rt_wet[3] = 0u;
         if (set.magic == SET_MAGIC) {
             uint32_t k;
+            legacy_break_schema = sz <= (int)offsetof(settings_t, rsv) || set.rsv != BRK_BANK_SCHEMA;
             if (sz < (int)(offsetof(settings_t, dub_snap) + sizeof set.dub_snap) || set.dub_schema != 1u) {
                 for (k = 0; k < BRK_DUB_PARAM_INSTANCES; k++)
                     dub_slot_from_legacy(k); /* old saves keep their audible pad/slot settings; new controls default safely */
@@ -2293,7 +2313,15 @@ static void store_load(void)
     }
     if (set.magic != SET_MAGIC || set.tempo_x10 < 400u || set.tempo_x10 > 3000u || set.swing < 50u ||
         set.swing > 75u) {
-        settings_defaults();         /* (the bank's first break) */
+        settings_defaults();             /* (the bank's first break) */
+        legacy_break_schema = 0;
+    }
+    if (legacy_break_schema) {
+        set.brk = (uint8_t)break_schema_index(set.brk);
+        if (set.split_b)
+            set.split_b = (uint8_t)(break_schema_index((uint32_t)set.split_b - 1u) + 1u);
+        set.rsv = BRK_BANK_SCHEMA;
+        set_dirty = 1u;
     }
     if (set.brk >= n_breaks || n_user)   /* a pack: its first break, always the one at power-on */
         set.brk = 0u;
@@ -2302,6 +2330,8 @@ static void store_load(void)
     /* A fill that is gone (its pack removed): its id stays in the setting, so the screen says "unavailable" and asks
      * for a new one. Another fill never takes its place. */
     pat_load();
+    if (legacy_break_schema)
+        rc_break_schema_migrate();       /* keep break changes inside existing takes aligned with the new bank */
     mq_load();
     pk_take();
 }

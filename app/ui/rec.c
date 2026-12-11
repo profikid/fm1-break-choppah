@@ -547,6 +547,57 @@ static uint32_t rc_len(const rc_ev_t *e) /* the slots event e takes */
 {
     return e->op >= RC_SET32 ? 3u : e->op >= RC_SET8 ? 2u : 1u;
 }
+
+/* A removed built-in break changes bank slot numbers. Migrate SET8 and SET32 moves in stored takes alongside the
+ * saved settings, so playback of a legacy session keeps its intended break (THE WORM resolves to THINK). */
+static void rc_break_schema_migrate(void)
+{
+    uint32_t p, i;
+    int changed = 0;
+    for (p = 0; p < NPAT; p++) {
+        const pat_t *q = &pats.p[p];
+        for (i = 0; i < q->n;) {
+            rc_ev_t *e = &rc_ev[q->first + i];
+            uint32_t len = rc_len(e);
+            if (e->op >= RC_SET8) {
+                uint32_t off = ((uint32_t)(e->op & 15u) << 8) | e->a;
+                if (e->op >= RC_SET32) {
+                    uint32_t value = (uint32_t)rc_ev[q->first + i + 1u].t |
+                                     (uint32_t)rc_ev[q->first + i + 2u].t << 16;
+                    uint32_t j;
+                    for (j = 0; j < 4u; j++) {
+                        uint32_t field = off + j;
+                        uint8_t before = (uint8_t)(value >> (j * 8u));
+                        uint8_t after = before;
+                        if (field == offsetof(settings_t, brk))
+                            after = (uint8_t)break_schema_index(before);
+                        else if (field == offsetof(settings_t, split_b) && before)
+                            after = (uint8_t)(break_schema_index((uint32_t)before - 1u) + 1u);
+                        if (after != before) {
+                            value = (value & ~(0xFFu << (j * 8u))) | (uint32_t)after << (j * 8u);
+                            changed = 1;
+                        }
+                    }
+                    rc_ev[q->first + i + 1u].t = (uint16_t)value;
+                    rc_ev[q->first + i + 2u].t = (uint16_t)(value >> 16);
+                } else if (off == offsetof(settings_t, brk) ||
+                           off == offsetof(settings_t, split_b)) {
+                    uint8_t before = (uint8_t)rc_ev[q->first + i + 1u].t;
+                    uint8_t after = off == offsetof(settings_t, brk) ?
+                                    (uint8_t)break_schema_index(before) :
+                                    before ? (uint8_t)(break_schema_index((uint32_t)before - 1u) + 1u) : 0u;
+                    if (after != before) {
+                        rc_ev[q->first + i + 1u].t = after;
+                        changed = 1;
+                    }
+                }
+            }
+            i += len;
+        }
+    }
+    if (changed)
+        rc_dirty = 1u;
+}
 static void rp_set(const rc_ev_t *e)     /* a setting's change, into the settings (applied at the pass's end) */
 {
     uint8_t *z = (uint8_t *)&set;

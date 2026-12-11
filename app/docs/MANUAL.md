@@ -141,7 +141,7 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 | SEQ · REC | The sequencer; REC arms the recorder: everything played goes into the pattern, the take running on from pattern to pattern (§5). SEL + REC: clear the pattern |
 | MIDI notes | Notes 48–63 (C3–D#4) play slices 1–16, held like the white keys; 64–74 (E4–D5) press black keys 1–11 (on HOME the performance pads, on ARP the effect pads; SEL + the note holds an ARP pad); 24–35 (C1–B1) pick the break; 36 a kick slice, 38 a snare, 42 / 44 / 46 a hat, 37 / 39 a perc one (the Slice Map's, §8). Any channel, or the one set on GLOBAL's CHANNEL part: the whole map is in §7, [MIDI map](#midi-map) |
 | SELECT | The page's menu; on HOME its parts and their items (above). |
-| ALGORITHM | The next or previous break: its name shows at once (amber in the header) and, while playing, it comes in at the next bar; stopped, at once. AMEN (The Winstons), DRUMMER (James Brown, Funky Drummer), THE WORM (Jimmy McGriff), THINK (Lyn Collins), COLD SWEAT (James Brown), APACHE (Incredible Bongo Band): 2 bars each (AMEN: the record's bars 3 and 4, the crash in the second), played at the tempo you set. Breaks of your own, when there are some, come first ([Your own breaks](#your-own-break)) |
+| ALGORITHM | The next or previous break: its name shows at once (amber in the header) and, while playing, it comes in at the next bar; stopped, at once. AMEN (The Winstons), DRUMMER (James Brown, Funky Drummer), THINK (Lyn Collins), COLD SWEAT (James Brown), APACHE (Incredible Bongo Band): 2 bars each (AMEN: the record's bars 3 and 4, the crash in the second), played at the tempo you set. Breaks of your own, when there are some, come first ([Your own breaks](#your-own-break)) |
 | MASTER | Volume |
 
 ### Your own breaks
@@ -468,13 +468,9 @@ again to redo. SEL + ARP shuffles the loop's slices for now (record it to keep i
 
 ### EDIT: the session roll
 
-**EDIT** opens on **SESSION**, an overview of all 16 patterns. Compact **SL**, **FX** and **AUTO** rows show activity;
-empty tracks are hidden. The overview uses one downbeat guide per pattern and no horizontal track gridlines. EDIT zooms
-into a pattern. SELECT also reaches the REC setup item before the patterns. The navigation line says **TOTAL / 16
-PATTERNS** beside SESSION.
+**EDIT** opens on **SESSION**, a full 128-bar overview made from 16 fixed eight-bar pattern slots. Compact **SL**, **FX** and **AUTO** rows show activity; empty tracks are hidden. Shorter patterns leave the unused part of their slot blank, and empty slots keep their place. Bar guides divide the timeline, with stronger pattern boundaries and no horizontal track gridlines. The navigation line shows the selected **BAR n / 128**.
 
-On EDIT, **ALGORITHM zooms the horizontal timeline**: the session overview narrows from 16 patterns to 8, 4 and 2,
-then opens the selected pattern and zooms from its full length down through bars, beats and 16ths. One final detent
+On EDIT, **ALGORITHM zooms the horizontal timeline**: the session overview narrows from 128 to 64, 32 and 16 bars. The 16-bar level is eight page-aligned windows; the page number is shown beside the zoom label. Further zoom opens the selected pattern and continues from its full configured length down through bars, beats and 16ths. One final detent
 opens **SUPERZOOM**, which removes the page header, tabs, effect pads and their padding; the editor fills the display
 above a compact K1–K4 label strip. The selected lane header adds `EDIT` so event-edit mode stays visible there.
 The ruler labels bars at the visible scale, and slice events show their waveforms
@@ -482,14 +478,12 @@ once the view is at one bar or closer. Each waveform uses a bright complementary
 stays distinct from both the fill and the black grid. The playhead stays in view when the active pattern is playing. On every other
 page ALGORITHM keeps its break-selection job.
 
-At overview zoom, SELECT stays in **SEL NAV** and walks the session items (REC and patterns). Once the view zooms
-past a full pattern, SELECT changes to **SEL EDIT**: it selects the next event in the focused track and centers that
-event in the viewport. The same mode applies when zooming deeper inside PATTERN or BAR; zoom back to a full-item view
+At SESSION overview zoom, SELECT stays in **SEL NAV** and walks absolute bars 1–128; REC is immediately before bar 1. White keys still select P1–P16 and jump to the start of that pattern's eight-bar slot. Once the view zooms past a full pattern, SELECT changes to **SEL EDIT**: it selects the next event in the focused track and centers that event in the viewport. The same mode applies when zooming deeper inside PATTERN or BAR; zoom back to a full-item view
 to restore navigation. The selected event is highlighted and named in the breadcrumb. K1–K4 show its edit menu
 (slice/pad, nudge, length, velocity/value); SEL + K4 deletes or copies it. Empty focused tracks offer ADD HIT.
 
-![EDIT SESSION: all 16 patterns](img/edit-zoom-overview.png "EDIT: 16 PATTERNS")
-![EDIT SESSION: four-pattern window](img/edit-zoom-4-patterns.png "EDIT: FOUR-PATTERN WINDOW")
+![EDIT SESSION: overview layout reference](img/edit-zoom-overview.png "EDIT: SESSION OVERVIEW")
+![EDIT SESSION: zoomed timeline layout reference](img/edit-zoom-4-patterns.png "EDIT: TIMELINE ZOOM")
 ![EDIT SESSION: selected pattern with SEL NAV](img/edit-zoom-pattern.png "EDIT: PATTERN NAVIGATION")
 ![EDIT EVENT: selected waveform with the contextual edit menu](img/edit-zoom-event.png "EDIT: EVENT SELECTED")
 ![EDIT EVENT: viewport recentered on the next selected waveform](img/edit-zoom-event-follow.png "EDIT: EVENT FOLLOW")
@@ -502,7 +496,7 @@ at its next edge and continue through the route. The active pattern key stays li
 with recordings or a place in a custom chain glow dimly. Hold SEL and tap white keys to add them to a custom chain in
 order; tap a marked pattern again to remove it. Chain positions appear in the pattern headers.
 
-Zoom levels are **SESSION** > **PATTERN** (its bars) > **BAR** (its 16ths) > **EVENT** (one recorded event). At those
+Zoom levels are **SESSION** (128 bars) > **PATTERN** (the selected slot's configured bars) > **BAR** (its 16ths) > **EVENT** (one recorded event). At those
 closer levels, the three tracks use an accordion: **FX PADS** shows held effects as time blocks and effect-state
 changes as points, with four related brand-color groups across its pad rows; **SLICES** shows slice rows from bottom
 to top; at close zoom while stopped it folds rows with no visible hits to give the remaining hits more height. During
@@ -514,7 +508,7 @@ Slice labels use the Slice Map's KICK, SNARE, HAT or PERC roles instead of numbe
 tags, and unassigned slices stay blank. Labels and colors follow the active break's Slice Map, refreshing when a
 recorded break change takes effect. EDIT zooms in and SEL + EDIT zooms out. **SEL + SELECT** chooses the open track.
 
-![EDIT SESSION: compact overview across all 16 patterns](img/edit-roll-overview.png "EDIT: SESSION OVERVIEW")
+![EDIT SESSION: compact 128-bar overview layout reference](img/edit-roll-overview.png "EDIT: SESSION OVERVIEW")
 ![EDIT SESSION: queued P5 launch while P1 plays](img/edit-roll-launch.png "EDIT: QUEUED PATTERN LAUNCH")
 ![EDIT FX PADS: effect rows grouped by color](img/edit-roll-fx-pads.png "EDIT: FX PADS")
 ![EDIT SLICES: Slice Map labels and role-colored rows](img/edit-roll-slices.png "EDIT: SLICES")

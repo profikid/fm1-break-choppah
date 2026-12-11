@@ -12,9 +12,11 @@ O=app/build/edit
 H=app/build/host/choppah_host
 mkdir -p "$O"
 fail=0
-for s in edit record pages controls seq; do
-    if ! "$H" "tests/scenarios/$s.txt" "$O" > "$O/$s.log" 2>&1 || grep -q "^FAIL" "$O/$s.log"; then
-        grep "^FAIL" "$O/$s.log" || tail -3 "$O/$s.log"
+for s in edit record pages controls seq edit_128; do
+    D="$O/$s"
+    mkdir -p "$D"
+    if ! "$H" "tests/scenarios/$s.txt" "$D" > "$D/$s.log" 2>&1 || grep -q "^FAIL" "$D/$s.log"; then
+        grep "^FAIL" "$D/$s.log" || tail -3 "$D/$s.log"
         echo "edit: $s.txt failed"
         fail=1
     fi
