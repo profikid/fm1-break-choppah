@@ -640,9 +640,9 @@ so on; it stops at either end. On **CHAIN**, K1–K4 are slots 1–4's mixes and
 | --- | --- |
 | SELECT | Through the list: CHAIN, each slot and its parts (MAIN, MORE, MOD; an MB COMP its six) |
 | FX again | The next slot (from CHAIN: slot 1), on its first part |
-| PRESETS | The effect in that slot, through the library (EMPTY first); a new effect comes in on, at its own starting settings. On MOD: the modulator's shape. On a DUB: its preset |
-| SEL + PRESETS | On a DUB: the slot's effect (another effect, or EMPTY to take the DUB out); elsewhere the pattern |
-| K1–K3 · K4 | Its settings · its mix (on every part; on CHAIN, K1–K4 are slots 1–4's mixes, SEL + K1 / K2 slots 5 and 6's) |
+| PRESETS | The effect in that slot, through the library (EMPTY first); a new effect comes in on, at its own starting settings. On MOD: the modulator's shape |
+| SEL + PRESETS | The pattern |
+| K1–K3 · K4 | Its settings · its mix (on parts with those controls; on CHAIN, K1–K4 are slots 1–4's mixes, SEL + K1 / K2 slots 5 and 6's) |
 | SEL + FX | That slot on (it opens) / bypassed (it folds) |
 | FX held + SELECT | Moves that slot along the chain (the order is the sound: DRIVE before a FILTER is not a FILTER before DRIVE) |
 | ROUTE's MASTER K1 FX (and HOME's K3) | The whole chain against the dry sound: fade every effect in or out at once |
@@ -689,12 +689,13 @@ OFFBEAT for a chopped shuffle, choke the kick's low end on SLICE KICK+SNR, or pu
 ![CHAIN with SEL held: K1 and K2 are slots 5 and 6's mixes](img/screen-fx-six.png "Six slots")
 
 **DELAY** in the chain is **DUB**, a stereo ping-pong dub delay: the echoes bounce left, right, left, each darker.
-**PRESETS** picks one of its 12 presets (CLASSIC DUB first; `*` once edited), and its parts are CORE (TIME, FEEDBACK,
-TONE, MIX), COLOR, MOTION and UTILITY (below); **SEL + PRESETS** changes the slot's effect (EMPTY takes the DUB out).
+Its parts are CORE (TIME, FEEDBACK, TONE, MIX), COLOR, MOTION, UTILITY and PRESET. On PRESET, **K1** picks one of
+its 12 starting sounds (CLASSIC DUB first; `*` once edited); K2–K4 are inactive. The PRESETS encoder keeps cycling the
+slot's effect like it does for other FX slots, and **SEL + PRESETS** still picks the pattern.
 Its MIX is a send, as DELAY's always was: the sound passes untouched, MIX is how much of it goes into the echoes, and
-the echoes come back at full. The chain plays **one DUB**: a second DELAY passes the sound on (`OFF: ONE DUB`; SEL +
-PRESETS changes it), and PRESETS passes DELAY over in another slot. The slices' ECHO and the black keys' DELAY throw
-into it; with no DUB in the chain they go into the DUB pad's own delay. The chain's DUB and the DUB pad have a fixed
+the echoes come back at full. The chain plays **one DUB**: a second DELAY passes the sound on (`OFF: ONE DUB`); turn
+PRESETS to change its effect. If one DUB is active, trying to add DELAY in another slot skips over DELAY. The slices'
+ECHO and the black keys' DELAY throw into it; with no DUB in the chain they go into the DUB pad's own delay. The chain's DUB and the DUB pad have a fixed
 half of one delay memory each (about 0.34 s): at 170 BPM up to 3/16 (and 1/8T) fits; a longer time is capped, and K1
 (or the pad's picture) then shows the time it plays in ms. Neither ever moves or cuts the other's echoes. DRIVE
 roughens the repeats without making them louder, so every echo dies away unless FREEZE holds the loop as it is.

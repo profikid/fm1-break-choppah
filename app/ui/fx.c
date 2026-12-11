@@ -35,8 +35,8 @@ static const char *const FXP_NAME[BRK_NFXT][3] = {
     {"AMOUNT", "ATTACK", "RELEASE"}, {"RATE", "DEPTH", "FEEDBK"}, {"FREQ", "SPREAD", ""}, {"RATE", "DEPTH", "PAN"},
     {"SIZE", "TONE", "PRE"}, {"TIME", "FEEDBK", "TONE"}, {"LOW", "MID", "HIGH"}, {"DRIVE", "WARMTH", "WOW"},
     {"LOW", "MID", "HIGH"}, {"DRIVE", "KNEE", "CEILING"}, {"THRESH", "KEY", "RANGE"}};
-enum { DUB_CORE, DUB_COLOR, DUB_MOTION, DUB_UTILITY, DUB_NPAGES };
-static const char *const DUB_PAGE_NAME[DUB_NPAGES] = {"CORE", "COLOR", "MOTION", "UTILITY"};
+enum { DUB_CORE, DUB_COLOR, DUB_MOTION, DUB_UTILITY, DUB_PRESET_PAGE, DUB_NPAGES };
+static const char *const DUB_PAGE_NAME[DUB_NPAGES] = {"CORE", "COLOR", "MOTION", "UTILITY", "PRESET"};
 static const char *const DUB_FILTER_NAME[3] = {"OFF", "LOW-PASS", "HIGH-PASS"};
 #define DUB_ICE RGB(150, 220, 255)
 static const char *fx_type_name(uint32_t t) { return t == FXT_DELAY ? "DUB" : BRK_FXT_NAME[t % BRK_NFXT]; }
@@ -79,7 +79,12 @@ static void dub_value(uint32_t slot, int i, char *t)
         else text_cat(t, p->freeze ? "HOLD" : "OFF");
         break;
     default:
-        if (i == 0) text_cat(t, p->safe ? "ON" : "OFF");
+        if (FXPG == DUB_PRESET_PAGE) {
+            if (i == 0) {
+                text_cat(t, "P");
+                int_text((int32_t)set.dub_preset[slot] + 1, t + 1);
+            }
+        } else if (i == 0) text_cat(t, p->safe ? "ON" : "OFF");
         else if (i == 1) times_text(2.0f * p->input, t);
         else if (i == 2) times_text(2.0f * p->output, t);
         else pct_text(p->duck, t);
@@ -90,7 +95,8 @@ static const char *dub_knob_name(int i)
 {
     static const char *const N[DUB_NPAGES][4] = {
         {"TIME", "FEEDBACK", "TONE", "MIX"}, {"DRIVE", "WIDTH", "FILTER", "CUTOFF"},
-        {"MOD RATE", "MOD DEPTH", "FB PAN", "FREEZE"}, {"SAFE", "INPUT", "OUTPUT", "DUCK"}};
+        {"MOD RATE", "MOD DEPTH", "FB PAN", "FREEZE"}, {"SAFE", "INPUT", "OUTPUT", "DUCK"},
+        {"PRESET", "", "", ""}};
     return N[FXPG < DUB_NPAGES ? FXPG : DUB_CORE][i & 3];
 }
 
@@ -610,6 +616,20 @@ static void fx_knob_turn(uint32_t slot, int i, int32_t d)
         brk_dub_params_t dp, *p = &dp;
         if (i < 0 || i > 3)
             return;
+        if (FXPG == DUB_PRESET_PAGE) {
+            int32_t id;
+            if (i)
+                return;
+            undo_mark_fx(UNDO_FX_EDIT, slot);
+            id = ((int32_t)set.dub_preset[slot] + d) % (int32_t)BRK_DUB_PRESETS;
+            if (id < 0)
+                id += BRK_DUB_PRESETS;
+            dub_load_preset(slot, (uint32_t)id);
+            app_say("PRESET", BRK_DUB_PRESET_NAME[id]);
+            ui.redraw |= RG_BLOCKS | RG_FOOT;
+            changed();
+            return;
+        }
         undo_mark_fx(UNDO_FX_EDIT, slot);
         dub_get(slot, p);
         switch (FXPG) {
@@ -718,7 +738,7 @@ static void fx_cc_frame(void)            /* (input, each frame) */
 }
 
 /* PRESETS on the FX page: the focused slot's effect, through the library (EMPTY first), with its own starting
- * settings, on at once; on a chain DUB its preset, SEL + PRESETS (sel) its effect */
+ * settings, on at once; a DUB's preset is on its PRESET part, K1 */
 static void fx_type_turn(int32_t d, int sel)
 {
     uint32_t k = fxk(), pad = k >= BRK_FX_SLOTS;
@@ -738,17 +758,6 @@ static void fx_type_turn(int32_t d, int sel)
     }
     if (ui.page == PG_FX && ui.fx_chain) {   /* CHAIN: SELECT into a slot first */
         app_say("FX", "CHAIN");
-        return;
-    }
-    if (!pad && dub_chain(k) && !sel) {  /* PRESETS selects a complete DUB starting sound, per slot */
-        int32_t id = (int32_t)set.dub_preset[k] + (d > 0 ? 1 : -1);
-        if (id < 0) id = BRK_DUB_PRESETS - 1;
-        if (id >= (int32_t)BRK_DUB_PRESETS) id = 0;
-        undo_mark_fx(UNDO_FX_EDIT, k);
-        dub_load_preset(k, (uint32_t)id);
-        app_say("PRESET", BRK_DUB_PRESET_NAME[id]);
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
-        changed();
         return;
     }
     if (pad && t == FXT_MBCOMP)          /* (MB COMP is the chain's alone) */
@@ -1397,9 +1406,9 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
     if (dub_chain(k)) {
         dub_machine(k, top, now);
         for (i = 0; i < DUB_NPAGES; i++) {
-            int32_t cx = 6 + (int32_t)i * 56;
-            cv_rect(cx, top + 38, 52, 11, i == FXPG ? C_HI : C_BLACK);
-            cv_text(cx + (52 - text_w(&FONT_T, DUB_PAGE_NAME[i])) / 2, top + 38, &FONT_T, DUB_PAGE_NAME[i],
+            int32_t cx = 6 + (int32_t)i * 46;
+            cv_rect(cx, top + 38, 44, 11, i == FXPG ? C_HI : C_BLACK);
+            cv_text(cx + (44 - text_w(&FONT_T, DUB_PAGE_NAME[i])) / 2, top + 38, &FONT_T, DUB_PAGE_NAME[i],
                     i == FXPG ? C_BLACK : C_GRAY);
         }
         return;
