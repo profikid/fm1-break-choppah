@@ -1802,7 +1802,8 @@ static void ed_draw_session_overview(const brk_status_t *st)
         for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
             uint32_t bar = p * RC_BARS_MAX + ed_at(p, i)->t / ED_BAR_T;
             uint16_t color;
-            if (bar >= first && bar < end && ed_overview_event(p, ed_at(p, i), &track, &subrow, &color))
+            if (ed_at(p, i)->t < pat_ticks(p) && bar >= first && bar < end &&
+                ed_overview_event(p, ed_at(p, i), &track, &subrow, &color))
                 visible[track] = 1u;
         }
     }
@@ -1885,7 +1886,7 @@ static void ed_draw_session_overview(const brk_status_t *st)
                 uint16_t color;
                 int32_t px, py, ih;
                 uint32_t rows;
-                if (bar < first || bar >= end ||
+                if (ed_at(p, i)->t >= pat_ticks(p) || bar < first || bar >= end ||
                     !ed_overview_event(p, ed_at(p, i), &track, &subrow, &color) || !visible[track])
                     continue;
                 rows = track == EF_AUTO ? EA_N : 16u;
