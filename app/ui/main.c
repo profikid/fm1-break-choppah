@@ -2654,8 +2654,8 @@ int app_expect(const char *what, int *got)
                                     "fx_type", "fx5_mix", "fx6_mix", "bg_trig", "mpage", "rt_row", "rt_at", "rt_wet",
                                     "rt_send", "rt_dj", "x152", "out_db", "x154", "meter_sh",
                                     "midi_present", "midi_invalid", "midi_run", "midi_done", "midi_ev", "midi_recovered",
-                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset"};
-    int v[172];
+                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom"};
+    int v[174];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -2859,6 +2859,8 @@ int app_expect(const char *what, int *got)
     v[169] = gt_next > 0u;               /* tears thrown in this split view (S-041) */
     v[170] = set.click;                   /* TAP metronome click level */
     v[171] = set.dub_preset[ui.fx_focus % BRK_FX_SLOTS];
+    v[172] = ed.session_bar;
+    v[173] = ed.zoom;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];
