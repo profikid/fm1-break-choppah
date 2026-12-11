@@ -341,7 +341,8 @@ static void fx_disc(int32_t cx, int32_t cy, int32_t r, uint16_t c)
 /* a slice's shape (blk_px) stretched over w columns from x, h times as tall, in colour c */
 static void fx_slice(int32_t s, int32_t x, int32_t w, float h, uint16_t c)
 {
-    fx_slice_at(s, x, w, FX_MID, 28, h, c == C_DIM || c == C_LINE);
+    /* HOME gives a held roller the full content height (148 rows); this scale makes its wave twice as tall as before. */
+    fx_slice_at(s, x, w, FX_MID, ui.page == PG_HOME ? 34 : 28, h, c == C_DIM || c == C_LINE);
 }
 
 /* one echo's waveform, tinted to its ping-pong side and dimmed with its feedback */

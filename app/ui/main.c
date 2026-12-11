@@ -2281,6 +2281,8 @@ void app_frame(void)
         else if (ui.pad_focus >= 0)
             want = ui.pad_focus;
         if (want != ui.shown) {
+            int was_home_roller = ui.page == PG_HOME && ui.shown >= PAD_ROLL8 && ui.shown <= PAD_ROLL32;
+            int will_home_roller = ui.page == PG_HOME && want >= PAD_ROLL8 && want <= PAD_ROLL32;
             if ((want >= 0) != (ui.shown >= 0) || want < -1 || ui.shown < -1) {
                 lcd_fill(0, key_full() ? 44 : 86, 240, key_full() ? 148 : 106, C_BLACK);   /* (no waveform: all of it) */
                 if (ui.guide)
@@ -2288,6 +2290,8 @@ void app_frame(void)
             }
             ui.shown = want;
             ui.redraw |= RG_FOOT | (want != -1 ? RG_FX : RG_BLOCKS);
+            if (was_home_roller != will_home_roller)
+                ui.redraw |= RG_WAVE;   /* a HOME roller uses the waveform's rows; restore it when the pad is let go */
         }
     }
     if (!(ui.shown >= 100 && duo_keys(&st, b)))
