@@ -8,7 +8,8 @@
 #   tools/doc_shots.py --check    say which pictures differ from the shots, change nothing
 # Not from the scenarios (left alone): screen-demo.png (the demo's scenes side by side), screen-updating.png (the
 # update loader's screen), screen-global-pack.png (the GLO > PACK capture: a pack has to be sent first),
-# screen-arp-keys.png (tests/layer.sh's layer_shot.png: a pack's key map, likewise).
+# screen-arp-keys.png (tests/layer.sh's layer_shot.png: a pack's key map, likewise),
+# screen-bandgate-before.png (the pre-redesign host capture, kept for the comparison).
 import os
 import subprocess
 import sys
@@ -37,7 +38,8 @@ MAP = {
     "screen-fx-more": "v_eq_more",       # fxviews.txt
     "screen-fx-tape": "v_tape",          # fxviews.txt
     "screen-fxchain": "v_filter_mod",    # fxviews.txt
-    "screen-bandgate": "g_gate_step",    # bandgate.txt
+    "screen-bandgate": "g_gate",         # bandgate.txt
+    "screen-bandgate-more": "g_gate_more", # bandgate.txt
     "screen-fx-six": "g_chain_sel",      # bandgate.txt
     "screen-global": "m_clock_in",       # midi.txt
     "screen-link": "link_auto_looking",  # link_auto.txt

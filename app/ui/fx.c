@@ -34,7 +34,7 @@ static const char *const FXP_NAME[BRK_NFXT][3] = {
     {"", "", ""}, {"CUTOFF", "RESO", "MODE"}, {"BITS", "RATE", "DRIVE"}, {"GAIN", "TONE", "LEVEL"},
     {"AMOUNT", "ATTACK", "RELEASE"}, {"RATE", "DEPTH", "FEEDBK"}, {"FREQ", "SPREAD", ""}, {"RATE", "DEPTH", "PAN"},
     {"SIZE", "TONE", "PRE"}, {"TIME", "FEEDBK", "TONE"}, {"LOW", "MID", "HIGH"}, {"DRIVE", "WARMTH", "WOW"},
-    {"LOW", "MID", "HIGH"}, {"DRIVE", "KNEE", "CEILING"}, {"THRESH", "KEY", "RANGE"}};
+    {"LOW", "MID", "HIGH"}, {"DRIVE", "KNEE", "CEILING"}, {"THRESH", "KEY", "GATES"}};
 enum { DUB_PRESET_PAGE, DUB_CORE, DUB_COLOR, DUB_MOTION, DUB_UTILITY, DUB_NPAGES };
 static const char *const DUB_PAGE_NAME[DUB_NPAGES] = {"PRESET", "CORE", "COLOR", "MOTION", "UTILITY"};
 static const char *const DUB_FILTER_NAME[3] = {"OFF", "LOW-PASS", "HIGH-PASS"};
@@ -305,10 +305,10 @@ static const xk_t XK[] = {
     {"CHARACTER", XU_CH, 4, 0, {.ch = CH_TAPE}},
     {"BIAS", XU_PCT, 0, 0, {{0}}},
     {"OUTPUT", XU_DB, 0, 0, {.r = {-12.0f, 0.0f}}},
+    {"RANGE", XU_DB, 0, 0, {.r = {0.0f, -60.0f}}},
     {"ATTACK", XU_MSL, 0, 0, {.r = {0.1f, 30.0f}}},
     {"RELEASE", XU_MSL, 0, 0, {.r = {5.0f, 1000.0f}}},
     {"TRIGGER", XU_CH, BG_TRIGS, 0, {.ch = CH_BGTRIG}},
-    {"GATES", XU_CH, BG_SCOPES, 0, {.ch = CH_BGSCOPE}},
 };
 static const uint8_t XK_AT[BRK_NFXT + 1] = {0, 0, 3, 5, 8, 11, 14, 16, 18, 22, 25, 29, 33, 33, 35, 39};
 static const xk_t *xk(uint32_t ty, int i)   /* effect ty's MORE knob i, 0 for none */
@@ -321,6 +321,8 @@ static const char *const MODK[3] = {"RATE", "DEPTH", "TARGET"};
 static uint32_t x_idx(int i)             /* knob i's extra on MORE (x[0..3]) or MOD (RATE, DEPTH, TARGET) */
 {
     i &= 3;
+    if (FXPG == XP_MORE && usl(fxk())->type == FXT_BGATE)
+        return i ? (uint32_t)i - 1u : 0u;   /* RANGE is p[2]; MAIN owns GATES, so MORE uses attack/release/trigger */
     return FXPG != XP_MOD ? (uint32_t)i : i == 2 ? FXX_TARGET : FXX_RATE + (uint32_t)i;
 }
 /* K4 on MORE or MOD: the slot's MIX (as on MAIN), but for the two effects with a fourth MORE setting (REVERB
@@ -359,6 +361,7 @@ static const char *x_name(int i)
 static void x_value(int i, char *t)
 {
     uint32_t ty = usl(fxk())->type % BRK_NFXT;
+    const brk_fxslot_t *sl = usl(fxk());
     const brk_fxx_t *x = fxx_of(fxk());
     const xk_t *k = xk(ty, i);
     float v = x->x[x_idx(i)], f, lo, hi;
@@ -376,6 +379,10 @@ static void x_value(int i, char *t)
                 text_cat(t, "+");
             pct_text((v - 0.5f) * 2.0f, t + (v > 0.5f));
         }
+        return;
+    }
+    if (ty == FXT_BGATE && FXPG == XP_MORE && i == 0) {
+        db_text((float)(int32_t)(brk_bg_range_db(sl->p[2]) - 0.5f), t);
         return;
     }
     if (!k)
@@ -402,6 +409,7 @@ static void x_value(int i, char *t)
 static void x_knob_turn(int i, int32_t d)
 {
     uint32_t ty = usl(fxk())->type % BRK_NFXT, j = x_idx(i);
+    brk_fxslot_t *sl = usl(fxk());
     brk_fxx_t *x = fxx_of(fxk());
     const xk_t *k = xk(ty, i);
     static const uint8_t MODN[4] = {BRK_MOD_DIVS, 0, 4, 0};
@@ -409,6 +417,14 @@ static void x_knob_turn(int i, int32_t d)
     char t[16];
     if (FXPG == XP_MORE && !k)
         return;
+    if (ty == FXT_BGATE && FXPG == XP_MORE && i == 0) {
+        sl->p[2] = knob_f(sl->p[2], d, 1.0f / 60.0f, 0.0f, 1.0f);
+        x_value(i, t);
+        app_say(x_name(i), t);
+        ui.redraw |= RG_BLOCKS;
+        changed();
+        return;
+    }
     x->x[j] = knob_f(x->x[j], d, n ? 1.0f / (float)(n - 1u) : 0.02f, 0.0f, 1.0f);
     x_value(i, t);
     app_say(x_name(i), t);
@@ -492,6 +508,8 @@ static const char *base_param_name(uint32_t slot, int i)   /* its MAIN part's */
         return bg_trig(slot) == BG_STEP ? "PATTERN" : "ROLE";
     if (i == 3)
         return sl->type == FXT_EMPTY ? "" : sl->type == FXT_DELAY ? "SEND" : sl->type == FXT_EQ ? "FREQ" : "MIX";
+    if (sl->type == FXT_BGATE && i == 2)
+        return "GATES";
     if (sl->type == FXT_DELAY && slot >= BRK_FX_SLOTS)   /* (a black key's DELAY: a send into the DUB) */
         return "";
     return FXP_NAME[sl->type < BRK_NFXT ? sl->type : 0][i & 3];
@@ -521,6 +539,10 @@ static void fx_value(uint32_t slot, int i, char *t)
             hz_text(200.0f * brk_exp2f(v * 4.64f), t);
         else
             pct_text(v, t);
+        return;
+    }
+    if (sl->type == FXT_BGATE && i == 2) {
+        text_cat(t, CH_BGSCOPE[brk_idx(fxx_of(slot)->x[3], BG_SCOPES)]);
         return;
     }
     switch (sl->type * 4 + i) {
@@ -706,14 +728,20 @@ static void fx_knob_turn(uint32_t slot, int i, int32_t d)
             step = 1.0f / (float)(BRK_TREM_DIVS - 1u);
         else if (sl->type == FXT_DELAY && i == 0)
             step = 1.0f / (float)(BRK_DLY_DIVS - 1u);
-        else if (sl->type == FXT_BGATE && i != 1)   /* 1 dB; or the next pattern, the next role */
+        else if (sl->type == FXT_BGATE && i == 2)   /* GATES: ALL, BAND, BELOW, ABOVE */
+            step = 1.0f / (float)(BG_SCOPES - 1u);
+        else if (sl->type == FXT_BGATE && i == 0)   /* 1 dB; or the next pattern, the next role */
             step = i == 0 && bg_trig(slot) == BG_STEP ? 1.0f / (float)(BRK_BG_PATS - 1u)
-                   : i == 0 && bg_trig(slot) == BG_SLICE ? 1.0f / (float)(BRK_BG_ROLES - 1u) : 1.0f / 60.0f;
-        sl->p[i] = knob_f(sl->p[i], d, step, 0.0f, 1.0f);
+                   : bg_trig(slot) == BG_SLICE ? 1.0f / (float)(BRK_BG_ROLES - 1u) : 1.0f / 60.0f;
+        if (sl->type == FXT_BGATE && i == 2)
+            fxx_of(slot)->x[3] = knob_f(fxx_of(slot)->x[3], d, step, 0.0f, 1.0f);
+        else
+            sl->p[i] = knob_f(sl->p[i], d, step, 0.0f, 1.0f);
     }
     if (slot < BRK_FX_SLOTS) {           /* a chain slot's: its CC out (24 + 4 x slot + knob; 5, 6: 102 + ...), not K's */
         midi_send3(0xB0u, fx_cc_num(slot, (uint32_t)i),
-                   (uint32_t)((i == 3 ? sl->mix : sl->p[i]) * 127.0f + 0.5f), MO_CC);
+                   (uint32_t)((i == 3 ? sl->mix : sl->type == FXT_BGATE && i == 2 ? fxx_of(slot)->x[3] : sl->p[i]) *
+                              127.0f + 0.5f), MO_CC);
         cc_sent = 1u;
     }
     fx_value(slot, i, t);
@@ -728,14 +756,17 @@ static uint8_t fx_cc_at;                 /* 1 + the last one come in (0: none si
 static void midi_fx_cc(uint32_t i, uint32_t v)
 {
     brk_fxslot_t *sl = chs(i / 4u);
+    uint32_t k = i % 4u;
     float f = (float)v * (1.0f / 127.0f);
     if (sl->type == FXT_EMPTY)
         return;
     undo_mark_fx(UNDO_FX_EDIT, i / 4u);
-    if (i % 4u == 3u)
+    if (k == 3u)
         sl->mix = f;
+    else if (sl->type == FXT_BGATE && k == 2u)
+        chx(i / 4u)->x[3] = f;
     else
-        sl->p[i % 4u] = f;
+        sl->p[k] = f;
     fx_cc_at = (uint8_t)(i + 1u);
 }
 static void fx_cc_frame(void)            /* (input, each frame) */
@@ -1184,6 +1215,7 @@ static float x_plot(uint32_t t, int32_t x, const float *p, const float *xx, uint
     *base = -1.0f;
     return (db + 12.0f) * (1.0f / 24.0f);
 }
+static void bgate_picture(uint32_t slot, int32_t top, int32_t height, const float *p, const float *xx, uint32_t active);
 
 /* ARP's shown key (an effect pad, B-55): above, its parts and its picture; below, which key, its modulator's cycle
  * (where it is now, what it moves) and its level in and out. (The FX page's chain is the accordion below, A-49c) */
@@ -1215,17 +1247,20 @@ static void draw_xview(uint32_t now)
         cv_rect(x, 32, 2, 1, C_LINE);
     if (t == FXT_EMPTY)
         cv_text(6, 26, &FONT_T, "EMPTY: PRESETS PUTS AN EFFECT HERE", C_GRAY);
-    for (x = 0; t != FXT_EMPTY && x < 240; x++) {
-        float in, base, v = x_plot(t, x, p, xx, now, &in, &base);
-        y = 32 - (int32_t)(brk_clampf(v, -1.0f, 1.0f) * 19.0f);
-        yb = 32 - (int32_t)(base * 19.0f);
-        cv_rect(x, y < yb ? y : yb, 1, y < yb ? yb - y : y - yb, sl->on ? MB_DIM(1u) : C_BLOCK);
-        if (in > -1.5f)
-            cv_rect(x, 32 - (int32_t)(brk_clampf(in, -1.0f, 1.0f) * 19.0f), 1, 1, C_GRAY);
-        if (x)
-            cv_line(x - 1, py, x, y, col);
-        py = y;
-    }
+    if (t == FXT_BGATE && FXPG != XP_MOD)
+        bgate_picture(k, 14, 36, p, xx, sl->on);
+    else
+        for (x = 0; t != FXT_EMPTY && x < 240; x++) {
+            float in, base, v = x_plot(t, x, p, xx, now, &in, &base);
+            y = 32 - (int32_t)(brk_clampf(v, -1.0f, 1.0f) * 19.0f);
+            yb = 32 - (int32_t)(base * 19.0f);
+            cv_rect(x, y < yb ? y : yb, 1, y < yb ? yb - y : y - yb, sl->on ? MB_DIM(1u) : C_BLOCK);
+            if (in > -1.5f)
+                cv_rect(x, 32 - (int32_t)(brk_clampf(in, -1.0f, 1.0f) * 19.0f), 1, 1, C_GRAY);
+            if (x)
+                cv_line(x - 1, py, x, y, col);
+            py = y;
+        }
     cv_blit(0, 88);
     cv_begin(240, 52, C_BLACK);
     {                                    /* which key, and how it holds */
@@ -1273,8 +1308,8 @@ static void draw_xview(uint32_t now)
  * six still fit. A slot's line: its number (amber: the cursor's; grey: on; an
  * outline: bypassed or empty), its effect, a small picture of it while it is on (BYPASS when not), its MIX as a ring
  * of dots and a number. The slot under the cursor, when on, is open: its line, its picture (as modulated now; its
- * modulator's cycle on MOD), its level in and out, and its parts. An MB COMP open under the cursor keeps its own
- * view (88..191): the slots are then six short lines above it, in two columns */
+ * modulator's cycle on MOD), its level in and out, and its parts. An MB COMP or BAND GATE open under the cursor keeps
+ * its own view (88..191): the slots are then six short lines above it, in two columns */
 #define ST_TOP 44
 #define ST_ROW 18                        /* a slot's line */
 #define ST_SLIM 12                       /* a slot's line while another is open */
@@ -1374,8 +1409,297 @@ static void st_plot(uint32_t t, int32_t x0, int32_t w, int32_t ym, float amp, co
         py = y;
     }
 }
+static int32_t bg_plot_x(float hz, int32_t x0, int32_t w)
+{
+    float u = brk_clampf(brk_log2f(hz * 0.05f) * (1.0f / 9.9658f), 0.0f, 1.0f);
+    return x0 + (int32_t)(u * (float)w + 0.5f);
+}
+static int32_t bg_level_y(float db, int32_t top, int32_t height)
+{
+    float v = brk_clampf(db, -60.0f, 0.0f);
+    return top + height - (int32_t)((v + 60.0f) * ((float)height / 60.0f) + 0.5f);
+}
+static int32_t bg_level_x(float db, int32_t left, int32_t width)
+{
+    float v = brk_clampf(db, -60.0f, 0.0f);
+    return left + (int32_t)((v + 60.0f) * ((float)width / 60.0f) + 0.5f);
+}
+/* BAND GATE: the upper lane shows the closed frequency response with its keyed octave marked. The lower lane shows
+ * the threshold against a sample level and the gate's attack / release curve down to RANGE's closed floor. */
+static void bgate_picture(uint32_t slot, int32_t top, int32_t height, const float *p, const float *xx, uint32_t active)
+{
+    uint32_t trig = bg_trig(slot), scope = brk_idx(xx[3], BG_SCOPES), i;
+    int32_t gx = 4, gw = 220, lower = height / 2, center = top + lower - 7, bottom = top + lower - 2;
+    int32_t px = 0, x, y, left, right;
+    float key = brk_bg_key_hz(p[1]), band_lo = key * 0.70710678f, band_hi = key * 1.41421356f;
+    float thr = brk_bg_thr_db(p[0]), floor = brk_bg_range_db(p[2]);
+    uint16_t col = active ? C_HI : C_DIM;
+    char val[16];
+
+    cv_rect(gx, top, 232, height, C_BLACK);
+    cv_rect(gx, top + 4, gw, height / 2 - 2, C_BLOCK);
+    left = bg_plot_x(band_lo, gx, gw - 1);
+    right = bg_plot_x(band_hi, gx, gw - 1);
+    if (right <= left) right = left + 1;
+    cv_rect(left, top + 5, right - left + 1, height / 2 - 5, rgb_mix(C_BLACK, C_HI, active ? 36u : 18u));
+    for (i = 0; i < 3u; i++) {          /* 100 Hz, 1 kHz, 10 kHz */
+        static const float F[3] = {100.0f, 1000.0f, 10000.0f};
+        x = bg_plot_x(F[i], gx, gw - 1);
+        for (y = top + 6; y < bottom; y += 3)
+            cv_rect(x, y, 1, 1, C_LINE);
+    }
+    cv_rect(gx, center, gw, 1, C_LINE);
+    for (i = 0; i < (uint32_t)gw; i++) {
+        float in, base, v = x_plot(FXT_BGATE, (int32_t)i * 240 / gw, p, xx, 0u, &in, &base);
+        y = center - (int32_t)(brk_clampf(v, -1.0f, 1.0f) * 5.0f);
+        y = y < top + 5 ? top + 5 : y > bottom ? bottom : y;
+        if (y < bottom)
+            cv_rect(gx + (int32_t)i, y, 1, bottom - y, active ? MB_DIM(1u) : C_BLOCK);
+        if (i)
+            cv_line(gx + (int32_t)i - 1, px, gx + (int32_t)i, y, col);
+        px = y;
+    }
+    for (y = top + 6; y < bottom; y += 2) {
+        cv_rect(left, y, 1, 1, C_WHITE);
+        cv_rect(right, y, 1, 1, C_WHITE);
+    }
+    x = bg_plot_x(key, gx, gw - 1);
+    cv_rect(x, top + 5, 1, bottom - top - 4, C_WHITE);
+
+    if (trig == BG_STEP) {
+        uint32_t pat = BRK_BG_PAT[brk_idx(p[0], BRK_BG_PATS)], j;
+        cv_text(5, top, &FONT_T, "STEP", C_AMB);
+        for (j = 0; j < 16u; j++)
+            cv_rect(37 + (int32_t)j * 11, top + 1, 8, 3, pat >> j & 1u ? C_HI : C_LINE);
+    } else if (trig == BG_SLICE) {
+        cv_text(5, top, &FONT_T, "SLICE", C_AMB);
+        cv_text(36, top, &FONT_T, BRK_BG_ROLE_NAME[brk_idx(p[0], BRK_BG_ROLES)], C_WHITE);
+        cv_text(150, top, &FONT_T, "GATE", C_GRAY);
+        cv_text(174, top, &FONT_T, CH_BGSCOPE[scope], C_HI);
+    } else {
+        cv_text(5, top, &FONT_T, trig == BG_DUCK ? "DUCK" : "LEVEL", C_AMB);
+        cv_text(35, top, &FONT_T, "KEY", C_GRAY);
+        hz_text(key, val);
+        cv_text(54, top, &FONT_T, val, C_WHITE);
+        cv_text(113, top, &FONT_T, "GATE", C_GRAY);
+        cv_text(137, top, &FONT_T, CH_BGSCOPE[scope], C_HI);
+    }
+
+    cv_rect(4, top + lower, 232, height - lower, C_BLOCK);
+    if (trig < BG_STEP) {
+        cv_text(6, top + lower + 1, &FONT_T, "THR", C_GRAY);
+        int_text((int32_t)(thr - 0.5f), val);
+        text_cat(val, "DB");
+        cv_text(23, top + lower + 1, &FONT_T, val, C_WHITE);
+    } else {
+        cv_text(6, top + lower + 1, &FONT_T, "TRIG", C_GRAY);
+        cv_text(28, top + lower + 1, &FONT_T, CH_BGTRIG[trig], C_WHITE);
+    }
+    cv_text(67, top + lower + 1, &FONT_T, "REL", C_GRAY);
+    ms_text(brk_bg_rel_ms(xx[1]), val);
+    cv_text(84, top + lower + 1, &FONT_T, val, C_WHITE);
+
+    {                                       /* a pulse crossing THR, then the gate's release toward RANGE */
+        int32_t sx = 129, sw = 94, sy = top + lower + 6, sh = height - lower - 7;
+        int32_t y0 = bg_level_y(0.0f, sy, sh), yt = bg_level_y(thr, sy, sh), p0 = sx + 6, p1 = sx + 31;
+        float att_ms = brk_bg_att_ms(xx[0]), rel_ms = brk_bg_rel_ms(xx[1]);
+        int32_t att = 2 + (int32_t)(att_ms * (12.0f / 30.0f) + 0.5f);
+        int32_t rel = 4 + (int32_t)((rel_ms - 5.0f) * (42.0f / 995.0f) + 0.5f);
+        int32_t prev = 0;
+        cv_rect(sx, sy, sw, sh + 1, C_BLACK);
+        if (trig < BG_STEP)
+            for (i = 0; i < (uint32_t)sw; i += 3u)
+                cv_rect(sx + (int32_t)i, yt, 1, 1, C_HI);
+        cv_line(sx + 2, bg_level_y(-60.0f, sy, sh), sx + 10, y0, C_GRAY);
+        cv_line(sx + 10, y0, sx + 29, y0, C_GRAY);
+        cv_line(sx + 29, y0, sx + 37, bg_level_y(trig < BG_STEP ? thr - 8.0f : -60.0f, sy, sh), C_GRAY);
+        for (i = 0; i < (uint32_t)sw; i++) {
+            int32_t now_x = sx + (int32_t)i;
+            float level;
+            if (trig == BG_DUCK) {
+                if (now_x < p0) level = 0.0f;
+                else if (now_x < p0 + att) level = (float)(now_x - p0) / (float)att * floor;
+                else if (now_x < p1) level = floor;
+                else if (now_x < p1 + rel) level = floor * (1.0f - (float)(now_x - p1) / (float)rel);
+                else level = 0.0f;
+            } else {
+                if (now_x < p0) level = floor;
+                else if (now_x < p0 + att) level = floor * (1.0f - (float)(now_x - p0) / (float)att);
+                else if (now_x < p1) level = 0.0f;
+                else if (now_x < p1 + rel) level = floor * (float)(now_x - p1) / (float)rel;
+                else level = floor;
+            }
+            y = bg_level_y(level, sy, sh);
+            if (i)
+                cv_line(now_x - 1, prev, now_x, y, active ? C_AMB : C_DIM);
+            prev = y;
+        }
+    }
+}
+/* Band Gate's focused FX view follows the MB COMP layout: a full-width response above three status panels. The slots
+ * stay visible in the compact two-column strip, while THRESH, GATES, ATTACK, RELEASE and RANGE all get a clear visual. */
+static void draw_bgate(uint32_t now)
+{
+    uint32_t k = ui.fx_focus % BRK_FX_SLOTS, i, scope, trig;
+    const brk_fxslot_t *sl = chs(k);
+    const float *xx = fxx_of(k)->x;
+    brk_fx_meter_t m;
+    float p[4], key, thr, floor, in_db, att_ms, rel_ms;
+    int32_t left, right, x, y, py = 0, gw = 232, zero_y, gtop = 14, gbottom = 38;
+    uint16_t line = sl->on ? C_HI : C_GRAY;
+    char val[16];
+
+    for (i = 0; i < 3u; i++) p[i] = sl->p[i];
+    p[3] = sl->mix;
+    key = brk_bg_key_hz(p[1]);
+    thr = brk_bg_thr_db(p[0]);
+    floor = brk_bg_range_db(p[2]);
+    scope = brk_idx(xx[3], BG_SCOPES);
+    trig = bg_trig(k);
+    att_ms = brk_bg_att_ms(xx[0]);
+    rel_ms = brk_bg_rel_ms(xx[1]);
+    brk_fx_meter(k, &m);
+    in_db = m.in > 0.0039f ? 6.0206f * brk_log2f(m.in) : -60.0f;
+
+    /* The MB COMP's upper panel: mode tabs, then the response at the gate's current key and scope. */
+    cv_begin(240, 52, C_BLACK);
+    fx_chips(XP_NAME, NXP, FXPG, 40, sl->on ? "ON" : "BYPASS", sl->on ? C_HI : C_DIM);
+    cv_rect(4, 13, gw, 27, C_BLOCK);
+    left = bg_plot_x(key * 0.70710678f, 4, gw - 1);
+    right = bg_plot_x(key * 1.41421356f, 4, gw - 1);
+    if (right <= left) right = left + 1;
+    cv_rect(left, gtop, right - left + 1, gbottom - gtop + 1, rgb_mix(C_BLACK, C_HI, sl->on ? 34u : 16u));
+    for (i = 0; i < 3u; i++) {          /* 100 Hz, 1 kHz, 10 kHz */
+        static const float F[3] = {100.0f, 1000.0f, 10000.0f};
+        int32_t gx = bg_plot_x(F[i], 4, gw - 1), gy;
+        for (gy = gtop; gy <= gbottom; gy += 3)
+            cv_rect(gx, gy, 1, 1, C_LINE);
+    }
+    zero_y = gtop + (gbottom - gtop) / 2;
+    for (x = 0; x < gw; x += 4)
+        cv_rect(4 + x, zero_y, 2, 1, C_DIM);
+    for (x = 0; x < gw; x++) {
+        float in, base, response = x_plot(FXT_BGATE, x * 240 / gw, p, xx, now, &in, &base);
+        y = gbottom - (int32_t)(brk_clampf(response, 0.0f, 1.0f) * (float)(gbottom - gtop) + 0.5f);
+        if (sl->on && y != zero_y)
+            cv_rect(4 + x, y < zero_y ? y : zero_y, 1, y < zero_y ? zero_y - y : y - zero_y, MB_DIM(1u));
+        if (x)
+            cv_line(3 + x, py, 4 + x, y, line);
+        py = y;
+    }
+    for (y = gtop; y <= gbottom; y += 2) {
+        cv_rect(left, y, 1, 1, C_WHITE);
+        cv_rect(right, y, 1, 1, C_WHITE);
+    }
+    x = bg_plot_x(key, 4, gw - 1);
+    cv_rect(x, gtop, 1, gbottom - gtop + 1, C_WHITE);
+    cv_text(4, 41, &FONT_T, "100", C_GRAY);
+    cv_text(bg_plot_x(1000.0f, 4, gw - 1) - 7, 41, &FONT_T, "1K", C_GRAY);
+    cv_text(222 - text_w(&FONT_T, "10K"), 41, &FONT_T, "10K", C_GRAY);
+    hz_text(key, val);
+    cv_blit(0, 88);
+
+    /* Three compact readouts, like the MB COMP's three band cards. */
+    cv_begin(240, 52, C_BLACK);
+    for (i = 0; i < 3u; i++)
+        cv_frame((int32_t)i * 80 + 1, 0, 78, 52, C_LINE);
+
+    /* LEVEL / DUCK: threshold and the live input. STEP / SLICE: show the pattern or role instead. */
+    if (trig < BG_STEP) {
+        cv_text(5, 1, &FONT_T, "THRESH", C_GRAY);
+        int_text((int32_t)(thr - 0.5f), val);
+        text_cat(val, "DB");
+        cv_text(76 - text_w(&FONT_T, val), 1, &FONT_T, val, C_WHITE);
+        {
+            int32_t bx = 6, by = 17, bw = 67, meter = bg_level_x(in_db, bx, bw) - bx;
+            int32_t mark = bg_level_x(thr, bx, bw);
+            cv_rect(bx, by, bw, 8, C_BLOCK);
+            if (sl->on && meter > 0)
+                cv_rect(bx, by, meter, 8, MB_DIM(1u));
+            cv_rect(mark - 1, by - 3, 2, 14, C_WHITE);
+            cv_text(5, 32, &FONT_T, "IN", C_GRAY);
+            int_text((int32_t)(in_db - 0.5f), val);
+            text_cat(val, "DB");
+            cv_text(76 - text_w(&FONT_T, val), 32, &FONT_T, val, sl->on ? C_HI : C_GRAY);
+            cv_text(5, 42, &FONT_T, "-60", C_DIM);
+            cv_text(31, 42, &FONT_T, "-30", C_DIM);
+            cv_text(60, 42, &FONT_T, "0", C_DIM);
+        }
+    } else if (trig == BG_STEP) {
+        uint32_t pat = brk_idx(p[0], BRK_BG_PATS), bits = BRK_BG_PAT[pat], j;
+        cv_text(5, 1, &FONT_T, "PATTERN", C_GRAY);
+        cv_text(76 - text_w(&FONT_T, BRK_BG_PAT_NAME[pat]), 1, &FONT_T, BRK_BG_PAT_NAME[pat], C_WHITE);
+        for (j = 0; j < 16u; j++)
+            cv_rect(6 + (int32_t)j * 4, 20, 3, 12, bits >> j & 1u ? C_HI : C_BLOCK);
+        cv_text(5, 39, &FONT_T, "16 STEPS", C_GRAY);
+    } else {
+        uint32_t role = brk_idx(p[0], BRK_BG_ROLES), mask = BRK_BG_ROLE[role], j;
+        static const char *const R[4] = {"K", "S", "H", "P"};
+        cv_text(5, 1, &FONT_T, "ROLE", C_GRAY);
+        cv_text(76 - text_w(&FONT_T, BRK_BG_ROLE_NAME[role]), 1, &FONT_T, BRK_BG_ROLE_NAME[role], C_WHITE);
+        for (j = 0; j < 4u; j++) {
+            int32_t x0 = 6 + (int32_t)j * 17;
+            uint32_t lit = mask >> j & 1u;
+            cv_rect(x0, 18, 14, 12, lit ? C_HI : C_BLOCK);
+            cv_text(x0 + 5, 32, &FONT_T, R[j], lit ? C_WHITE : C_GRAY);
+        }
+        cv_text(5, 42, &FONT_T, "K  S  H  P", C_DIM);
+    }
+
+    /* Scope: make it obvious which frequency region is gated; the keyed octave is already shown above. */
+    cv_text(85, 1, &FONT_T, "GATES", C_GRAY);
+    cv_text(156 - text_w(&FONT_T, CH_BGSCOPE[scope]), 1, &FONT_T, CH_BGSCOPE[scope], C_WHITE);
+    {
+        static const char *const BAND[3] = {"LOW", "KEY", "HIGH"};
+        int32_t bx = 85, by = 18, bw = 22, gap = 2;
+        uint32_t lit[3] = {scope == BG_ALL || scope == BG_BELOW, scope == BG_ALL || scope == BG_BAND,
+                           scope == BG_ALL || scope == BG_ABOVE};
+        for (i = 0; i < 3u; i++) {
+            int32_t sx = bx + (int32_t)i * (bw + gap);
+            cv_rect(sx, by, bw, 9, lit[i] ? (sl->on ? C_HI : C_DIM) : C_BLOCK);
+            cv_text(sx + (bw - text_w(&FONT_T, BAND[i])) / 2, by + 13, &FONT_T, BAND[i], lit[i] ? C_WHITE : C_GRAY);
+        }
+    }
+
+    /* Envelope: the opened gate's release down to RANGE, with attack and release times underneath. */
+    cv_text(165, 1, &FONT_T, "RANGE", C_GRAY);
+    int_text((int32_t)(floor - 0.5f), val);
+    text_cat(val, "DB");
+    cv_text(236 - text_w(&FONT_T, val), 1, &FONT_T, val, C_WHITE);
+    {
+        int32_t sx = 165, sy = 16, sw = 68, sh = 20, start = sx + 5;
+        int32_t yfloor = bg_level_y(floor, sy, sh);
+        int32_t attack = 2 + (int32_t)(att_ms * (10.0f / 30.0f) + 0.5f);
+        int32_t release = 4 + (int32_t)((rel_ms - 5.0f) * (30.0f / 995.0f) + 0.5f);
+        int32_t prev = yfloor;
+        cv_rect(sx, sy, sw, sh + 1, C_BLOCK);
+        for (i = 0; i < (uint32_t)sw; i += 3u)
+            cv_rect(sx + (int32_t)i, yfloor, 1, 1, C_LINE);
+        for (i = 0; i < (uint32_t)sw; i++) {
+            int32_t px = sx + (int32_t)i;
+            float level;
+            if (px < start) level = floor;
+            else if (px < start + attack) level = floor + (0.0f - floor) * (float)(px - start) / (float)attack;
+            else if (px < start + attack + 7) level = 0.0f;
+            else if (px < start + attack + 7 + release)
+                level = (0.0f - floor) * (float)(px - start - attack - 7) / (float)release + floor;
+            else level = floor;
+            y = bg_level_y(level, sy, sh);
+            if (i)
+                cv_line(px - 1, prev, px, y, sl->on ? C_AMB : C_DIM);
+            prev = y;
+        }
+        cv_text(165, 42, &FONT_T, "A", C_GRAY);
+        ms_text(att_ms, val);
+        cv_text(171, 42, &FONT_T, val, C_WHITE);
+        cv_text(198, 42, &FONT_T, "R", C_GRAY);
+        ms_text(rel_ms, val);
+        cv_text(204, 42, &FONT_T, val, C_WHITE);
+    }
+    cv_blit(0, 140);
+}
 /* chain slot k at row y (of the strip), h rows: here, the cursor's; full, open under the cursor; mini, a short
- * line (an MB COMP's view below) */
+ * line (an MB COMP's or BAND GATE's view below) */
 static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t full, uint32_t mini, uint32_t now,
                     const brk_fx_meter_t *m)
 {
@@ -1469,22 +1793,10 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
         text_cat(v, base_param_name(k, (int)brk_idx(xx[FXX_TARGET], 4u)));
         cv_text(8, top, &FONT_T, v, mo ? C_HI : C_DIM);
         cv_text(222 - text_w(&FONT_T, BRK_MOD_SHAPE_NAME[shape]), top, &FONT_T, BRK_MOD_SHAPE_NAME[shape], C_GRAY);
+    } else if (t == FXT_BGATE && FXPG != XP_MOD) {
+        bgate_picture(k, top, 36, p, xx, sl->on);
     } else {
         st_plot(t, 4, 222, top + 18, 16.0f, p, xx, now, 1u, C_HI);
-        if (t == FXT_BGATE && bg_trig(k) >= BG_STEP) {   /* STEP: its 16ths in the bar (lit: they open it); SLICE:
-                                                           * the role that opens it */
-            uint32_t trig = bg_trig(k);
-            if (trig == BG_STEP) {
-                uint32_t pat = BRK_BG_PAT[brk_idx(p[0], BRK_BG_PATS)], j;
-                for (j = 0; j < 16u; j++)
-                    cv_rect(8 + (int32_t)j * 13, top + 1, 11, 4, pat >> j & 1u ? C_HI : C_LINE);
-            } else {
-                v[0] = 0;
-                text_cat(v, "OPENS ON ");
-                text_cat(v, BRK_BG_ROLE_NAME[brk_idx(p[0], BRK_BG_ROLES)]);
-                cv_text(8, top, &FONT_T, v, C_HI);
-            }
-        }
     }
     for (i = 0; i < 2u; i++) {           /* its level in and out (-48 .. 0 dB) */
         float lv = i ? m->out : m->in;
@@ -1492,7 +1804,7 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
         lh = lh > 36 ? 36 : lh;
         cv_rect(228 + (int32_t)i * 4, top + 36 - lh, 3, lh, i ? C_HI : C_GRAY);
     }
-        for (i = 0; i < NXP; i++) {          /* its parts */
+    for (i = 0; i < NXP; i++) {          /* its parts */
         int32_t cx = 6 + (int32_t)i * 78;
         cv_rect(cx, top + 38, 72, 11, i == FXPG ? C_HI : C_BLACK);
         cv_text(cx + (72 - text_w(&FONT_T, XP_NAME[i])) / 2, top + 38, &FONT_T, XP_NAME[i],
@@ -1545,17 +1857,20 @@ static void draw_stack(uint32_t now, uint32_t mini)
     }
 }
 
-/* the FX page: the accordion (an MB COMP open under the cursor: its own view under six short lines); ARP: the shown
+/* the FX page: the accordion, or a full detail view with the six slots above (MB COMP / BAND GATE); ARP: the shown
  * key's effect */
 static void draw_chain(void)
 {
-    uint32_t now = plat_ms(), f = ui.fx_focus % BRK_FX_SLOTS, mb;
+    uint32_t now = plat_ms(), f = ui.fx_focus % BRK_FX_SLOTS, mb, bg;
     if (ui.page != PG_FX) {
         draw_xview(now);
         return;
     }
     mb = !ui.fx_chain && (*chs(f)).type == FXT_MBCOMP && fx_open(f);
-    draw_stack(now, mb);
+    bg = !ui.fx_chain && (*chs(f)).type == FXT_BGATE && fx_open(f) && FXPG != XP_MOD;
+    draw_stack(now, mb || bg);
     if (mb)
         draw_mbcomp(now);
+    else if (bg)
+        draw_bgate(now);
 }

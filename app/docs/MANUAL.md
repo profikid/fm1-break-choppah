@@ -664,7 +664,7 @@ slot is on, grey when it passes a bypassed slot, dark when that source goes in l
 | TAPE | Drive (0 – 24 dB into a tape curve: denser, warmer, even harmonics; the peaks kept level) | Warmth (the low head bump, the top rolled off) | Wow (and flutter: the pitch wanders like a worn machine) |
 | MB COMP | Low amount | Mid amount | High amount (five more parts of its own: below) |
 | CLIP | Drive (0 – +24 dB into it) | Knee (soft … hard) | Ceiling (0 – −12 dB) |
-| BAND GATE | Threshold (−60 – 0 dB; STEP: the PATTERN, SLICE: the ROLE) | Key (the band it listens to, 40 Hz – 16 kHz) | Range (how far it shuts: 0 – −60 dB) |
+| BAND GATE | Threshold (−60 – 0 dB; STEP: the PATTERN, SLICE: the ROLE) | Key (the band it listens to, 40 Hz – 16 kHz) | Gates: ALL · BAND · BELOW · ABOVE |
 
 **EQ**'s bands go −12 … +12 dB, flat in the middle; its K4 is not a mix but the **mid's frequency**. **TAPE** is a
 saturator after a tape machine: put it last in the chain to glue the break, or before CRUNCH for a dusty sampler.
@@ -673,17 +673,20 @@ saturator after a tape machine: put it last in the chain to glue the break, or b
 the peaks off at its ceiling: soft rounds them, hard cuts them; below the ceiling it only adds its drive. MB COMP then
 CLIP last in the chain is a loud master; CLIP before a FILTER is a fizzy one.
 
-**BAND GATE** is a gate that listens to one band of the sound (an octave around its KEY), after digitalfishphones'
-Floorfish, and goes further: it can shut **just that band** (or what is below or above it) and leave the rest
-untouched, and it can open on the beat instead of the level. Its MORE part sets how: **TRIGGER** LEVEL (open while
-the band is over the threshold, held 10 ms, shut 3 dB under it), DUCK (the other way round: shut while it is loud, a
-de-esser or a kick pushing the bass down), STEP (open on a pattern's 16ths: 1/4, 1/8, 1/16, OFFBEAT, OFF 16,
-BACKBEAT, TRESILLO, SKIP; K1 picks it) or SLICE (open on the slices of a role in the break's Slice Map: KICK, SNARE,
-HAT, PERC, KICK+SNR, SNR+HAT, ANY; K1 picks it), and **GATES** ALL · BAND · BELOW · ABOVE. Its picture shows what
-passes with it shut (the dip at the key), and on STEP the pattern's 16ths along the top. Gate the hats' band on
-OFFBEAT for a chopped shuffle, choke the kick's low end on SLICE KICK+SNR, or put MOD's ENV on its threshold.
+**BAND GATE** listens to an octave around its KEY. MAIN keeps THRESH, KEY, GATES and MIX together; K1 changes to
+PATTERN on STEP and ROLE on SLICE. **GATES** chooses ALL, BAND, BELOW or ABOVE; the unaffected sound passes. MORE
+holds RANGE, ATTACK, RELEASE and TRIGGER. LEVEL opens above the threshold, holds for 10 ms and closes 3 dB below
+it; DUCK closes while the band is loud. STEP opens on a pattern's 16ths (1/4, 1/8, 1/16, OFFBEAT, OFF 16,
+BACKBEAT, TRESILLO, SKIP) and SLICE opens on the break's KICK, SNARE, HAT or PERC hits. New slots start at −40 dB.
+On FX, BAND GATE uses MB COMP's full detail layout with the six slots above it. The upper graph marks the keyed
+octave on the closed frequency response; the three lower panels show the live input against THRESH (or the selected
+pattern / role for STEP / SLICE), which frequency region GATES, and the envelope as it releases down to RANGE. RANGE
+stays on MORE with ATTACK, RELEASE and TRIGGER.
+STEP also shows its pattern; SLICE shows its role. Gate the hats' band on OFFBEAT for a chopped shuffle, choke the
+kick's low end on SLICE KICK+SNR, or put MOD's ENV on its threshold.
 
-![BAND GATE in slot 5 on STEP: the band at 88 Hz shut on all but the OFFBEAT 16ths](img/screen-bandgate.png "BAND GATE")
+![BAND GATE in slot 5: full detail view, keyed band, live threshold meter, gate scope and release contour](img/screen-bandgate.png "BAND GATE")
+![BAND GATE MORE: RANGE, ATTACK, RELEASE and TRIGGER](img/screen-bandgate-more.png "BAND GATE MORE")
 
 ![CHAIN with SEL held: K1 and K2 are slots 5 and 6's mixes](img/screen-fx-six.png "Six slots")
 
@@ -748,7 +751,7 @@ beside the picture, the effect's level in and out.
 | EQ | Low shelf's frequency (40 – 400 Hz) | Mid's Q (0.3 – 4) | High shelf's frequency (2 – 16 kHz) | Level (±12 dB) |
 | TAPE | Flutter | Wow's rate (0.1 – 3 Hz) | Hiss | |
 | CLIP | Bias (lopsided) | Output (−12 … 0 dB) | | |
-| BAND GATE | Attack (0.1 – 30 ms) | Release (5 – 1000 ms) | Trigger: LEVEL · DUCK · STEP · SLICE | Gates: ALL · BAND · BELOW · ABOVE |
+| BAND GATE | Range (0 – −60 dB) | Attack (0.1 – 30 ms) | Release (5 – 1000 ms) | Trigger: LEVEL · DUCK · STEP · SLICE |
 
 Every MORE knob starts where the effect always was, so a saved sound plays as it did.
 
