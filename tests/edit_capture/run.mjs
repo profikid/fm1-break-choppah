@@ -28,7 +28,7 @@ try {
   await sleep(1200);
   const device = await page.$("#device");
   await device.screenshot({ path: output });
-  const status = await page.locator("#status").textContent();
+  const status = await page.$eval("#status", el => el.textContent);
   console.log(JSON.stringify({ output, status, screen: "EDIT session overview" }));
 } finally {
   if (browser) await browser.close();
