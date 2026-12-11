@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 # The pack (PRD S-003) end to end in the host simulator: three breaks into bank 1 (the data area) and two into bank 2
 # (PLAT_XDATA1) as the break manager page sends them (tools/cu_frames.py, prep_breaks.py's way), INFO's answer, the
-# pack first in the break list (bank 1's, then bank 2's, then the built-in eight), a break of bank 2 played, both kept at
+# pack first in the break list (bank 1's, then bank 2's, then the built-in five), a break of bank 2 played, both kept at
 # power-on, bank 2 read back byte for byte, a write that would put "AT" at a sector's 0xF06 refused (the update
 # loader's record), each bank deleted. Needs ./build.sh --host first.
 #   tests/pack.sh
@@ -34,18 +34,18 @@ wait 2600
 tap HOME
 wait 300
 expect n_user 0
-expect n_breaks 7
+expect n_breaks 6
 S
 tail -n +2 "$O/b1.txt"
 cat <<'S'
 expect n_user 3
-expect n_breaks 10
+expect n_breaks 9
 expect brk 0
 S
 tail -n +2 "$O/b2.txt"
 cat <<S
 expect n_user 5
-expect n_breaks 12
+expect n_breaks 11
 expect brk 0
 sysex_out
 sysex F0 7D 43 48 01 F7
@@ -73,7 +73,7 @@ wait 2600
 tap HOME
 wait 300
 expect n_user 5
-expect n_breaks 12
+expect n_breaks 11
 expect brk 0
 S
 off=0
@@ -95,11 +95,11 @@ expect_sysex F0 7D 43 48 53 02 00 00 0F 00 00 F7
 sysex F0 7D 43 48 16 F7
 wait 300
 expect n_user 3
-expect n_breaks 10
+expect n_breaks 9
 sysex F0 7D 43 48 06 F7
 wait 300
 expect n_user 0
-expect n_breaks 7
+expect n_breaks 6
 expect brk 0
 S
 } > "$O/pack.txt"
