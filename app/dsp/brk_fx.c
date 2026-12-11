@@ -602,10 +602,9 @@ BRK_COLD void brk_fx_slot_defaults(brk_fxslot_t *s, int type)
 
 void brk_fx_defaults(brk_fx_t *p)
 {
-    static const uint8_t CHAIN[BRK_FX_SAVED] = {FXT_CRUNCH, FXT_FILTER, FXT_FLANGER, FXT_RING};   /* all bypassed */
     uint32_t i;
     for (i = 0; i < BRK_FX_SAVED; i++)
-        brk_fx_slot_defaults(&p->slot[i], CHAIN[i]);
+        brk_fx_slot_defaults(&p->slot[i], FXT_EMPTY);
     p->wet = 1.0f;
     p->dj = 0.0f;
     p->flt_target = -0.92f;
