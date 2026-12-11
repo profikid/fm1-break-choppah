@@ -920,6 +920,13 @@ static void input(void)
     uint32_t keys = plat_keys(), btn = plat_buttons(), now = plat_ms(), i, pk = keys ^ phys_was;
     uint32_t kdn, kup, bdn = btn & ~ui.btn;
     int k;
+    {
+        uint8_t help = (uint8_t)!!(btn & 1u << B_SEL);
+        if (help != ui.help) {
+            ui.help = help;
+            ui.redraw |= RG_ALL;
+        }
+    }
     if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
         bdn &= ~link_input(bdn);        /* LINK owns SEL (link/approve) and HOME (decline) here */
     for (i = 0; i < 27u; i++) {          /* NOTES OUT: the white keys (where they play slices) and the black keys */
@@ -1297,13 +1304,6 @@ static void input(void)
         if (dp && k >= EN_K1 && k < EN_K1 + 4 && !cc_sent)
             midi_k_out((uint32_t)(k - EN_K1), dp);   /* CC OUT: K1..K4 as CC 20..23 */
         mo_quiet = 0u;
-    }
-    {
-        uint8_t help = (uint8_t)!!(btn & 1u << B_SEL);
-        if (help != ui.help) {
-            ui.help = help;
-            ui.redraw |= RG_ALL;
-        }
     }
     if ((ui.page == PG_SPLIT || (ui.page == PG_FX && ui.fx_chain)) && (btn ^ ui.btn) & 1u << B_SEL)
         ui.redraw |= RG_FOOT | (ui.page == PG_SPLIT ? RG_BLOCKS : 0);            /* (the foot names SEL's knobs while it is held) */
@@ -2205,6 +2205,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
 static void speak(uint32_t now)
 {
     static uint32_t ctx_was, play_was;
+    static uint8_t help_was;
     static int32_t shown_was = -1;
     uint32_t ctx, play = (uint32_t)playing_now();
     if (ann_on() && !ui.intro && !demo.on && !(up.on && !up.done)) {
@@ -2215,14 +2216,16 @@ static void speak(uint32_t now)
         if (ann_where()) {
             screen_text(1);
             ann_say(sp_buf, 0, ANN_NOW);
-        } else if (ctx != ctx_was && !(ui.shown < 0 && shown_was >= 0 && ctx - (uint32_t)(ui.shown + 1) ==
-                                       ctx_was - (uint32_t)(shown_was + 1))) {   /* (a key or pad let go: quiet) */
+        } else if (ctx != ctx_was && !(help_was && !ui.help) &&
+                   !(ui.shown < 0 && shown_was >= 0 && ctx - (uint32_t)(ui.shown + 1) ==
+                     ctx_was - (uint32_t)(shown_was + 1))) {   /* (a held overlay closes: keep its action announcement) */
             screen_text(0);
             ann_later(sp_buf, ANN_NOW, 200u, now);
         } else if (play != play_was)
             ann_say(play ? "PLAY" : "STOP", 0, ANN_NOW);
         ctx_was = ctx;
         play_was = play;
+        help_was = ui.help;
         shown_was = ui.shown;
     }
     ann_tick(now);

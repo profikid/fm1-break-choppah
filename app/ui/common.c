@@ -199,7 +199,9 @@ void app_say(const char *a, const char *b)
             text_cat(t, " ");
             text_cat(t, ui.msg[1]);
         }
-        if (say_keep)              /* a warning: at once, heard whole */
+        if (ui.help)               /* SEL + an action: speak it before the temporary help view */
+            ann_say(t, 0, ANN_NOW);
+        else if (say_keep)         /* a warning: at once, heard whole */
             ann_say(t, 0, ANN_NOW | ANN_KEEP);
         else
             ann_later(t, ANN_NOW, 120u, plat_ms());
