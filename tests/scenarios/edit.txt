@@ -52,7 +52,7 @@ turn SELECT 1 10
 wait 50
 expect ed_session_bar 127
 # ALGORITHM zooms to a 16-bar page. Page 8 is the final 16 bars (113-128).
-turn ALGORITHM 3 10
+turn ALGO 3 10
 wait 50
 expect ed_zoom 3
 shot ed_session_page8.png
@@ -96,7 +96,7 @@ turn SELECT 1 10
 wait 50
 expect ed_rec 0
 expect ed_session_bar 0
-turn ALGORITHM -3 10
+turn ALGO -3 10
 wait 50
 expect ed_zoom 0
 # PATTERN: its bars; NEXT is edited here (SESSION's K2 selects the playback route)
