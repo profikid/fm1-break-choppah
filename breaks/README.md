@@ -8,7 +8,7 @@ through them (the first is the break at power-on). All paths are relative to thi
 
 Ten breaks from the records, 4 bars each, 32-bit float WAV, 44.1 kHz (from a shared "10 breaks" folder; the tempos
 here come from their lengths, a hair off the folder's labels; the Amen was labelled at half its tempo, 71). The
-firmware has the first two bars of eight of them:
+firmware has the first two bars of five of them:
 
 | Name | Record | BPM | In the firmware |
 | --- | --- | --- | --- |
