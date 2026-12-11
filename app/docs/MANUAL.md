@@ -689,9 +689,10 @@ OFFBEAT for a chopped shuffle, choke the kick's low end on SLICE KICK+SNR, or pu
 ![CHAIN with SEL held: K1 and K2 are slots 5 and 6's mixes](img/screen-fx-six.png "Six slots")
 
 **DELAY** in the chain is **DUB**, a stereo ping-pong dub delay: the echoes bounce left, right, left, each darker.
-Its parts are CORE (TIME, FEEDBACK, TONE, MIX), COLOR, MOTION, UTILITY and PRESET. On CORE, turn TIME below 1/16
-for stepped short times from 80 ms down to 1 ms. On PRESET, **K1** picks one of its 12 starting sounds (CLASSIC DUB
-first; `*` once edited); K2–K4 are inactive. The PRESETS encoder keeps cycling the slot's effect like it does for
+Its parts are PRESET, CORE (TIME, FEEDBACK, TONE, MIX), COLOR, MOTION and UTILITY. PRESET is first. Its body lists all
+12 sounds and highlights the selected one; **K1** picks a sound, and its value shows the full preset name (CLASSIC DUB
+first; `*` once edited). K2–K4 are inactive. On CORE, turn TIME below 1/16 for stepped short times from 80 ms down to
+1 ms. The PRESETS encoder keeps cycling the slot's effect like it does for
 other FX slots, and **SEL + PRESETS** still picks the pattern.
 Its MIX is a send, as DELAY's always was: the sound passes untouched, MIX is how much of it goes into the echoes, and
 the echoes come back at full. The chain plays **one DUB**: a second DELAY passes the sound on (`OFF: ONE DUB`); turn

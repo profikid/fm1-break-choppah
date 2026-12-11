@@ -265,12 +265,13 @@ Host engine, settings/pack round-trip and UI simulator checks are the software e
 
 The expanded FX slot should offer more depth than the pad. It is the place to build, tune and save a delay sound.
 
-Organise the editor into four clear sections:
+Organise the editor into five tabs, in this order:
 
-1. **CORE:** TIME, SYNC/DIVISION, FEEDBACK, TONE, MIX, STEREO/CROSSFEEDBACK.
-2. **COLOR:** DRIVE, SATURATION CHARACTER, FILTER MODE/CUTOFF, WIDTH, optional DIFFUSION.
-3. **MOTION:** MOD RATE, MOD DEPTH, MOD SHAPE (only if affordable), FEEDBACK PAN, optional modulation destination.
-4. **UTILITY:** FREEZE, FEEDBACK LIMIT / SAFE MODE, INPUT or SEND LEVEL, OUTPUT LEVEL, preset save/load.
+1. **PRESET:** K1 selects one of the 12 factory sounds; show the complete preset list in the body and highlight the selected sound. Show its full name as K1's value.
+2. **CORE:** TIME, SYNC/DIVISION, FEEDBACK, TONE, MIX, STEREO/CROSSFEEDBACK.
+3. **COLOR:** DRIVE, SATURATION CHARACTER, FILTER MODE/CUTOFF, WIDTH, optional DIFFUSION.
+4. **MOTION:** MOD RATE, MOD DEPTH, MOD SHAPE (only if affordable), FEEDBACK PAN, optional modulation destination.
+5. **UTILITY:** FREEZE, FEEDBACK LIMIT / SAFE MODE, INPUT or SEND LEVEL, OUTPUT LEVEL, preset save/load.
 
 The exact number of visible controls must respect the 240 × 240 display. Use the existing accordion/navigation model and contextual K1–K4 controls rather than cramming every parameter onto one screen. Group advanced parameters behind expandable sections. Do not expose a parameter until its DSP behaviour is implemented and tested.
 
@@ -345,7 +346,7 @@ Define one versioned preset schema shared by pad and FX slots. It contains param
 
 ### F. Additional acceptance criteria
 
-- [ ] Expanded FX slot exposes CORE / COLOR / MOTION / UTILITY / PRESET; K1 on PRESET selects a factory sound, and CORE TIME includes stepped 1–80 ms choices below 1/16.
+- [ ] Expanded FX slot exposes PRESET / CORE / COLOR / MOTION / UTILITY in that order; PRESET lists all factory sounds, highlights the selected one and shows its full name as K1's value. CORE TIME includes stepped 1–80 ms choices below 1/16.
 - [ ] At least 12 distinct factory presets ship with stable IDs and validated parameters.
 - [ ] Each preset has a documented sound intention and has been auditioned on device.
 - [ ] Preset selection on the pad is immediate and does not open a blocking modal.

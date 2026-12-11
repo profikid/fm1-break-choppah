@@ -35,8 +35,8 @@ static const char *const FXP_NAME[BRK_NFXT][3] = {
     {"AMOUNT", "ATTACK", "RELEASE"}, {"RATE", "DEPTH", "FEEDBK"}, {"FREQ", "SPREAD", ""}, {"RATE", "DEPTH", "PAN"},
     {"SIZE", "TONE", "PRE"}, {"TIME", "FEEDBK", "TONE"}, {"LOW", "MID", "HIGH"}, {"DRIVE", "WARMTH", "WOW"},
     {"LOW", "MID", "HIGH"}, {"DRIVE", "KNEE", "CEILING"}, {"THRESH", "KEY", "RANGE"}};
-enum { DUB_CORE, DUB_COLOR, DUB_MOTION, DUB_UTILITY, DUB_PRESET_PAGE, DUB_NPAGES };
-static const char *const DUB_PAGE_NAME[DUB_NPAGES] = {"CORE", "COLOR", "MOTION", "UTILITY", "PRESET"};
+enum { DUB_PRESET_PAGE, DUB_CORE, DUB_COLOR, DUB_MOTION, DUB_UTILITY, DUB_NPAGES };
+static const char *const DUB_PAGE_NAME[DUB_NPAGES] = {"PRESET", "CORE", "COLOR", "MOTION", "UTILITY"};
 static const char *const DUB_FILTER_NAME[3] = {"OFF", "LOW-PASS", "HIGH-PASS"};
 #define DUB_ICE RGB(150, 220, 255)
 static const char *fx_type_name(uint32_t t) { return t == FXT_DELAY ? "DUB" : BRK_FXT_NAME[t % BRK_NFXT]; }
@@ -84,25 +84,26 @@ static void dub_value(uint32_t slot, int i, char *t)
         else if (i == 2) { int32_t pan = (int32_t)((p->feedback_pan - 0.5f) * 200.0f); if (pan > 0) text_cat(t, "R+"); else if (pan < 0) text_cat(t, "L+"); int_text(pan < 0 ? -pan : pan, t + (pan != 0 ? 2 : 0)); text_cat(t, "%"); }
         else text_cat(t, p->freeze ? "HOLD" : "OFF");
         break;
-    default:
-        if (FXPG == DUB_PRESET_PAGE) {
-            if (i == 0) {
-                text_cat(t, "P");
-                int_text((int32_t)set.dub_preset[slot] + 1, t + 1);
-            }
-        } else if (i == 0) text_cat(t, p->safe ? "ON" : "OFF");
+    case DUB_PRESET_PAGE:
+        if (i == 0)
+            text_cat(t, BRK_DUB_PRESET_NAME[set.dub_preset[slot] % BRK_DUB_PRESETS]);
+        break;
+    case DUB_UTILITY:
+        if (i == 0) text_cat(t, p->safe ? "ON" : "OFF");
         else if (i == 1) times_text(2.0f * p->input, t);
         else if (i == 2) times_text(2.0f * p->output, t);
         else pct_text(p->duck, t);
+        break;
+    default:
         break;
     }
 }
 static const char *dub_knob_name(int i)
 {
     static const char *const N[DUB_NPAGES][4] = {
-        {"TIME", "FEEDBACK", "TONE", "MIX"}, {"DRIVE", "WIDTH", "FILTER", "CUTOFF"},
-        {"MOD RATE", "MOD DEPTH", "FB PAN", "FREEZE"}, {"SAFE", "INPUT", "OUTPUT", "DUCK"},
-        {"PRESET", "", "", ""}};
+        {"PRESET", "", "", ""}, {"TIME", "FEEDBACK", "TONE", "MIX"},
+        {"DRIVE", "WIDTH", "FILTER", "CUTOFF"}, {"MOD RATE", "MOD DEPTH", "FB PAN", "FREEZE"},
+        {"SAFE", "INPUT", "OUTPUT", "DUCK"}};
     return N[FXPG < DUB_NPAGES ? FXPG : DUB_CORE][i & 3];
 }
 
@@ -1327,6 +1328,22 @@ static void dub_machine(uint32_t slot, int32_t y, uint32_t now)
     cv_rect(222, y + 31 - (int32_t)(level * 26.0f), 8, (int32_t)(level * 26.0f), p->freeze ? C_WHITE : C_AMB);
     cv_text(190, y + 1, &FONT_T, p->freeze ? "HELD" : "ECHO", p->freeze ? C_WHITE : C_GRAY);
 }
+static void dub_preset_list(uint32_t slot, int32_t y)
+{
+    uint32_t i, selected = set.dub_preset[slot] % BRK_DUB_PRESETS;
+    for (i = 0; i < BRK_DUB_PRESETS; i++) {
+        int32_t col = (int32_t)(i % 3u), row = (int32_t)(i / 3u);
+        int32_t x = 4 + col * 77, cy = y + row * 9;
+        const char *name = BRK_DUB_PRESET_NAME[i];
+        int active = i == selected;
+        int32_t w = text_w(&FONT_T, name), tx;
+        cv_rect(x, cy, 76, 9, active ? C_HI : C_BLACK);
+        tx = x + (76 - w) / 2;
+        if (tx < x + 1)
+            tx = x + 1;
+        cv_text(tx, cy, &FONT_T, name, active ? C_BLACK : C_GRAY);
+    }
+}
 static int32_t st_round(float v) { return (int32_t)(v + 64.5f) - 64; }
 static void st_ring(int32_t cx, int32_t cy, float v, uint16_t c)   /* a mix: 40 dots round from the top, v of them lit */
 {
@@ -1417,7 +1434,10 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
         return;
     cv_rect(4, top, 232, 36, C_BLACK);   /* the picture: the settings as the modulator leaves them now */
     if (dub_chain(k)) {
-        dub_machine(k, top, now);
+        if (FXPG == DUB_PRESET_PAGE)
+            dub_preset_list(k, top);
+        else
+            dub_machine(k, top, now);
         for (i = 0; i < DUB_NPAGES; i++) {
             int32_t cx = 6 + (int32_t)i * 46;
             cv_rect(cx, top + 38, 44, 11, i == FXPG ? C_HI : C_BLACK);

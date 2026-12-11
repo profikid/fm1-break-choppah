@@ -1686,6 +1686,8 @@ static void draw_foot(const brk_status_t *st)
 {
     uint32_t i, amid, alit = ui.page == PG_ARP ? arp_lit(&amid) : 0u;
     int super = ui.page == PG_EDIT && ed_superzoom();
+    int dub_preset = ui.shown < 0 && ui.page == PG_FX && !ui.fx_chain &&
+                     (*chs(ui.fx_focus % BRK_FX_SLOTS)).type == FXT_DELAY && FXPG == DUB_PRESET_PAGE;
     char t[16];
     if (!super)
         draw_tabs();
@@ -1726,7 +1728,7 @@ static void draw_foot(const brk_status_t *st)
              (ui.page == PG_TAP && i < 3u && ext_active()));
         uint8_t state;
         uint16_t nc, vc;
-        if (!name)
+        if (!name || (dub_preset && !name[0]))
             continue;
         state = foot_knob_state(i, t, unavailable);
         nc = state == FOOT_ACTIVE && (ui.shown >= 0 || (ui.page == PG_ARP && arp_kind != AK_PAD) ||
@@ -1736,8 +1738,11 @@ static void draw_foot(const brk_status_t *st)
              (state == FOOT_ACTIVE ? C_HI : foot_knob_name_color(state)) : foot_knob_name_color(state);
         vc = foot_knob_value_color(state);
         cv_text(4 + (int32_t)i * 60, super ? 0 : 18, &FONT_T, name, nc);
-        cv_text(4 + (int32_t)i * 60, super ? 12 : 30, &FONT_XS,
-                state == FOOT_UNAVAILABLE ? (ui.page == PG_TAP ? "EXT CLOCK" : "PACK ONLY") : t, vc);
+        if (dub_preset && i == 0u)
+            cv_text(120 - text_w(&FONT_T, t) / 2, super ? 12 : 30, &FONT_T, t, vc);
+        else
+            cv_text(4 + (int32_t)i * 60, super ? 12 : 30, &FONT_XS,
+                    state == FOOT_UNAVAILABLE ? (ui.page == PG_TAP ? "EXT CLOCK" : "PACK ONLY") : t, vc);
     }
     cv_blit(0, super ? 212 : 192);
 }
