@@ -35,7 +35,21 @@ What the figures mean: the load is the share of each 256-sample block (5.8 ms) t
 loop and the USB their time. An xrun is a block that wasn't ready in time (a click). The host bench
 (`tests/engine/bench.c`) gives the relative costs; only the device gives the absolute one.
 
-## 2. What only ears and eyes can check
+## 2. Live pack loading (2.0 P0 acceptance)
+
+This section applies only after the live-loading implementation is present in the candidate build. The normal stopped-playback install path remains the fallback and must retain its current behaviour.
+
+1. Start a representative performance with the maximum supported sample voices and a populated FX chain. Keep BPM and PLAY visible.
+2. Start receiving a replacement pack. Confirm the header shows the pack name and actual byte progress; it must not show fabricated progress or open a blocking modal.
+3. Continue triggering slices, loops, one-shots, pads and sequencer events throughout receive, flash work and verification.
+4. Confirm the header advances through VERIFYING, READY and the selected NEXT BEAT / NEXT BAR handover states. Confirm the old pack remains active until the replacement passes integrity checks.
+5. At commit, listen for clicks, gaps, stuck voices or timing changes. Confirm BPM, MIDI clock and sequencer phase remain continuous.
+6. Repeat with an intentionally invalid/corrupt transfer and with a cancelled transfer. The current pack must remain playable and unchanged; the header must report failure/cancellation clearly.
+7. Repeat at maximum representative CPU/voice/FX load and during the 60-minute soak. A result that only works with a quiet or idle renderer is not a pass.
+
+**Pass:** zero audible interruption or timing reset, no active-bank corruption, truthful progress/status, and successful rollback to the untouched active pack on failure. If flash erase/program stalls the renderer on the physical FM-1, live loading fails acceptance; an internal loop alone is not an acceptable workaround.
+
+## 3. What only ears and eyes can check
 
 The check page lists these with a box each; tick what passed, say what didn't in its notes.
 
@@ -52,7 +66,7 @@ The check page lists these with a box each; tick what passed, say what didn't in
 | #7 | The installer: install, restore stock, install again (each flash variant) | Boots each time |
 | LY-030 | The screen reader on ARP | Says the keys' names (L1 BASS LATCHED, S3 …) |
 
-## 3. The build's own numbers (#9, LY-055)
+## 4. The build's own numbers (#9, LY-055)
 
 These come from CI's build line, not the device; write the ones for the SHA you tested into the record:
 
@@ -63,7 +77,7 @@ gh run view <run id> -R profikid/fm1-break-choppah --log | grep "ok    image"
 At `1104825` (30 Nov 2026): image 538,340 of 581,564 B, `.data+.bss` 97,148 of 98,304 B, `.ram_text` 17,284 of
 32,768 B, pool 312,872 of 344,064 B.
 
-## 4. The record
+## 5. The record
 
 **Download the record** on the check page: one JSON with the firmware, the unit, the flash, every reading and the
 checklist. Attach it to the issue it answers (#9 the load, #10 the flash writes, #7 everything for the release) with
