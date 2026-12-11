@@ -88,6 +88,7 @@ frames a second while a slot is open): the device's frame time is not measured y
 | H-004 | P1 | A split on PERFORM: the two halves full size, no top waveform, A / B labels, the latched half lit | HOST | `tests/scenarios/home.txt` (`home_perform_split.png`), `split.txt`; 6 Dec 2026 |
 | H-005 | P1 | A held key's view first; full screen with no waveform | HOST | `tests/scenarios/home.txt` (`home_split_key.png`), `keys.txt`, `keylen.txt`, `slicefx.txt`; 6 Dec 2026 |
 | H-006 | P1 | A held pad's picture full screen with no waveform | HOST | `tests/scenarios/home.txt` (`home_split_pad.png`), `pads.txt` (unchanged under the waveform: `doc_shots --check`); 6 Dec 2026 |
+| H-010 | P1 | DUB's held view fills 44–191 on every page, covering a visible waveform; redraw the waveform when released | SRC | `app/ui/pads.c` full-height DUB render; `app/ui/main.c` redraws the covered waveform on release; 11 Dec 2026 |
 | A-57 | P1 | LEVELS' five channels, FX's B F L S | HOST | `mixer.txt`, `route.txt` (screens); 2 Dec 2026 |
 
 ROUTE's cost (2 Dec 2026, on `4386271`): image 565,812 B with BREAK TURN out of the built-in fills (main: 581,516 B,
