@@ -1813,7 +1813,7 @@ static void ed_draw_session_overview(const brk_status_t *st)
 
     /* Each column is one bar. Pattern boundaries are stronger than the inner bar guides. */
     for (i = first; i < end; i++) {
-        uint32_t pattern = i / RC_BARS_MAX, local = i % RC_BARS_MAX;
+        uint32_t local = i % RC_BARS_MAX;
         int32_t x, w;
         int selected = i == ed.session_bar;
         ed_overview_col(i, first, count, &x, &w);
