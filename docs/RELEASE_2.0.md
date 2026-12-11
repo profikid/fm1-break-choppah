@@ -53,6 +53,7 @@ The public 1.6 baseline centred on custom break packs: up to 16 user breaks acro
 
 ### E. Packs, backup and recovery
 - Pack v2 can carry device sound configuration, slice setup, pad settings, FX chain state and pattern data.
+- **Live pack loading (new 2.0 P0 candidate):** receive and stage a replacement pack while the current performance continues, show truthful transfer/verification/commit state in the playing header, and hand over at a selectable musical boundary. This remains planned until flash safety, audio continuity and physical FM-1 acceptance pass.
 - USB snapshot backup/restore supports device recovery workflows.
 - Pack compatibility must be verified against the exact release firmware and Hub build; do not imply every optional chunk is supported by every older firmware.
 
@@ -101,14 +102,17 @@ Use these labels in the release checklist, release notes and promotion:
 - [ ] Run recorder / EDIT, patterns, layers, split, six-slot FX, routing and break-change regression scenarios.
 - [ ] Verify USB and BLE MIDI clock start/stop/tempo behaviour; test TRS clock only if it is in the advertised compatibility matrix.
 - [ ] Verify Hub pack serialization and install compatibility against the exact candidate firmware.
+- [ ] Verify live pack staging, validation, cancellation/failure recovery and beat/bar handover; prove the active pack remains usable until commit.
 - [ ] Record build image, `.data+.bss`, `.ram_text` and sample-pool budgets for the candidate SHA.
 
 ### Gate 3 — Physical FM-1 acceptance (release blocker)
 - [ ] Run `docs/HARDWARE_CHECK.md` on each supported FM-1 / flash variant.
 - [ ] Measure worst-case render load and xruns with the maximum supported sample voices and a populated six-slot FX chain.
 - [ ] Complete the 60-minute soak with zero xruns and no loss of responsiveness.
-- [ ] Verify no click/pop, stuck voice or corruption during SAVE, pack installation and power cycle.
+- [ ] Verify no click/pop, stuck voice or corruption during SAVE, normal stopped pack installation, live pack staging/commit and power cycle.
+- [ ] For live loading, confirm the header reports actual received bytes and distinct VERIFYING / READY / SWITCHING states without hiding BPM or PLAY status.
 - [ ] Verify break switching, including split / loop edge cases, by ear on the device.
+- [ ] Verify a live pack transfer during maximum representative playback/FX load: no audible interruption, clock reset/drift, sequencer interruption or active-pack corruption.
 - [ ] Verify MIDI clock stability and start/stop with the actual supported connection paths.
 - [ ] Verify install, restore-stock and reinstall for each supported flash variant.
 - [ ] Attach raw check JSON, firmware SHA, unit/flash details and relevant recordings to the linked issues; record the results in `HARDWARE_CHECK.md`.

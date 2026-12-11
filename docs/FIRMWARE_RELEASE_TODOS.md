@@ -15,6 +15,10 @@
 - [ ] Run the essential firmware build and correctness tests on the exact candidate SHA.
 - [ ] Run regression scenarios for slicing/loops, pads, generator/split, patterns/REC/EDIT, layers, six-slot FX, routing and gapless break changes.
 - [ ] Verify pack v2 import/export, legacy compatibility, snapshots and firmware/Hub version compatibility.
+- [ ] Implement and host-test live pack staging and musical-boundary handover; keep the current pack active until the staged pack passes integrity checks.
+- [ ] Add persistent, compact amber header feedback during live loading: actual byte progress, VERIFYING, READY, SWITCHING AT NEXT BEAT/BAR, COMPLETE and actionable failure. Preserve BPM/PLAY/header context; no modal or page change.
+- [ ] Preserve the existing stopped-playback installation flow unchanged.
+- [ ] Prove flash erase/program operations cannot stall or invalidate active audio; if the hardware cannot guarantee this, use a genuinely independent staging/storage strategy rather than masking the interruption with an internal loop.
 - [ ] Verify MIDI clock and supported USB/BLE routes. Test TRS only if included in the release support matrix.
 - [ ] Record candidate image, `.data+.bss`, `.ram_text` and sample-pool budgets.
 
@@ -24,7 +28,8 @@ Follow [HARDWARE_CHECK.md](HARDWARE_CHECK.md). A host test or emulator run is no
 
 - [ ] Worst-case audio load below the documented threshold; zero xruns.
 - [ ] 60-minute maximum-workload soak; zero xruns and device remains responsive.
-- [ ] SAVE, pack install and power-cycle flash safety; no clicks, pops, stuck voices or corruption.
+- [ ] SAVE, normal stopped pack install, live pack staging/commit and power-cycle flash safety; no clicks, pops, stuck voices or corruption.
+- [ ] Live transfer under load: current pack remains playable until verified commit; clock/sequencer continue without reset or drift; failed/cancelled transfers leave the active pack intact.
 - [ ] Break changes, including split / loop edge cases, are gap-free by ear.
 - [ ] MIDI clock stability and start/stop on every advertised physical connection.
 - [ ] Install, restore stock and reinstall on every supported flash variant.
