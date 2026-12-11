@@ -69,8 +69,7 @@ The slicer view, top to bottom:
 **Shared control rules.** Every page has four physical knobs, K1–K4, and their assignments are contextual. Read the labels on screen; never assume a knob keeps the same meaning on another page or tab. When a context has more than four meaningful parameters, its primary tab and **MORE** tab are shown together and remain visible; selecting MORE changes the K1–K4 bank, and returning restores the primary bank. The labels and values always describe the active bank. The shared footer greys both the label and value for explicit OFF, NONE, bypassed and unavailable states. Bypassed FX settings remain adjustable; OFF styling is not an automatic lock. Body-level indicators should follow the same distinction without dimming unrelated controls. The enable/bypass control remains available. A greyed control is not the same as a selected control or a parameter set to zero.
 
 **The rules.** **ALGORITHM changes the break** on every page except EDIT, where it zooms the timeline; while the
-SCRATCH effect pad is held outside EDIT, it becomes the record's jog wheel. Tempo is set on the dedicated **TAP page**;
-its current value stays visible at the header's top right, labeled BPM or EXT when an outside clock owns it.
+SCRATCH effect pad is held outside EDIT, it becomes the record's jog wheel. Tempo is set on the dedicated **TAP page**; it is not a shared-page header control.
 **SELECT is the page's menu**: it picks what you edit on the page (an FX slot, a SEQ lane,
 GLOBAL's part, HOME's parts, ARP's black keys). **PRESETS never changes the break**: it picks the FX effect,
 the MIXER route's IN AT, or a pattern on the other pages; with SEL held it keeps the pattern action, except on
@@ -705,8 +704,8 @@ The FILTER sits in the feedback: the first echoes pass it by, and each round aft
 goes over the dry sound. The tail rings on after STOP. There is one: a second REVERB slot passes the sound on. Put it
 late in the chain to reverb the effects before it, or early to crunch or drive the reverb itself.
 
-The chain starts with all six slots **EMPTY**. Choose an effect with PRESETS; it comes in on with its own starting
-settings. SEL + FX switches the slot under the cursor off or on.
+The chain starts as CRUNCH → FILTER → FLANGER → RING MOD, all bypassed (all folded): SEL + FX switches the one under
+the cursor on.
 CRUNCH used to be HOME's K4; it is slot 1 now.
 
 STOP fades the break out at once (a white key held keeps looping); the reverb's and the dub delay's tails ring on.

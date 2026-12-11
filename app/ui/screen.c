@@ -346,9 +346,8 @@ static void intro_end(void)
     ui.redraw = RG_ALL;
 }
 
-/* The header (28 rows, a line under it). Left: play, break, pattern and REC. Right: the tempo and its BPM/EXT
- * label, aligned to the screen edge. No battery or output meter is drawn. */
-#define HD_TEMPO_R 232                   /* BPM/EXT and tempo share a right edge, 8 px screen inset */
+/* The header (28 rows, a line under it): play, break, pattern and REC. Tempo lives on the TAP page.
+ * No battery or output meter is drawn. */
 
 /* name into t (the break's on-screen name), cut to its first word (word) and to at most w pixels of FONT_B */
 static void head_name(char *t, uint32_t brk, int word, int32_t w)
@@ -366,10 +365,9 @@ static void head_name(char *t, uint32_t brk, int word, int32_t w)
         t[--k] = 0;
 }
 
-/* the header: the break, pattern and REC at left; the current tempo at top right */
+/* the header: the break, pattern and REC; tempo has its own TAP page */
 static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now)
 {
-    char tempo[24];
     if (ui.page == PG_EDIT && ed_superzoom())
         return;                          /* SUPERZOOM's main view owns the header and tab rows too */
     cv_begin(240, 28, C_BLACK);
@@ -377,15 +375,9 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
         int32_t x = cv_text(8, 6, &FONT_B, ui.msg[0], C_WHITE);
         cv_text(x + 8, 6, &FONT_B, ui.msg[1], C_HI);
     } else {
-        int32_t tx, lx, x, room, tail, wl, k;
+        int32_t x, room, tail, k;
         char pat[8], a[16], c[16];
         uint32_t bb = split_b_of(set.brk);
-        int lab = 1, ext = ext_active();
-        /* Keep the tempo flush right; its label changes to EXT when an outside clock owns it. */
-        tenths_text(set.tempo_x10, tempo);
-        tx = HD_TEMPO_R - text_w(&FONT_B, tempo);
-        cv_text(tx, 6, &FONT_B, tempo, C_HI);
-        wl = 3 + text_w(&FONT_T, ext ? "EXT" : "BPM");
         /* the left: a play triangle, or a stop square */
         if (st->playing) {
             int32_t r;
@@ -393,15 +385,15 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
                 cv_rect(8 + r, HD_TOP + r, 1, HD_H - 2 * r, C_HI);
         } else
             cv_rect(8, HD_TOP + 1, 9, 9, C_DIM);
-        /* Break, pattern and REC take the space left by the right-aligned tempo. */
+        /* Break, pattern and REC share the full header; tempo lives on TAP. */
         pat[0] = 'P';
         int_text((int32_t)set.pattern + 1, pat + 1);
         if (pat_next >= 0)
             text_cat(pat, ">");
         tail = 6 + text_w(&FONT_T, pat) + (ui.rec ? 4 + text_w(&FONT_T, "REC") : 0);
-        room = tx - 8 - 22 - tail;
+        room = 240 - 8 - 22 - tail;
         c[0] = 0;
-        for (k = 0; k < 4; k++) {        /* whole names first; the BPM label gives way before a name is cut */
+        for (k = 0; k < 4; k++) {
             int32_t w;
             head_name(a, set.brk, k >= 2, 999);
             w = text_w(&FONT_B, a);
@@ -409,23 +401,17 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
                 head_name(c, bb, k >= 2, 999);
                 w += text_w(&FONT_B, " + ") + text_w(&FONT_B, c);
             }
-            lab = !(k & 1) || ext;
-            if (w <= room - (lab ? wl : 0))
+            if (w <= room)
                 break;
         }
         if (k == 4) {
-            int32_t r = room - (ext ? wl : 0), plus = text_w(&FONT_B, " + ");
-            lab = ext;
+            int32_t plus = text_w(&FONT_B, " + ");
             if (set.split) {
-                int32_t half = (r - plus) / 2, wa = text_w(&FONT_B, a), wc = text_w(&FONT_B, c);
-                head_name(a, set.brk, 1, wa <= half ? wa : wc <= half ? r - plus - wc : half);
-                head_name(c, bb, 1, r - plus - text_w(&FONT_B, a));
+                int32_t half = (room - plus) / 2, wa = text_w(&FONT_B, a), wc = text_w(&FONT_B, c);
+                head_name(a, set.brk, 1, wa <= half ? wa : wc <= half ? room - plus - wc : half);
+                head_name(c, bb, 1, room - plus - text_w(&FONT_B, a));
             } else
-                head_name(a, set.brk, 1, r);
-        }
-        if (lab) {
-            lx = tx - wl;
-            cv_text(lx, 9, &FONT_T, ext ? "EXT" : "BPM", ext ? C_AMB : C_GRAY);
+                head_name(a, set.brk, 1, room);
         }
         x = 22;
         if (!b)

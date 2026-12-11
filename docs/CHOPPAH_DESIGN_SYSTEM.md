@@ -172,7 +172,7 @@ When a feature or module is OFF, every knob that controls that feature must be v
 
 - **SELECT** walks the current page's menu, accordion sections and items. It stops at the ends; it does not wrap unexpectedly. On EDIT, SELECT navigates session items at overview zoom; once the selected pattern timeline is open, it selects the next event in the focused track and recenters the view. The footer identifies `SEL NAV` / `SEL EDIT`.
 - **ALGORITHM** changes to the next / previous break on every page except EDIT, where it zooms the session timeline through SUPERZOOM. SUPERZOOM removes header, tabs and effect pads, leaving the full-screen editor and compact knob labels. Break changes are quantised to the next bar while playing and immediate while stopped; the selected break is identified in the header. While the **SCRATCH effect pad** is held outside EDIT, ALGORITHM temporarily becomes the scratch jog instead.
-- Tempo is set on the dedicated **TAP page**. When the shared header is shown, the current numeric tempo stays visible at its top right, labeled **BPM** or **EXT** when an outside clock owns it.
+- Tempo is set on the dedicated **TAP page**. Do not duplicate BPM / EXT in the shared page header.
 - **PRESETS** never changes the break. It retains the page task: FX type / shape, route IN AT, or pattern selection; with SEL held it selects the pattern, except on ARP where it selects the shown effect, loop or shot.
 - A page button opens its page; pressing it again may cycle its documented sections/parts.
 - HOME's parts, FX's chain/parts, MIXER's sections and GLOBAL's accordion should share the same navigation grammar: SELECT walks; the page button advances its documented section.
