@@ -1257,6 +1257,7 @@ static void split_body(int32_t y)
     const brk_break_t *b = brk_get_break();
     brk_status_t st;
     uint32_t k, m = split_mode_now();
+    int on = set.split != 0u;
     brk_status(&st);
     if (!set.split) {
         cv_rect(8, y, 224, 15, C_BLOCK);
@@ -1277,7 +1278,7 @@ static void split_body(int32_t y)
         int32_t yy = y + (int32_t)k * 13;
         const char *state = !b || !b->split ? "WAIT" :
                             st.half == (int32_t)k ? "SOLO" : st.half >= 0 ? "MUTED" : "LIVE";
-        uint16_t color = !b || !b->split || st.half >= 0 && st.half != (int32_t)k ? C_DIM :
+        uint16_t color = !b || !b->split || (st.half >= 0 && st.half != (int32_t)k) ? C_DIM :
                          st.half == (int32_t)k ? C_HI : C_GRAY;
         cv_text(8, yy, &FONT_T, k ? "B" : "A", C_GRAY);
         cv_text(24, yy, &FONT_T, break_name(k ? split_b_of(set.brk) : set.brk), C_HI);
