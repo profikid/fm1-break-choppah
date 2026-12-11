@@ -520,109 +520,392 @@ static void draw_guide(void)
     static const char *const PAGE_TITLE[NPAGES] = {"PERFORM", "GENERATOR", "FX", "GLOBAL", "SESSION EDIT",
                                                     "MIXER", "SEQUENCER", "LOOP", "TAP TEMPO", "ARP / KEY MAP",
                                                     "SPLIT"};
-    static const char *const PAGE_A[NPAGES] = {"White keys play slices; black keys play pads.",
-                                                "Reorder slices and shape the live pattern.",
-                                                "Edit the focused effect with K1-K4.",
-                                                "",
-                                                "Browse sessions, patterns, bars and takes.",
-                                                "Balance break, loops, shots and effects.",
-                                                "White keys select steps or toggle drum hits.",
-                                                "Shape loop length, start, pitch and gain.",
-                                                "Tap ENV for tempo; external clock can take over.",
-                                                "Map black keys to FX, loops, shots or pads.",
-                                                "Combine break A and B in one pattern."};
-    static const char *const PAGE_B[NPAGES] = {"Hold a white key to loop its slice.",
-                                                "K1 complexity; K2 anchor; K3 roll; K4 fill.",
-                                                "SELECT changes slot/part; SEL+FX bypasses.",
-                                                "",
-                                                "SELECT focuses; labeled knobs edit fields.",
-                                                "LFO switches LEVELS, ROUTE and GROOVE.",
-                                                "K1-K4 edit the selected hit or lane.",
-                                                "K1-K4 follow the labels below.",
-                                                "K1 tempo, K2 fine, K3 half/x2, K4 click.",
-                                                "Select a key; ARP cycles what you edit.",
-                                                "K1 mode; K2 break B; K3/K4 set bars."};
-    char title[32] = "";
-    const char *a = PAGE_A[ui.page % NPAGES], *b = PAGE_B[ui.page % NPAGES];
+    char title[40] = "";
+    const char *a = "", *b = "";
     uint32_t page = ui.page % NPAGES;
     text_cat(title, PAGE_TITLE[page]);
-    if (page == PG_GLOBAL) {
+
+    switch (page) {
+    case PG_HOME:
+        a = "White keys play break slices.";
+        b = "Hold to loop; black keys trigger pads.";
+        break;
+    case PG_GEN:
+        a = "Reorder slices into a live pattern.";
+        b = "K1-K4 set complexity, anchor, roll, fill.";
+        break;
+    case PG_FX:
+        if (ui.fx_chain) {
+            text_cat(title, " / CHAIN");
+            a = "Order the effects and set their levels.";
+            b = "K1-K4 change visible slot mixes.";
+        } else if ((*chs(ui.fx_focus % BRK_FX_SLOTS)).type == FXT_EMPTY) {
+            text_cat(title, " / SLOT ");
+            int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, title + text_len(title));
+            a = "Load an effect into this empty slot.";
+            b = "Turn PRESETS to load; SELECT picks slots.";
+        } else {
+            uint32_t type = (*chs(ui.fx_focus % BRK_FX_SLOTS)).type;
+            text_cat(title, " / SLOT ");
+            int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, title + text_len(title));
+            text_cat(title, " ");
+            text_cat(title, fx_type_name(type));
+            if (FXPG) {
+                text_cat(title, " ");
+                text_cat(title, fx_part_name());
+            }
+            if (type == FXT_DELAY) {
+                switch (FXPG) {
+                case DUB_PRESET_PAGE:
+                    a = "Choose one of twelve DUB starting sounds.";
+                    b = "K1 selects a sound; PRESETS picks a slot.";
+                    break;
+                case DUB_CORE:
+                    a = "Set echo time, feedback, tone and mix.";
+                    b = "K1-K4 control the DUB core.";
+                    break;
+                case DUB_COLOR:
+                    a = "Shape echo drive, width and filter.";
+                    b = "K1-K4 set colour and cutoff.";
+                    break;
+                case DUB_MOTION:
+                    a = "Add movement and stereo feedback.";
+                    b = "K1-K3 shape motion; K4 freezes.";
+                    break;
+                default:
+                    a = "Balance DUB input, output and ducking.";
+                    b = "K1 safety; K4 sets the ducking.";
+                    break;
+                }
+            } else if (type == FXT_MBCOMP) {
+                switch (FXPG) {
+                case MBP_AMOUNT:
+                    a = "Set compression for the three bands.";
+                    b = "K1-K3 set bands; K4 sets overall mix.";
+                    break;
+                case MBP_LOW:
+                case MBP_MID:
+                case MBP_HIGH:
+                    a = "Shape this band's compressor.";
+                    b = "K1-K4 set threshold, ratio, attack, release.";
+                    break;
+                case MBP_GAIN:
+                    a = "Set each band's output level.";
+                    b = "K1-K3 set gain; K4 solos a band.";
+                    break;
+                default:
+                    a = "Set crossover frequencies, knee and output.";
+                    b = "K1-K4 control the crossover.";
+                    break;
+                }
+            } else if (!FXPG) {
+                a = "Tune this effect's core controls.";
+                b = "SELECT changes parts; SEL+FX bypasses.";
+            } else if (FXPG == XP_MORE) {
+                a = "Adjust this effect's extra parameters.";
+                b = "SELECT changes parts; SEL+FX bypasses.";
+            } else {
+                a = "Set the effect's modulation shape.";
+                b = "K1-K4 edit; SEL+FX bypasses this slot.";
+            }
+        }
+        break;
+    case PG_GLOBAL:
         text_cat(title, " / ");
         text_cat(title, GPART[ui.gpage % GPARTS]);
         switch (ui.gpage % GPARTS) {
         case GP_MIDI:
-            a = "Choose clock input and MIDI connections.";
-            b = "Current controls are labeled below.";
+            a = "Set MIDI and clock connections.";
+            b = "K1-K4 change the labeled options.";
             break;
         case GP_PITCH:
-            a = "Set pitch, grain and slice snap behavior.";
-            b = "Use the labeled controls below.";
+            a = "Set pitch, grain size and slice snap.";
+            b = "Choose repitch or keep-length mode.";
             break;
         case GP_CHAN:
-            a = "Set channel and note/CC/PC output routing.";
-            b = "Knobs adjust the assignments shown below.";
+            a = "Set MIDI channel and output routing.";
+            b = "K2-K4 enable notes, CC and PC.";
             break;
         case GP_VOICES:
-            a = "Limit simultaneous pack loops and shots.";
+            a = "Limit simultaneous loops and shots.";
             b = "Set voice counts and loop-key hold time.";
             break;
         case GP_SYS:
-            a = "System options and RESET ALL are here.";
-            b = "RESET ALL asks you to confirm first.";
+            a = "Review version and device identity.";
+            b = "Turn K4 again to confirm RESET ALL.";
             break;
         case GP_LINK:
-            a = "Pair two CHOPPAH units over Bluetooth.";
+            a = "Pair with another CHOPPAH over Bluetooth.";
             b = "SEL accepts; HOME declines a request.";
             break;
-        case GP_PACK:
-            a = "Browse pack themes, loops, shots and pads.";
-            b = "ARP performs the pack's mapped sounds.";
+        default: /* PACK's open section has its own sections and items. */
+            text_cat(title, " / ");
+            text_cat(title, PK_SECTION[pk_section % PS_N]);
+            if (pk_section == PS_LOOPS || pk_section == PS_SHOTS || pk_section == PS_SLICES) {
+                text_cat(title, " / ");
+                int_text((int32_t)pk_item + 1, title + text_len(title));
+                text_cat(title, ly_part ? " MORE" : " MAIN");
+            } else if (pk_section == PS_PADS) {
+                text_cat(title, " / ");
+                int_text((int32_t)pfx_sel + 1, title + text_len(title));
+            }
+            switch (pk_section % PS_N) {
+            case PS_PACK:
+                a = "Enable a pack and review its contents.";
+                b = "SELECT moves through pack sections.";
+                break;
+            case PS_THEME:
+                a = "Preview and apply a pack colour theme.";
+                b = "SELECT chooses; K1 applies the theme.";
+                break;
+            case PS_LOOPS:
+                if (ly_part) {
+                    a = "Set this loop's window and group.";
+                    b = "K1 bars; K2 start; K3 group.";
+                } else {
+                    a = "Tune this pack loop's playback.";
+                    b = "K1 level; K2 filter; K3 quant; K4 auto.";
+                }
+                break;
+            case PS_SHOTS:
+                if (ly_part) {
+                    a = "Set this shot's trigger behavior.";
+                    b = "K1 mode; K2 choke; K3 quant; K4 chroma.";
+                } else {
+                    a = "Tune this pack one-shot.";
+                    b = "K1 level; K2 pitch; K3 decay; K4 break.";
+                }
+                break;
+            case PS_PADS:
+                if (pfx_at(pfx_sel)->type == FXT_EMPTY) {
+                    a = "This black key has no effect loaded.";
+                    b = "SEL+PRESETS loads one; hold to hear.";
+                } else if (pfx_at(pfx_sel)->type == FXT_DELAY) {
+                    switch (FXPG) {
+                    case DUB_PRESET_PAGE:
+                        a = "Choose one of twelve DUB starting sounds.";
+                        b = "K1 selects; PRESETS picks the FX slot.";
+                        break;
+                    case DUB_CORE:
+                        a = "Set echo time, feedback, tone and mix.";
+                        b = "K1-K4 control the DUB core.";
+                        break;
+                    case DUB_COLOR:
+                        a = "Shape echo drive, width and filter.";
+                        b = "K1-K4 set colour and cutoff.";
+                        break;
+                    case DUB_MOTION:
+                        a = "Add movement and stereo feedback.";
+                        b = "K1-K3 shape motion; K4 freezes.";
+                        break;
+                    default:
+                        a = "Balance DUB input, output and ducking.";
+                        b = "K1 safety; K4 sets the ducking.";
+                        break;
+                    }
+                } else if (FXPG == XP_MORE) {
+                    a = "Adjust this pad effect's extra settings.";
+                    b = "K1-K4 edit; ARP auditions the pad.";
+                } else if (FXPG == XP_MOD) {
+                    a = "Set the pad effect's modulation shape.";
+                    b = "K1-K4 edit; ARP auditions the pad.";
+                } else {
+                    a = "Tune this black key's effect.";
+                    b = "K1-K4 edit; ARP auditions the pad.";
+                }
+                break;
+            case PS_SLICES:
+                a = "Tune the selected break slice.";
+                b = "K1-K4 edit its loop or slice effect.";
+                break;
+            case PS_PATS:
+                a = "Choose the patterns supplied by this pack.";
+                b = "SELECT moves through the patterns.";
+                break;
+            default:
+                a = "Set the pack's MIDI track mapping.";
+                b = "SELECT moves through the track options.";
+                break;
+            }
             break;
         }
-    } else if (page == PG_MIX) {
-        text_cat(title, ui.mpage == 1u ? " / ROUTE" : ui.mpage == 2u ? " / GROOVE" : " / LEVELS");
-        if (ui.mpage == 1u) {
-            a = "Route sources through the FX chain.";
-            b = "SELECT picks rows; K1-K4 shape routing.";
-        } else if (ui.mpage == 2u) {
-            a = "Add swing to the pattern's timing.";
-            b = "Turn K1 to set swing.";
-        } else {
-            a = "Balance break, loops, shots and effects.";
-            b = "K1-K4 set the source levels.";
-        }
-    } else if (page == PG_SEQ) {
-        text_cat(title, " / ");
-        text_cat(title, SEQ_LANE_NAME[ui.seq_lane % NSEQL]);
-    } else if (page == PG_EDIT) {
+        break;
+    case PG_EDIT:
         text_cat(title, " / ");
         text_cat(title, ED_LVL[ed.lvl % ED_NLVL]);
-    } else if (page == PG_FX) {
-        if (ui.fx_chain) {
-            text_cat(title, " / CHAIN");
-            a = "Balance the effects in the signal chain.";
-            b = "K1-K4 change the visible slot mixes.";
+        switch (ed.lvl % ED_NLVL) {
+        case ED_SESSION:
+            a = "Browse sessions, patterns and takes.";
+            b = "SELECT focuses; labeled knobs edit.";
+            break;
+        case ED_PATTERN:
+            a = "Arrange the selected pattern.";
+            b = "SELECT and knobs edit its fields.";
+            break;
+        case ED_BAR:
+            a = "Edit events inside the selected bar.";
+            b = "SELECT picks events; knobs change them.";
+            break;
+        default:
+            a = "Change this event's timing and data.";
+            b = "K1-K4 edit; SELECT picks another event.";
+            break;
+        }
+        break;
+    case PG_MIX:
+        if (ui.mpage == 1u) {
+            text_cat(title, " / ROUTE / ");
+            text_cat(title, RT_NAME[ui.rt_row]);
+            if (ui.rt_row == RT_MASTER) {
+                a = "Set the final FX and pad levels.";
+                b = "K1 FX; K2 pads; K3 click; K4 output.";
+            } else {
+                a = "Route this source into the FX chain.";
+                b = "K1 level; K2 wet; K3 send; K4 filter.";
+            }
+        } else if (ui.mpage == 2u) {
+            text_cat(title, " / GROOVE");
+            a = "Add swing to the pattern's timing.";
+            b = "Turn K1 to set the swing amount.";
         } else {
-            text_cat(title, " / SLOT ");
-            int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, title + text_len(title));
-            if ((*chs(ui.fx_focus % BRK_FX_SLOTS)).type == FXT_EMPTY) {
-                a = "Turn PRESETS to load an effect here.";
-                b = "SELECT moves slots/parts; K1-K4 edit.";
+            text_cat(title, " / LEVELS");
+            a = "Balance sources and the master output.";
+            b = "K1-K3 set the visible source levels.";
+        }
+        break;
+    case PG_SEQ:
+        text_cat(title, " / ");
+        if (ui.seq_lane == SL_SHOTS)
+            text_cat(title, "SHOTS");
+        else
+            text_cat(title, SEQ_LANE_NAME[ui.seq_lane % NSEQL]);
+        if (ui.seq_lane == SL_BREAK1) {
+            a = "Choose the slice each step plays.";
+            b = "White keys pick steps; K1-K4 edit.";
+        } else if (ui.seq_lane == SL_BREAK2) {
+            a = "Edit steps 17-32 in the pattern.";
+            b = "White keys pick steps; K1-K4 edit.";
+        } else if (ui.seq_lane == SL_SHOTS) {
+            a = "Place pack shots on pattern steps.";
+            b = "White keys toggle shots; knobs edit.";
+        } else {
+            a = "Build the selected drum-hit pattern.";
+            b = "White keys toggle hits; knobs edit.";
+        }
+        break;
+    case PG_LOOP:
+        a = "Shape loop length, start, pitch and gain.";
+        b = "K1 length; K2 start; K3 pitch; K4 gain.";
+        break;
+    case PG_TAP:
+        a = "Tap ENV or any white key for tempo.";
+        b = "K1 tempo; K2 fine; K3 half/x2; K4 click.";
+        break;
+    case PG_ARP:
+        text_cat(title, " / ");
+        if (arp_kind == AK_OFF) {
+            text_cat(title, "KEY ");
+            int_text((int32_t)arp_key + 1, title + text_len(title));
+            a = "This black key has no mapped sound.";
+            b = "Set pack key maps under GLO / PACK.";
+        } else if (arp_kind == AK_LOOP) {
+            text_cat(title, "LOOP ");
+            int_text((int32_t)arp_li + 1, title + text_len(title));
+            text_cat(title, ly_part ? " MORE" : " MAIN");
+            if (ly_part) {
+                a = "Set the loop window and group.";
+                b = "K1-K3 set bars, start and group.";
+            } else {
+                a = "Tune this pack loop's playback.";
+                b = "K1-K4 set level, filter, quant, auto.";
+            }
+        } else if (arp_kind == AK_SHOT) {
+            text_cat(title, "SHOT ");
+            int_text((int32_t)arp_si + 1, title + text_len(title));
+            text_cat(title, ly_part ? " MORE" : " MAIN");
+            if (ly_part) {
+                a = "Set this shot's trigger behavior.";
+                b = "K1-K4 set mode, choke, quant, chroma.";
+            } else {
+                a = "Tune this pack one-shot.";
+                b = "K1-K4 set level, pitch, decay, break.";
+            }
+        } else {
+            text_cat(title, "PAD ");
+            int_text((int32_t)pfx_sel + 1, title + text_len(title));
+            text_cat(title, " ");
+            if (pfx_at(pfx_sel)->type == FXT_EMPTY) {
+                text_cat(title, "EMPTY");
+                a = "This black key has no effect loaded.";
+                b = "SEL+PRESETS loads one; hold to hear.";
+            } else {
+                uint32_t type = pfx_at(pfx_sel)->type;
+                text_cat(title, fx_type_name(type));
+                if (FXPG) {
+                    text_cat(title, " ");
+                    text_cat(title, fx_part_name());
+                }
+                if (type == FXT_DELAY) {
+                    switch (FXPG) {
+                    case DUB_PRESET_PAGE:
+                        a = "Choose one of twelve DUB starting sounds.";
+                        b = "K1 selects; PRESETS picks the FX slot.";
+                        break;
+                    case DUB_CORE:
+                        a = "Set echo time, feedback, tone and mix.";
+                        b = "K1-K4 control the DUB core.";
+                        break;
+                    case DUB_COLOR:
+                        a = "Shape echo drive, width and filter.";
+                        b = "K1-K4 set colour and cutoff.";
+                        break;
+                    case DUB_MOTION:
+                        a = "Add movement and stereo feedback.";
+                        b = "K1-K3 shape motion; K4 freezes.";
+                        break;
+                    default:
+                        a = "Balance DUB input, output and ducking.";
+                        b = "K1 safety; K4 sets the ducking.";
+                        break;
+                    }
+                } else if (FXPG == XP_MORE) {
+                    a = "Adjust this pad effect's extra settings.";
+                    b = "K1-K4 edit; hold the key to hear it.";
+                } else if (FXPG == XP_MOD) {
+                    a = "Set the pad effect's modulation shape.";
+                    b = "K1-K4 edit; hold the key to hear it.";
+                } else {
+                    a = "Tune this black key's effect.";
+                    b = "K1-K4 edit; hold the key to hear it.";
+                }
             }
         }
-    } else if (page == PG_SPLIT && sp_part) {
-        text_cat(title, " / B");
+        break;
+    case PG_SPLIT:
+        text_cat(title, sp_part ? " / B" : " / MAIN");
+        if (sp_part) {
+            a = "Tune break B to fit the selected mode.";
+            b = "SEL+K2-K4 set tempo, pitch and level.";
+        } else {
+            a = "Combine two breaks in one pattern.";
+            b = "K1 mode; K2 break B; K3-K4 set bars.";
+        }
+        break;
+    default:
+        a = "Use the labeled controls on this page.";
+        b = "The guide follows each page and section.";
+        break;
     }
 
-    cv_begin(240, 56, C_BLACK);
-    cv_rect(0, 0, 240, 56, C_BLOCK);
+    cv_begin(240, 44, C_BLACK);
+    cv_rect(0, 0, 240, 44, C_BLOCK);
     cv_rect(0, 0, 240, 2, C_LINE);
-    cv_text(8, 4, &FONT_T, "CHOPPAH PAGE GUIDE", C_GRAY);
-    cv_text(232 - text_w(&FONT_T, "SEL+ENV CLOSE"), 4, &FONT_T, "SEL+ENV CLOSE", C_HI);
-    cv_text(8, 16, &FONT_B, title, C_HI);
-    cv_text(8, 32, &FONT_T, a, C_WHITE);
-    cv_text(8, 44, &FONT_T, b, C_WHITE);
-    cv_blit(0, 88);
+    cv_text(8, 1, &FONT_T, title, C_HI);
+    cv_text(232 - text_w(&FONT_T, "SEL+ENV CLOSE"), 1, &FONT_T, "SEL+ENV CLOSE", C_HI);
+    cv_text(8, 15, &FONT_T, a, C_WHITE);
+    cv_text(8, 29, &FONT_T, b, C_WHITE);
+    cv_rect(0, 43, 240, 1, C_LINE);
+    cv_blit(0, 0);
 }
 static uint8_t cpu_peak;                 /* the load's highest since the last STATUS (app_frame) */
 static uint32_t pad_by_midi;             /* the black keys held by MIDI notes alone (REC's SOURCE) */
@@ -2017,7 +2300,7 @@ void app_frame(void)
     ui.redraw |= (uint8_t)gt_tick(now);  /* the split view's tears: where one moved or went, the parts under it again */
     if (ui.redraw & RG_HEAD)
         draw_head(&st, b, now);
-    /* The guide stays over the live page and repaints when that page's context changes. */
+    /* The guide replaces the header and tabs while staying over the live page. */
     if (!ui.redraw && !ui.guide_redraw)
         return;
     if (ui.redraw & RG_WAVE && ui.page != PG_TAP && ui.page != PG_ARP && !nowave()) {
@@ -2075,8 +2358,8 @@ void app_frame(void)
     if (ui.redraw & RG_FOOT)
         draw_foot(&st);
     gt_paint();                          /* the split view's tears, over everything (S-041) */
-    /* The page guide repaints after the page's context changes or an FX/key overlay. */
-    if (ui.guide && (ui.guide_redraw || (ui.redraw & RG_FX))) {
+    /* Repaint last after headers, tabs, or a held view redraw can touch the top guide area. */
+    if (ui.guide && (ui.redraw || ui.guide_redraw)) {
         draw_guide();
         ui.guide_redraw = 0u;
     }

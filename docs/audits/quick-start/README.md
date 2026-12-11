@@ -6,13 +6,13 @@ Captured 11 December 2026 from the 240 × 240 FM-1 host simulator.
 
 Before the redraw fix, opening the guide showed its transient status message, but not the instructional panel. The panel was also erased when a held key or pad view cleared the lower display. Its old text rows overlapped the progress bar and exit label. The first step was titled “SAVE FIRST” while asking the user to press PLAY. The transient “QUICK START” status label also truncated beside its message.
 
-The 2.0 redraw fix paints the guide on open, refreshes it after page changes, and restores it after held-key or pad views clear its area. The panel keeps its header, title, copy and exit chord on separate rows.
+The 2.0 redraw fix paints the guide on open, refreshes it after page changes, and restores it after held-key or pad views clear its area. The guide now occupies the top 44 pixels in place of the normal break/tempo header and page tabs, while leaving the page body and knob footer visible.
 
 ## Page guide
 
-SEL + ENV now opens feature help for the current page. Normal page navigation stays active, and the guide updates with the page or section being viewed. It closes in place, so opening or closing help never moves the user to another page.
+SEL + ENV now opens a short feature and control guide for the current page. Normal page navigation stays active, and the guide updates with the page or section being viewed. It closes in place, so opening or closing help never moves the user to another page.
 
-The guide covers all 11 top-level pages. It also identifies the selected Global and Mixer sections, EDIT level, SEQ lane, and FX slot or chain. The footer continues to show the current K1–K4 assignments.
+The guide covers all 11 top-level pages and adds contextual copy for Global's sections, Mixer levels/routes/groove, EDIT levels, SEQ lanes, FX slots and parts, and ARP's key, loop, shot, and pad views. The footer continues to show the current K1–K4 assignments.
 
 ## Screenshots
 
@@ -26,7 +26,7 @@ Earlier rendering-fix captures:
 - After, sequencer step: [after-step-08.png](after-step-08.png)
 - After, completion: [after-complete.png](after-complete.png)
 
-Current page-guide captures, one screenshot per page, in the default theme:
+Current page-guide captures, one screenshot per top-level page, with the guide replacing the normal header:
 
 1. [Perform](pages/01-perform.png)
 2. [Split](pages/02-split.png)
@@ -47,6 +47,6 @@ The 11 current screenshots are embedded together in the PR review comment.
 - sh tests/ux_recovery.sh — passed; guide context followed all 11 pages and closed in place.
 - sh tests/pack_tab.sh — passed; active-pack ARP help and page navigation work.
 - ./build.sh --host — passed.
-- ./build.sh — passed; image 532,444 B, .data + .bss 97,980 / 98,304 B.
+- ./build.sh — passed; image 536,304 B, .data + .bss 97,980 / 98,304 B.
 
 These are host-simulator captures and checks; no physical FM-1 validation was performed.
