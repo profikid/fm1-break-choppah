@@ -876,7 +876,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
 static int key_full(void);              /* (mixer.c: no waveform on the screen) */
 static void draw_fx(int pad, const brk_status_t *st, uint32_t now)
 {
-    int32_t full = key_full(), k;
+    int32_t full = key_full() || pad == PAD_DUB, k; /* DUB takes the full view, including over the waveform */
     pv_num = full ? (148 - PV_TOP) * 256 / (96 - PV_TOP) : 256;   /* (Q8: 431, 128 rows for 76) */
     pv_rs = full ? 358 : 256;            /* (the round things 1.4 times: the wheel keeps clear of its slice) */
     for (k = 0; k < (full ? 3 : 2); k++)

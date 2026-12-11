@@ -311,6 +311,7 @@ These are not permission to invent a new UI grammar. They are contextual views w
 - Held slice loop: K1 LENGTH, K2 PITCH, K3 START, K4 MODE.
 - Held slice effect (FX + white key): K1 EFFECT, K2 AMOUNT, K3 TONE, K4 LEVEL.
 - Held black-key pads: the pad's named parameter set; assignments are per pad and must be declared in `pad_knob_name()` / the pad map. Never assume every pad uses all four knobs.
+- DUB is the full-screen exception: while held, its picture fills 44–191 on every page, covering the waveform where one is normally shown; releasing it restores the waveform. Other held pad pictures keep H-006's layout.
 - SPLIT MAIN: K1 SPLIT mode, K2 BREAK B, K3 BAR OF A, K4 BAR OF B.
 - SPLIT B context (SEL or B selected): K1 mode OPTION, K2 B TEMPO, K3 B PITCH, K4 B LEVEL.
 - Pack LOOP: K1 LENGTH, K2 FROM, K3 PITCH, K4 GAIN. SEL + a knob restores the pack's own setting.
