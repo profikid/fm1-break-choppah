@@ -5,7 +5,7 @@ wait 2600
 tap ENV
 turn K1 20 10
 wait 200
-expect_bpm 189 191
+expect_bpm 179 181
 tap GLO
 tap GLO
 tap GLO
