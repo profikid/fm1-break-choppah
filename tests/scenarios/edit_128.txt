@@ -33,7 +33,9 @@ expect ed_pat_bars 2
 turn K1 -1 10
 wait 50
 expect ed_pat_bars 1
+press SEL
 tap EDIT
+release SEL
 wait 100
 expect ed_lvl 0
 expect ed_session_bar 0
@@ -56,7 +58,9 @@ expect ed_lvl 1
 turn K1 1 10
 wait 50
 expect ed_pat_bars 2
+press SEL
 tap EDIT
+release SEL
 wait 100
 expect ed_lvl 0
 expect ed_session_bar 0
