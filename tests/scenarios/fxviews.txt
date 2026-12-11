@@ -72,19 +72,19 @@ shot v_reverb.png
 turn PRESET 1 10
 wait 600
 shot v_delay.png
-# DUB's PRESETS stays a preset selector on MOTION; SEL + PRESETS exits to the next effect.
+# DUB's PRESET page uses K1; PRESETS still changes the slot's effect.
 expect fx_type 9
-turn SELECT 2 10
+turn SELECT 4 10
 wait 100
-expect fx_page 2
+expect fx_page 4
 expect dub_preset 0
-turn PRESET 1 10
+shot v_dub_preset.png
+turn K1 1 10
 wait 100
 expect fx_type 9
 expect dub_preset 1
-press SEL
+shot v_dub_preset_selected.png
 turn PRESET 1 10
-release SEL
 wait 100
 expect fx_type 10
 expect fx_page 0
