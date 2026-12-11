@@ -1,108 +1,83 @@
-# CHOPPAH interactive quick-start guide.
+# CHOPPAH page guide: SEL + ENV explains the current page without moving through a tour.
 #   app/build/host/choppah_host tests/scenarios/ux_quick_start.txt app/build/scenarios
 wait 2600
+expect page 0
 
-# SEL + ENV opens the guide without changing the current page.
+# Open on the current page and keep normal page navigation available.
 press SEL
 tap ENV
 release SEL
 wait 100
-expect guide_step 0
+expect guide_page 0
+expect page 0
+shot 01-perform.png
 
-# Follow each prompt with the real instrument action.
-tap PLAY
-wait 100
-expect guide_step 1
-tapkey w0
-wait 100
-expect guide_step 2
-key w1 down
-wait 450
-key w1 up
-wait 100
-expect guide_step 3
-tapkey b0
-wait 100
-expect guide_step 4
-key w0 down
-tap FX
-wait 100
-expect guide_step 4
-turn K1 1 10
-wait 100
-tap FX
-wait 100
-key w0 up
-expect guide_step 5
-turn ALGO 1 10
-wait 300
-expect guide_step 6
-tap SEQ
-wait 100
-expect guide_step 7
-tapkey w0
-wait 100
-expect guide_step 8
-turn K1 1 10
-wait 100
-expect guide_step 9
-tap SAVE
-wait 300
-expect guide_step 10
-tap EDIT
-wait 100
-expect guide_step 11
-tap REC
-wait 150
-expect guide_step 12
-tapkey w0
-wait 100
-expect guide_step 13
-tap REC
-wait 100
-expect guide_step 14
+# HOME cycles through its three additional feature pages while the guide stays open.
 tap HOME
 wait 100
-expect guide_step 15
-key b1 down
-wait 450
-key b1 up
+expect page 10
+expect guide_page 10
+shot 02-split.png
+tap HOME
 wait 100
-expect guide_step 18
-tap SAVE
-wait 300
-expect guide_step 19
-
-# SEL + ENV closes the completed guide; the original page/editor context is restored.
-press SEL
-tap ENV
-release SEL
+expect page 1
+expect guide_page 1
+shot 03-generator.png
+tap HOME
 wait 100
-expect guide_step -1
+expect page 7
+expect guide_page 7
+shot 04-loop.png
+tap HOME
+wait 100
 expect page 0
+expect guide_page 0
 
-# The guide can be restarted and skipped from another page without trapping normal use.
+# Every main page keeps its own guide context.
 tap FX
 wait 100
 expect page 2
-turn PRESET 1 10
+expect guide_page 2
+shot 05-effects.png
+tap GLO
 wait 100
-turn K4 -1 10
+expect page 3
+expect guide_page 3
+shot 06-global.png
+turn SELECT 1
 wait 100
-expect fx_mix 98
+expect page 3
+expect guide_page 3
+tap EDIT
+wait 100
+expect page 4
+expect guide_page 4
+shot 07-session-edit.png
+tap LFO
+wait 100
+expect page 5
+expect guide_page 5
+shot 08-mixer.png
+tap SEQ
+wait 100
+expect page 6
+expect guide_page 6
+shot 09-sequencer.png
+tap ENV
+wait 100
+expect page 8
+expect guide_page 8
+shot 10-tap-tempo.png
+tap ARP
+wait 100
+expect page 9
+expect guide_page 9
+shot 11-arp-key-map.png
+
+# Close the guide in place; the current page is not restored to where it opened.
 press SEL
 tap ENV
 release SEL
 wait 100
-# (the break still plays from the first round: the guide's first step, PLAY, is done already)
-expect guide_step 1
-expect page 0
-press SEL
-tap ENV
-release SEL
-wait 100
-expect guide_step -1
-expect page 2
-turn K4 -1 10
-wait 100
-expect fx_mix 96
+expect guide_page -1
+expect page 9

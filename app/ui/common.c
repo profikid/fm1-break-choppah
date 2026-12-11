@@ -45,11 +45,7 @@ static struct {
     uint8_t shot_pen, shot_half;         /* its SHOTS lane: the event the keys put (BRK_EV_* - 1), the half shown */
     uint8_t rec;                         /* REC: white keys and MIDI notes write into the pattern as it plays */
     uint8_t help;                        /* SEL pressed alone: the SEL combinations on the strip, until the next press */
-    uint8_t guide, guide_step, guide_fx_phase; /* the interactive first-performance walkthrough */
-    uint8_t guide_page, guide_seq_lane, guide_has_pack;
-    uint8_t guide_seq_step, guide_key_layer, guide_arp_kind;
-    int8_t guide_key_focus, guide_pad_focus;
-    uint32_t guide_hold_t;                 /* how long the tutorial's loop key has been held */
+    uint8_t guide, guide_redraw;          /* contextual page help overlay */
     uint32_t help_t, tap_last;           /* when the card opened; the last tap (TAP's flash) */
     uint8_t drawn_page;                  /* the page last drawn (TAP takes the whole screen: leaving it redraws all) */
     uint32_t idle_t;                     /* the last key, button or knob touched (the demo: demo.c) */
