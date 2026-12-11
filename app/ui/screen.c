@@ -606,14 +606,12 @@ static void split_half(const brk_status_t *st, uint32_t keys, uint32_t row, int3
 }
 
 /* ------------------------------------------------- HOME's parts (88..191) --- */
-/* HOME is the main screen: under the waveform a slim row of its five parts (the one open lit; a part in use, its
- * name amber: the split on, a pack break's loop; SPLIT's B part named), then the part open, with
- * the rest of the screen to itself: PERFORM and GENERATOR the 16 slice blocks. SELECT walks the parts and their
- * items (SPLIT's MAIN and B); HOME again the next part; ALGORITHM the break */
-#define HS_N 4u                          /* HOME's parts */
-static const uint8_t HS_PG[HS_N] = {PG_HOME, PG_SPLIT, PG_GEN, PG_LOOP};
-static const char *const HS_NAME[HS_N] = {"PERFORM", "SPLIT", "GENERATOR", "LOOP"};
-static const char *const HS_SHORT[HS_N] = {"PERFORM", "SPLIT", "GEN", "LOOP"};
+/* HOME is the main performance screen: PERFORM, SPLIT and GENERATOR. Pack loop settings remain part of the
+ * pack; the dedicated HOME LOOP tab is intentionally not exposed in the performance accordion. */
+#define HS_N 3u                          /* HOME's parts */
+static const uint8_t HS_PG[HS_N] = {PG_HOME, PG_SPLIT, PG_GEN};
+static const char *const HS_NAME[HS_N] = {"PERFORM", "SPLIT", "GENERATOR"};
+static const char *const HS_SHORT[HS_N] = {"PERFORM", "SPLIT", "GEN"};
 static uint32_t home_sec(void)
 {
     uint32_t s;
@@ -628,7 +626,7 @@ static void home_chips(int32_t y)        /* the parts' row: the one open lit, a 
     for (s = 0; s < HS_N; s++) {
         const char *nm = s == 1u && sp_part ? "SPLIT B" : HS_SHORT[s];
         int32_t x = 1 + (int32_t)s * 60, here = s == o;
-        uint32_t used = s == 1u ? set.split : s == 3u ? sset_of(set.brk) != 0 : 0u;
+        uint32_t used = s == 1u ? set.split : 0u;
         cv_rect(x, y, 58, 12, here ? C_HI : C_BLOCK);
         cv_text(x + (58 - text_w(&FONT_T, nm)) / 2, y, &FONT_T, nm, here ? C_BLACK : used ? C_HI : C_GRAY);
     }
