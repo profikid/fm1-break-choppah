@@ -1352,10 +1352,12 @@ static void ed_zoom_name(char *t)
         uint32_t bars = 128u >> ed.zoom;
         int_text((int32_t)bars, t);
         text_cat(t, " BARS");
-        if (ed.zoom == 3u) {
+        if (ed.zoom) {
+            uint32_t pages = 128u / bars;
             text_cat(t, " ");
-            int_text((int32_t)(ed.session_bar / 16u) + 1, t + text_len(t));
-            text_cat(t, "/8");
+            int_text((int32_t)(ed.session_bar / bars) + 1, t + text_len(t));
+            text_cat(t, "/");
+            int_text((int32_t)pages, t + text_len(t));
         }
         return;
     }
