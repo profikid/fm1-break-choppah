@@ -45,15 +45,21 @@ static int dub_inst(uint32_t slot)      /* the engine's DUB a slot plays (the pa
 {
     return slot == BRK_FX_SLOTS ? (int)BRK_DUB_PAD : dub_chain(slot) && (int)slot == dub_live_slot() ? (int)BRK_DUB_CHAIN : -1;
 }
-static void dub_time_text(uint32_t slot, char *t)   /* its division, or the time it plays when its line caps it */
+static void dub_time_text(uint32_t slot, char *t)   /* its division / ms choice, or its capped time */
 {
+    uint32_t d = set.dub_snap[slot].division;
     float ms = dub_inst(slot) >= 0 ? brk_fx_dub_capped_ms((uint32_t)dub_inst(slot)) : 0.0f;
     t[0] = 0;
     if (ms > 0.0f) {
         int_text((int32_t)(ms + 0.5f), t);
         text_cat(t, "MS");
+    } else if (d < BRK_DLY_DIVS)
+        text_cat(t, BRK_DLY_DIV_NAME[d]);
+    else if (d < BRK_DUB_DIV_CHOICES) {
+        int_text(BRK_DUB_MS[d - BRK_DLY_DIVS], t);
+        text_cat(t, "MS");
     } else
-        text_cat(t, BRK_DLY_DIV_NAME[set.dub_snap[slot].division % BRK_DLY_DIVS]);
+        text_cat(t, BRK_DLY_DIV_NAME[0]);
 }
 static void dub_value(uint32_t slot, int i, char *t)
 {
@@ -634,7 +640,14 @@ static void fx_knob_turn(uint32_t slot, int i, int32_t d)
         dub_get(slot, p);
         switch (FXPG) {
         case DUB_CORE:
-            if (i == 0) p->division = (uint8_t)clamp((int32_t)p->division + d, 0, BRK_DLY_DIVS - 1);
+            if (i == 0) {
+                int32_t pos = p->division < BRK_DLY_DIVS ? (int32_t)BRK_DUB_MS_COUNT + p->division :
+                              p->division < BRK_DUB_DIV_CHOICES ? (int32_t)p->division - BRK_DLY_DIVS :
+                              (int32_t)BRK_DUB_MS_COUNT;
+                pos = clamp(pos + d, 0, (int32_t)BRK_DUB_DIV_CHOICES - 1);
+                p->division = (uint8_t)(pos < (int32_t)BRK_DUB_MS_COUNT ? (int32_t)BRK_DLY_DIVS + pos :
+                                        pos - (int32_t)BRK_DUB_MS_COUNT);
+            }
             else if (i == 1) p->feedback = knob_f(p->feedback, d, 0.02f, 0.0f, 0.98f);
             else if (i == 2) p->tone = knob_f(p->tone, d, 0.02f, 0.0f, 1.0f);
             else p->mix = knob_f(p->mix, d, 0.02f, 0.0f, 1.0f);

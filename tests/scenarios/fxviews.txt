@@ -74,6 +74,13 @@ wait 600
 shot v_delay.png
 # DUB's PRESET page uses K1; PRESETS still changes the slot's effect.
 expect fx_type 9
+# Below 1/16, TIME offers short stepped millisecond delays.
+turn K1 -3 10
+wait 100
+shot v_dub_80ms.png
+turn K1 -17 10
+wait 100
+shot v_dub_1ms.png
 turn SELECT 4 10
 wait 100
 expect fx_page 4

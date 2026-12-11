@@ -274,6 +274,16 @@ console.log("chpk: all good");
   assert.deepEqual([...P.fxChainChunk(fxRead, fxRound)], [...fxRound], "a second round trip changes nothing");
   assert.ok(Math.abs(fxRead.slots[0].p[0] - fxRead.dubInstances[0].division / 7) < 1e-6,
     "legacy DUB time is canonical with its extended instance snapshot");
+  {   /* short DUB times round-trip in the extension; the legacy prefix falls back to 1/16 */
+    const short = P.readFxChain(fxRound);
+    short.dubInstances[0].division = 8;                    /* 1 ms */
+    short.dubInstances[6].division = 25;                   /* 80 ms */
+    const shortBytes = P.fxChainChunk(short, fxRound), shortRead = P.readFxChain(shortBytes), sdv = new DataView(shortBytes.buffer);
+    assert.deepEqual([shortRead.dubInstances[0].division, shortRead.dubInstances[6].division], [8, 25],
+      "DUB's 1 ms and 80 ms choices are preserved in the extension");
+    assert.equal(sdv.getFloat32(4, true), 0, "a chain DUB's legacy time maps a custom ms choice to 1/16");
+    assert.equal(shortBytes[100], 0, "the DUB pad's legacy time maps a custom ms choice to 1/16");
+  }
   assert.equal(P.readFxChain(fxch.slice(0, P.FXCH_LEGACY_BYTES)).dubInstances, undefined, "legacy FXCH remains readable");
   assert.deepEqual([...P.slicesChunk(pk.slices, slce)], [...slce], "SLCE back as read");
   const ed = P.readSlices(P.slicesChunk({ keys: [{ pitch: 40, mode: "ONE SHOT" }], slicefx: [{ type: "VERB", level: 300 }] }, slce));
