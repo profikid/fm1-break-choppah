@@ -67,6 +67,8 @@ expect lane_kick 0
 # Master FX slot A/B and undo/redo.
 tap FX
 wait 100
+turn PRESET 1 10
+wait 100
 turn K4 -100 10
 wait 100
 expect fx_mix 0
