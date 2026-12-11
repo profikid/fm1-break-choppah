@@ -79,7 +79,7 @@ other.)
 
 The recordings are in [`breaks/`](breaks/): those ten classic breaks (`classics/`, Rotary Connection and Skull Snaps
 too, left out for room) and 60 royalty-free Amen loops by Dmitriy "Cyberworm" Vasilyev (`cw/`, `huge/`).
-[`breaks/breaks.txt`](breaks/breaks.txt) lists them all and marks with `*` the 6 that go into the firmware (it has
+[`breaks/breaks.txt`](breaks/breaks.txt) lists them all and marks with `*` the 5 that go into the firmware (it has
 400 KB for breaks). `./build.sh` builds the marked ones into `app/bank_data.h` (generated,
 git-ignored) whenever the list or a WAV changes; to use other breaks, move the `*`s, or add WAVs and lines, and
 build. `./build.sh bank` builds just the bank and says whether it fits ([breaks/README.md](breaks/README.md)).
