@@ -22,8 +22,6 @@ static struct {
     char msg[2][24];
     uint32_t msg_until;
     uint32_t taps[TAPS], ntaps;          /* tap tempo on SEL: the taps' times, how many in this run */
-    uint32_t tap_t;                      /* SEL went down then: a tap if it comes up alone */
-    uint8_t tap_pend, tap_combo;         /* SEL down as a tap; something else touched while it was held */
     uint32_t oct_t, oct_rep;             /* OCT- / OCT+ held: repeats that speed up */
     int32_t last_step, last_slice, last_layer;
     int8_t last_half;
@@ -44,9 +42,9 @@ static struct {
     uint8_t seq_lane, seq_step;          /* the SEQ page: the lane (SL_*) and the break step (0..31) it edits */
     uint8_t shot_pen, shot_half;         /* its SHOTS lane: the event the keys put (BRK_EV_* - 1), the half shown */
     uint8_t rec;                         /* REC: white keys and MIDI notes write into the pattern as it plays */
-    uint8_t help;                        /* SEL pressed alone: the SEL combinations on the strip, until the next press */
+    uint8_t help;                        /* SEL held: full-screen combinations for the current page */
     uint8_t guide, guide_redraw;          /* contextual page help overlay */
-    uint32_t help_t, tap_last;           /* when the card opened; the last tap (TAP's flash) */
+    uint32_t tap_last;                   /* the last tap (TAP's flash) */
     uint8_t drawn_page;                  /* the page last drawn (TAP takes the whole screen: leaving it redraws all) */
     uint32_t idle_t;                     /* the last key, button or knob touched (the demo: demo.c) */
     uint32_t lobo_t;                     /* RESET ALL done: the lobotomy screen, since then (0: not showing) */
@@ -228,10 +226,9 @@ static float knob_f(float v, int32_t d, float step, float lo, float hi)
     return v < lo ? lo : v > hi ? hi : v;
 }
 
-/* tap tempo (PRD A-38): SEL tapped in time, on any page. The tempo follows from the second tap on, the mean of the
- * last eight taps; a pause of 2 s starts a new run, and a tap far off the run's pace (under 0.7 or over 1.4 of it)
- * starts one from the tap before. A SEL that is part of a combination (SEL + ALGORITHM, + EDIT, + a knob ...) is no
- * tap: the tap counts when SEL comes up alone, at the time it went down */
+/* tap tempo (PRD A-38): taps on TAP's ENV button or white keys. The tempo follows from the second tap on, the mean
+ * of the last eight taps; a pause of 2 s starts a new run, and a tap far off the run's pace starts one from the tap
+ * before. */
 static void tap_tempo(uint32_t t)
 {
     char a[12], v[16];
