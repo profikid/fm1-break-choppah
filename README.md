@@ -72,9 +72,8 @@ M-VAVE's original firmware first ([docs/FLASHING.md](docs/FLASHING.md)).
 
 ## Breaks
 
-CHOPPAH has 6 breaks on ALGORITHM, 2 bars each at 22.05 kHz, from the records: The Winstons "Amen, Brother", James
-Brown "Funky Drummer" and "Cold Sweat", Jimmy McGriff "The Worm", Lyn Collins "Think (About It)" and the Incredible
-Bongo Band "Apache". The Amen is the record's bars 3 and 4, the crash in the second. (Bobby Byrd's "Hot Pants" went
+CHOPPAH has 5 breaks on ALGORITHM, 2 bars each at 22.05 kHz, from the records: The Winstons "Amen, Brother", James
+Brown "Funky Drummer" and "Cold Sweat", Lyn Collins "Think (About It)" and the Incredible Bongo Band "Apache". The Amen is the record's bars 3 and 4, the crash in the second. (Bobby Byrd's "Hot Pants" went
 out in 1.9, for GLO > PACK, and Lightnin' Rod's "Sport" in 2.0, for the fills: the flash has room for one or the
 other.)
 
