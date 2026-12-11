@@ -11,6 +11,8 @@ Status meanings:
 
 ## Install and firmware catalogues
 
+For emulator, mobile and DAW execution targets, see the [compatibility matrix](COMPATIBILITY.md). It distinguishes firmware packages that are actually listed from platforms that require a separate port.
+
 | Service | Entry / link | Role | Observed status | Notes |
 |---|---|---|---|---|
 | The Firmware Hub | https://thefirmwarehub.com/firmware/choppah/ | FM-1 catalogue and install/update route | Listed — recheck version | Dedicated CHOPPAH entry. Confirm displayed version and package after each release. |
