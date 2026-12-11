@@ -2118,11 +2118,12 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
     }
     if (ed.hold)
         return;
-    if (ed.pat != set.pattern % NPAT || (ed.lvl == ED_PATTERN && st->steps) || ed.lvl == ED_SESSION) {
+    if (ed.pat != set.pattern % NPAT || (ed.lvl == ED_PATTERN && st->steps) ||
+        (ed.lvl == ED_SESSION && rp.run && !ed.hold)) {
         int32_t now = rc_tick(st) - (int32_t)rp.t0;
         uint32_t bar = now > 0 ? (uint32_t)now / ED_BAR_T : 0u;
         if (ed.pat != set.pattern % NPAT || (ed.lvl == ED_PATTERN && bar != ed.bar && bar < pat_bars(ed.pat)) ||
-            (ed.lvl == ED_SESSION && !ed.hold)) {
+            (ed.lvl == ED_SESSION && rp.run && !ed.hold)) {
             ed.pat = (uint8_t)(set.pattern % NPAT);
             ed.bar = (uint8_t)(bar < pat_bars(ed.pat) ? bar : 0u);
             if (ed.lvl == ED_SESSION)
