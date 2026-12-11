@@ -112,6 +112,7 @@ TURN 2X	turn twice
 HALF / X2	half or double
 L / R	turn left or right
 CLR / 4X4	clear or four on the floor
+CLR	clear
 L CLR R 4X4	left clears, right four on the floor
 ROTATE < >	rotate, turn left or right
 NEW / COPY < >	new or copy, turn left or right

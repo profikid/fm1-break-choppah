@@ -1753,7 +1753,7 @@ static void help_context(char *t)
         text_cat(t, " / ");
         text_cat(t, HS_NAME[home_sec()]);
     } else if (ui.page == PG_FX) {
-        text_cat(t, ui.fx_chain ? " / CHAIN" : " / SLOT ");
+        text_cat(t, ui.fx_chain ? " CHAIN" : " SLOT ");
         if (!ui.fx_chain) {
             int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, t + text_len(t));
             text_cat(t, " ");
@@ -2086,12 +2086,15 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
     brk_status(&ss);
     sp_buf[0] = 0;
     if (ui.help) {                       /* SEL held: this page's combinations and shifted knobs */
-        sp_cat("SEL HELD. ");
-        help_context(t);
-        sp_cat(t);
-        sp_cat(". ALGORITHM ");
+        if (home_page())
+            sp_cat(HS_NAME[home_sec()]);
+        else {
+            help_context(t);
+            sp_cat(t);
+        }
+        sp_cat(". ALGORITHM: ");
         sp_cat(ui.page == PG_EDIT ? "ZOOMS TIMELINE" : ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH
-                ? "JOGS THE RECORD" : "CHANGES BREAK");
+                ? "JOGS THE RECORD" : "BREAK");
         sp_cat(". SELECT ");
         if (ui.page == PG_EDIT)
             sp_cat("CHANGES TRACK");
@@ -2104,7 +2107,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         else if (ui.page == PG_GLOBAL)
             sp_cat("CHANGES GLOBAL ITEM");
         else if (ui.page == PG_FX)
-            sp_cat("SELECTS FX SLOT OR PART");
+            sp_cat("SLOT OR PART");
         else if (ui.page == PG_SEQ)
             sp_cat("SELECTS LANE");
         else if (ui.page == PG_MIX)
@@ -2112,19 +2115,20 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         else if (ui.page == PG_TAP)
             sp_cat("HAS NO PAGE MENU");
         else
-            sp_cat("OPENS PAGE MENU");
-        sp_cat(". PRESETS ");
+            sp_cat("MENU");
+        sp_cat(". PRESETS: ");
         if (ui.page == PG_ARP && arp_kind == AK_PAD)
-            sp_cat("CHANGES PAD EFFECT");
+            sp_cat("PAD EFFECT");
         else if (ui.page == PG_ARP)
-            sp_cat("SELECTS LOOP OR SHOT");
+            sp_cat("LOOP OR SHOT");
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS)
-            sp_cat("CHANGES PAD EFFECT");
+            sp_cat("PAD EFFECT");
         else
-            sp_cat("CHANGES PATTERN");
+            sp_cat("PATTERN");
         sp_cat(". REC ");
-        sp_cat(ui.page == PG_EDIT ? "PUNCHES SELECTION" : ui.page == PG_SEQ ? "CLEARS LANE" : "CLEARS PATTERN");
-        sp_cat(". ARP RANDOMIZES PATTERN. SAVE UNDOES OR REDOES. ENV OPENS OR CLOSES PAGE GUIDE.");
+        sp_cat(ui.page == PG_EDIT ? "PUNCHES SELECTION" : ui.page == PG_SEQ ? "CLEARS LANE" :
+               home_page() ? "CLEARS IT" : "CLEARS PATTERN");
+        sp_cat(". ARP RANDOMIZES. SAVE UNDO, REDO. ENV GUIDE.");
         if (ui.page == PG_FX || ui.page == PG_SEQ)
             sp_cat(" LFO COMPARES A AND B.");
         if (key_tuned() >= 0)
@@ -2138,7 +2142,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         else if (ui.page == PG_EDIT && ed.lvl == ED_SESSION)
             sp_cat(" WHITE KEY ADDS OR REMOVES CHAIN.");
         else
-            sp_cat(" KEY RESETS KEY SETTINGS.");
+            sp_cat(" KEY RESET");
         for (i = 0; i < 4u; i++) {
             const char *n = foot_knob(i, t);
             if (n && n[0]) {
@@ -2151,7 +2155,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
                 sp_cat(t[0] ? t : "-");
             }
         }
-        sp_cat(". RELEASE SEL TO RETURN.");
+        sp_cat(". RELEASE SEL TO EXIT.");
         return;
     }
     if (ui.shown >= 100 && !ui.key_layer && duo_keys(&ss, brk_get_break())) {   /* the split view: both */
