@@ -24,7 +24,13 @@ turn K1 1 10
 wait 50
 expect ed_pat_bars 8
 # Leave P1 short: bars 2-8 are blank, but P2 still starts at session bar 9.
-turn K1 -3 10
+turn K1 -1 10
+wait 50
+expect ed_pat_bars 4
+turn K1 -1 10
+wait 50
+expect ed_pat_bars 2
+turn K1 -1 10
 wait 50
 expect ed_pat_bars 1
 tap EDIT
