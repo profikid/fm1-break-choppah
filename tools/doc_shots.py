@@ -38,6 +38,11 @@ MAP = {
     "screen-fx-more": "v_eq_more",       # fxviews.txt
     "screen-fx-tape": "v_tape",          # fxviews.txt
     "screen-fxchain": "v_filter_mod",    # fxviews.txt
+    "screen-fx-dub-preset": "v_dub_preset", # fxviews.txt
+    "screen-fx-dub-core": "v_dub_core",     # fxviews.txt
+    "screen-fx-dub-color": "v_dub_color",   # fxviews.txt
+    "screen-fx-dub-motion": "v_dub_motion", # fxviews.txt
+    "screen-fx-dub-utility": "v_dub_utility", # fxviews.txt
     "screen-bandgate": "g_gate",         # bandgate.txt
     "screen-bandgate-more": "g_gate_more", # bandgate.txt
     "screen-fx-six": "g_chain_sel",      # bandgate.txt
@@ -55,7 +60,7 @@ MAP = {
     "screen-roll": "u7_roll",            # ui.txt
     "screen-selhelp": "sel_help",        # controls.txt
     "screen-seq": "q_hat",               # seq.txt
-    "screen-edit-session": "ed_session", # edit.txt
+    "screen-edit-session": "ed_session_128", # edit.txt
     "screen-edit-event": "ed_event",     # edit.txt
     "screen-edit-rec": "rec_item",       # record.txt
     "screen-slicefx": "x_key_fx",        # slicefx.txt

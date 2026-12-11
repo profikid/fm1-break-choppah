@@ -706,6 +706,20 @@ roughens the repeats without making them louder, so every echo dies away unless 
 The FILTER sits in the feedback: the first echoes pass it by, and each round after is darker (LOW-PASS) or thinner
 (HIGH-PASS).
 
+With DUB open, the six FX slot summaries fold into the same compact strip used by MB COMP, leaving the full lower
+screen for the effect. PRESET shows one list of all 12 sounds beside the live echo visual; CORE, COLOR, MOTION and
+UTILITY give that visual the full width.
+
+![DUB PRESET: one list beside its live echo visual](img/screen-fx-dub-preset.png "DUB PRESET")
+
+![DUB CORE: time, feedback, tone and mix](img/screen-fx-dub-core.png "DUB CORE")
+
+![DUB COLOR: drive, width and filter](img/screen-fx-dub-color.png "DUB COLOR")
+
+![DUB MOTION: modulation and stereo feedback](img/screen-fx-dub-motion.png "DUB MOTION")
+
+![DUB UTILITY: input and output safety](img/screen-fx-dub-utility.png "DUB UTILITY")
+
 **REVERB** is a plate (after Dattorro's design: diffusers, then a modulated stereo tank): its MIX is how much reverb
 goes over the dry sound. The tail rings on after STOP. There is one: a second REVERB slot passes the sound on. Put it
 late in the chain to reverb the effects before it, or early to crunch or drive the reverb itself.
