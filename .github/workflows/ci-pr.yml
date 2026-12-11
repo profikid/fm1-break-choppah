@@ -1,82 +1,98 @@
 # SPDX-License-Identifier: MPL-2.0
-# Side-by-side visual capture of the EDIT session overview before and after PR changes.
-name: EDIT before and after captures
+# Pull-request validation only. Deliberately has no id-token permission and no beta deployment steps:
+# untrusted PR code must never receive the OIDC authority used by the main-branch beta publisher.
+name: Pull request build and test
 
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "app/**"
-      - "base"
-      - "breaks/**"
-      - "build.sh"
-      - "tests/edit_capture/**"
-      - ".github/workflows/ci-pr.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  EMSDK_VERSION: 3.1.74
+
 jobs:
-  capture:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
           submodules: recursive
-          path: before
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          submodules: recursive
-          path: after
 
       - name: Pillow with raqm (the build's fonts)
         run: |
           raqm() { /usr/bin/python3 -c 'from PIL import features; raise SystemExit(not features.check("raqm"))' 2>/dev/null; }
           raqm || /usr/bin/python3 -m pip install -q --user --break-system-packages Pillow
           raqm || { sudo apt-get update -qq && sudo apt-get install -y -qq libfribidi0; }
-          raqm
+          raqm && /usr/bin/python3 -c 'import PIL; print("Pillow", PIL.__version__, "with raqm")'
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.jieli
+            ~/fw-AC79_AIoT_SDK
+          key: jieli-${{ runner.os }}-${{ hashFiles('scripts/bootstrap.sh') }}
+
+      - name: fm1-base, JieLi toolchain and AC79 SDK files
+        env:
+          PYTHON: /usr/bin/python3
+          BOOTSTRAP_USB: 0
+        run: sh scripts/bootstrap.sh
 
       - uses: actions/cache@v4
         id: emsdk
         with:
           path: ~/emsdk
-          key: emsdk-3.1.74-${{ runner.os }}
-      - name: Emscripten 3.1.74
+          key: emsdk-${{ env.EMSDK_VERSION }}-${{ runner.os }}
+
+      - name: Emscripten ${{ env.EMSDK_VERSION }}
         run: |
           if [ "${{ steps.emsdk.outputs.cache-hit }}" != true ]; then
             git clone -q --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
-            "$HOME/emsdk/emsdk" install 3.1.74
-            "$HOME/emsdk/emsdk" activate 3.1.74
+            "$HOME/emsdk/emsdk" install "$EMSDK_VERSION"
+            "$HOME/emsdk/emsdk" activate "$EMSDK_VERSION"
             rm -rf "$HOME/emsdk/downloads"
           fi
           . "$HOME/emsdk/emsdk_env.sh" >/dev/null 2>&1
           echo "$EMSDK" >> "$GITHUB_PATH"
           echo "$EMSDK/upstream/emscripten" >> "$GITHUB_PATH"
+          emcc --version | head -1
 
-      - name: Build current main emulator
-        working-directory: before
-        run: ./build.sh --web
-      - name: Build PR emulator
-        working-directory: after
-        run: ./build.sh --web
+      - name: Engine tests
+        run: ./build.sh test
 
-      - name: Capture identical EDIT screens
+      - name: Layer host acceptance
+        run: ./build.sh --host && tests/layer.sh && tests/layer_controls.sh && tests/layer_seq.sh && tests/theme_preview.sh && tests/pack_tab.sh && tests/midi_cc.sh && sh tests/midi_clock.sh && tests/home.sh && tests/snapshot.sh && tests/recorder.sh && tests/edit.sh && tests/pack_sound.sh
+
+      - name: UX recovery and quick-start acceptance
+        run: ./build.sh --host && sh tests/ux_recovery.sh
+
+      - name: Pack file and the builder's ears (node)
+        run: node tests/chpk.test.mjs && node tests/beats.test.mjs && node tests/fm1link.test.mjs && node tests/breakcut.test.mjs && node tests/snapshot.test.mjs
+
+      - name: Firmware and emulator
+        env:
+          PYTHON: /usr/bin/python3
         run: |
-          mkdir -p captures
-          mkdir -p "$RUNNER_TEMP/capture"
-          npm --prefix "$RUNNER_TEMP/capture" init -y >/dev/null
-          npm --prefix "$RUNNER_TEMP/capture" install --silent puppeteer-core@23
-          export NODE_PATH="$RUNNER_TEMP/capture/node_modules"
-          node after/tests/edit_capture/run.mjs before/app/build/emu captures/edit-before.png
-          node after/tests/edit_capture/run.mjs after/app/build/emu captures/edit-after.png
+          set -euo pipefail
+          ./build.sh
+          ./build.sh --web
 
-      - uses: actions/upload-artifact@v4
+  browser-pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
         with:
-          name: edit-session-before-after
-          path: captures/*.png
-          if-no-files-found: error
-          retention-days: 30
+          submodules: recursive
+      - name: Browser pack-builder test
+        run: |
+          command -v google-chrome
+          google-chrome --version
+          sh tests/page_pack.sh
