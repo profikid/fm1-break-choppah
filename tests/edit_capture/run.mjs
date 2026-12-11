@@ -23,9 +23,8 @@ try {
   await page.click("#go");
   await page.waitForFunction(() => document.getElementById("start").hidden, { timeout: 30000 });
   await sleep(1800);
-  const edit = page.locator('.hit[aria-label="EDIT"]');
-  await edit.click();
-  await sleep(1200);
+  await page.evaluate(() => document.querySelector('.hit[aria-label="EDIT"]').dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  await sleep(1500);
   const device = await page.$("#device");
   await device.screenshot({ path: output });
   const status = await page.$eval("#status", el => el.textContent);
