@@ -1231,22 +1231,56 @@ static void split_roulette(void)
 
 /* SPLIT open on HOME's accordion, its rows from y: A and B, each its bar; MAIN: the mode (and whether it is in);
  * B: what B plays (its TEMPO, PITCH, LEVEL) */
+static void split_pair_cards(int32_t y, int on)
+{
+    if (on) {
+        cv_rect(8, y, 103, 22, C_HI);
+        cv_text(8 + (103 - text_w(&FONT_B, "A")) / 2, y + 1, &FONT_B, "A", C_BLACK);
+        cv_text(115, y + 5, &FONT_B, "+", C_WHITE);
+        cv_rect(129, y, 103, 22, C_AMB);
+        cv_text(129 + (103 - text_w(&FONT_B, "B")) / 2, y + 1, &FONT_B, "B", C_BLACK);
+        return;
+    }
+    cv_rect(8, y, 103, 22, C_BLOCK);
+    cv_rect(8, y, 3, 22, C_AMB);
+    cv_text(16, y + 1, &FONT_XS, "BREAK A", C_HI);
+    cv_text(16, y + 10, &FONT_T, break_name(set.brk), C_HI);
+    cv_text(115, y + 5, &FONT_B, "+", C_WHITE);
+    cv_rect(129, y, 103, 22, C_BLOCK);
+    cv_rect(129, y, 3, 22, C_HI);
+    cv_text(137, y + 1, &FONT_XS, "BREAK B", C_HI);
+    cv_text(137, y + 10, &FONT_T, break_name(split_b_of(set.brk)), C_HI);
+}
 static void split_body(int32_t y)
 {
     char t[40], v[16];
     const brk_break_t *b = brk_get_break();
     brk_status_t st;
     uint32_t k, m = split_mode_now();
-    int on = set.split != 0u;
     brk_status(&st);
+    if (!set.split) {
+        cv_rect(8, y, 224, 15, C_BLOCK);
+        cv_rect(8, y, 3, 15, C_AMB);
+        cv_text(16, y + 1, &FONT_T, "SPLIT OFF", C_WHITE);
+        {
+            const char *nav = sp_part ? "SELECT: MAIN" : "K1 / MODE";
+            cv_text(232 - text_w(&FONT_XS, nav), y + 3, &FONT_XS, nav, C_AMB);
+        }
+        split_pair_cards(y + 18, 0);
+        cv_text(8, y + 44, &FONT_T, "TWO BREAKS / ONE PATTERN", C_WHITE);
+        cv_rect(8, y + 59, 224, 14, C_HI);
+        cv_text(16, y + 60, &FONT_T, sp_part ? "SELECT TO MAIN / K1 TO BAR" : "TURN K1 TO BAR", C_BLACK);
+        cv_text(8, y + 78, &FONT_XS, "SEL + ENV: PAGE GUIDE", C_AMB);
+        return;
+    }
     for (k = 0; k < 2u; k++) {
         int32_t yy = y + (int32_t)k * 13;
-        const char *state = !on ? "OFF" : !b || !b->split ? "WAIT" :
+        const char *state = !b || !b->split ? "WAIT" :
                             st.half == (int32_t)k ? "SOLO" : st.half >= 0 ? "MUTED" : "LIVE";
-        uint16_t color = !on || !b || !b->split || st.half >= 0 && st.half != (int32_t)k ? C_DIM :
+        uint16_t color = !b || !b->split || st.half >= 0 && st.half != (int32_t)k ? C_DIM :
                          st.half == (int32_t)k ? C_HI : C_GRAY;
         cv_text(8, yy, &FONT_T, k ? "B" : "A", C_GRAY);
-        cv_text(24, yy, &FONT_T, break_name(k ? split_b_of(set.brk) : set.brk), on ? C_HI : C_DIM);
+        cv_text(24, yy, &FONT_T, break_name(k ? split_b_of(set.brk) : set.brk), C_HI);
         cv_text(132, yy + 1, &FONT_XS, state, color);
         cv_text(186, yy + 1, &FONT_XS, set.split_bars >> k & 1u ? "ITS BAR 2" : "ITS BAR 1", C_DIM);
     }
@@ -1261,8 +1295,8 @@ static void split_body(int32_t y)
         }
         cv_text(8, y, &FONT_T, "B PLAYS", C_GRAY);
     } else {
-        text_cat(t, on ? SPM_NAME[m] : "OFF");
-        if (on && m != SPM_BAR) {
+        text_cat(t, SPM_NAME[m]);
+        if (m != SPM_BAR) {
             text_cat(t, " ");
             text_cat(t, split_opt_name(m, split_opt_now()));
         }
@@ -1273,16 +1307,16 @@ static void split_body(int32_t y)
                     brk_next >= 0 ? C_AMB : b && b->split ? C_HI : C_DIM);
         }
     }
-    cv_text(64, y, &FONT_T, t, on ? C_WHITE : C_DIM);
-    {                                    /* what the mode does, how the keys play it (B: what its knobs are) */
-        static const char *const H[SPM_N][2] = {
-            {"BAR 1 A, BAR 2 B. A KEY: LOOP ITS BAR", "SEL + KEY: BOTH. ONE OF EACH: LAYERED"},
-            {"THE BEATS TAKE TURNS: A B A B, B A B A", "A KEY: LOOP ITS BAR. SEL + KEY: BOTH"},
-            {"BAR 1: A'S GROOVE WITH B'S HITS", "BAR 2: B'S GROOVE WITH A'S HITS"},
-            {"THE BARS IN THE PHRASE'S ORDER", "A KEY LATCHES. SEL + KEY: THE PHRASE"},
-            {"A NEW BREAK B FROM THE BANK, ON THE BAR", "A KEY: LOOP ITS BAR. SEL + KEY: BOTH"}};
-        cv_text(8, y + 20, &FONT_XS, sp_part ? "K1-K4: THE MODE'S OPTION, B'S TEMPO," : H[m][0], on ? C_GRAY : C_DIM);
-        cv_text(8, y + 31, &FONT_XS, sp_part ? "PITCH AND LEVEL" : H[m][1], on ? C_GRAY : C_DIM);
+    cv_text(64, y, &FONT_T, t, C_WHITE);
+    split_pair_cards(y + 20, 1);
+    {
+        static const char *const H[SPM_N] = {"BAR 1 A / BAR 2 B", "A AND B TRADE BEATS", "SWAP ROLES: GROOVE + HITS",
+                                             "PLAY A AND B IN A PHRASE", "B CHANGES FROM THE BANK"};
+        cv_rect(8, y + 45, 224, 14, C_BLOCK);
+        cv_rect(8, y + 45, 3, 14, C_HI);
+        cv_text(16, y + 46, &FONT_XS, sp_part ? "K1 OPT / K2 TEMPO / K3 PITCH / K4 LEVEL" : H[m],
+                C_WHITE);
+        cv_text(8, y + 64, &FONT_XS, "SEL + ENV: PAGE GUIDE", C_AMB);
     }
 }
 
