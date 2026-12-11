@@ -1250,10 +1250,154 @@ static void split_pair_cards(int32_t y, int on)
     cv_text(137, y + 1, &FONT_XS, "BREAK B", C_HI);
     cv_text(137, y + 10, &FONT_T, break_name(split_b_of(set.brk)), C_HI);
 }
+#define SPLIT_CUE_BINS 32u
+#define SPLIT_CUE_W 84
+static uint8_t split_cue_a[SPLIT_CUE_BINS] PLAT_POOL, split_cue_b[SPLIT_CUE_BINS] PLAT_POOL;
+static const int16_t *split_cue_a_pcm;
+static uint32_t split_cue_a_index = UINT32_MAX, split_cue_a_lo, split_cue_a_hi;
+static const uint8_t *split_cue_b_bank;
+static uint32_t split_cue_b_index = UINT32_MAX, split_cue_b_bar = UINT32_MAX;
+static uint32_t split_cue_b_off, split_cue_b_len, split_cue_b_lo, split_cue_b_hi, split_cue_b_slices;
+static uint8_t split_cue_a_valid, split_cue_b_valid;
+static int split_cue_bounds(uint32_t nslices, const uint32_t *slice, uint32_t len, uint32_t bars, uint32_t bar,
+                            uint32_t *lo, uint32_t *hi)
+{
+    uint32_t n, first, last, stride, end, j;
+    if (!nslices || !len)
+        return 0;
+    if (!bars)
+        bars = 1u;
+    if (bar >= bars)
+        bar = bars - 1u;
+    n = len / bars;
+    first = nslices * bar / bars;
+    last = nslices * (bar + 1u) / bars;
+    if (!n || first >= last || first >= nslices)
+        return 0;
+    stride = (last - first + 15u) / 16u;
+    *lo = n * bar & ~1u;
+    end = *lo + n;
+    for (j = first + stride; j < last; j += stride)
+        if (slice[j] > *lo) {
+            end = slice[j];
+            break;
+        }
+    *hi = end > len ? len : end;
+    return *hi > *lo;
+}
+static void split_cue_peaks(const int16_t *pcm, uint32_t len, uint32_t lo, uint32_t hi,
+                            uint8_t peak[SPLIT_CUE_BINS])
+{
+    uint32_t bin, i;
+    for (bin = 0; bin < SPLIT_CUE_BINS; bin++) {
+        uint32_t a = lo + (hi - lo) * bin / SPLIT_CUE_BINS;
+        uint32_t z = lo + (hi - lo) * (bin + 1u) / SPLIT_CUE_BINS, pk = 0u;
+        if (z <= a)
+            z = a + 1u;
+        if (z > hi)
+            z = hi;
+        if (z > len)
+            z = len;
+        for (i = a; i < z; i++) {
+            int32_t v = pcm[i];
+            uint32_t mag = (uint32_t)(v < 0 ? -v : v);
+            if (mag > pk)
+                pk = mag;
+        }
+        peak[bin] = (uint8_t)(pk * 24u / 32768u);
+    }
+}
+static void split_cue_a_wave(const brk_break_t *b)
+{
+    uint32_t lo, hi;
+    if (!b || !b->pcm || !split_cue_bounds(b->nslices, b->slice, b->len, b->bars, set.split_bars & 1u, &lo, &hi)) {
+        split_cue_a_valid = 0u;
+        return;
+    }
+    if (split_cue_a_valid && split_cue_a_pcm == b->pcm && split_cue_a_index == set.brk &&
+        split_cue_a_lo == lo && split_cue_a_hi == hi)
+        return;
+    split_cue_peaks(b->pcm, b->len, lo, hi, split_cue_a);
+    split_cue_a_pcm = b->pcm;
+    split_cue_a_index = set.brk;
+    split_cue_a_lo = lo;
+    split_cue_a_hi = hi;
+    split_cue_a_valid = 1u;
+}
+static void split_cue_b_wave(void)
+{
+    int16_t buf[128];
+    const uint8_t *bank;
+    const bank_slot_t *s;
+    adpcm_state_t st = {0, 0, 0};
+    uint32_t index = split_b_of(set.brk), bar = (set.split_bars >> 1) & 1u, lo, hi, off, j;
+    s = slot_of(index, &bank);
+    split_cue_b_valid = 0u;
+    if (!s || !bank || !s->len || !split_cue_bounds(s->nslices, s->slice, s->len, s->bars, bar, &lo, &hi))
+        return;
+    if (split_cue_b_index == index && split_cue_b_bar == bar && split_cue_b_bank == bank &&
+        split_cue_b_off == s->data_off && split_cue_b_len == s->len && split_cue_b_lo == lo &&
+        split_cue_b_hi == hi && split_cue_b_slices == s->nslices) {
+        split_cue_b_valid = 1u;
+        return;
+    }
+    for (j = 0; j < SPLIT_CUE_BINS; j++)
+        split_cue_b[j] = 0u;
+    for (off = 0; off < hi;) {
+        uint32_t n = hi - off, i;
+        if (n > sizeof buf / sizeof buf[0])
+            n = sizeof buf / sizeof buf[0];
+        if (!n)
+            break;
+        adpcm_decode(&st, bank + s->data_off + off / 2u, buf, n);
+        for (i = 0; i < n; i++) {
+            uint32_t at = off + i, bin, mag;
+            int32_t v;
+            if (at < lo || at >= hi)
+                continue;
+            v = buf[i];
+            mag = (uint32_t)(v < 0 ? -v : v);
+            bin = (at - lo) * SPLIT_CUE_BINS / (hi - lo);
+            if (bin >= SPLIT_CUE_BINS)
+                bin = SPLIT_CUE_BINS - 1u;
+            mag = mag * 24u / 32768u;
+            if (mag > split_cue_b[bin])
+                split_cue_b[bin] = (uint8_t)mag;
+        }
+        off += n;
+    }
+    split_cue_b_index = index;
+    split_cue_b_bar = bar;
+    split_cue_b_bank = bank;
+    split_cue_b_off = s->data_off;
+    split_cue_b_len = s->len;
+    split_cue_b_lo = lo;
+    split_cue_b_hi = hi;
+    split_cue_b_slices = s->nslices;
+    split_cue_b_valid = 1u;
+}
+static void split_cue_wave(int32_t x, int32_t cy, const uint8_t *peak, uint16_t color, uint16_t guide)
+{
+    uint32_t i;
+    cv_rect(x, cy, SPLIT_CUE_W, 1, guide);
+    cv_rect(x, cy - 15, 1, 30, guide);
+    cv_rect(x + SPLIT_CUE_W - 1, cy - 15, 1, 30, guide);
+    for (i = 0; i < SPLIT_CUE_W; i++) {
+        uint32_t q = i * (SPLIT_CUE_BINS - 1u) / (SPLIT_CUE_W - 1u);
+        uint32_t rem = i * (SPLIT_CUE_BINS - 1u) % (SPLIT_CUE_W - 1u);
+        uint32_t p = (peak[q] * ((SPLIT_CUE_W - 1u) - rem) + peak[q + 1u] * rem + (SPLIT_CUE_W - 1u) / 2u) /
+                     (SPLIT_CUE_W - 1u);
+        int32_t h = (int32_t)(p * 14u / 24u);
+        if (p && !h)
+            h = 1;
+        if (h)
+            cv_rect(x + (int32_t)i, cy - h, 1, h * 2 + 1, color);
+    }
+}
 static void split_off_cue(int32_t y)
 {
     uint32_t phase = plat_ms() % 1400u;
-    int32_t sep, bounce = 0, top;
+    int32_t sep, bounce = 0, cy = y + 39;
     if (phase < 240u)
         sep = (int32_t)(phase * 14u / 240u);
     else if (phase < 320u) {
@@ -1264,20 +1408,10 @@ static void split_off_cue(int32_t y)
         bounce = 3 - (int32_t)((phase - 320u) * 3u / 100u);
     } else
         sep = 14;
-    top = y + 14 + bounce;
-    {
-        int32_t ax = 101 - sep, bx = 121 + sep;
-        cv_rect(ax, top, 18, 12, C_BLACK);
-        cv_rect(ax + 14, top, 4, 3, C_HI);
-        cv_rect(ax + 14, top + 8, 4, 4, C_HI);
-        cv_rect(ax + 3, top + 3, 8, 2, C_AMB);
-        cv_rect(ax + 3, top + 7, 10, 2, C_AMB);
-        cv_rect(bx, top, 18, 12, C_BLACK);
-        cv_rect(bx, top + 3, 4, 4, C_HI);
-        cv_rect(bx, top + 9, 4, 3, C_HI);
-        cv_rect(bx + 7, top + 3, 8, 2, C_AMB);
-        cv_rect(bx + 5, top + 7, 10, 2, C_AMB);
-    }
+    if (split_cue_a_valid)
+        split_cue_wave(36 - sep, cy - bounce, split_cue_a, C_BLACK, C_AMB);
+    if (split_cue_b_valid)
+        split_cue_wave(120 + sep, cy + bounce, split_cue_b, C_AMB, C_BLACK);
 }
 static void split_body(int32_t y)
 {
@@ -1289,12 +1423,14 @@ static void split_body(int32_t y)
     brk_status(&st);
     if (!set.split) {
         const char *prompt = sp_part ? "SELECT, THEN TURN K1 TO SPLIT" : "TURN K1 TO SPLIT";
-        cv_rect(8, y + 12, 224, 40, C_HI);
+        split_cue_a_wave(b);
+        split_cue_b_wave();
+        cv_rect(0, y + 12, 240, 73, C_HI);
         split_off_cue(y);
         if (sp_part)
-            cv_text(8 + (224 - text_w(&FONT_XS, prompt)) / 2, y + 34, &FONT_XS, prompt, C_BLACK);
+            cv_text((240 - text_w(&FONT_XS, prompt)) / 2, y + 65, &FONT_XS, prompt, C_BLACK);
         else
-            cv_text(8 + (224 - text_w(&FONT_B, prompt)) / 2, y + 34, &FONT_B, prompt, C_BLACK);
+            cv_text((240 - text_w(&FONT_B, prompt)) / 2, y + 65, &FONT_B, prompt, C_BLACK);
         return;
     }
     for (k = 0; k < 2u; k++) {
