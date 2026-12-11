@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* CHOPPAH: EDIT, the session overview and zoomed session editor (docs/PRD_TAKE_EDITOR.md). SESSION lays out all 16
- * patterns across compact SLICES, FX PADS and AUTOMATION rows; closer levels open those three accordion tracks.
+/* CHOPPAH: EDIT, the 128-bar session overview and zoomed session editor (docs/PRD_TAKE_EDITOR.md). SESSION lays out
+ * sixteen fixed eight-bar pattern slots across compact SLICES, FX PADS and AUTOMATION rows; closer levels open tracks.
  * SELECT navigates the overview, then edits events at timeline zoom; SEL + SELECT opens a track (the accordion),
  * EDIT zooms in, SEL + EDIT out,
  * the white keys jump to an item, K1-K4 edit what is framed (SEL + K4: the clear/copy tools).
@@ -419,7 +419,7 @@ static void ed_zoom(int out)             /* EDIT: in (from EVENT round to SESSIO
     }
     ed_say();
 }
-static void ed_walk(int32_t d)           /* SELECT: the level's next or previous item (stopping at the ends) */
+static void ed_walk(int32_t d)           /* SELECT: session bar, pattern, bar or event (stopping at the ends) */
 {
     ed.hold = 1u;
     if (ed_event_edit() && ed.lvl != ED_EVENT) {
