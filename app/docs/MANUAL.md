@@ -1095,7 +1095,6 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | HOME / GENERATOR | Complexity | Anchor | Roll | Fill |
 | HOME / SPLIT MAIN | Split mode | Break B | Bar of A | Bar of B |
 | HOME / SPLIT B | Mode option | B tempo | B pitch | B level |
-| HOME / LOOP | Length | From | Pitch | Gain |
 | FX / slot MAIN | Effect parameter 1 | Effect parameter 2 | Effect parameter 3 | Mix / effect-specific |
 | FX / MORE | Extra parameter 1 | Extra parameter 2 | Extra parameter 3 | Extra parameter / mix |
 | FX / MOD | Rate | Depth | Target | Mix |
