@@ -112,7 +112,7 @@ static void intro_draw(uint32_t now)
         text_cat(t, b ? b->name : "");
         cv_text((240 - text_w(&FONT_XS, t)) / 2, 0, &FONT_XS, t, C_GRAY);
         cv_rect(72, 18, 96, 1, C_BLOCK_HI);
-        cv_text((240 - text_w(&FONT_T, "SEL + ENV: QUICK START")) / 2, 24, &FONT_T, "SEL + ENV: QUICK START", C_HI);
+        cv_text((240 - text_w(&FONT_T, "SEL + ENV: PAGE GUIDE")) / 2, 24, &FONT_T, "SEL + ENV: PAGE GUIDE", C_HI);
         cv_text((240 - text_w(&FONT_T, "PRESS PLAY")) / 2, 43, &FONT_T, "PRESS PLAY", C_AMB);
         cv_blit(0, 180);
         ui.redraw = 0u;

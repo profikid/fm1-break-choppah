@@ -515,164 +515,115 @@ static void ab_toggle(void)
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
 }
 
-static const char *const GUIDE_SAY[20] = {"START PLAYBACK", "WHITE KEY: SLICE", "HOLD WHITE KEY", "R8 ROLL",
-                                            "HOLD KEY + FX", "TURN ALGO", "PRESS SEQ", "SELECT STEP",
-                                            "EDIT STEP", "PRESS SAVE", "PRESS EDIT", "PRESS REC",
-                                            "PLAY KEYS", "PRESS REC", "PRESS HOME", "HOLD R16",
-                                            "PRESS ARP", "BLACK KEY", "PRESS SAVE", "COMPLETE"};
-static void guide_advance(void)
-{
-    if (ui.guide_step == 15u && !ui.guide_has_pack)
-        ui.guide_step = 18u;              /* pack-specific example is skipped when no pack is active */
-    else if (ui.guide_step < 19u)
-        ui.guide_step++;
-    ui.guide_hold_t = 0u;
-    ui.guide_fx_phase = 0u;
-    app_say("GUIDE", GUIDE_SAY[ui.guide_step < 20u ? ui.guide_step : 19u]);
-    ui.guide_redraw = 1u;
-    ui.redraw |= RG_ALL | RG_FX;
-}
-static void guide_observe(uint32_t kdn, uint32_t bdn, uint32_t keys, uint32_t now)
-{
-    uint32_t i, held = 0u;
-    if (!ui.guide)
-        return;
-    if (ui.guide_step == 0u && (bdn & 1u << B_PLAY))
-        guide_advance();
-    else if (ui.guide_step == 1u) {
-        for (i = 0; i < 16u; i++)
-            if (kdn >> WK[i] & 1u) { guide_advance(); break; }
-    } else if (ui.guide_step == 2u) {
-        for (i = 0; i < 16u; i++)
-            held |= (keys >> WK[i]) & 1u;
-        if (!held)
-            ui.guide_hold_t = 0u;
-        else if (!ui.guide_hold_t)
-            ui.guide_hold_t = now;
-        else if (now - ui.guide_hold_t >= 350u) {
-            ui.guide_hold_t = 0u;
-            guide_advance();
-        }
-    } else if (ui.guide_step == 3u) {
-        for (i = 0; i < 11u; i++)
-            if (kdn >> BK[i] & 1u) { guide_advance(); break; }
-    } else if (ui.guide_step == 4u) {
-        if (ui.guide_fx_phase == 0u && (bdn & 1u << B_FX) && key_tuned() >= 0 && !ui.key_layer) {
-            ui.guide_fx_phase = 1u;
-            app_say("GUIDE", "TURN K1");
-        } else if (ui.guide_fx_phase == 2u && (bdn & 1u << B_FX) && ui.key_layer && key_tuned() >= 0)
-            guide_advance();
-    } else if (ui.guide_step == 6u && (bdn & 1u << B_SEQ))
-        guide_advance();
-    else if (ui.guide_step == 7u && ui.page == PG_SEQ) {
-        for (i = 0; i < 16u; i++)
-            if (kdn >> WK[i] & 1u) { guide_advance(); break; }
-    } else if (ui.guide_step == 9u && (bdn & 1u << B_SAVE))
-        guide_advance();
-    else if (ui.guide_step == 10u && (bdn & 1u << B_EDIT))
-        guide_advance();
-    else if (ui.guide_step == 11u && (bdn & 1u << B_REC))
-        guide_advance();
-    else if (ui.guide_step == 12u && (rc.on || ui.rec)) {
-        for (i = 0; i < 16u; i++)
-            if (kdn >> WK[i] & 1u) { guide_advance(); break; }
-    } else if (ui.guide_step == 13u && (bdn & 1u << B_REC))
-        guide_advance();
-    else if (ui.guide_step == 14u && (bdn & 1u << B_HOME))
-        guide_advance();
-    else if (ui.guide_step == 15u) {
-        if (keys >> BK[1] & 1u) {
-            if (!ui.guide_hold_t)
-                ui.guide_hold_t = now;
-            else if (now - ui.guide_hold_t >= 350u) {
-                ui.guide_hold_t = 0u;
-                guide_advance();
-            }
-        } else
-            ui.guide_hold_t = 0u;
-    } else if (ui.guide_step == 16u && (bdn & 1u << B_ARP))
-        guide_advance();
-    else if (ui.guide_step == 17u) {
-        for (i = 0; i < 11u; i++)
-            if (kdn >> BK[i] & 1u) { guide_advance(); break; }
-    } else if (ui.guide_step == 18u && (bdn & 1u << B_SAVE))
-        guide_advance();
-}
 static void draw_guide(void)
 {
-    static const char *const HEAD[20] = {"START PLAYBACK", "PLAY A SLICE", "HOLD TO LOOP", "TRY A PAD",
-                                         "ADD SLICE FX", "CHANGE THE BREAK", "OPEN THE SEQUENCER",
-                                         "SELECT A STEP", "EDIT THE STEP", "SAVE YOUR PATTERN",
-                                         "OPEN THE TAKE", "ARM RECORDING", "PLAY INTO THE TAKE",
-                                         "FINISH RECORDING", "RETURN TO PERFORM", "HOLD R16 TO ROLL",
-                                         "OPEN THE PACK", "TRIGGER A PACK SOUND", "SAVE YOUR WORK", "QUICK START COMPLETE"};
-    static const char *const BODY_A[20] = {"This tour edits the current pattern.",
-                                           "Press a white key to play a slice.",
-                                           "Hold a white key to loop that slice.",
-                                           "Press black key 1 (R8) for a live roll.",
-                                           "Hold a white key, then press FX.",
-                                           "Turn ALGORITHM to load another break.",
-                                           "Press SEQ to open the pattern sequencer.",
-                                           "Press a white key to select a step.",
-                                           "Turn K1 to edit the selected slice.",
-                                           "Press SAVE to keep your pattern edits.",
-                                           "Press EDIT to open the session editor.",
-                                           "Press REC to arm a new take.",
-                                           "Play white keys and pads into the take.",
-                                           "Press REC again to finish the take.",
-                                           "Press HOME to return to performance.",
-                                           "Hold black key 2 (R16) to play a roll.",
-                                           "Press ARP to open the active pack.",
-                                           "Press a mapped black key for a sound.",
-                                           "Press SAVE to keep your pattern and take.",
-                                           "Pattern, take and performance are ready."};
-    static const char *const BODY_B[20] = {"Press PLAY to start. SAVE keeps changes.",
-                                           "Pattern edits go live; SAVE keeps them.",
-                                           "Release the key to return to playback.",
-                                           "Release to end the roll.",
-                                           "Turn K1; press FX again to return.",
-                                           "The new break replaces the current one.",
-                                           "Your page is restored when you exit.",
-                                           "The selected step is highlighted.",
-                                           "On an empty step, turn right to add one.",
-                                           "Save the pattern before recording a take.",
-                                           "EDIT is the session view for your take.",
-                                           "Start playback if the pattern is stopped.",
-                                           "The take follows the pattern as it plays.",
-                                           "The take stays in the current session.",
-                                           "Closing the guide restores your starting page.",
-                                           "This optional roll uses the R16 pad.",
-                                           "No active pack? This step is skipped.",
-                                           "Mapped keys trigger a loop or one-shot.",
-                                           "This stores pattern edits and the take.",
-                                           "SEL+ENV closes and restores your page."};
-    uint32_t step = ui.guide_step < 19u ? ui.guide_step : 19u;
-    uint32_t done = step < 19u ? step + 1u : 19u;
-    uint32_t bar = done * 224u / 19u;
-    char count[32] = "";
-    if (step < 19u) {
-        if (done < 10u)
-            text_cat(count, "0");
-        int_text((int32_t)done, count + text_len(count));
-        text_cat(count, "/19  SEL+ENV EXIT");
-    } else
-        text_cat(count, "DONE  SEL+ENV EXIT");
+    static const char *const PAGE_TITLE[NPAGES] = {"PERFORM", "GENERATOR", "FX", "GLOBAL", "SESSION EDIT",
+                                                    "MIXER", "SEQUENCER", "LOOP", "TAP TEMPO", "ARP / KEY MAP",
+                                                    "SPLIT"};
+    static const char *const PAGE_A[NPAGES] = {"White keys play slices; black keys play pads.",
+                                                "Reorder slices and shape the live pattern.",
+                                                "Edit the focused effect with K1-K4.",
+                                                "",
+                                                "Browse sessions, patterns, bars and takes.",
+                                                "Balance break, loops, shots and effects.",
+                                                "White keys select steps or toggle drum hits.",
+                                                "Shape loop length, start, pitch and gain.",
+                                                "Tap ENV for tempo; external clock can take over.",
+                                                "Map black keys to FX, loops, shots or pads.",
+                                                "Combine break A and B in one pattern."};
+    static const char *const PAGE_B[NPAGES] = {"Hold a white key to loop its slice.",
+                                                "K1 complexity; K2 anchor; K3 roll; K4 fill.",
+                                                "SELECT changes slot/part; SEL+FX bypasses.",
+                                                "",
+                                                "SELECT focuses; labeled knobs edit fields.",
+                                                "LFO switches LEVELS, ROUTE and GROOVE.",
+                                                "K1-K4 edit the selected hit or lane.",
+                                                "K1-K4 follow the labels below.",
+                                                "K1 tempo, K2 fine, K3 half/x2, K4 click.",
+                                                "Select a key; ARP cycles what you edit.",
+                                                "K1 mode; K2 break B; K3/K4 set bars."};
+    char title[32] = "";
+    const char *a = PAGE_A[ui.page % NPAGES], *b = PAGE_B[ui.page % NPAGES];
+    uint32_t page = ui.page % NPAGES;
+    text_cat(title, PAGE_TITLE[page]);
+    if (page == PG_GLOBAL) {
+        text_cat(title, " / ");
+        text_cat(title, GPART[ui.gpage % GPARTS]);
+        switch (ui.gpage % GPARTS) {
+        case GP_MIDI:
+            a = "Choose clock input and MIDI connections.";
+            b = "Current controls are labeled below.";
+            break;
+        case GP_PITCH:
+            a = "Set pitch, grain and slice snap behavior.";
+            b = "Use the labeled controls below.";
+            break;
+        case GP_CHAN:
+            a = "Set channel and note/CC/PC output routing.";
+            b = "Knobs adjust the assignments shown below.";
+            break;
+        case GP_VOICES:
+            a = "Limit simultaneous pack loops and shots.";
+            b = "Set voice counts and loop-key hold time.";
+            break;
+        case GP_SYS:
+            a = "System options and RESET ALL are here.";
+            b = "RESET ALL asks you to confirm first.";
+            break;
+        case GP_LINK:
+            a = "Pair two CHOPPAH units over Bluetooth.";
+            b = "SEL accepts; HOME declines a request.";
+            break;
+        case GP_PACK:
+            a = "Browse pack themes, loops, shots and pads.";
+            b = "ARP performs the pack's mapped sounds.";
+            break;
+        }
+    } else if (page == PG_MIX) {
+        text_cat(title, ui.mpage == 1u ? " / ROUTE" : ui.mpage == 2u ? " / GROOVE" : " / LEVELS");
+        if (ui.mpage == 1u) {
+            a = "Route sources through the FX chain.";
+            b = "SELECT picks rows; K1-K4 shape routing.";
+        } else if (ui.mpage == 2u) {
+            a = "Add swing to the pattern's timing.";
+            b = "Turn K1 to set swing.";
+        } else {
+            a = "Balance break, loops, shots and effects.";
+            b = "K1-K4 set the source levels.";
+        }
+    } else if (page == PG_SEQ) {
+        text_cat(title, " / ");
+        text_cat(title, SEQ_LANE_NAME[ui.seq_lane % NSEQL]);
+    } else if (page == PG_EDIT) {
+        text_cat(title, " / ");
+        text_cat(title, ED_LVL[ed.lvl % ED_NLVL]);
+    } else if (page == PG_FX) {
+        if (ui.fx_chain) {
+            text_cat(title, " / CHAIN");
+            a = "Balance the effects in the signal chain.";
+            b = "K1-K4 change the visible slot mixes.";
+        } else {
+            text_cat(title, " / SLOT ");
+            int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, title + text_len(title));
+            if ((*chs(ui.fx_focus % BRK_FX_SLOTS)).type == FXT_EMPTY) {
+                a = "Turn PRESETS to load an effect here.";
+                b = "SELECT moves slots/parts; K1-K4 edit.";
+            }
+        }
+    } else if (page == PG_SPLIT && sp_part) {
+        text_cat(title, " / B");
+    }
 
-    /* The guide owns the lower display region while active. Each text row has its own
-     * 12 px band; the progress strip and exit chord stay clear of the instructional copy. */
     cv_begin(240, 56, C_BLACK);
     cv_rect(0, 0, 240, 56, C_BLOCK);
     cv_rect(0, 0, 240, 2, C_LINE);
-    if (bar)
-        cv_rect(0, 0, (int32_t)(bar * 240u / 224u), 2, C_HI);
-    cv_text(8, 4, &FONT_T, "CHOPPAH QUICK START", C_GRAY);
-    cv_text(232 - text_w(&FONT_T, count), 4, &FONT_T, count, C_HI);
-    cv_text(8, 16, &FONT_B, HEAD[step], C_HI);
-    cv_text(8, 32, &FONT_T, BODY_A[step], C_WHITE);
-    cv_text(8, 44, &FONT_T, BODY_B[step], C_WHITE);
+    cv_text(8, 4, &FONT_T, "CHOPPAH PAGE GUIDE", C_GRAY);
+    cv_text(232 - text_w(&FONT_T, "SEL+ENV CLOSE"), 4, &FONT_T, "SEL+ENV CLOSE", C_HI);
+    cv_text(8, 16, &FONT_B, title, C_HI);
+    cv_text(8, 32, &FONT_T, a, C_WHITE);
+    cv_text(8, 44, &FONT_T, b, C_WHITE);
     cv_blit(0, 88);
 }
-
 static uint8_t cpu_peak;                 /* the load's highest since the last STATUS (app_frame) */
 static uint32_t pad_by_midi;             /* the black keys held by MIDI notes alone (REC's SOURCE) */
 static void input(void)
@@ -700,7 +651,6 @@ static void input(void)
     midi_pad_down = 0u;
     kdn = keys & ~ui.keys;
     kup = ui.keys & ~keys;
-    guide_observe(kdn, bdn, keys, now);
     if (keys != ui.keys || btn != ui.btn)
         ui.touched = 1u;                 /* (read here too between frames: app_input_only) */
     if (ui.lobo_t || demo.on || (up.on && !up.done)) {   /* RESET ALL's screen, the demo or a pack arriving up: a
@@ -847,43 +797,19 @@ static void input(void)
         ui.redraw |= RG_FOOT | RG_BLOCKS;
         page_say();
     }
-    if (bdn & 1u << B_ENV && btn & 1u << B_SEL) {   /* SEL + ENV: the first-performance walkthrough */
+    if (bdn & 1u << B_ENV && btn & 1u << B_SEL) {   /* SEL + ENV: the current page's feature guide */
         ui.tap_combo = 1u;
         if (ui.guide) {
             ui.guide = 0u;
             ui.guide_redraw = 0u;
-            ui.page = ui.guide_page;
-            ui.seq_lane = ui.guide_seq_lane;
-            ui.seq_step = ui.guide_seq_step;
-            ui.key_layer = ui.guide_key_layer;
-            arp_kind = ui.guide_arp_kind;
-            ui.key_focus = ui.guide_key_focus;
-            ui.pad_focus = ui.guide_pad_focus;
             page_say();
             ui.redraw = RG_ALL;
             app_say("GUIDE", "CLOSED");
         } else {
-            ui.guide_page = ui.page;
-            ui.guide_seq_lane = ui.seq_lane;
-            ui.guide_seq_step = ui.seq_step;
-            ui.guide_key_layer = ui.key_layer;
-            ui.guide_arp_kind = arp_kind;
-            ui.guide_key_focus = ui.key_focus;
-            ui.guide_pad_focus = ui.pad_focus;
-            ui.guide_has_pack = (uint8_t)pack_on();
-            slices_let_go(keys);
-            ui.fx_turned = 0u;
-            ui.key_layer = 0u;
-            ui.page = PG_HOME;
-            ui.seq_lane = SL_BREAK1;
             ui.guide = 1u;
             ui.guide_redraw = 1u;
-            ui.guide_step = playing_now() ? 1u : 0u;
-            ui.guide_hold_t = 0u;
-            ui.guide_fx_phase = 0u;
-            page_say();
             ui.redraw = RG_ALL | RG_FX;
-            app_say("GUIDE", "LIVE EDITS");
+            app_say("GUIDE", "PAGE FEATURES");
         }
     } else if (bdn & 1u << B_ENV) {    /* ENV: TAP TEMPO, the whole screen; again: a tap */
         if (ui.page == PG_TAP)
@@ -1039,25 +965,6 @@ static void input(void)
         }
         if (!d)
             continue;
-        if (ui.guide && ui.guide_step == 4u && ui.guide_fx_phase == 1u && k == EN_K1 && ui.key_layer) {
-            ui.guide_fx_phase = 2u;
-            app_say("GUIDE", "PRESS FX AGAIN");
-        } else if (ui.guide && ui.guide_step == 5u && k == EN_ALGO)
-            guide_advance();
-        else if (ui.guide && ui.guide_step == 8u && k == EN_K1 && ui.page == PG_SEQ && !rc.on &&
-                 key_tuned() < 0 && ui.pad_focus < 0) {
-            int h = rc_hit_at(set.pattern, ui.seq_step);
-            int edited = 0;
-            if (h < 0)
-                edited = d > 0;            /* an empty 16th becomes a hit when K1 turns right */
-            else {
-                uint32_t p = set.pattern % NPAT;
-                int32_t old_slice = rc_ev[pats.p[p].first + (uint32_t)h].a & 15u;
-                edited = clamp(old_slice + d, 0, 15) != old_slice;
-            }
-            if (edited)
-                guide_advance();           /* K1 on an empty step, or a slice change on a populated one */
-        }
         mo_quiet = !dp;                  /* (a CC's turn goes nowhere out) */
         cc_sent = 0u;
         ui.touched = 1u;
@@ -1202,21 +1109,6 @@ static void leds(void)
         }
         white_dim &= ~k;                  /* the sounding / selected slice keeps its normal foreground light */
         mid &= ~k;                        /* selected / sounding slices stay at foreground brightness, not mid */
-    }
-    if (ui.guide && ((plat_ms() / 250u) & 1u)) {   /* blink the physical control asked for by this guide step */
-        switch (ui.guide_step) {
-        case 0: b |= 1u << B_PLAY; break;
-        case 1: case 2: case 7: case 8: case 13: k |= 1u << WK[0]; break;
-        case 3: case 11: case 17: k |= 1u << BK[0]; break;
-        case 4: b |= 1u << B_FX; k |= 1u << WK[0]; break;
-        case 6: b |= 1u << B_SEQ; break;
-        case 9: b |= 1u << B_SAVE; break;
-        case 10: case 12: b |= 1u << B_EDIT; break;
-        case 14: b |= 1u << B_HOME; break;
-        case 15: k |= 1u << BK[1]; break;
-        case 16: b |= 1u << B_ARP; break;
-        default: break;                 /* step 5 asks for the PRESETS encoder */
-        }
     }
     plat_dim_ns(slice_mode ? 500u : 0u); /* minimum only while slice-role markers are shown */
     {
@@ -1566,6 +1458,8 @@ static void page_say(void)
         break;
     }
     app_say(BTN[ui.page % NPAGES], t);
+    if (ui.guide)
+        ui.guide_redraw = 1u;             /* page and accordion changes update the contextual guide */
 }
 
 /* SEL held alone: its combinations, on the strip (FX page: its own two) */
@@ -1592,7 +1486,7 @@ static void draw_help(void)
                 b = "A/B COMPARE";
             } else if (i == 7u) {
                 a = "+ ENV";
-                b = "QUICK START";
+                b = "PAGE GUIDE";
             }
             if (ui.page == PG_FX && i >= 6u) {
                 a = i == 6u ? "+ FX" : "+ LFO";
@@ -2123,7 +2017,7 @@ void app_frame(void)
     ui.redraw |= (uint8_t)gt_tick(now);  /* the split view's tears: where one moved or went, the parts under it again */
     if (ui.redraw & RG_HEAD)
         draw_head(&st, b, now);
-    /* Static tutorial overlay: do not redraw the animated page underneath it. */
+    /* The guide stays over the live page and repaints when that page's context changes. */
     if (!ui.redraw && !ui.guide_redraw)
         return;
     if (ui.redraw & RG_WAVE && ui.page != PG_TAP && ui.page != PG_ARP && !nowave()) {
@@ -2144,7 +2038,7 @@ void app_frame(void)
     }
     if (ui.redraw & RG_WAVE && home_full() && ui.shown == -1)
         ui.redraw |= RG_BLOCKS;          /* (a split on HOME: its halves carry the playhead; never over a held view) */
-    if ((ui.redraw & RG_BLOCKS) && !ui.guide) {
+    if (ui.redraw & RG_BLOCKS) {
         if (ui.page == PG_ARP) {
             if (ui.redraw & RG_WAVE) {   /* no waveform on ARP: the rows above a key's view clear */
                 cv_begin(240, 44, C_BLACK);
@@ -2181,8 +2075,7 @@ void app_frame(void)
     if (ui.redraw & RG_FOOT)
         draw_foot(&st);
     gt_paint();                          /* the split view's tears, over everything (S-041) */
-    /* The tutorial panel is static: only repaint it if an FX/key overlay could
-     * have touched its pixels, or RG_ALL opened/advanced the guide. */
+    /* The page guide repaints after the page's context changes or an FX/key overlay. */
     if (ui.guide && (ui.guide_redraw || (ui.redraw & RG_FX))) {
         draw_guide();
         ui.guide_redraw = 0u;
@@ -2682,7 +2575,7 @@ int app_expect(const char *what, int *got)
                                     "pfx0_type", "ly_s2_decay", "link", "link_rows", "link_role",
                                     "link_peer", "link_scan", "link_up", "pk_on", "pk_theme", "pk_themes", "th_pack",
                                     "arp_key", "kmap", "bk_kind4", "split_mode", "split_opt", "split_tempo",
-                                    "split_pitch", "split_gain", "brk_len", "x111", "x112", "fx_mix", "pat_step_slice", "guide_step",
+                                    "split_pitch", "split_gain", "brk_len", "x111", "x112", "fx_mix", "pat_step_slice", "guide_page",
                                     "ly_l0_group", "ly_l0_level", "ly_l1_level", "ly_s0_pitch", "ly_key0", "bk_x0",
                                     "pfx6_to", "ly_starts", "pat_evs", "pat_bars", "pat_next_pat", "pat_quant", "th_prev",
                                     "x129", "x130", "x131", "x132", "x133", "x134",
@@ -2835,7 +2728,7 @@ int app_expect(const char *what, int *got)
         int h = rc_hit_at(set.pattern, ui.seq_step);
         v[114] = h < 0 ? 0 : (int)(rc_ev[pat_now()->first + (uint32_t)h].a & 15u) + 1;
     }
-    v[115] = ui.guide ? ui.guide_step : -1;
+    v[115] = ui.guide ? ui.page : -1;
     v[116] = mq.lset[0].rsv[0];          /* loop 1's group (LY-004: 0 A .. 3 D) */
     v[117] = mq.lset[0].level;
     v[118] = mq.lset[1].level;

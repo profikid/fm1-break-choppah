@@ -1,16 +1,22 @@
-# Select + Env quick-start audit
+# Select + Env page guide audit
 
 Captured 11 December 2026 from the 240 × 240 FM-1 host simulator.
 
-## Findings
+## Rendering audit
 
-Before the fix, opening the guide showed its transient status message, but not the instructional panel. The panel was also erased when a held key or pad view cleared the lower display. Its old text rows overlapped the progress bar and exit label. The first step was titled “SAVE FIRST” while asking the user to press PLAY. The transient “QUICK START” status label also truncated beside its message.
+Before the redraw fix, opening the guide showed its transient status message, but not the instructional panel. The panel was also erased when a held key or pad view cleared the lower display. Its old text rows overlapped the progress bar and exit label. The first step was titled “SAVE FIRST” while asking the user to press PLAY. The transient “QUICK START” status label also truncated beside its message.
 
-The 2.0 update requests a guide redraw when it opens, advances, or a held key / pad view clears its area. The panel now gives the header, step title, two instruction lines and exit chord separate rows, with progress in a top strip. Its opening copy explains that pattern edits take effect live and SAVE keeps them. When playback is already running, that warning appears before the first slice action. The shorter “GUIDE” status label fits beside the brief prompt.
+The 2.0 redraw fix paints the guide on open, refreshes it after page changes, and restores it after held-key or pad views clear its area. The panel keeps its header, title, copy and exit chord on separate rows.
 
-The sequencer edit prompt now names K1 and explains how to add a hit on an empty step. The guide advances only when that turn actually changes the selected slice, so a different knob or a no-op turn does not skip the edit.
+## Page guide
+
+SEL + ENV now opens feature help for the current page. Normal page navigation stays active, and the guide updates with the page or section being viewed. It closes in place, so opening or closing help never moves the user to another page.
+
+The guide covers all 11 top-level pages. It also identifies the selected Global and Mixer sections, EDIT level, SEQ lane, and FX slot or chain. The footer continues to show the current K1–K4 assignments.
 
 ## Screenshots
+
+Earlier rendering-fix captures:
 
 - Before, stopped: [before-step-01.png](before-step-01.png)
 - Before, after the first pad action: [before-step-05.png](before-step-05.png)
@@ -20,34 +26,27 @@ The sequencer edit prompt now names K1 and explains how to add a hit on an empty
 - After, sequencer step: [after-step-08.png](after-step-08.png)
 - After, completion: [after-complete.png](after-complete.png)
 
-The complete 20-page flow, including the active-pack path, is captured at 240 × 240 in the RAGGA pack theme. The same numbered images are embedded in the PR review comment.
+Current page-guide captures, one screenshot per page, in the default theme:
 
-1. [Start playback](steps/01-start-playback.png)
-2. [Play a slice](steps/02-play-a-slice.png)
-3. [Hold to loop](steps/03-hold-to-loop.png)
-4. [Try a pad](steps/04-try-a-pad.png)
-5. [Add slice FX](steps/05-add-slice-fx.png)
-6. [Change the break](steps/06-change-the-break.png)
-7. [Open the sequencer](steps/07-open-sequencer.png)
-8. [Select a step](steps/08-select-a-step.png)
-9. [Edit the step](steps/09-edit-the-step.png)
-10. [Save your pattern](steps/10-save-pattern.png)
-11. [Open the take](steps/11-open-take.png)
-12. [Arm recording](steps/12-arm-recording.png)
-13. [Play into the take](steps/13-play-into-take.png)
-14. [Finish recording](steps/14-finish-recording.png)
-15. [Return to perform](steps/15-return-to-perform.png)
-16. [Hold R16 to roll](steps/16-hold-r16-to-roll.png)
-17. [Open the pack](steps/17-open-pack.png)
-18. [Trigger a pack sound](steps/18-trigger-pack-sound.png)
-19. [Save your work](steps/19-save-work.png)
-20. [Complete](steps/20-complete.png)
+1. [Perform](pages/01-perform.png)
+2. [Split](pages/02-split.png)
+3. [Generator](pages/03-generator.png)
+4. [Loop](pages/04-loop.png)
+5. [Effects](pages/05-effects.png)
+6. [Global](pages/06-global.png)
+7. [Session edit](pages/07-session-edit.png)
+8. [Mixer](pages/08-mixer.png)
+9. [Sequencer](pages/09-sequencer.png)
+10. [Tap tempo](pages/10-tap-tempo.png)
+11. [ARP / key map](pages/11-arp-key-map.png)
+
+The 11 current screenshots are embedded together in the PR review comment.
 
 ## Verification
 
-- `sh tests/ux_recovery.sh` — passed, including the complete quick-start progression.
-- `sh tests/pack_tab.sh` — passed, including the active-pack quick-start path.
-- `./build.sh --host` — passed.
-- `./build.sh` — passed; image 534,064 B, `.data + .bss` 97,996 / 98,304 B.
+- sh tests/ux_recovery.sh — passed; guide context followed all 11 pages and closed in place.
+- sh tests/pack_tab.sh — passed; active-pack ARP help and page navigation work.
+- ./build.sh --host — passed.
+- ./build.sh — passed; image 532,444 B, .data + .bss 97,980 / 98,304 B.
 
 These are host-simulator captures and checks; no physical FM-1 validation was performed.

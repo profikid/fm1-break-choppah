@@ -78,9 +78,9 @@ ARP where it selects the shown effect, loop or shot.
 It no longer changes the break. **SEQ is where the pattern is sequenced**
 (the break's steps and the kick, snare and hat lanes), **EDIT is your recordings** (the session editor: §5); the white keys play slices everywhere but SEQ, EDIT and ENV (tap tempo). **SEL +
 PRESETS is the pattern on every page** but ARP (the shown key's effect, loop or shot). A page's button pressed again is its next part. **Press SEL** alone and the strip
-lists its combinations (SEL again, or any other button, key or knob, closes it). **SEL + ENV** opens the interactive
-quick-start guide: it explains that pattern edits take effect live and that SAVE keeps them, then covers playback, slice looping, pads, live slice FX, break selection, pattern editing, recording a take, R16 rolls, optional pack performance and a final SAVE. When playback is already running, the same warning appears before the first slice action. It is also
-advertised on the power-on screen. On SEQ or FX,
+lists its combinations (SEL again, or any other button, key or knob, closes it). **SEL + ENV** opens a feature guide
+for the current page. It stays open as you navigate, describes each page and section, and closes in place when you press
+SEL + ENV again. The guide is also advertised on the power-on screen. On SEQ or FX,
 **SEL + LFO** stores the current pattern or master FX slot as A; make a change, then press SEL + LFO again
 to swap between the stored A and the current B. The screen reader announces “A ACTIVE” or “B ACTIVE”.
 Choosing a different pattern or FX slot stores a new A. Undoing an edit or moving FX slots invalidates the comparison; store A again to compare. The snapshot is temporary (RAM only) and is not saved by SAVE. **SEL + SAVE** swaps the last
@@ -1139,8 +1139,8 @@ GLOBAL settings, all 16 patterns and each pack's own LOOP settings, layer and ke
 Undo/redo is a single, temporary edit snapshot: a burst of related changes is grouped for 1.5 seconds, and SEL + SAVE
 swaps between the before and after states. It covers pattern steps/lanes and one
 master FX slot (including its effect and detail settings). A/B comparison stores one temporary snapshot of the current pattern or master FX slot;
-switching to another target replaces it. These snapshots are lost at power-off and are deliberately separate from SAVE. The quick-start guide changes the
-current pattern; SAVE first if you want to preserve the original setup. A new version keeps what an older
+switching to another target replaces it. These snapshots are lost at power-off and are deliberately separate from SAVE.
+The page guide only explains the current screen; it does not change the pattern. A new version keeps what an older
 one saved: new settings start at their defaults. (Version 0.32 changed the layout: what 0.31 and older saved starts
 over at the defaults once; Bluetooth pairings stay.) GLOBAL's RESET ALL clears it all on purpose (§7).
 
