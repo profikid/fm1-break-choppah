@@ -69,7 +69,7 @@ jobs:
           mkdir -p captures "$RUNNER_TEMP/capture"
           npm --prefix "$RUNNER_TEMP/capture" init -y >/dev/null
           npm --prefix "$RUNNER_TEMP/capture" install --silent puppeteer-core@23
-          export NODE_PATH="$RUNNER_TEMP/capture/node_modules"
+          export PUPPETEER_CORE_PATH="$RUNNER_TEMP/capture/node_modules/puppeteer-core"
           node after/tests/edit_capture/run.mjs before/app/build/emu captures/edit-before.png
           node after/tests/edit_capture/run.mjs after/app/build/emu captures/edit-after.png
 
