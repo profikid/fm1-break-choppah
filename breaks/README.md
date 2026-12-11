@@ -14,7 +14,7 @@ firmware has the first two bars of eight of them:
 | --- | --- | --- | --- |
 | AMEN | The Winstons, "Amen, Brother" | 141.82 | yes (the first) |
 | DRUMMER | James Brown, "Funky Drummer" | 99.81 | yes |
-| THE WORM | Jimmy McGriff, "The Worm" | 109.79 | yes |
+| THE WORM | Jimmy McGriff, "The Worm" | 109.79 | no (removed from the firmware bank for EDIT's 128-bar session) |
 | THINK | Lyn Collins, "Think (About It)" | 113.78 | yes |
 | COLD SWEAT | James Brown, "Cold Sweat" | 114.00 | yes |
 | HOT PANTS | Bobby Byrd, "Hot Pants" | 114.78 | no (room: out in 1.9 for GLO > PACK, same tempo as APACHE) |
