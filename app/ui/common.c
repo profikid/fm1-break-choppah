@@ -45,7 +45,7 @@ static struct {
     uint8_t shot_pen, shot_half;         /* its SHOTS lane: the event the keys put (BRK_EV_* - 1), the half shown */
     uint8_t rec;                         /* REC: white keys and MIDI notes write into the pattern as it plays */
     uint8_t help;                        /* SEL pressed alone: the SEL combinations on the strip, until the next press */
-    uint8_t guide, guide_step, guide_fx_phase; /* the interactive first-performance walkthrough */
+    uint8_t guide, guide_step, guide_fx_phase, guide_redraw; /* the interactive first-performance walkthrough */
     uint8_t guide_page, guide_seq_lane, guide_has_pack;
     uint8_t guide_seq_step, guide_key_layer, guide_arp_kind;
     int8_t guide_key_focus, guide_pad_focus;

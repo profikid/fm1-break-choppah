@@ -79,7 +79,7 @@ It no longer changes the break. **SEQ is where the pattern is sequenced**
 (the break's steps and the kick, snare and hat lanes), **EDIT is your recordings** (the session editor: §5); the white keys play slices everywhere but SEQ, EDIT and ENV (tap tempo). **SEL +
 PRESETS is the pattern on every page** but ARP (the shown key's effect, loop or shot). A page's button pressed again is its next part. **Press SEL** alone and the strip
 lists its combinations (SEL again, or any other button, key or knob, closes it). **SEL + ENV** opens the interactive
-quick-start guide: first warns that it edits the current pattern; then it covers playback, slice looping, pads, live slice FX, break selection, pattern editing and SAVE, recording a take, R16 rolls, optional pack performance, and a final SAVE for the groove. It is also
+quick-start guide: it explains that pattern edits take effect live and that SAVE keeps them, then covers playback, slice looping, pads, live slice FX, break selection, pattern editing, recording a take, R16 rolls, optional pack performance and a final SAVE. When playback is already running, the same warning appears before the first slice action. It is also
 advertised on the power-on screen. On SEQ or FX,
 **SEL + LFO** stores the current pattern or master FX slot as A; make a change, then press SEL + LFO again
 to swap between the stored A and the current B. The screen reader announces “A ACTIVE” or “B ACTIVE”.
