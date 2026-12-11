@@ -2303,7 +2303,7 @@ static void store_load(void)
             set.rt_wet[2] = set.rt_wet[3] = 0u;
         if (set.magic == SET_MAGIC) {
             uint32_t k;
-            legacy_break_schema = set.rsv != BRK_BANK_SCHEMA;
+            legacy_break_schema = sz <= (int)offsetof(settings_t, rsv) || set.rsv != BRK_BANK_SCHEMA;
             if (sz < (int)(offsetof(settings_t, dub_snap) + sizeof set.dub_snap) || set.dub_schema != 1u) {
                 for (k = 0; k < BRK_DUB_PARAM_INSTANCES; k++)
                     dub_slot_from_legacy(k); /* old saves keep their audible pad/slot settings; new controls default safely */
