@@ -1849,14 +1849,22 @@ static void ed_draw_session_overview(const brk_status_t *st)
         t[0] = 'P';
         int_text((int32_t)p + 1, t + 1);
         if (w >= (int32_t)text_len(t) * 4)
-            ed_micro_text(x + (w - (int32_t)text_len(t) * 4) / 2, ED_TRACK_TOP + 3, t, ink);
-        if (rank && w >= 12) {
+            ed_micro_text(x + (w - (int32_t)text_len(t) * 4) / 2, ED_TRACK_TOP + 2, t, ink);
+        if (rank && w >= 20) {
             int_text((int32_t)rank, rank_text);
-            ed_micro_text(x + (w - (int32_t)text_len(rank_text) * 4) / 2, ED_TRACK_TOP + 8,
-                          rank_text, ink == C_BLACK ? C_BLACK : C_HI);
+            ed_micro_text(x + 1, ED_TRACK_TOP + 1, rank_text, ink == C_BLACK ? C_BLACK : C_HI);
         }
         if (ed.loop_pat == (int8_t)p)
-            ed_micro_text(x + 1, ED_TRACK_TOP + 1, "L", ink);
+            ed_micro_text(x + 1, ED_TRACK_TOP + 7, "L", ink);
+        for (i = p * RC_BARS_MAX; i < (p + 1u) * RC_BARS_MAX; i++) {
+            int32_t bx, bw;
+            char bar_text[4];
+            ed_overview_col(i, first, count, &bx, &bw);
+            int_text((int32_t)(i % RC_BARS_MAX) + 1, bar_text);
+            if (bw >= (int32_t)text_len(bar_text) * 4 + 2)
+                ed_micro_text(bx + (bw - (int32_t)text_len(bar_text) * 4) / 2, ED_TRACK_TOP + 8,
+                              bar_text, ink);
+        }
     }
     if (!shown) {
         cv_text(8, body_y + body_h / 2 - 5, &FONT_T, "NO RECORDED TRACKS", C_DIM);
