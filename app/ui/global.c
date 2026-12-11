@@ -1250,6 +1250,35 @@ static void split_pair_cards(int32_t y, int on)
     cv_text(137, y + 1, &FONT_XS, "BREAK B", C_HI);
     cv_text(137, y + 10, &FONT_T, break_name(split_b_of(set.brk)), C_HI);
 }
+static void split_off_cue(int32_t y)
+{
+    uint32_t phase = plat_ms() % 1400u;
+    int32_t sep, bounce = 0, top;
+    if (phase < 240u)
+        sep = (int32_t)(phase * 14u / 240u);
+    else if (phase < 320u) {
+        sep = 14 + (int32_t)((phase - 240u) * 3u / 80u);
+        bounce = (int32_t)((phase - 240u) * 3u / 80u);
+    } else if (phase < 420u) {
+        sep = 17 - (int32_t)((phase - 320u) * 3u / 100u);
+        bounce = 3 - (int32_t)((phase - 320u) * 3u / 100u);
+    } else
+        sep = 14;
+    top = y + 14 + bounce;
+    {
+        int32_t ax = 101 - sep, bx = 121 + sep;
+        cv_rect(ax, top, 18, 12, C_BLACK);
+        cv_rect(ax + 14, top, 4, 3, C_HI);
+        cv_rect(ax + 14, top + 8, 4, 4, C_HI);
+        cv_rect(ax + 3, top + 3, 8, 2, C_AMB);
+        cv_rect(ax + 3, top + 7, 10, 2, C_AMB);
+        cv_rect(bx, top, 18, 12, C_BLACK);
+        cv_rect(bx, top + 3, 4, 4, C_HI);
+        cv_rect(bx, top + 9, 4, 3, C_HI);
+        cv_rect(bx + 7, top + 3, 8, 2, C_AMB);
+        cv_rect(bx + 5, top + 7, 10, 2, C_AMB);
+    }
+}
 static void split_body(int32_t y)
 {
     char t[40], v[16];
@@ -1261,10 +1290,11 @@ static void split_body(int32_t y)
     if (!set.split) {
         const char *prompt = sp_part ? "SELECT, THEN TURN K1 TO SPLIT" : "TURN K1 TO SPLIT";
         cv_rect(8, y + 12, 224, 40, C_HI);
+        split_off_cue(y);
         if (sp_part)
-            cv_text(8 + (224 - text_w(&FONT_XS, prompt)) / 2, y + 24, &FONT_XS, prompt, C_BLACK);
+            cv_text(8 + (224 - text_w(&FONT_XS, prompt)) / 2, y + 34, &FONT_XS, prompt, C_BLACK);
         else
-            cv_text(8 + (224 - text_w(&FONT_B, prompt)) / 2, y + 24, &FONT_B, prompt, C_BLACK);
+            cv_text(8 + (224 - text_w(&FONT_B, prompt)) / 2, y + 34, &FONT_B, prompt, C_BLACK);
         return;
     }
     for (k = 0; k < 2u; k++) {
