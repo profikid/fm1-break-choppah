@@ -56,8 +56,8 @@ The slicer view, top to bottom:
   ("GLO PITCH", "EDIT KICK SUB FX", "FX SLOT 2 TREMOLO", "SEQ HAT"). The tabs sit right under the header on every
   page, tap tempo's too.
 - **The break:** its waveform, the slice markers, the slice sounding lit, the playhead.
-- **HOME's parts, under the waveform**: a slim row of its four parts (PERFORM, SPLIT, GEN, LOOP), the one open
-  lit, a part in use with its name in amber (the split on, a pack break's own loop). The part open has
+- **HOME's parts, under the waveform**: a slim row of PERFORM, SPLIT and GEN, with LOOP added only while a pack break
+  is selected. The open part is lit; an active split or pack break's loop is amber. The part open has
   the rest of the screen to itself: HOME is the main screen. **SELECT walks the parts** and their items (SPLIT's
   MAIN and B), stopping at the ends; **HOME** again opens the next. The tab bar shows the part open and
   "< AMEN >", the break: **ALGORITHM changes it**.
@@ -208,7 +208,8 @@ more than breaks, and CHOPPAH 1.7 plays all of it:
   own as they were. **Installing a pack that carries patterns replaces yours**: keep them first in a snapshot on the
   hub, or in a pack of your own (the hub's **Take sound and patterns from the FM-1**).
 
-**HOME a fourth time** opens **LOOP**, a pack break's own loop to change on the FM-1:
+With a pack break selected, **HOME after GENERATOR** opens **LOOP**, its own loop to change on the FM-1. LOOP is absent
+for built-in breaks; changing to one while LOOP is open returns HOME to PERFORM:
 
 | Knob | Sets | |
 | --- | --- | --- |
@@ -1095,6 +1096,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | HOME / GENERATOR | Complexity | Anchor | Roll | Fill |
 | HOME / SPLIT MAIN | Split mode | Break B | Bar of A | Bar of B |
 | HOME / SPLIT B | Mode option | B tempo | B pitch | B level |
+| HOME / LOOP (pack break only) | Length | From | Pitch | Gain |
 | FX / slot MAIN | Effect parameter 1 | Effect parameter 2 | Effect parameter 3 | Mix / effect-specific |
 | FX / MORE | Extra parameter 1 | Extra parameter 2 | Extra parameter 3 | Extra parameter / mix |
 | FX / MOD | Rate | Depth | Target | Mix |

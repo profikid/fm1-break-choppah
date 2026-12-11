@@ -606,29 +606,33 @@ static void split_half(const brk_status_t *st, uint32_t keys, uint32_t row, int3
 }
 
 /* ------------------------------------------------- HOME's parts (88..191) --- */
-/* HOME is the main performance screen: PERFORM, SPLIT and GENERATOR. Pack loop settings remain part of the
- * pack; the dedicated HOME LOOP tab is intentionally not exposed in the performance accordion. */
-#define HS_N 3u                          /* HOME's parts */
-static const uint8_t HS_PG[HS_N] = {PG_HOME, PG_SPLIT, PG_GEN};
-static const char *const HS_NAME[HS_N] = {"PERFORM", "SPLIT", "GENERATOR"};
-static const char *const HS_SHORT[HS_N] = {"PERFORM", "SPLIT", "GEN"};
+/* HOME is the main screen: under the waveform a slim row of available parts (LOOP only for a pack break), the open
+ * one lit and the active split or pack loop named amber; SPLIT's B is named too. The open part takes the rest of the
+ * screen: PERFORM and GENERATOR show the 16 slice blocks. SELECT walks parts and items (SPLIT's MAIN and B); HOME
+ * opens the next part; ALGORITHM changes the break. */
+#define HS_N 4u                          /* HOME's maximum parts */
+static const uint8_t HS_PG[HS_N] = {PG_HOME, PG_SPLIT, PG_GEN, PG_LOOP};
+static const char *const HS_NAME[HS_N] = {"PERFORM", "SPLIT", "GENERATOR", "LOOP"};
+static const char *const HS_SHORT[HS_N] = {"PERFORM", "SPLIT", "GEN", "LOOP"};
+static uint32_t home_part_count(void) { return home_loop_available() ? HS_N : HS_N - 1u; }
 static uint32_t home_sec(void)
 {
-    uint32_t s;
-    for (s = 0; s < HS_N - 1u && HS_PG[s] != ui.page; s++)
+    uint32_t s, n = home_part_count();
+    for (s = 0; s < n && HS_PG[s] != ui.page; s++)
         ;
-    return s;
+    return s < n ? s : 0u;
 }
 #define HM_BODY 15                       /* the part's own rows start under the parts' row */
 static void home_chips(int32_t y)        /* the parts' row: the one open lit, a part in use its name amber */
 {
-    uint32_t s, o = home_sec();
-    for (s = 0; s < HS_N; s++) {
+    uint32_t s, n = home_part_count(), o = home_sec();
+    int32_t step = 240 / (int32_t)n;
+    for (s = 0; s < n; s++) {
         const char *nm = s == 1u && sp_part ? "SPLIT B" : HS_SHORT[s];
-        int32_t x = 1 + (int32_t)s * 60, here = s == o;
-        uint32_t used = s == 1u ? set.split : 0u;
-        cv_rect(x, y, 58, 12, here ? C_HI : C_BLOCK);
-        cv_text(x + (58 - text_w(&FONT_T, nm)) / 2, y, &FONT_T, nm, here ? C_BLACK : used ? C_HI : C_GRAY);
+        int32_t x = 1 + (int32_t)s * step, w = step - 2, here = s == o;
+        uint32_t used = s == 1u ? set.split : s == 3u ? home_loop_available() : 0u;
+        cv_rect(x, y, w, 12, here ? C_HI : C_BLOCK);
+        cv_text(x + (w - text_w(&FONT_T, nm)) / 2, y, &FONT_T, nm, here ? C_BLACK : used ? C_HI : C_GRAY);
     }
 }
 static void draw_home(const brk_status_t *st, uint32_t keys)

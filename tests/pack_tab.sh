@@ -84,6 +84,44 @@ expect split 0
 expect th_pack 1
 expect ly_pads 1
 expect ly_nl 2
+# HOME exposes LOOP for a pack break, but skips it for a built-in break.
+tap HOME
+wait 100
+tap HOME
+wait 100
+expect page 0
+turn ALGO -2
+wait 300
+expect brk 0
+tap HOME
+wait 100
+tap HOME
+wait 100
+turn SELECT 1
+wait 100
+expect page 7
+turn ALGO 2
+wait 300
+expect brk 2
+expect page 0
+tap HOME
+wait 100
+tap HOME
+wait 100
+tap HOME
+wait 100
+expect page 0
+turn SELECT 1
+wait 100
+expect page 10
+turn SELECT 2
+wait 100
+expect page 1
+turn SELECT 1
+wait 100
+expect page 1
+tap HOME
+wait 100
 tap ARP
 wait 200
 expect pk_on 1

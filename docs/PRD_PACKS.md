@@ -165,7 +165,7 @@ Each break carries how it plays. Defaults are today's behaviour, so a v1 break s
 | --- | --- | --- | --- |
 | PS-001 | Loading a break applies its slot settings at the bar swap | P0 | *Done (1.7): slot_apply when the break loads (the bar swap)* |
 | PS-002 | Loop window in the engine (`brk_break_t`): the loop, generator and SEQ read the window, not the whole break | P0 | *Done: slot_window tiles the window over the two bars; tests/pack_v2.sh (a 1/2-bar window: the break repeats every 8 steps)* |
-| PS-003 | EDIT shows and edits the slot's settings (BREAK part) | P1 | *Done, on HOME's fourth part LOOP: LENGTH, FROM, PITCH, GAIN* |
+| PS-003 | EDIT shows and edits the slot's settings (BREAK part) | P1 | *Done, on HOME's LOOP part for pack breaks: LENGTH, FROM, PITCH, GAIN* |
 | PS-004 | Roles set by hand override the heard Slice Map for that slice only | P1 | *Done: slot_roles, through the window's tiling* |
 
 ---
