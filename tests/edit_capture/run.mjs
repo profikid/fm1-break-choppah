@@ -23,7 +23,9 @@ try {
   await page.click("#go");
   await page.waitForFunction(() => document.getElementById("start").hidden, { timeout: 30000 });
   await sleep(1800);
-  const edit = await page.waitForSelector('#controls .hit[aria-label="EDIT"]', { timeout: 20000 });
+  const labels = await page.$eval("#controls .hit", els => els.map(el => el.getAttribute("aria-label")));
+  console.log("emulator controls:", JSON.stringify(labels));
+  const edit = await page.waitForSelector('.hit[aria-label="EDIT"]', { timeout: 20000 });
   await edit.focus();
   await page.keyboard.press("Enter");
   await sleep(1500);
