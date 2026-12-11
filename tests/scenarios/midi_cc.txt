@@ -16,7 +16,7 @@ expect brk 0
 # CC 40: the break by the value (127: the last), the same value again changes nothing
 midi USB B0 28 7F
 wait 60
-expect brk 5
+expect brk 4
 midi USB B0 28 00
 wait 60
 expect brk 0
