@@ -28,6 +28,12 @@ GitHub's repository page showed **4 forks** at the time of the snapshot. The pub
 | CHOPPAH-SMK37-PRO | https://github.com/anilalperoner/choppah-smk37-pro | Device-oriented derivative | CHOPPAH-derived project targeting the SMK37 Pro; surfaced as its own repository and Mutant entry. |
 | AFFINE | https://github.com/InigoHernandez/affine | Possible derivative | Previously surfaced as a downstream CHOPPAH/LOAF-related project. Reconfirm lineage and current activity before treating as active. |
 
+### Newly indexed downstream derivative — 2026-12-12
+
+| Project | Link | Relationship | Notes |
+|---|---|---|---|
+| KUBYZ BREAKER | https://github.com/fortunto2/kubyz-breaker | Downstream derivative of LOAF BREAKER (therefore CHOPPAH lineage) | Independent creator project by fortunto2. Replaces record breaks with ten original kubyz recordings; adds 13 modes, 64 patterns and four-channel USB audio. Firmware Hub lists v1.0.3 and 3 installs at its last indexed snapshot. First recorded in this tracker: 2026-12-12; actual project/release dates predate discovery. |
+
 ## Related but not independent adoption
 
 | Project | Link | Relationship | Counting rule |
