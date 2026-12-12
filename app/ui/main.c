@@ -205,9 +205,25 @@ static void break_ask(uint32_t i)
 static void break_turn(int32_t d)
 {
     uint32_t step = d > 0 ? 1u : n_breaks - 1u;
+    int half;
     if (!n_breaks)
         return;
-    if (set.split && brk_get_half() == 1) {
+    half = set.split ? brk_get_half() : -1;
+    if (set.split && ui.page == PG_SPLIT && ui.home_hold) {
+        /* HOME held in SPLIT is a momentary modifier: change the half that is NOT latched.
+         * With A latched, change B; with B (or neither) latched, change A. */
+        ui.home_combo = 1u;              /* consuming the hold must not advance HOME's page on release */
+        if (half == 0) {
+            set.split_b = split_b_step(d);
+            break_ask(set.brk);
+            app_say(playing_now() ? "NEXT BREAK B" : "BREAK B", break_name(split_b_of(set.brk)));
+        } else {
+            uint32_t next = (set.brk + step) % n_breaks;
+            break_ask(next);
+            app_say(playing_now() ? "NEXT BREAK A" : "BREAK A", break_name(next));
+        }
+        ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
+    } else if (set.split && half == 1) {
         set.split_b = split_b_step(d);
         break_ask(set.brk);
         app_say(playing_now() ? "NEXT BREAK B" : "BREAK B", break_name(split_b_of(set.brk)));
@@ -1185,6 +1201,8 @@ static void input(void)
         if (home_page()) {
             ui.home_hold = 1u;
             ui.home_combo = 0u;
+            if (ui.page == PG_SPLIT && set.split)
+                ui.redraw |= RG_FOOT;   /* show the temporary opposite-break modifier immediately */
         } else {
             ui.page = PG_HOME;
             ui.redraw |= RG_FOOT | RG_BLOCKS;
@@ -1193,6 +1211,8 @@ static void input(void)
     }
     if (ui.home_hold && !(btn & 1u << B_HOME)) {
         ui.home_hold = 0u;
+        if (ui.home_combo)             /* restore the exact underlying SPLIT screen after the modifier */
+            ui.redraw |= RG_FOOT | RG_BLOCKS;
         if (!ui.home_combo && home_page()) {
             if (ui.page == PG_HOME)
                 ui.page = PG_SPLIT;
@@ -1685,8 +1705,13 @@ static void draw_tabs(void)
     mode_w = select_mode ? text_w(&FONT_T, select_mode) + 6 : 0;
     cv_begin(240, 14, C_BLACK);
     x = ui.page == PG_MIX ? 4 : cv_text(4, 1, &FONT_T, BTN[ui.page % NPAGES], C_WHITE) + 6;
-    if (home_page()) {                   /* HOME: the part open (its parts are the accordion under the waveform),
-                                          * "< AMEN >": the break, ALGORITHM turns it */
+    if (ui.page == PG_SPLIT && ui.home_hold && set.split) {
+        int half = brk_get_half();
+        uint32_t target_b = half != 0;   /* A latched (or neither): target B; B latched: target A */
+        x = tab(x, "HOME HOLD", 1);
+        tab(x, target_b ? "BREAK B" : "BREAK A", 1);
+        text_cat(part, break_name(target_b ? split_b_of(set.brk) : set.brk));
+    } else if (home_page()) {            /* HOME: the part open; ALGORITHM turns the break */
         tab(x, HS_NAME[home_sec()], 1);
         text_cat(part, break_name(set.brk));
     }
