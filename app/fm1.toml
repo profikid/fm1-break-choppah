@@ -13,6 +13,7 @@ bt_audio = false               # Bluetooth audio out: removed 21 Nov 2026 (v1.5)
 usb_audio_in = true            # the FM-1 recordable over USB (PRD A-50)
 usb_audio_out = false
 usb_host = true              # USB MIDI host mode for direct FM-1 LINK (requires externally powered USB-C host adapter)
+pool_spare = 2048            # spend 6 KB of the default pool margin on USB host + USB audio ring; keep 6.2 KB free
 words = "words.tsv"
 include = ["dsp"]
 o2 = ["dsp/*.c"]               # the DSP units, each built separately
