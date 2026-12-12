@@ -2553,11 +2553,25 @@ static void ed_session_stopped(void);
 
 /* main loop, every pass: MIDI in. Clock ticks estimate tempo; every incoming edge disciplines the
  * audio-thread phase/frequency PLL. Start, Continue and Stop drive the transport. */
+static uint32_t usb_midi_rx_count;    /* USB-host packets received, for diagnostics and host scenarios */
+
 void app_loop(void)
 {
     uint32_t pkt;
     int port;
+    if (plat_usb_lost()) {             /* a host cable/device went away: release held MIDI controls immediately */
+        midi_pad_held = 0u;
+        midi_pad_down = 0u;
+        if (ext.from & TO_USB) {        /* forget a clock source that disappeared; local audio keeps its own transport */
+            ext.i = ext.fit_n = 0u;
+            ext.bpm = 0.0f;
+            ext.run = ext.cont = ext.pend = 0u;
+        }
+        ui.redraw |= RG_BLOCKS;
+    }
     while (plat_midi_in(&pkt, &port)) {
+        if (port == PORT_USB && plat_usb_host_state() == USBH_CONNECTED)
+            usb_midi_rx_count++;
         if (link_sx(pkt))                /* (GLOBAL's LINK: two CHOPPAHs saying hello) */
             continue;
         uint32_t st = pkt >> 8 & 0xFFu, t = plat_ms(), t24 = plat_midi_in_t24();
