@@ -1008,7 +1008,7 @@ export function slicesChunk(s, base = null) {
     ["amount", "tone", "level"].forEach((k, j) => { if (x[k] !== undefined) out[o + 1 + j] = num(x[k], 0, 100, out[o + 1 + j]); }); });
   const p = s.pads;
   if (p) {
-    (p.roll_div || []).slice(0, 3).forEach((v, k) => { out[128 + k] = num(v, 0, 7, out[128 + k]); });
+    (p.roll_div || []).slice(0, 3).forEach((v, k) => { out[128 + k] = num(v, 0, 11, out[128 + k]); });
     [["dbl_mode", 1], ["gate_div", 2], ["roll_level", 100], ["dbl_rate", 2], ["stop_mode", 1]].forEach(([k, hi], j) => {
       if (p[k] !== undefined) out[131 + j] = num(p[k], 0, hi, out[131 + j]); });
     PADSET_F.forEach((k, i) => { if (p[k] !== undefined && Number.isFinite(+p[k])) dv.setFloat32(136 + 4 * i, +p[k], true); });

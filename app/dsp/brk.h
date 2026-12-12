@@ -57,7 +57,7 @@ typedef struct {
 } brk_gen_t;
 
 /* the pads' own settings, tuned with K1-K4 while a pad is held (PRD 5.1) */
-#define BRK_ROLL_DIVS 8u                 /* 1/4 1/8 1/16 1/32 1/64 1/8T 1/16T 1/32T */
+#define BRK_ROLL_DIVS 12u                /* IDs 0..7 stay stable; 8..11 add 3/16 3/8 1/2 1/4T */
 #define BRK_GATE_DIVS 3u                 /* 1/8 1/16 1/32 */
 typedef struct {
     uint8_t roll_div[3];                 /* each roll pad's rate (0..BRK_ROLL_DIVS-1): 1/8, 1/16, 1/32 by default */

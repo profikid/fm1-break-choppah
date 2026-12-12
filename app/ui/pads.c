@@ -22,6 +22,8 @@ static const char *const RND_TWIST_TAG[BRK_RT] = {"-", "REV", "RPT", "X2"};
 static const char *const HALF_MODE_NAME[2] = {"HALF", "DOUBLE"};
 static const char *const DBL_KNOB[4] = {"MODE", "RATE", "STYLE", "PITCH"};   /* HALF SPEED in DOUBLE */
 static const char *const GLT_GRID_NAME[BRK_GLT_GRIDS] = {"1/16", "1/8", "1/4"};
+/* Knob order is slow to fast. Stored IDs keep their old meanings for settings and packs. */
+static const uint8_t ROLL_DIV_ORDER[BRK_ROLL_DIVS] = {10u, 9u, 0u, 8u, 11u, 1u, 5u, 2u, 6u, 3u, 7u, 4u};
 static const char *const GLT_KIND_TAG[BRK_GK] = {"", "STUT", "BUZZ", "CRSH", "DOWN", "UP", "REV"};
 static int scratching(void) { return set.pads.stop_mode == STOP_SCRATCH; }   /* TAPE STOP is the record */
 static int doubling(void) { return set.half_mode == 1u; }                    /* HALF SPEED is DOUBLE */
@@ -152,7 +154,17 @@ static void pad_knob_turn(int pad, int k, int32_t d)
         return;
     switch (pad <= PAD_ROLL32 ? 0 : pad) {
     case 0:
-        if (k == 0) p->roll_div[pad] = (uint8_t)clamp((int32_t)p->roll_div[pad] + d, 0, BRK_ROLL_DIVS - 1);
+        if (k == 0) {
+            int32_t at = 0;
+            uint32_t j;
+            for (j = 0; j < BRK_ROLL_DIVS; j++)
+                if (ROLL_DIV_ORDER[j] == p->roll_div[pad] % BRK_ROLL_DIVS) {
+                    at = (int32_t)j;
+                    break;
+                }
+            at = clamp(at + d, 0, BRK_ROLL_DIVS - 1);
+            p->roll_div[pad] = ROLL_DIV_ORDER[at];
+        }
         else if (k == 1) p->roll_decay = knob_f(p->roll_decay, d, 0.02f, -0.9f, 0.9f);
         else if (k == 2) {               /* 0.1 a detent, 0.5 turned fast (a run of detents < 40 ms apart) */
             static uint32_t last, run;
