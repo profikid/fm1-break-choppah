@@ -66,7 +66,7 @@ void app_backup_hold(int on);            /* a backup streams: SAVE waits */
 void app_backup_restored(void);          /* a restore done: everything from the flash again */
 
 /* the pool: the break playing, decoded to 16-bit PCM (PRD 8.2). M1 has one buffer; M5 adds the second */
-#define CH_PCM_MAX 105472u               /* samples: 4.78 s at 22.05 kHz (2 bars at 100.4 BPM and up) */
+#define CH_PCM_MAX 106496u               /* samples: 4.8 s at 22.05 kHz (2 bars at 99.4 BPM and up: Funky Drummer) */
 #define CH_RATE 22050u                   /* the built-in break's rate */
 
 /* the contract: the platform calls these */
