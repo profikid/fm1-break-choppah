@@ -527,8 +527,10 @@ static void global_value(int i, char *t)
         link_value(i, t);
         return;
     }
-    if (ui.gpage == GP_SYS) {            /* SYSTEM: K4 RESET ALL */
-        if (i == 3)
+    if (ui.gpage == GP_SYS) {            /* SYSTEM: K1 pitch range, K4 RESET ALL */
+        if (i == 0)
+            pitch_range_text(t);
+        else if (i == 3)
             text_cat(t, ui.reset_t && plat_ms() - ui.reset_t < 3000u ? "AGAIN!" : "TURN 2X");
         return;
     }
@@ -579,7 +581,17 @@ static void global_turn(int i, int32_t d)
         link_turn(i, d);
         return;
     }
-    if (ui.gpage == GP_SYS) {            /* RESET ALL: a turn of K4 asks, a second within 3 s clears */
+    if (ui.gpage == GP_SYS) {
+        if (i == 0) {                    /* K1 cycles +/-12, 24, 36, 48 semitones */
+            set.pitch_range = (uint8_t)clamp((int32_t)(set.pitch_range < 4u ? set.pitch_range : 0u) + (d > 0 ? 1 : -1), 0, 3);
+            set.pitch = (int8_t)clamp((int32_t)set.pitch, -(int32_t)pitch_range_limit(), (int32_t)pitch_range_limit());
+            pitch_range_text(t);
+            app_say("PITCH RANGE", t);
+            ui.redraw |= RG_BLOCKS;
+            changed();
+            return;
+        }
+        /* K4: a turn asks, a second within 3 s clears. */
         if (i != 3)
             return;
         if (ui.reset_t && plat_ms() - ui.reset_t < 3000u) {
@@ -1034,7 +1046,18 @@ static void glo_voices(int32_t y)
     glo_bar(y + 76, "LOAD", cpu, 100u, t, cpu >= 85u ? C_WHITE : C_GRAY);
 }
 
-/* SYSTEM: the version, this FM-1's name as the others see it, RESET ALL (lit while it waits for K4 again) */
+/* SYSTEM's global pitch limit: the stored index is append-only and older saves default to +/-12. */
+static uint32_t pitch_range_limit(void)
+{
+    static const uint8_t LIMIT[4] = {12u, 24u, 36u, 48u};
+    return LIMIT[set.pitch_range < 4u ? set.pitch_range : 0u];
+}
+static void pitch_range_text(char *t)
+{
+    int_text((int32_t)pitch_range_limit(), t);
+    text_cat(t, " ST");
+}
+/* SYSTEM: version, device identity, global pitch range and RESET ALL (lit while it waits for K4 again). */
 static void glo_system(int32_t y)
 {
     int armed = ui.reset_t && plat_ms() - ui.reset_t < 3000u;
@@ -1047,13 +1070,16 @@ static void glo_system(int32_t y)
         cv_text(6, y + 26, &FONT_T, "BLUETOOTH NAME", C_GRAY);
         cv_text(234 - text_w(&FONT_T, t), y + 26, &FONT_T, t, C_WHITE);
     }
-    cv_rect(6, y + 48, 228, 1, C_LINE);
+    cv_text(6, y + 42, &FONT_T, "PITCH RANGE", C_GRAY);
+    pitch_range_text(t);
+    cv_text(234 - text_w(&FONT_T, t), y + 42, &FONT_T, t, C_WHITE);
+    cv_rect(6, y + 56, 228, 1, C_LINE);
     if (armed)
-        cv_rect(6, y + 60, 228, 30, C_HI);
+        cv_rect(6, y + 64, 228, 26, C_HI);
     else
-        cv_frame(6, y + 60, 228, 30, C_LINE);
-    cv_text(14, y + 63, &FONT_T, armed ? "TURN K4 AGAIN" : "RESET ALL", armed ? C_BLACK : C_WHITE);
-    cv_text(14, y + 76, &FONT_T, "EVERY SETTING AND PATTERN", armed ? C_BLACK : C_DIM);
+        cv_frame(6, y + 64, 228, 26, C_LINE);
+    cv_text(14, y + 67, &FONT_T, armed ? "TURN K4 AGAIN" : "RESET ALL", armed ? C_BLACK : C_WHITE);
+    cv_text(14, y + 80, &FONT_T, "EVERY SETTING AND PATTERN", armed ? C_BLACK : C_DIM);
 }
 
 static void glo_view(const brk_status_t *st)
