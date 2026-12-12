@@ -33,8 +33,8 @@ typedef struct { float ic1, ic2; } svf_t;  /* a TPT state-variable filter (Simpe
 typedef struct { float a1, a2, a3, k; } svf_c;
 BRK_INL float svf_run(svf_t *s, const svf_c *c, float x, float *lp);
 typedef struct {
-    float lp_l, lp_r;
-    svf_t filter;
+    float lp_l, lp_r, cut;
+    svf_t resonant[2];
     float y_l, y_r, yo_l, yo_r, in_prev;
     float time_s, fb_s, tone_s, mix_s, input_s, output_s, drive_s, width_s, freeze_s, duck, phase, meter;
     uint32_t w, fill, quiet;             /* the next frame written; frames written since the line was placed; silent
@@ -43,6 +43,7 @@ typedef struct {
 } dl_state_t;
 #define DL_MIN_FRAMES 22.05f             /* 1 ms at the DUB line's 22.05 kHz rate */
 #define DL_FILTER_RESONANCE 0.68f        /* linked to CUTOFF; Q is about 1.56 */
+#define DL_FILTER_PEAK 0.25f             /* band-limited accent on the wet return, outside the feedback loop */
 
 static volatile brk_fx_t p_fx;
 static volatile float p_wet_override = -1.0f; /* session performance macro; negative follows the saved FX setting */
@@ -345,8 +346,8 @@ void brk_fx_dub_preset(uint32_t id, brk_dub_params_t *out)
     }
 }
 typedef struct {
-    float time, fb, tone, mix, input, output, drive, width, mod_rate, mod_depth, feedback_pan, duck;
-    svf_c filter;
+    float time, fb, tone, mix, input, output, drive, width, cutoff_coef, mod_rate, mod_depth, feedback_pan, duck;
+    svf_c resonant;
     uint8_t filter_mode, freeze, safe, capped;
 } dl_c_t;
 typedef struct { dl_state_t s; dl_c_t c; int16_t *buf; uint32_t n; } dub_t;   /* n: the line's frames of two */
@@ -380,7 +381,7 @@ BRK_INL float dl_sat(float x, float drive, float makeup, float w, float f)
 
 BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, float x, float *yl, float *yr)
 {
-    float ol, or_, mid, side, fb, pan, drive, makeup, input, rl, rr, fr, lp;
+    float ol, or_, mid, side, fb, pan, drive, makeup, input, rl, rr, fr;
     if (!buf || n < 64u) {
         *yl = *yr = 0.0f;
         return;
@@ -409,11 +410,10 @@ BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, f
     or_ = s->lp_r + (rr - s->lp_r) * s->freeze_s;
     fr = or_;                            /* the filter in the feedback (right into left): each round darker or thinner */
     if (c->filter_mode) {
-        float hp = svf_run(&s->filter, &c->filter, or_, &lp);
-        fr = c->filter_mode == 1u ? lp : hp;
+        s->cut += (or_ - s->cut) * c->cutoff_coef;
+        fr = c->filter_mode == 1u ? s->cut : or_ - s->cut;
         fr += (or_ - fr) * s->freeze_s;
-    } else
-        s->filter = (svf_t){0};
+    }
     fb = s->fb_s + (0.9992f - s->fb_s) * s->freeze_s;
     if (c->safe && s->freeze_s < 0.5f && fb > 0.95f)
         fb = 0.95f;
@@ -432,6 +432,14 @@ BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, f
     s->w = (s->w + 1u) % n;
     if (s->fill < n)
         s->fill++;
+    if (c->filter_mode) {               /* a linked resonant peak follows CUTOFF on the wet echo, outside feedback */
+        float lp_l, lp_r;
+        float hp_l = svf_run(&s->resonant[0], &c->resonant, ol, &lp_l);
+        float hp_r = svf_run(&s->resonant[1], &c->resonant, or_, &lp_r);
+        ol += (ol - hp_l - lp_l) * DL_FILTER_PEAK;
+        or_ += (or_ - hp_r - lp_r) * DL_FILTER_PEAK;
+    } else
+        s->resonant[0] = s->resonant[1] = (svf_t){0};
     if (brk_absf(ol) > s->meter)
         s->meter = brk_absf(ol);
     if (brk_absf(or_) > s->meter)
@@ -489,12 +497,13 @@ BRK_COLD static void dl_settings(dl_c_t *c, const brk_dub_params_t *p, uint32_t 
     c->output = 2.0f * brk_clampf(p->output, 0.0f, 1.0f);
     c->drive = brk_clampf(p->drive, 0.0f, 1.0f);
     c->width = brk_clampf(p->width, 0.0f, 1.0f);
+    c->cutoff_coef = brk_clampf(6.2832f * cutoff / 22050.0f, 0.002f, 0.92f);
     {
         float g = c_tan_pi(brk_clampf(cutoff, 40.0f, 10000.0f) / 22050.0f);
-        c->filter.k = 2.0f - 2.0f * DL_FILTER_RESONANCE;
-        c->filter.a1 = 1.0f / (1.0f + g * (g + c->filter.k));
-        c->filter.a2 = g * c->filter.a1;
-        c->filter.a3 = g * c->filter.a2;
+        c->resonant.k = 2.0f - 2.0f * DL_FILTER_RESONANCE;
+        c->resonant.a1 = 1.0f / (1.0f + g * (g + c->resonant.k));
+        c->resonant.a2 = g * c->resonant.a1;
+        c->resonant.a3 = g * c->resonant.a2;
     }
     c->mod_rate = 0.05f * c_exp2(brk_clampf(p->mod_rate, 0.0f, 1.0f) * 7.3219f);
     c->mod_depth = brk_clampf(p->mod_depth, 0.0f, 1.0f);
