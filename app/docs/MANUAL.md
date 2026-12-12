@@ -295,10 +295,11 @@ audio out (to headphones and speakers) was taken out to make room for it (v1.5).
 
 ### Tap tempo
 
-**ENV** opens TAP TEMPO, which takes the whole screen: the tempo on an LED display, a metronome swinging in time (its
+**Tap ENV** to open TAP TEMPO, which takes the whole screen: the tempo on an LED display, a metronome swinging in time (its
 bob lights on each beat, white on the bar's first; BEAT counts 1–4 while playing), this run's taps beside the display. Tap **ENV again** in time, or **any white key** (the keys flash on the beat). The tempo follows
 from the second tap and settles as you go on (the average of the last eight taps); each tap flashes the display and
 sends a ripple out from the metronome.
+Hold **ENV** on any page for a temporary BPM view: **SELECT** changes whole BPM steps and **ALGORITHM** changes tenths. Release ENV to return to the page you were using.
 Stop for 2 seconds to start a new count; a tap far off the pace starts a new count from the tap before it. **K1** sets
 the tempo a BPM at a time, **K2** a tenth, **K3** halves it (left) or doubles it (right), **K4** is the
 metronome's **CLICK** level, OFF (the start) up to 100 %: a short tick on every beat while playing, higher on the
