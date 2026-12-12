@@ -346,7 +346,7 @@ Define one versioned preset schema shared by pad and FX slots. It contains param
 
 ### F. Additional acceptance criteria
 
-- [ ] Expanded FX slot exposes PRESET / CORE / COLOR / MOTION / UTILITY in that order; PRESET lists all factory sounds, highlights the selected one and shows its full name as K1's value. CORE TIME includes stepped 1–80 ms choices below 1/16.
+- [ ] Expanded FX slot exposes PRESET / CORE / COLOR / MOTION / UTILITY in that order; PRESET lists all factory sounds, highlights the selected one and shows its full name as K1's value. CORE TIME includes stepped 0.1–80 ms choices below 1/16.
 - [ ] At least 12 distinct factory presets ship with stable IDs and validated parameters.
 - [ ] Each preset has a documented sound intention and has been auditioned on device.
 - [ ] Preset selection on the pad is immediate and does not open a blocking modal.

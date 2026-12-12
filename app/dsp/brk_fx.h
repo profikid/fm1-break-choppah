@@ -69,7 +69,7 @@ static inline float brk_bg_att_ms(float v) { return 0.1f * brk_exp2f(v * 8.2288f
 static inline float brk_bg_rel_ms(float v) { return 5.0f * brk_exp2f(v * 7.6439f); }    /* 5 .. 1000 */
 #define BRK_DLY_DIVS 8u
 extern const char *const BRK_DLY_DIV_NAME[BRK_DLY_DIVS];
-#define BRK_DUB_MS_COUNT 18u
+#define BRK_DUB_MS_COUNT 19u
 #define BRK_DUB_DIV_CHOICES (BRK_DLY_DIVS + BRK_DUB_MS_COUNT)
 extern const uint16_t BRK_DUB_MS[BRK_DUB_MS_COUNT];
 extern const char *const BRK_FXT_NAME[BRK_NFXT];

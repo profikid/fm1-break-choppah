@@ -668,7 +668,7 @@ slot is on, grey when it passes a bypassed slot, dark when that source goes in l
 | RING MOD | Frequency (20 Hz – 2 kHz) | Spread (the right side higher) | |
 | TREMOLO | Rate on the tempo (1/2 … 1/32, 1/8T) | Depth | Pan (0 tremolo … 100 % auto-pan) |
 | REVERB | Size (short room … long hall) | Tone (bright … dark) | Pre-delay (0 – 60 ms) |
-| DELAY (DUB) | Time on the tempo (1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 1/8T, 1/4T; in ms when capped) | Feedback (0–98 %) | Tone (dark … bright repeats) |
+| DELAY (DUB) | Time on the tempo (1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 1/8T, 1/4T; custom 0.1–80 ms; capped times shown in ms) | Feedback (0–98 %) | Tone (dark … bright repeats) |
 | EQ | Low (a shelf at 120 Hz) | Mid (a bell; K4 is its frequency, 200 Hz – 5 kHz) | High (a shelf at 8 kHz) |
 | TAPE | Drive (0 – 24 dB into a tape curve: denser, warmer, even harmonics; the peaks kept level) | Warmth (the low head bump, the top rolled off) | Wow (and flutter: the pitch wanders like a worn machine) |
 | MB COMP | Low amount | Mid amount | High amount (five more parts of its own: below) |

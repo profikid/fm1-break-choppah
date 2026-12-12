@@ -64,7 +64,12 @@ static void dub_time_text(uint32_t slot, char *t)   /* its division / ms choice,
     } else if (d < BRK_DLY_DIVS)
         text_cat(t, BRK_DLY_DIV_NAME[d]);
     else if (d < BRK_DUB_DIV_CHOICES) {
-        int_text(BRK_DUB_MS[d - BRK_DLY_DIVS], t);
+        uint16_t ms10 = BRK_DUB_MS[d - BRK_DLY_DIVS];
+        int_text(ms10 / 10u, t);
+        if (ms10 % 10u) {
+            text_cat(t, ".");
+            int_text(ms10 % 10u, t + text_len(t));
+        }
         text_cat(t, "MS");
     } else
         text_cat(t, BRK_DLY_DIV_NAME[0]);
@@ -678,11 +683,15 @@ static void fx_knob_turn(uint32_t slot, int i, int32_t d)
             break;
         case DUB_CORE:
             if (i == 0) {
+                /* Put the new 0.1 ms choice first without renumbering existing saved division IDs. */
                 int32_t pos = p->division < BRK_DLY_DIVS ? (int32_t)BRK_DUB_MS_COUNT + p->division :
-                              p->division < BRK_DUB_DIV_CHOICES ? (int32_t)p->division - BRK_DLY_DIVS :
-                              (int32_t)BRK_DUB_MS_COUNT;
+                              p->division == BRK_DLY_DIVS + BRK_DUB_MS_COUNT - 1u ? 0 :
+                              p->division < BRK_DUB_DIV_CHOICES ? (int32_t)p->division - BRK_DLY_DIVS + 1 :
+                              0;
                 pos = clamp(pos + d, 0, (int32_t)BRK_DUB_DIV_CHOICES - 1);
-                p->division = (uint8_t)(pos < (int32_t)BRK_DUB_MS_COUNT ? (int32_t)BRK_DLY_DIVS + pos :
+                p->division = (uint8_t)(pos == 0 ? BRK_DLY_DIVS + BRK_DUB_MS_COUNT - 1u :
+                                        pos < (int32_t)BRK_DUB_MS_COUNT ?
+                                        BRK_DLY_DIVS + pos - 1 :
                                         pos - (int32_t)BRK_DUB_MS_COUNT);
             }
             else if (i == 1) p->feedback = knob_f(p->feedback, d, 0.02f, 0.0f, 0.98f);
