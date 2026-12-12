@@ -205,9 +205,25 @@ static void break_ask(uint32_t i)
 static void break_turn(int32_t d)
 {
     uint32_t step = d > 0 ? 1u : n_breaks - 1u;
+    int half;
     if (!n_breaks)
         return;
-    if (set.split && brk_get_half() == 1) {
+    half = set.split ? brk_get_half() : -1;
+    if (set.split && ui.page == PG_SPLIT && ui.home_hold) {
+        /* HOME held in SPLIT is a momentary modifier: change the half that is NOT latched.
+         * With A latched, change B; with B (or neither) latched, change A. */
+        ui.home_combo = 1u;              /* consuming the hold must not advance HOME's page on release */
+        if (half == 0) {
+            set.split_b = split_b_step(d);
+            break_ask(set.brk);
+            app_say(playing_now() ? "NEXT BREAK B" : "BREAK B", break_name(split_b_of(set.brk)));
+        } else {
+            uint32_t next = (set.brk + step) % n_breaks;
+            break_ask(next);
+            app_say(playing_now() ? "NEXT BREAK A" : "BREAK A", break_name(next));
+        }
+        ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
+    } else if (set.split && half == 1) {
         set.split_b = split_b_step(d);
         break_ask(set.brk);
         app_say(playing_now() ? "NEXT BREAK B" : "BREAK B", break_name(split_b_of(set.brk)));
