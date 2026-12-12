@@ -365,7 +365,7 @@ every page, covering the waveform while held; the waveform returns when DUB is r
 
 | Pad | Does | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- | --- |
-| R8 · R16 · R32 | Roll from the next 16th | Rate (1/4 … 1/64, triplets) | Decay: DOWN (each repeat quieter) or UP (a swell up to full) | Pitch a repeat: −12 … +12 semitones in tenths (0.1 a detent, 0.5 when turned quickly), up to three octaves in all | Level of the repeats (5–100 %: low for ghost notes) |
+| R8 · R16 · R32 | Roll from the next 16th | Rate (1/2, 3/8, 1/4, 3/16, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T, 1/64) | Decay: DOWN (each repeat quieter) or UP (a swell up to full) | Pitch a repeat: −12 … +12 semitones in tenths (0.1 a detent, 0.5 when turned quickly), up to three octaves in all | Level of the repeats (5–100 %: low for ghost notes) |
 | REV | Reverse | Speed | | | |
 | GLT | Glitch: the bar cut into parts on the grid, each part its own treatment, from the next part (below) | Grid (1/16, 1/8, 1/4) | Length (1 or 2 bars) | Amount (the parts treated, 0–100 %) | Pattern (1–99) |
 | HLF | Half speed, or DOUBLE: the loop twice (or three or four times) as fast, on the grid, from the next 16th; let go and it is back in phase | Mode: HALF or DOUBLE | HALF: speed. DOUBLE: rate (x2, x3, x4) | DOUBLE: style, CHOP (the slices cut short, the pitch kept) or SPEED (faster and higher, like a 45 on 33) | HALF or DOUBLE: pitch, −12 … +12 semitones (independent settings) |
