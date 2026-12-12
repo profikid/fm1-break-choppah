@@ -90,8 +90,7 @@ The slicer view, top to bottom:
 **The rules.** **ALGORITHM changes the break** on every page except **EDIT** (timeline zoom) and **FX** (moves the
 focused slot one place up or down the chain; the selected slot stays focused). On FX, clockwise moves the slot down
 the chain and counter-clockwise moves it up; the ends do not wrap. While the **SCRATCH** pad is held outside EDIT,
-ALGORITHM is the record's jog wheel. On HOME/SPLIT it changes the break in the half currently being changed by the
-split controls. Tempo is set on the dedicated **TAP page**; its numeric value stays visible at the header's top right,
+ALGORITHM is the record's jog wheel. On HOME/SPLIT it changes the break in the half looping alone: B when bar 2 is latched, otherwise A. Tempo is set on the dedicated **TAP page**; its numeric value stays visible at the header's top right,
 labeled BPM or EXT when an outside clock owns it. **SELECT is the page's menu**: it picks what you edit on the page
 (an FX slot, a SEQ lane, GLOBAL's part, HOME's parts, ARP's black keys). **PRESETS does not change the break**: it
 picks the FX effect, the MIXER route's IN AT, or a pattern on the other pages; on ARP it selects the shown effect,
@@ -307,7 +306,7 @@ audio out (to headphones and speakers) was taken out to make room for it (v1.5).
 **Tap ENV** to open TAP TEMPO, which takes the whole screen: the tempo on an LED display, a metronome swinging in time (its
 bob lights on each beat, white on the bar's first; BEAT counts 1–4 while playing), this run's taps beside the display. Tap **ENV again** in time, or **any white key** (the keys flash on the beat). The tempo follows
 from the second tap and settles as you go on (the average of the last eight taps); each tap flashes the display and
-sends a ripple out from the metronome.
+sends a ripple out from the metronome. The default tempo at startup and after RESET ALL is **160 BPM**.
 Hold **ENV** on any page for a temporary BPM view: **SELECT** changes whole BPM steps and **ALGORITHM** changes tenths. Release ENV to return to the page you were using.
 Stop for 2 seconds to start a new count; a tap far off the pace starts a new count from the tap before it. **K1** sets
 the tempo a BPM at a time, **K2** a tenth, **K3** halves it (left) or doubles it (right), **K4** is the
