@@ -57,25 +57,30 @@ static void tempo_adjust(int32_t d, int fine) /* ENV held: SELECT whole BPM, ALG
     ui.redraw |= RG_HEAD | RG_BLOCKS;
 }
 
-/* A temporary BPM view leaves the current page selected; releasing ENV redraws it. */
+/* A temporary BPM view replaces the entire display while ENV is held; releasing it redraws the
+ * selected page. Render in four 60-row strips, like the other full-screen views, so this needs no large canvas. */
 static void draw_env_bpm(void)
 {
-    uint32_t v = set.tempo_x10;
+    uint32_t v = set.tempo_x10, band;
     uint16_t on = ext_active() ? C_GRAY : C_HI;
-    cv_begin(240, 148, C_BLACK);
-    cv_oy = -44;
-    cv_text(8, 48, &FONT_T, "HOLD ENV: TEMPO", C_GRAY);
-    tp_digit(14, 62, v >= 1000u ? (int)(v / 1000u) : -1, on);
-    tp_digit(52, 62, v >= 100u ? (int)(v / 100u % 10u) : -1, on);
-    tp_digit(90, 62, (int)(v / 10u % 10u), on);
-    cv_rect(126, 106, 6, 6, on);
-    tp_digit(138, 62, (int)(v % 10u), on);
-    cv_text(190, 96, &FONT_XS, ext_active() ? "EXT" : "BPM", ext_active() ? C_AMB : C_GRAY);
-    cv_text(8, 128, &FONT_B, "SELECT: BPM", C_HI);
-    cv_text(8, 148, &FONT_T, "ALGORITHM: FINE", C_WHITE);
-    cv_text(8, 174, &FONT_XS, "RELEASE ENV TO RETURN", C_GRAY);
-    cv_oy = 0;
-    cv_blit(0, 44);
+    for (band = 0; band < 4u; band++) {
+        int32_t top = (int32_t)band * 60;
+        cv_begin(240, 60, C_BLACK);
+        cv_oy = -top;
+        cv_text((240 - text_w(&FONT_T, "TEMPO")) / 2, 42, &FONT_T, "TEMPO", C_GRAY);
+        tp_digit(14, 88, v >= 1000u ? (int)(v / 1000u) : -1, on);
+        tp_digit(52, 88, v >= 100u ? (int)(v / 100u % 10u) : -1, on);
+        tp_digit(90, 88, (int)(v / 10u % 10u), on);
+        cv_rect(126, 132, 6, 6, on);
+        tp_digit(138, 88, (int)(v % 10u), on);
+        cv_text(190, 122, &FONT_XS, ext_active() ? "EXT" : "BPM", ext_active() ? C_AMB : C_GRAY);
+        cv_text((240 - text_w(&FONT_B, "SELECT: BPM")) / 2, 166, &FONT_B, "SELECT: BPM", C_HI);
+        cv_text((240 - text_w(&FONT_T, "ALGORITHM: FINE")) / 2, 190, &FONT_T, "ALGORITHM: FINE", C_WHITE);
+        cv_text((240 - text_w(&FONT_XS, "RELEASE ENV TO RETURN")) / 2, 222, &FONT_XS,
+                "RELEASE ENV TO RETURN", C_GRAY);
+        cv_oy = 0;
+        cv_blit(0, (uint32_t)top);
+    }
 }
 
 static void knob_value(int i, char *t); /* used by HOME voice feedback before its renderer definition */
