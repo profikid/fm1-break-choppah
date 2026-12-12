@@ -1330,7 +1330,9 @@ static void input(void)
             ed_zoom_turn(d);             /* EDIT repurposes ALGORITHM as the horizontal timeline zoom */
         else if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
             rc_jog(d);                   /* SCRATCH: ALGORITHM is the hand on the record */
-        else if (k == EN_ALGO) {
+        else if (k == EN_ALGO && ui.page == PG_FX) {
+            fx_algo(d, 1u);               /* FX: move the focused slot up or down the chain */
+        } else if (k == EN_ALGO) {
             break_turn(d);               /* other pages: the next / previous break, including under EXT clock */
         } else if (ui.env_hold && k == EN_SELECT)
             tempo_adjust(d, 0);

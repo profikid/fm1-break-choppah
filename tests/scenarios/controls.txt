@@ -73,9 +73,16 @@ expect brk 1
 expect pattern 1
 tap FX
 wait 100
+expect fx_focus 0
 turn ALGO 1 10
 wait 300
-expect brk 2
+expect brk 1
+expect fx_focus 1
+# ALGORITHM reorders the focused FX slot, it does not select a break.
+turn ALGO -1 10
+wait 100
+expect fx_focus 0
+expect brk 1
 press SEL
 turn PRESET 1 10
 release SEL
@@ -119,17 +126,17 @@ tap LFO
 wait 100
 turn ALGO 1 10
 wait 300
-expect brk 3
+expect brk 2
 tap ARP
 wait 100
 turn ALGO 1 10
 wait 300
-expect brk 4
+expect brk 3
 tap ENV
 wait 100
 turn ALGO 1 10
 wait 300
-expect brk 0
+expect brk 4
 # ALGORITHM never changes tempo; tempo remains on TAP's K1 / K2.
 expect_bpm 159 161
 tap HOME

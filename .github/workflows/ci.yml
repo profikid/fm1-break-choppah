@@ -2,8 +2,8 @@
 # CHOPPAH on main: build and test every merge. A merge does not release any more: a release is a tag
 # (vX.Y), built and attested by .github/workflows/release.yml, so the Firmware Hub can show it as built from source.
 #
-# This workflow is the check on every push to main: the engine's tests (plain cc, no toolchain), the firmware build
-# itself (the JieLi toolchain and the AC79 SDK), and the browser emulator's build.
+# This workflow checks pull requests and pushes to main: engine tests, firmware and emulator builds.
+# Only pushes to main publish beta artifacts to choppah.app.
 name: Build and test
 
 on:
