@@ -947,7 +947,7 @@ static void glo_usb_link(int32_t y)
 static void glo_link(int32_t y)
 {
     glo_usb_link(y);
-    int st = plat_ble_device(), up = link_up(), conn = st == BLE_DEV_CONNECTING || BLE_DEV_SEARCHING ||
+    int st = plat_ble_device(), up = link_up(), conn = st == BLE_DEV_CONNECTING || st == BLE_DEV_SEARCHING ||
             (st == BLE_DEV_READY && lk.peer != 2u);
     uint32_t n = link_found(), now = plat_ms(); char other[24] = "";
     if (lk.pending) {
