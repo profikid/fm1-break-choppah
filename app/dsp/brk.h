@@ -329,12 +329,12 @@ void brk_pad(int pad, int down);         /* (TAPE STOP's SCRATCH held: another p
 void brk_jog(int32_t detents);           /* SCRATCH: the record moved (ALGORITHM's detents; main loop) */
 void brk_half_mode(int dbl);             /* HALF SPEED's MODE: 0 HALF (half_speed), 1 DOUBLE (the dbl_ settings) */
 void brk_half_pitch(int pitch);          /* HALF SPEED's HALF-mode pitch, -12..+12 semitones */
-/* GLITCH (1.10): held, the bar in parts on the grid (1/16, 1/8, 1/4), over one bar or two; each part its own
- * treatment from a pattern (the VARIATION's seed), AMOUNT % of them treated: a stutter (1/32 or 1/64), a crush, the
- * pitch bent down or up across it, played backwards, or left alone. Quantised: from the next part's start. The word:
- * grid | bars << 8 | amount << 16 | variation << 24 */
+/* GLITCH (1.10): held, the one-bar loop in parts on the grid (1/16, 1/8, 1/4); each part has a pattern treatment:
+ * stutter (1/32 or 1/64), crush, pitch bent down or up, backwards, or unchanged. Quantised from the next part's start.
+ * The word: grid | CHROMATIC mode << 8 (reused legacy bars bit) | amount << 16 | variation << 24 */
 enum { GK_CLEAN, GK_STUTTER, GK_STUTTER2, GK_CRUSH, GK_BEND_DOWN, GK_BEND_UP, GK_REVERSE, BRK_GK };
 #define BRK_GLT_GRIDS 3u                 /* 1/16 1/8 1/4 */
+#define BRK_GLT_MODE_CHROMATIC (1u << 8) /* replaces GLITCH's legacy two-bar length bit */
 void brk_glitch(uint32_t word);
 void brk_chromatic_sample(int slice);     /* the GLITCH pad's CHROMATIC mode: the held slice played by its keys */
 void brk_chromatic_key(int key, int pitch, int down); /* key 0..26; pitch in semitones from the sample's root */

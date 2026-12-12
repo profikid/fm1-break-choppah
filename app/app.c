@@ -402,7 +402,7 @@ static uint32_t glt_word(void)           /* GLITCH's settings as the engine's wo
 {
     return (uint32_t)(set.glt_grid % BRK_GLT_GRIDS) |
            (uint32_t)(set.glt_amount > 100u ? 100u : set.glt_amount) << 16 |
-           (uint32_t)(set.glt_var ? set.glt_var : 1u) << 24 | (set.glt_mode ? 1u << 31 : 0u);
+           (uint32_t)(set.glt_var ? set.glt_var : 1u) << 24 | (set.glt_mode ? BRK_GLT_MODE_CHROMATIC : 0u);
 }
 
 static uint32_t rnd_word(void)           /* RANDOM's MODE as the engine's word (brk_random) */

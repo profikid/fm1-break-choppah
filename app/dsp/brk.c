@@ -785,12 +785,12 @@ static uint32_t glt_hash(uint32_t x)
 
 BRK_COLD uint32_t brk_glitch_parts(uint32_t w)
 {
-    return (((w >> 8) & 255u) ? 32u : 16u) >> ((w & 255u) % BRK_GLT_GRIDS);
+    return 16u >> ((w & 255u) % BRK_GLT_GRIDS); /* one bar; bit 8 is MODE, not the legacy length */
 }
 
 BRK_COLD uint32_t brk_glitch_kind(uint32_t w, uint32_t part)
 {
-    uint32_t amt = (w >> 16) & 255u, h = glt_hash(((w >> 24) & 127u) * 0x9E3779B1u + part * 0x85EBCA77u + 0x2545F491u);
+    uint32_t amt = (w >> 16) & 255u, h = glt_hash(((w >> 24) & 255u) * 0x9E3779B1u + part * 0x85EBCA77u + 0x2545F491u);
     if (h % 100u >= amt)
         return GK_CLEAN;
     return 1u + (h >> 8) % (BRK_GK - 1u);
@@ -934,7 +934,7 @@ static void on_step(const brk_break_t *b)
         return;
     }
     dbl_n = 0u;
-    if (((pads_now >> PAD_GLITCH) & 1u) && !(p_glt & 0x80000000u) && glt_free()) { /* GLITCH: a part on the grid */
+    if (((pads_now >> PAD_GLITCH) & 1u) && !(p_glt & BRK_GLT_MODE_CHROMATIC) && glt_free()) { /* GLITCH: a part on the grid */
         uint32_t w = p_glt, gs = 1u << ((w & 255u) % BRK_GLT_GRIDS);
         if (!(steps_total % gs))
             glt_start(b, w, gs);
@@ -1908,7 +1908,7 @@ void brk_render(float *out, uint32_t n)
     if (pads != pads_now)
         pads_changed(b, pads, sl);
     {
-        int want_chromatic = ((pads_now >> PAD_GLITCH) & 1u) && (p_glt & 0x80000000u);
+        int want_chromatic = ((pads_now >> PAD_GLITCH) & 1u) && (p_glt & BRK_GLT_MODE_CHROMATIC);
         if (want_chromatic && !chrom_active) {
             glt_on = 0u;                 /* a mode change during GLITCH drops the old part's treatment */
             if (K1->slice >= 0)
