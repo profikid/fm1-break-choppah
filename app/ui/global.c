@@ -4,6 +4,8 @@
 int app_link_sysex(const uint8_t *p, uint32_t n, uint32_t from);
 
 static void reset_all(void);             /* (below, with the break's change) */
+static uint32_t pitch_range_limit(void);
+static void pitch_range_text(char *t);
 /* the GLOBAL page's parts (ui.gpage; their numbers kept from before the accordion: GROOVE's place is SYSTEM's) and
  * its sections (the accordion, below with draw_global) */
 #define GPARTS 7u
