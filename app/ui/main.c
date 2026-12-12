@@ -1593,8 +1593,12 @@ static void draw_tabs(void)
         tab(x, HS_NAME[home_sec()], 1);
         text_cat(part, break_name(set.brk));
     }
-    else if (ui.page == PG_TAP)
-        tab(x, "TAP TEMPO", 1);
+    else if (ui.page == PG_TAP) {
+        static const char hold_hint[] = "HOLD ENV: SELECT BPM";
+        x = tab(x, "TAP TEMPO", 1);
+        if (232 - text_w(&FONT_XS, hold_hint) > x)
+            cv_text(232 - text_w(&FONT_XS, hold_hint), 3, &FONT_XS, hold_hint, C_AMB);
+    }
     else if (ui.page == PG_ARP) {        /* the key shown, "< FILTER MORE >", "< BOMBACLOT MORE >" */
         char pn[8] = "PAD ";
         if (arp_kind == AK_OFF) {         /* "KEY 5" */
