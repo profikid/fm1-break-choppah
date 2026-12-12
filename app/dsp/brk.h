@@ -336,6 +336,8 @@ void brk_half_pitch(int pitch);          /* HALF SPEED's HALF-mode pitch, -12..+
 enum { GK_CLEAN, GK_STUTTER, GK_STUTTER2, GK_CRUSH, GK_BEND_DOWN, GK_BEND_UP, GK_REVERSE, BRK_GK };
 #define BRK_GLT_GRIDS 3u                 /* 1/16 1/8 1/4 */
 void brk_glitch(uint32_t word);
+void brk_chromatic_sample(int slice);     /* the GLITCH pad's CHROMATIC mode: the held slice played by its keys */
+void brk_chromatic_key(int key, int pitch, int down); /* key 0..26; pitch in semitones from the sample's root */
 void brk_random(uint32_t word);          /* RANDOM's MODE: RND_* | range (1..BRK_RND_RANGE) << 8 | twist % << 16 */
 uint32_t brk_glitch_kind(uint32_t word, uint32_t part);   /* GK_*: part's treatment in that pattern */
 uint32_t brk_glitch_parts(uint32_t word);                 /* the pattern's parts */

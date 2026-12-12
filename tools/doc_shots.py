@@ -29,6 +29,7 @@ MAP = {
     "pad-stop": "p_stop",                # pads.txt
     "pad-double": "p_dbl",               # pads.txt
     "pad-glitch": "p_glt",               # pads.txt
+    "pad-chromatic": "p_chromatic",     # pads.txt
     "pad-scratch": "p_scratch",          # pads.txt
     "pad-random-shuffle": "p_rnd",       # pads.txt
     "pad-random-drift": "p_rnd_drift",   # pads.txt
@@ -75,6 +76,9 @@ MAP = {
     "screen-split-phrase": "spm_phrase", # split_modes.txt
     "screen-split-sel": "spm_sel",       # split_modes.txt
 }
+ANIMATIONS = {
+    "app/docs/img/pad-chromatic-animation.gif": [f"p_chromatic_{i}" for i in range(9)],  # pads.txt
+}
 # the README's composites (docs/img): tiles of 240 x 240, 10 apart on the site's grey
 COMPOSITES = {
     "docs/img/screens.png": (3, ["u0_splash", "u3_intro_full", "u4_slicer_stopped", "u5_playing", "u6_held",
@@ -104,6 +108,23 @@ def same(path, img):
     return old.size == img.size and ImageChops.difference(old, img).getbbox() is None
 
 
+def same_animation(path, frames):
+    if not os.path.exists(path):
+        return False
+    try:
+        old = Image.open(path)
+        if getattr(old, "n_frames", 1) != len(frames):
+            return False
+        for i, img in enumerate(frames):
+            old.seek(i)
+            got = old.convert("RGB")
+            if got.size != img.size or ImageChops.difference(got, img).getbbox() is not None:
+                return False
+        return True
+    except (OSError, EOFError):
+        return False
+
+
 def main():
     check = "--check" in sys.argv
     if not os.path.exists(HOST):
@@ -115,16 +136,24 @@ def main():
             subprocess.run([HOST, os.path.join(scen, f), SHOTS], stdout=subprocess.DEVNULL,
                            stderr=subprocess.DEVNULL)
     want = {os.path.join(IMG, d + ".png"): shot(s) for d, s in MAP.items()}
+    animations = {os.path.join(ROOT, path): [shot(name) for name in names] for path, names in ANIMATIONS.items()}
     for path, (cols, names) in COMPOSITES.items():
         want[os.path.join(ROOT, path)] = composite(cols, names)
     want[os.path.join(ROOT, CARD[0])] = shot(CARD[1])
     changed = [p for p, img in want.items() if not same(p, img)]
+    changed_animations = [p for p, frames in animations.items() if not same_animation(p, frames)]
     for p in changed:
         print(("differs " if check else "updated ") + os.path.relpath(p, ROOT))
         if not check:
             want[p].save(p)
-    print("doc_shots: %d pictures, %d %s" % (len(want), len(changed), "differ" if check else "updated"))
-    sys.exit(1 if check and changed else 0)
+    for p in changed_animations:
+        print(("differs " if check else "updated ") + os.path.relpath(p, ROOT))
+        if not check:
+            frames = animations[p]
+            frames[0].save(p, save_all=True, append_images=frames[1:], duration=140, loop=0, optimize=True)
+    print("doc_shots: %d pictures, %d %s" %
+          (len(want) + len(animations), len(changed) + len(changed_animations), "differ" if check else "updated"))
+    sys.exit(1 if check and (changed or changed_animations) else 0)
 
 
 if __name__ == "__main__":

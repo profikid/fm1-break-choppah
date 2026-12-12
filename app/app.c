@@ -125,7 +125,7 @@ typedef struct {
      * over a bar, 60 %, pattern 1) */
     uint8_t half_mode;                    /* HALF SPEED: 0 HALF, 1 DOUBLE (the pads' dbl_ settings) */
     uint8_t glt_grid;                     /* GLITCH's parts: 0 1/16, 1 1/8, 2 1/4 */
-    uint8_t glt_bars;                     /* its pattern: 0 one bar, 1 two */
+    uint8_t glt_bars;                     /* legacy GLITCH length, retained for saved settings; now fixed at one bar */
     uint8_t glt_amount;                   /* the parts treated, 0..100 % */
     uint8_t glt_var;                      /* the pattern, 1..99 */
     int8_t half_pitch;                    /* HALF SPEED's HALF-mode pitch, -12..+12 semitones (was reserved) */
@@ -164,6 +164,11 @@ typedef struct {
     uint8_t dub_schema;                  /* 1: dub_preset and dub_snap below are valid */
     uint8_t dub_preset[BRK_DUB_PARAM_INSTANCES];
     dub_q_t dub_snap[BRK_DUB_PARAM_INSTANCES];
+    /* (appended 12 Dec 2026: GLITCH's CHROMATIC mode; older saves default to GLITCH / C / chromatic / octave 0) */
+    uint8_t glt_mode;                     /* 0 GLITCH, 1 CHROMATIC */
+    uint8_t glt_root;                     /* CHROMATIC: root pitch class, C = 0 .. B = 11 */
+    uint8_t glt_scale;                    /* CHROMATIC: GLT_SCALE_* */
+    int8_t glt_octave;                    /* CHROMATIC: -1 .. +1 octaves */
 } settings_t;
 #define SET_SIZE_MIN offsetof(settings_t, rsv2)   /* the shortest save that loads: CHP7's first size */
 _Static_assert(offsetof(settings_t, rsv2) == 524u && offsetof(settings_t, mbc) == 552u,
@@ -395,9 +400,9 @@ static uint8_t foot_dirty;               /* a setting changed: the slicer's foot
 
 static uint32_t glt_word(void)           /* GLITCH's settings as the engine's word (brk_glitch) */
 {
-    return (uint32_t)(set.glt_grid % BRK_GLT_GRIDS) | (uint32_t)(set.glt_bars ? 1u : 0u) << 8 |
+    return (uint32_t)(set.glt_grid % BRK_GLT_GRIDS) |
            (uint32_t)(set.glt_amount > 100u ? 100u : set.glt_amount) << 16 |
-           (uint32_t)(set.glt_var ? set.glt_var : 1u) << 24;
+           (uint32_t)(set.glt_var ? set.glt_var : 1u) << 24 | (set.glt_mode ? 1u << 31 : 0u);
 }
 
 static uint32_t rnd_word(void)           /* RANDOM's MODE as the engine's word (brk_random) */
@@ -440,6 +445,10 @@ static void settings_defaults(void)
     set.glt_bars = 0u;
     set.glt_amount = 60u;
     set.glt_var = 1u;
+    set.glt_mode = 0u;
+    set.glt_root = 0u;
+    set.glt_scale = 0u;
+    set.glt_octave = 0;
     set.rnd_mode = RND_SHUFFLE;
     set.rnd_range = 2u;
     set.rnd_twist = 50u;
@@ -495,6 +504,10 @@ static uint8_t slot_swing;
 static void settings_apply(void)
 {
     dub_sanitize(1);                   /* the DUB snapshots, with what changed in their legacy CORE fields */
+    set.glt_mode = set.glt_mode ? 1u : 0u;
+    set.glt_root %= 12u;
+    set.glt_scale %= 7u;                /* kept in step with ui/pads.c's GLT_SCALE_NAME */
+    set.glt_octave = (int8_t)clamp((int32_t)set.glt_octave, -1, 1);
     brk_tempo((float)set.tempo_x10 * 0.1f);
     brk_pitch((float)(set.pitch + slot_pitch));
     brk_swing((float)(slot_swing ? slot_swing : set.swing) * 0.01f);

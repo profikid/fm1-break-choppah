@@ -59,6 +59,7 @@ static struct {
     uint32_t reset_t;                    /* GLOBAL's RESET ALL: when it was first turned (it asks twice) */
     uint32_t mix_drawn;                  /* its faders' meters: when last drawn */
     uint32_t pad_since, fx_drawn;        /* when it was pressed; the animation's last frame */
+    int8_t chrom_sample;                 /* the slice CHROMATIC captured when GLT went down */
     float reel;                          /* the tape stop's reels, turns */
     uint8_t redraw;                      /* RG_* bits: the regions to draw again */
 } ui;

@@ -957,11 +957,46 @@ static void draw_guide(void)
 }
 static uint8_t cpu_peak;                 /* the load's highest since the last STATUS (app_frame) */
 static uint32_t pad_by_midi;             /* the black keys held by MIDI notes alone (REC's SOURCE) */
+static int8_t active_key_sample = -1;    /* latest slice selection, ready for a CHROMATIC gesture */
+static uint8_t chrom_was, chrom_count, chrom_order[27];
+
+static int chrom_order_remove(uint8_t key)
+{
+    uint32_t i;
+    for (i = 0; i < chrom_count; i++)
+        if (chrom_order[i] == key) {
+            int top = i + 1u == chrom_count;
+            for (; i + 1u < chrom_count; i++)
+                chrom_order[i] = chrom_order[i + 1u];
+            chrom_count--;
+            return top;
+        }
+    return 0;
+}
+
+static void chrom_note(uint8_t key, uint32_t physical, int down)
+{
+    if (down) {
+        (void)chrom_order_remove(key);
+        if (chrom_count < 27u)
+            chrom_order[chrom_count++] = key;
+        brk_chromatic_key(key, glt_chromatic_pitch(physical), 1);
+    } else {
+        int was_top = chrom_order_remove(key);
+        brk_chromatic_key(key, 0, 0);
+        if (was_top && chrom_count) {
+            uint8_t prior = chrom_order[chrom_count - 1u];
+            uint32_t raw = prior < 16u ? WK[prior] : BK[prior - 16u];
+            brk_chromatic_key(prior, glt_chromatic_pitch(raw), 1);
+        }
+    }
+}
 static void input(void)
 {
     static uint32_t phys_was;            /* the panel's own keys last frame (MIDI's left out: notes out) */
     uint32_t keys = plat_keys(), btn = plat_buttons(), now = plat_ms(), i, pk = keys ^ phys_was;
     uint32_t kdn, kup, bdn = btn & ~ui.btn;
+    uint8_t chrom_now, chrom_route, chrom_enter;
     int k;
     {
         uint8_t help = (uint8_t)!!(btn & 1u << B_SEL);
@@ -1010,63 +1045,118 @@ static void input(void)
         return;
     }
     arp_keys(&kdn, &kup, btn, now);      /* the ARP page's keys: its pads, loops and shots (ARP held: any page) */
-    for (i = 0; i < 16u; i++) {          /* white keys: slices, or a page's own */
-        if (ui.page == PG_TAP) {         /* the TAP page: every white key taps */
-            if (kdn >> WK[i] & 1u)
-                tap_or_ext(now);
-            continue;
+    chrom_now = (uint8_t)(pads_page() && set.glt_mode && ((keys >> BK[PAD_GLITCH]) & 1u));
+    chrom_route = (uint8_t)(chrom_now || chrom_was);
+    chrom_enter = (uint8_t)(chrom_now && !chrom_was);
+    if (chrom_enter) {
+        ui.chrom_sample = ui.key_focus >= 0 ? ui.key_focus : active_key_sample >= 0 ? active_key_sample :
+                          ui.last_slice >= 0 ? ui.last_slice : 0;
+        brk_chromatic_sample(ui.chrom_sample);
+        chrom_count = 0u;
+        for (i = 0; i < 16u; i++)     /* release slice keys as the mode changes */
+            if (keys >> WK[i] & 1u)
+                rc_key((int)i, 0);
+        for (i = 0; i < 11u; i++)
+            if (i != PAD_GLITCH && (keys >> BK[i] & 1u))
+                rc_pad((int)i, 0);
+        ui.key_focus = -1;
+        ui.key_turned = 0u;
+    }
+    if (chrom_route) {
+        if (kdn >> BK[PAD_GLITCH] & 1u) {
+            rc_from_midi = (uint8_t)(pad_by_midi >> PAD_GLITCH & 1u);
+            rc_pad(PAD_GLITCH, 1);
+            rc_from_midi = 0u;
+            ui.pad_focus = PAD_GLITCH;
+            ui.pad_since = now;
         }
-        if (ui.page == PG_SEQ) {         /* the SEQ page: a break step to edit, or a drum lane's steps */
-            if (kdn >> WK[i] & 1u)
-                seq_key(i);
-            continue;
+        if (kup >> BK[PAD_GLITCH] & 1u) {
+            rc_pad(PAD_GLITCH, 0);
+            pad_by_midi &= ~(1u << PAD_GLITCH);
+            if (ui.pad_focus == PAD_GLITCH)
+                ui.pad_focus = -1;
         }
-        if (ed_keys()) {                 /* EDIT: the level's items (recording: the slices, as everywhere) */
-            if (kdn >> WK[i] & 1u)
-                ed_key(i, 1, !!(btn & 1u << B_SEL));
+        for (i = 0; i < 16u; i++) {
+            if ((chrom_enter ? (keys >> WK[i] & 1u) : (kdn >> WK[i] & 1u)))
+                chrom_note((uint8_t)i, WK[i], 1);
             if (kup >> WK[i] & 1u)
-                ed_key(i, 0, !!(btn & 1u << B_SEL));
-            continue;
+                chrom_note((uint8_t)i, WK[i], 0);
         }
-        if (kdn >> WK[i] & 1u) {
-            split_key(i, keys, btn);     /* a split: the key's half latched (SEL + key: both again) */
-            rc_key((int)i, 1);           /* (REC: recorded as played, ui/rec.c) */
-            ui.key_focus = (int8_t)i;    /* the engine loops the key pressed last */
-            ui.key_since = now;
-            ui.key_turned = 0u;
-        }
-        if (kup >> WK[i] & 1u)
-            rc_key((int)i, 0);
-    }
-    if (ui.key_focus >= 0 && (!slices_page() || !(keys >> WK[ui.key_focus] & 1u))) {
-        ui.key_focus = -1;               /* let go: the lowest key still held loops (as in the engine), or none */
-        if (slices_page())
-            for (i = 16u; i-- > 0u;)
-                if (keys >> WK[i] & 1u) {
-                    ui.key_focus = (int8_t)i;
-                    ui.key_since = now;
-                }
-    }
-    for (i = 0; i < 11u; i++) {          /* black keys: the pads, held; the last one pressed has the screen (ARP: its own) */
-        rc_from_midi = (uint8_t)(pad_by_midi >> i & 1u);
-        if (kdn >> BK[i] & 1u && pads_page()) {
-            rc_pad((int)i, 1);           /* (SCRATCH held: the engine takes it as the fader; the record keeps the screen) */
-            if (!(ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH && i != PAD_TAPESTOP)) {
-                ui.pad_focus = (int8_t)i;
-                ui.pad_since = now;
+        for (i = 0; i < 11u; i++) {
+            if (i == PAD_GLITCH)
+                continue;
+            if ((chrom_enter ? (keys >> BK[i] & 1u) : (kdn >> BK[i] & 1u)))
+                chrom_note((uint8_t)(16u + i), BK[i], 1);
+            if (kup >> BK[i] & 1u) {
+                chrom_note((uint8_t)(16u + i), BK[i], 0);
+                pad_by_midi &= ~(1u << i);
             }
         }
-        if (kup >> BK[i] & 1u) {
-            rc_pad((int)i, 0);
-            pad_by_midi &= ~(1u << i);
+        if (!chrom_now) {
+            chrom_count = 0u;
+            ui.chrom_sample = -1;
         }
-        rc_from_midi = 0u;
-    }
-    if (ui.pad_focus >= 0 && !(keys >> BK[ui.pad_focus] & 1u)) {   /* let go: another pad still held, or none */
-        ui.pad_focus = -1;
-        for (i = 0; i < 11u; i++)
-            if (keys >> BK[i] & 1u && pads_page())
-                ui.pad_focus = (int8_t)i;
+        chrom_was = chrom_now;
+    } else {
+        for (i = 0; i < 16u; i++) {          /* white keys: slices, or a page's own */
+            if (ui.page == PG_TAP) {         /* the TAP page: every white key taps */
+                if (kdn >> WK[i] & 1u)
+                    tap_or_ext(now);
+                continue;
+            }
+            if (ui.page == PG_SEQ) {         /* the SEQ page: a break step to edit, or a drum lane's steps */
+                if (kdn >> WK[i] & 1u)
+                    seq_key(i);
+                continue;
+            }
+            if (ed_keys()) {                 /* EDIT: the level's items (recording: the slices, as everywhere) */
+                if (kdn >> WK[i] & 1u)
+                    ed_key(i, 1, !!(btn & 1u << B_SEL));
+                if (kup >> WK[i] & 1u)
+                    ed_key(i, 0, !!(btn & 1u << B_SEL));
+                continue;
+            }
+            if (kdn >> WK[i] & 1u) {
+                split_key(i, keys, btn);     /* a split: the key's half latched (SEL + key: both again) */
+                rc_key((int)i, 1);           /* (REC: recorded as played, ui/rec.c) */
+                active_key_sample = (int8_t)i;
+                ui.key_focus = (int8_t)i;    /* the engine loops the key pressed last */
+                ui.key_since = now;
+                ui.key_turned = 0u;
+            }
+            if (kup >> WK[i] & 1u)
+                rc_key((int)i, 0);
+        }
+        if (ui.key_focus >= 0 && (!slices_page() || !(keys >> WK[ui.key_focus] & 1u))) {
+            ui.key_focus = -1;               /* let go: the lowest key still held loops (as in the engine), or none */
+            if (slices_page())
+                for (i = 16u; i-- > 0u;)
+                    if (keys >> WK[i] & 1u) {
+                        ui.key_focus = (int8_t)i;
+                        ui.key_since = now;
+                    }
+        }
+        for (i = 0; i < 11u; i++) {          /* black keys: the pads, held; the last one pressed has the screen (ARP: its own) */
+            rc_from_midi = (uint8_t)(pad_by_midi >> i & 1u);
+            if (kdn >> BK[i] & 1u && pads_page()) {
+                rc_pad((int)i, 1);           /* (SCRATCH held: the engine takes it as the fader; the record keeps the screen) */
+                if (!(ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH && i != PAD_TAPESTOP)) {
+                    ui.pad_focus = (int8_t)i;
+                    ui.pad_since = now;
+                }
+            }
+            if (kup >> BK[i] & 1u) {
+                rc_pad((int)i, 0);
+                pad_by_midi &= ~(1u << i);
+            }
+            rc_from_midi = 0u;
+        }
+        if (ui.pad_focus >= 0 && !(keys >> BK[ui.pad_focus] & 1u)) {   /* let go: another pad still held, or none */
+            ui.pad_focus = -1;
+            for (i = 0; i < 11u; i++)
+                if (keys >> BK[i] & 1u && pads_page())
+                    ui.pad_focus = (int8_t)i;
+        }
     }
     if (midi_play_ask) {                 /* PLAY from MIDI (CC 44, MMC play / stop): as the button */
         brk_status_t st;
@@ -2337,6 +2427,9 @@ void app_ui_init(void)
     ui.intro_drawn = 0u;
     ui.touched = 0u;
     ui.pad_focus = ui.key_focus = -1;
+    ui.chrom_sample = -1;
+    active_key_sample = -1;
+    chrom_was = chrom_count = 0u;
     ui.shown = -1;
     ui.redraw = RG_HEAD;
 }
