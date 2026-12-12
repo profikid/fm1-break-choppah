@@ -50,6 +50,8 @@ static struct {
     uint32_t lobo_t;                     /* RESET ALL done: the lobotomy screen, since then (0: not showing) */
     uint8_t home_hold, home_combo;       /* HOME held on its page (up alone: its other part); PLAY pressed meanwhile */
     uint8_t fx_hold, fx_turned;          /* FX held on the FX page (up alone: the next slot); a knob turned meanwhile */
+    uint8_t env_pending, env_hold, env_return_page; /* ENV: short press opens TAP; hold opens temporary BPM control */
+    uint32_t env_since;
     uint8_t fx_page;                     /* the focused slot's part: MAIN, MORE, MOD (an MB COMP: MBP_*) */
     uint8_t fx_chain;                    /* the FX page's cursor on CHAIN (K1-K4: the slots' mixes), above slot 1 */
     float mb_hold[3];                    /* its bands' reduction peaks held (dB), and since when */

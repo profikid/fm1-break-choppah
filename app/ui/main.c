@@ -2,6 +2,7 @@
 /* CHOPPAH: the controls (knobs, keys, buttons), the lights, the foot and the frame. (Part of app.c's unity:
  * included there in order.) */
 
+#define ENV_HOLD_MS 180u
 static void tap_or_ext(uint32_t now)     /* a tap (ENV on TAP, a white key on TAP); an outside clock has the tempo */
 {
     if (ext_active())
@@ -38,6 +39,43 @@ static void tap_knob(int k, int32_t d)   /* TAP: K1 the tempo, K2 finer, K3 half
     tenths_text(set.tempo_x10, t);
     app_say("BPM", t);
     ui.redraw |= RG_BLOCKS;
+}
+
+static void tempo_adjust(int32_t d, int fine) /* ENV held: SELECT whole BPM, ALGORITHM tenths */
+{
+    char t[16];
+    int32_t v;
+    if (ext_active()) {
+        app_say("TEMPO", "EXT CLOCK");
+        return;
+    }
+    v = (int32_t)set.tempo_x10 + d * (fine ? 1 : 10);
+    set.tempo_x10 = (uint16_t)clamp(v, 400, 3000);
+    changed();
+    tenths_text(set.tempo_x10, t);
+    app_say("BPM", t);
+    ui.redraw |= RG_HEAD | RG_BLOCKS;
+}
+
+/* A temporary BPM view leaves the current page selected; releasing ENV redraws it. */
+static void draw_env_bpm(void)
+{
+    uint32_t v = set.tempo_x10;
+    uint16_t on = ext_active() ? C_GRAY : C_HI;
+    cv_begin(240, 148, C_BLACK);
+    cv_oy = -44;
+    cv_text(8, 48, &FONT_T, "HOLD ENV: TEMPO", C_GRAY);
+    tp_digit(14, 62, v >= 1000u ? (int)(v / 1000u) : -1, on);
+    tp_digit(52, 62, v >= 100u ? (int)(v / 100u % 10u) : -1, on);
+    tp_digit(90, 62, (int)(v / 10u % 10u), on);
+    cv_rect(126, 106, 6, 6, on);
+    tp_digit(138, 62, (int)(v % 10u), on);
+    cv_text(190, 96, &FONT_XS, ext_active() ? "EXT" : "BPM", ext_active() ? C_AMB : C_GRAY);
+    cv_text(8, 128, &FONT_B, "SELECT: BPM", C_HI);
+    cv_text(8, 148, &FONT_T, "ALGORITHM: FINE", C_WHITE);
+    cv_text(8, 174, &FONT_XS, "RELEASE ENV TO RETURN", C_GRAY);
+    cv_oy = 0;
+    cv_blit(0, 44);
 }
 
 static void knob_value(int i, char *t); /* used by HOME voice feedback before its renderer definition */
@@ -960,6 +998,7 @@ static void input(void)
             if (plat_enc(k))
                 ui.touched = 1u;
         ui.home_hold = ui.fx_hold = 0u;
+        ui.env_pending = ui.env_hold = 0u;
         ui.help = 0u;
         ui.keys = keys;
         ui.btn = btn;
@@ -1110,15 +1149,44 @@ static void input(void)
             ui.redraw = RG_ALL | RG_FX;
             app_say("GUIDE", "PAGE FEATURES");
         }
-    } else if (bdn & 1u << B_ENV) {    /* ENV: TAP TEMPO, the whole screen; again: a tap */
-        if (ui.page == PG_TAP)
-            tap_or_ext(now);
-        else {
-            slices_let_go(keys);
-            ui.page = PG_TAP;
-            ui.redraw |= RG_FOOT | RG_BLOCKS;
+    } else if (bdn & 1u << B_ENV) {    /* a short ENV press opens TAP; a hold temporarily edits BPM */
+        ui.env_pending = 1u;
+        ui.env_since = now;
+        ui.env_return_page = ui.page;
+    }
+    if (ui.env_pending && (btn & 1u << B_ENV) && now - ui.env_since >= ENV_HOLD_MS) {
+        ui.env_pending = 0u;
+        ui.env_hold = 1u;
+        ui.redraw |= RG_ALL;
+        {
+            char t[16];
+            tenths_text(set.tempo_x10, t);
+            app_say("BPM", t);
+        }
+    }
+    if (ui.env_pending && !(btn & 1u << B_ENV)) {
+        uint32_t held = now - ui.env_since;
+        ui.env_pending = 0u;
+        if (held < ENV_HOLD_MS && ui.page == ui.env_return_page) {
+            if (ui.page == PG_TAP)
+                tap_or_ext(now);
+            else {
+                slices_let_go(keys);
+                ui.page = PG_TAP;
+                ui.redraw |= RG_FOOT | RG_BLOCKS;
+                page_say();
+            }
+        }
+    }
+    if (ui.env_hold && !(btn & 1u << B_ENV)) {
+        ui.env_hold = 0u;
+        if (ui.page != ui.env_return_page) {
+            ui.page = ui.env_return_page;
             page_say();
         }
+        ui.redraw |= RG_ALL;
+        if (ui.shown != -1)
+            ui.redraw |= RG_FX;
     }
     if (bdn & 1u << B_SEQ) {             /* SEQ: the pattern's steps and lanes; again, the next lane */
         if (ui.page != PG_SEQ) {
@@ -1251,13 +1319,17 @@ static void input(void)
         ui.touched = 1u;
         if (ui.fx_hold)
             ui.fx_turned = 1u;           /* (FX + a knob: not the next slot) */
-        if (k == EN_ALGO && ui.page == PG_EDIT)
+        if (ui.env_hold && k == EN_ALGO)
+            tempo_adjust(d, 1);
+        else if (k == EN_ALGO && ui.page == PG_EDIT)
             ed_zoom_turn(d);             /* EDIT repurposes ALGORITHM as the horizontal timeline zoom */
         else if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
             rc_jog(d);                   /* SCRATCH: ALGORITHM is the hand on the record */
         else if (k == EN_ALGO) {
             break_turn(d);               /* other pages: the next / previous break, including under EXT clock */
-        } else if (k == EN_SELECT) {     /* SELECT: the page's menu, what the page edits */
+        } else if (ui.env_hold && k == EN_SELECT)
+            tempo_adjust(d, 0);
+        else if (k == EN_SELECT) {       /* SELECT: the page's menu, what the page edits */
             if (ui.page == PG_FX && btn & 1u << B_FX)
                 fx_algo(d, 1u);          /* FX held: the slot moves along the chain */
             else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && btn & 1u << B_SEL)
@@ -1348,6 +1420,8 @@ static void leds(void)
     static const uint8_t PAGE_BTN[NPAGES] = {B_HOME, B_HOME, B_FX, B_GLO, B_EDIT, B_LFO, B_SEQ, B_EDIT, B_ENV, B_ARP,
                                                  B_HOME};
     b |= 1u << PAGE_BTN[ui.page];
+    if (ui.env_hold)
+        b |= 1u << B_ENV;
     if (ui.rec)
         b |= 1u << B_REC;
     if (set_dirty)
@@ -2085,6 +2159,10 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
     brk_status_t ss;
     brk_status(&ss);
     sp_buf[0] = 0;
+    if (ui.env_hold) {
+        sp_cat("BPM CONTROL. SELECT CHANGES WHOLE BPM. ALGORITHM CHANGES TENTHS. RELEASE ENV TO RETURN.");
+        return;
+    }
     if (ui.help) {                       /* SEL held: this page's combinations and shifted knobs */
         if (home_page())
             sp_cat(HS_NAME[home_sec()]);
@@ -2454,6 +2532,8 @@ void app_frame(void)
             }
             ui.shown = want;
             ui.redraw |= RG_FOOT | (want != -1 ? RG_FX : RG_BLOCKS);
+            if (ui.env_hold)
+                ui.redraw |= RG_BLOCKS;
             if (was_home_roller != will_home_roller || was_wave_dub != will_wave_dub)
                 ui.redraw |= RG_WAVE;   /* restore the waveform under a HOME roller or after DUB covered it */
         }
@@ -2463,9 +2543,10 @@ void app_frame(void)
     if (ui.shown != -1) {                /* the animation runs at about 30 frames a second (the held view stays) */
         if (ui.shown == PAD_TAPESTOP)
             ui.reel += 0.06f * st.tape;
-        if (ui.shown >= 0 && now - ui.fx_drawn >= 33u)
+        if (ui.shown >= 0 && !ui.env_hold && now - ui.fx_drawn >= 33u)
             ui.redraw |= RG_FX;
-        ui.redraw &= ~(uint8_t)RG_BLOCKS;
+        if (!ui.env_hold)
+            ui.redraw &= ~(uint8_t)RG_BLOCKS;
     }
     if (st.pads != ui.last_pads) {
         ui.last_pads = st.pads;
@@ -2497,14 +2578,14 @@ void app_frame(void)
     /* The guide replaces the header and tabs while staying over the live page. */
     if (!ui.redraw && !ui.guide_redraw)
         return;
-    if (ui.redraw & RG_WAVE && ui.page != PG_TAP && ui.page != PG_ARP && !nowave()) {
+    if (!ui.env_hold && (ui.redraw & RG_WAVE) && ui.page != PG_TAP && ui.page != PG_ARP && !nowave()) {
         uint32_t orange = 0u;
         if (ui.page == PG_HOME && set.click && st.playing && wave_click_active && now - wave_click_at < 180u)
             orange = 72u * (180u - (now - wave_click_at)) / 180u;
         draw_wave(&st, b, orange);
         wave_drawn = now;
     }
-    if (ui.redraw & RG_FX) {
+    if (!ui.env_hold && (ui.redraw & RG_FX)) {
         if (ui.shown >= 100)
             draw_key(ui.shown - 100, &st, now);
         else if (ui.shown >= 0)
@@ -2516,7 +2597,10 @@ void app_frame(void)
     if (ui.redraw & RG_WAVE && home_full() && ui.shown == -1)
         ui.redraw |= RG_BLOCKS;          /* (a split on HOME: its halves carry the playhead; never over a held view) */
     if (ui.redraw & RG_BLOCKS) {
-        if (ui.page == PG_ARP) {
+        if (ui.env_hold) {
+            draw_env_bpm();
+            ui.panel_drawn = now;
+        } else if (ui.page == PG_ARP) {
             if (ui.redraw & RG_WAVE) {   /* no waveform on ARP: the rows above a key's view clear */
                 cv_begin(240, 44, C_BLACK);
                 cv_blit(0, 44u);
