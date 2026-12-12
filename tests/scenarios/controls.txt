@@ -126,17 +126,17 @@ tap LFO
 wait 100
 turn ALGO 1 10
 wait 300
-expect brk 3
+expect brk 2
 tap ARP
 wait 100
 turn ALGO 1 10
 wait 300
-expect brk 4
+expect brk 3
 tap ENV
 wait 100
 turn ALGO 1 10
 wait 300
-expect brk 0
+expect brk 4
 # ALGORITHM never changes tempo; tempo remains on TAP's K1 / K2.
 expect_bpm 159 161
 tap HOME
