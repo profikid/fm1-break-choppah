@@ -2567,7 +2567,6 @@ void app_loop(void)
             ext.bpm = 0.0f;
             ext.run = ext.cont = ext.pend = 0u;
         }
-        ui.redraw |= RG_BLOCKS;
     }
     while (plat_midi_in(&pkt, &port)) {
         if (port == PORT_USB && plat_usb_host_state() == USBH_CONNECTED)
