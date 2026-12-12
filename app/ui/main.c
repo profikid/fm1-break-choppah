@@ -699,8 +699,8 @@ static void draw_guide(void)
             b = "Turn K4 again to confirm RESET ALL.";
             break;
         case GP_LINK:
-            a = "Pair with another CHOPPAH over Bluetooth.";
-            b = "SEL accepts; HOME declines a request.";
+            a = "Connect another CHOPPAH over USB or Bluetooth.";
+            b = "ENV toggles USB host; SEL handles Bluetooth.";
             break;
         default: /* PACK's open section has its own sections and items. */
             text_cat(title, " / ");
@@ -3270,13 +3270,13 @@ int app_expect(const char *what, int *got)
                                     "split_pitch", "split_gain", "brk_len", "x111", "x112", "fx_mix", "pat_step_slice", "guide_page",
                                     "ly_l0_group", "ly_l0_level", "ly_l1_level", "ly_s0_pitch", "ly_key0", "bk_x0",
                                     "pfx6_to", "ly_starts", "pat_evs", "pat_bars", "pat_next_pat", "pat_quant", "th_prev",
-                                    "x129", "x130", "x131", "x132", "x133", "x134",
+                                    "x129", "x130", "x131", "x132", "x133", "x134", "usb_host", "usb_rx",
                                     "fx_chain", "fx_shape", "rec_on", "rp_on", "rec_nev", "rp_take", "rec_full",
                                     "fx_type", "fx5_mix", "fx6_mix", "bg_trig", "mpage", "rt_row", "rt_at", "rt_wet",
                                     "rt_send", "rt_dj", "x152", "out_db", "x154", "meter_sh",
                                     "midi_present", "midi_invalid", "midi_run", "midi_done", "midi_ev", "midi_recovered",
                                     "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom", "ed_pat_bars"};
-    int v[175];
+    int v[177];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3483,6 +3483,8 @@ int app_expect(const char *what, int *got)
     v[172] = ed.session_bar;
     v[173] = ed.zoom;
     v[174] = (int)pat_bars(ed.pat);
+    v[175] = plat_usb_host_state();
+    v[176] = (int)usb_midi_rx_count;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];
