@@ -12,6 +12,7 @@ midi_stamp = true             # USB/TRS timestamp at hardware arrival, not main-
 bt_audio = false               # Bluetooth audio out: removed 21 Nov 2026 (v1.5) to make room for the split (PRD S-030)
 usb_audio_in = true            # the FM-1 recordable over USB (PRD A-50)
 usb_audio_out = false
+usb_host = true              # USB MIDI host mode for direct FM-1 LINK (requires externally powered USB-C host adapter)
 words = "words.tsv"
 include = ["dsp"]
 o2 = ["dsp/*.c"]               # the DSP units, each built separately
