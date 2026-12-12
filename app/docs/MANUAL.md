@@ -901,8 +901,10 @@ settings into the pack (CHOPPAH 1.9: GETSET).
 A tile for each port, USB, BT and TRS: an amber edge where MIDI TO sends, IN and OUT lit as notes, CC and program
 changes pass (the clock has no light), and Bluetooth's state (READY, PAIRING, COMPUTER when a computer, phone or tablet is
 connected, LINKED, OFF). Under them the clock: CLOCK IN says where it follows from (its tempo is shown as EXT on TAP),
-CLOCK OUT where it goes, each with the bar's four beats lit as they pass. A pack with a MIDI arrangement adds a line
-for it: playing, done or looping, its events and time. The FM-1 has no MIDI out jack: MIDI goes out over USB and
+CLOCK OUT where it goes, each with the bar's four beats lit as they pass. A pack may include a **MIDI arrangement**: a timestamped stream of MIDI notes and controller events that starts with
+PLAY, sends to the selected MIDI output (USB, Bluetooth or both), and stops at STOP or the end of the arrangement.
+A pack can mark the arrangement to loop. Its status line shows whether it is playing, done or looping, plus its events
+and elapsed time. The arrangement sends MIDI events; it is separate from MIDI clock output. The FM-1 has no MIDI out jack: MIDI goes out over USB and
 Bluetooth only. On an iPhone or iPad, Bluetooth MIDI devices never show in Settings → Bluetooth:
 connect from a MIDI app's Bluetooth MIDI page (GarageBand: a song's Settings → Advanced → Bluetooth MIDI Devices).
 
@@ -1162,6 +1164,20 @@ switching to another target replaces it. These snapshots are lost at power-off a
 The page guide only explains the current screen; it does not change the pattern. A new version keeps what an older
 one saved: new settings start at their defaults. (Version 0.32 changed the layout: what 0.31 and older saved starts
 over at the defaults once; Bluetooth pairings stay.) GLOBAL's RESET ALL clears it all on purpose (§7).
+
+### Backups: snapshots
+
+For a complete backup, use **Snapshots** in the [CHOPPAH Hub](https://choppah.app/hub/) while the FM-1 is connected
+by USB and stopped. A snapshot is a `.chbk` file containing the FM-1's saved settings, all 16 patterns and both user
+break banks. Taking a snapshot first saves any unsaved changes. You can keep it private, download it or share it from
+the Hub.
+
+To restore, choose the snapshot in the Hub and follow the FM-1's prompt. The device verifies the whole backup before
+changing anything, then asks **RESTORE FROM USB?** Press **SEL** to confirm or **HOME** to cancel. Restore is refused
+while playback is running. It restores the saved settings, patterns and break banks; Bluetooth pairings and panel
+calibration are not part of a snapshot. If the FM-1 is running a different firmware build, the Hub may need to install
+the snapshot's matching firmware before restoring the data. The browser emulator also has **Save backup** and
+**Load backup** for the backup image.
 
 ## 13. Troubleshooting
 
