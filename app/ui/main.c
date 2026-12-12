@@ -699,8 +699,8 @@ static void draw_guide(void)
             b = "Turn K4 again to confirm RESET ALL.";
             break;
         case GP_LINK:
-            a = "Pair with another CHOPPAH over Bluetooth.";
-            b = "SEL accepts; HOME declines a request.";
+            a = "Connect another CHOPPAH over USB or Bluetooth.";
+            b = "ENV toggles USB host; SEL handles Bluetooth.";
             break;
         default: /* PACK's open section has its own sections and items. */
             text_cat(title, " / ");
@@ -3275,8 +3275,8 @@ int app_expect(const char *what, int *got)
                                     "fx_type", "fx5_mix", "fx6_mix", "bg_trig", "mpage", "rt_row", "rt_at", "rt_wet",
                                     "rt_send", "rt_dj", "x152", "out_db", "x154", "meter_sh",
                                     "midi_present", "midi_invalid", "midi_run", "midi_done", "midi_ev", "midi_recovered",
-                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom", "ed_pat_bars"};
-    int v[175];
+                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom", "ed_pat_bars", "usb_host", "usb_rx"};
+    int v[177];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3483,6 +3483,8 @@ int app_expect(const char *what, int *got)
     v[172] = ed.session_bar;
     v[173] = ed.zoom;
     v[174] = (int)pat_bars(ed.pat);
+    v[175] = plat_usb_host_state();
+    v[176] = (int)usb_midi_rx_count;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

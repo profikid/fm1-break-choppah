@@ -68,7 +68,7 @@ jobs:
         run: ./build.sh test
 
       - name: Layer host acceptance
-        run: ./build.sh --host && tests/layer.sh && tests/layer_controls.sh && tests/layer_seq.sh && tests/theme_preview.sh && tests/pack_tab.sh && tests/midi_cc.sh && sh tests/midi_clock.sh && tests/home.sh && tests/snapshot.sh && tests/recorder.sh && tests/edit.sh && tests/pack_sound.sh
+        run: ./build.sh --host && tests/layer.sh && tests/layer_controls.sh && tests/layer_seq.sh && tests/theme_preview.sh && tests/pack_tab.sh && tests/midi_cc.sh && sh tests/midi_clock.sh && tests/home.sh && tests/snapshot.sh && tests/recorder.sh && tests/edit.sh && tests/pack_sound.sh && app/build/host/choppah_host tests/scenarios/usb_link.txt app/build/scenarios
 
       - name: UX recovery and quick-start acceptance
         run: ./build.sh --host && sh tests/ux_recovery.sh

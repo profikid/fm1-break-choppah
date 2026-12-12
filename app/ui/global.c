@@ -488,6 +488,13 @@ static void link_turn(int i, int32_t d) { (void)i; (void)d; }
 static uint32_t link_input(uint32_t bdn)
 {
     uint32_t i, n; char nm[21];
+    if (bdn & (1u << B_ENV)) {
+        int on = plat_usb_host_state() != USBH_OFF;
+        plat_usb_host(!on);
+        app_say("USB MIDI", on ? "HOST DISABLED" : "HOST SEARCHING");
+        ui.redraw |= RG_BLOCKS;
+        return 1u << B_ENV;
+    }
     if (lk.pending) {
         if (bdn & (1u << B_SEL)) {
             lk.pending = 0u; link_hello(1u, TO_BLE_HOST);
@@ -921,10 +928,25 @@ static void glo_chan(int32_t y)
             C_DIM);
 }
 
+/* USB LINK shares the existing MIDI transport: this unit is the host, the other remains a normal USB device.
+ * The FM-1 does not source VBUS; use an externally powered USB-C host adapter/hub. */
+static void glo_usb_link(int32_t y)
+{
+    int st = plat_usb_host_state();
+    const char *state = st == USBH_CONNECTED ? "CONNECTED" : st == USBH_LOOKING ? "SEARCHING" : "OFF";
+    const char *name = st == USBH_CONNECTED ? plat_usb_host_name() : "";
+    cv_rect(6, y + 82, 228, 1, C_LINE);
+    cv_text(6, y + 85, &FONT_T, "USB MIDI HOST", C_GRAY);
+    cv_text(234 - text_w(&FONT_T, state), y + 85, &FONT_T, state, st == USBH_CONNECTED ? C_HI : C_WHITE);
+    cv_text(6, y + 96, &FONT_T, name[0] ? name : "ENV TOGGLE · POWERED ADAPTER REQUIRED",
+            name[0] ? C_WHITE : C_DIM);
+}
+
 /* CONNECT > LINK: this FM-1 and the other, the link between them (amber: linked, the clock's way an arrow; dashes:
  * connecting; dots: looking), what the page is doing; while it isn't linked, the devices heard (K1's framed) */
 static void glo_link(int32_t y)
 {
+    glo_usb_link(y);
     int st = plat_ble_device(), up = link_up(), conn = st == BLE_DEV_CONNECTING || st == BLE_DEV_SEARCHING ||
             (st == BLE_DEV_READY && lk.peer != 2u);
     uint32_t n = link_found(), now = plat_ms(); char other[24] = "";
