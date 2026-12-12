@@ -503,10 +503,11 @@ static void test_glitch(void)
     for (part = 0, k = 0; part < brk_glitch_parts(w); part++)
         k += brk_glitch_kind(w, part) != GK_CLEAN;
     CHECK(k == 0u && brk_glitch_parts(w) == 8u, "GLITCH: AMOUNT 0 leaves every part alone (8 parts of 1/8)");
-    w = 1u | 1u << 8 | 100u << 16 | 3u << 24;
+    w = 1u | BRK_GLT_MODE_CHROMATIC | 100u << 16 | 3u << 24;
     for (part = 0; part < brk_glitch_parts(w); part++)
         n_kind[brk_glitch_kind(w, part)]++;
-    CHECK(brk_glitch_parts(w) == 16u && n_kind[GK_CLEAN] == 0u, "GLITCH: AMOUNT 100 treats every part (16 over 2 bars)");
+    CHECK(brk_glitch_parts(w) == 8u && n_kind[GK_CLEAN] == 0u,
+          "GLITCH: MODE bit leaves one bar, AMOUNT 100 treats every part (8 parts of 1/8)");
     for (k = 0, part = 0; part < 16u; part++)
         k += brk_glitch_kind(w, part) != brk_glitch_kind(w + (1u << 24), part);
     CHECK(k >= 6u, "GLITCH: the next variation is another pattern (%u of 16 parts differ)", k);

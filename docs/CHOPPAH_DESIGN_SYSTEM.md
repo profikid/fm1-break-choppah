@@ -364,7 +364,8 @@ The following registry is the current as-built baseline, not a claim that every 
 | Held white key + FX | EFFECT | AMOUNT | TONE | LEVEL | Per-slice effect |
 | Held black key / ROLL 1/8, 1/16, 1/32 | RATE | DECAY | PITCH | LEVEL | Shared roll settings |
 | Held black key / REVERSE | SPEED | inactive | inactive | inactive | |
-| Held black key / GLITCH | GRID | LENGTH | AMOUNT | PATTERN | |
+| Held black key / GLITCH (GLITCH mode) | MODE | GRID | AMOUNT | PATTERN | One bar; K1 switches to CHROMATIC |
+| Held black key / GLITCH (CHROMATIC mode) | MODE | ROOT | SCALE | OCTAVE | Active slice on the other 26 keys; animated scale keyboard; K1 switches to GLITCH |
 | Held black key / HALF | MODE | SPEED | inactive | PITCH | |
 | Held black key / DOUBLE | MODE | RATE | STYLE | PITCH | HALF SPEED in DOUBLE mode |
 | Held black key / TAPE STOP | MODE | STOP | SPIN UP | inactive | MODE selects TAPE / SCRATCH |

@@ -43,6 +43,37 @@ turn K1 1 10
 turn K3 -4 10
 key b4 up
 wait 250
+# CHROMATIC: K1 switches mode; the other keys play the active slice as a scale keyboard
+key b4 down
+wait 80
+turn K1 1 10
+wait 100
+turn K2 7 10
+turn K3 1 10
+turn K4 1 10
+key w4 down
+wait 250
+shot p_chromatic.png
+shot p_chromatic_0.png
+wait 140
+shot p_chromatic_1.png
+wait 140
+shot p_chromatic_2.png
+wait 140
+shot p_chromatic_3.png
+wait 140
+shot p_chromatic_4.png
+wait 140
+shot p_chromatic_5.png
+wait 140
+shot p_chromatic_6.png
+wait 140
+shot p_chromatic_7.png
+wait 140
+shot p_chromatic_8.png
+key w4 up
+key b4 up
+wait 300
 key b5 down
 wait 250
 wait 350

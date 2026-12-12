@@ -49,6 +49,10 @@ const char *const BRK_KEY_MODE_NAME[BRK_KEY_MODES] = {"LOOP", "PING-PONG", "REVE
 typedef struct { int8_t slice; uint8_t down; uint8_t vel; } kev_t;   /* vel: 1..16 (16 full) */
 static kev_t q[QLEN];
 static volatile uint32_t q_w, q_r;       /* the main loop writes q_w, the render q_r */
+typedef struct { uint8_t key; int8_t pitch; uint8_t down; } chrom_ev_t;
+static chrom_ev_t chrom_q[QLEN];
+static volatile uint32_t chrom_w, chrom_r;
+static volatile int p_chrom_sample = -1;
 
 /* ----------------------------------------------------------------- render --- */
 typedef struct {
@@ -119,6 +123,8 @@ static int8_t rnd_grid, rnd_sl, rnd_pt, rnd_last = -1;
 static uint8_t rnd_tw;
 static volatile uint32_t p_glt = 1u | 0u << 8 | 60u << 16 | 1u << 24;   /* 1/8, a bar, 60 %, pattern 1 */
 static uint8_t glt_on, glt_kind, glt_part;
+static uint8_t chrom_active;
+static int8_t chrom_key = -1;
 static float glt_age, glt_len, glt_rep, glt_rep_left, glt_pos0, glt_hold;
 static int32_t glt_slice;
 static uint32_t glt_ch;
@@ -519,6 +525,32 @@ static void key_let_go(lane_t *k, const brk_break_t *b)
     }
 }
 
+/* The GLITCH pad's CHROMATIC mode borrows the split layer's existing crossfade pair. One pitched note is live at a
+ * time; each new key retriggers it, and a held note loops the selected slice until key-up. */
+static void chrom_start(const brk_break_t *b, int32_t s, int32_t pitch)
+{
+    voice_t *o;
+    if (!b || s < 0 || (uint32_t)s >= b->nslices)
+        return;
+    if (K1->slice >= 0)
+        key_let_go(K1, b);              /* the old note finishes its current slice under the new one */
+    K1->pending = BRK_NO_SLICE;
+    K1->pending_wait = -1.0f;
+    K1->slice = s;
+    K1->set = keyset_of(s);
+    K1->lo = (float)b->slice[s];
+    K1->w = (float)(b->slice[s + 1u] - b->slice[s]);
+    K1->pitch = (float)pitch;
+    K1->vel = 1.0f;
+    K1->n = 0u;
+    voice_start_in(K1->pv, K1->pc, b, s, 0, K1->lo, 1.0f);
+    o = &K1->pv[*K1->pc];
+    o->lo = K1->lo;
+    o->hi = K1->lo + K1->w;
+    o->loop = 1u;
+    o->wrap = 0u;
+}
+
 static int half_of(const brk_break_t *b, int32_t s) { return b->split && (uint32_t)s >= b->split; }
 
 /* the lane a key pressed goes to: the layer when lane 0 has a key of the other half (or the layer one of this
@@ -753,7 +785,7 @@ static uint32_t glt_hash(uint32_t x)
 
 BRK_COLD uint32_t brk_glitch_parts(uint32_t w)
 {
-    return (((w >> 8) & 255u) ? 32u : 16u) >> ((w & 255u) % BRK_GLT_GRIDS);
+    return 16u >> ((w & 255u) % BRK_GLT_GRIDS); /* one bar; bit 8 is MODE, not the legacy length */
 }
 
 BRK_COLD uint32_t brk_glitch_kind(uint32_t w, uint32_t part)
@@ -902,7 +934,7 @@ static void on_step(const brk_break_t *b)
         return;
     }
     dbl_n = 0u;
-    if (((pads_now >> PAD_GLITCH) & 1u) && glt_free()) {   /* GLITCH: a part on the grid's points */
+    if (((pads_now >> PAD_GLITCH) & 1u) && !(p_glt & BRK_GLT_MODE_CHROMATIC) && glt_free()) { /* GLITCH: a part on the grid */
         uint32_t w = p_glt, gs = 1u << ((w & 255u) % BRK_GLT_GRIDS);
         if (!(steps_total % gs))
             glt_start(b, w, gs);
@@ -1875,6 +1907,43 @@ void brk_render(float *out, uint32_t n)
     }
     if (pads != pads_now)
         pads_changed(b, pads, sl);
+    {
+        int want_chromatic = ((pads_now >> PAD_GLITCH) & 1u) && (p_glt & BRK_GLT_MODE_CHROMATIC);
+        if (want_chromatic && !chrom_active) {
+            glt_on = 0u;                 /* a mode change during GLITCH drops the old part's treatment */
+            if (K1->slice >= 0)
+                key_let_go(K1, b);      /* CHROMATIC temporarily owns the layer lane */
+            K1->pending = BRK_NO_SLICE;
+            K1->pending_wait = -1.0f;
+            chrom_active = 1u;
+            chrom_key = -1;
+        } else if (!want_chromatic && chrom_active) {
+            if (K1->slice >= 0)
+                key_let_go(K1, b);      /* releasing the pad leaves the sample's short tail */
+            K1->pending = BRK_NO_SLICE;
+            K1->pending_wait = -1.0f;
+            chrom_active = 0u;
+            chrom_key = -1;
+            chrom_r = chrom_w;          /* discard any stale key-ups after an immediate mode change */
+        }
+        if (chrom_active) {
+            while (chrom_r != chrom_w) {
+                chrom_ev_t e = chrom_q[chrom_r % QLEN];
+                int32_t s = p_chrom_sample;
+                chrom_r++;
+                if (e.down) {
+                    if (e.key >= 27u || s < 0 || (uint32_t)s >= b->nslices)
+                        continue;
+                    chrom_start(b, s, e.pitch);
+                    chrom_key = (int8_t)e.key;
+                } else if (chrom_key == (int8_t)e.key) {
+                    key_let_go(K1, b);
+                    chrom_key = -1;
+                }
+            }
+        } else
+            chrom_r = chrom_w;
+    }
     if (roll_pad >= 0 && roll_slice >= 0)    /* the settings, followed while the pads are held */
         roll_len = ROLL_STEPS[p_ps.roll_div[roll_pad] % BRK_ROLL_DIVS] * sl;
     half = (pads >> PAD_HALF) & 1u && !hlf_dbl ? brk_clampf(p_ps.half_speed, 0.25f, 0.75f) : 1.0f;
@@ -1982,6 +2051,8 @@ void brk_render(float *out, uint32_t n)
             for (j = 0; j < 2u; j++) {   /* (the pads that own the loop's voice hold lane 0, not the layer) */
                 lane_t *k = &kl[j];
                 int go = j || !suppressed();
+                if (j && chrom_active)
+                    continue;            /* its layer voice is the chromatic keyboard, not the split key */
                 if (k->pending != BRK_NO_SLICE && k->pending_wait >= 0.0f && playing && go) {
                     k->pending_wait -= 1.0f;   /* a snap less than a step (or OFF): its moment */
                     if (k->pending_wait <= 0.0f)
@@ -2262,6 +2333,10 @@ BRK_COLD void brk_init(void)
             brk_slicefx(k, &f);
     }
     q_r = q_w;
+    chrom_r = chrom_w;
+    p_chrom_sample = -1;
+    chrom_active = 0u;
+    chrom_key = -1;
     p_gen.complexity = 0.0f;
     p_gen.anchor = 0.7f;
     p_gen.roll = 0.3f;
@@ -2473,6 +2548,19 @@ BRK_COLD void brk_jog(int32_t detents) { p_jog += detents; }
 BRK_COLD void brk_half_mode(int dbl) { p_hmode = dbl != 0; }
 BRK_COLD void brk_half_pitch(int pitch) { p_half_pitch = (int8_t)(pitch < -12 ? -12 : pitch > 12 ? 12 : pitch); }
 BRK_COLD void brk_glitch(uint32_t word) { p_glt = word; }
+BRK_COLD void brk_chromatic_sample(int slice) { p_chrom_sample = slice >= 0 && slice < (int)BRK_MAX_SLICES ? slice : -1; }
+BRK_COLD void brk_chromatic_key(int key, int pitch, int down)
+{
+    chrom_ev_t *e;
+    if (key < 0 || key >= 27 || chrom_w - chrom_r >= QLEN)
+        return;
+    e = &chrom_q[chrom_w % QLEN];
+    e->key = (uint8_t)key;
+    e->pitch = (int8_t)(pitch < -48 ? -48 : pitch > 48 ? 48 : pitch);
+    e->down = (uint8_t)(down != 0);
+    __asm__ volatile("" ::: "memory");
+    chrom_w++;
+}
 BRK_COLD void brk_random(uint32_t word) { p_rnd = word; }
 
 BRK_COLD void brk_randomize(void)

@@ -367,7 +367,7 @@ every page, covering the waveform while held; the waveform returns when DUB is r
 | --- | --- | --- | --- | --- | --- |
 | R8 · R16 · R32 | Roll from the next 16th | Rate (1/2, 3/8, 1/4, 3/16, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T, 1/64) | Decay: DOWN (each repeat quieter) or UP (a swell up to full) | Pitch a repeat: −12 … +12 semitones in tenths (0.1 a detent, 0.5 when turned quickly), up to three octaves in all | Level of the repeats (5–100 %: low for ghost notes) |
 | REV | Reverse | Speed | | | |
-| GLT | Glitch: the bar cut into parts on the grid, each part its own treatment, from the next part (below) | Grid (1/16, 1/8, 1/4) | Length (1 or 2 bars) | Amount (the parts treated, 0–100 %) | Pattern (1–99) |
+| GLT | GLITCH: the bar cut into parts on the grid. CHROMATIC: the active slice played by the other 26 keys | Mode: GLITCH or CHROMATIC | GLITCH: grid. CHROMATIC: root | GLITCH: amount. CHROMATIC: scale | GLITCH: pattern. CHROMATIC: octave |
 | HLF | Half speed, or DOUBLE: the loop twice (or three or four times) as fast, on the grid, from the next 16th; let go and it is back in phase | Mode: HALF or DOUBLE | HALF: speed. DOUBLE: rate (x2, x3, x4) | DOUBLE: style, CHOP (the slices cut short, the pitch kept) or SPEED (faster and higher, like a 45 on 33) | HALF or DOUBLE: pitch, −12 … +12 semitones (independent settings) |
 | STP | Tape stop; let go and it spins back up. In SCRATCH mode: the record under your hand (below) | Mode: TAPE (the tape stop) or SCRATCH | Stop time (beats) | Spin-up (16ths) | |
 | GAT | Gate | Rate (1/8, 1/16, 1/32) | Length | | |
@@ -375,13 +375,21 @@ every page, covering the waveform while held; the waveform returns when DUB is r
 | FLT | Throws the DJ filter | Target (LP … HP) | Resonance | Speed | |
 | DUB | Throws the break into its own stereo dub delay; the echoes ring on. Its settings, line and tail are its own, whatever the FX chain holds | Preset (12, from CLASSIC DUB; `*` once edited) | Feedback (0–98 %) | Tone | Mix |
 
-**GLITCH.** Hold GLT and the bar is cut into parts on the grid (K1: eighths by default), and each part gets its own
-treatment, the glitch-hop way: **STUT** repeats its first 1/32, **BUZZ** its first 1/64, **CRSH** crushes it (fewer
-bits, a lower rate), **DOWN** and **UP** bend its pitch an octave across it, **REV** plays it backwards; the rest stay
-as they are. Which part gets what is a pattern: K4 PATTERN picks another, K3 AMOUNT how many parts are treated, K2
-LENGTH whether it repeats every bar or every two. It starts at the next part's beginning and follows the grid, so
-every treatment lands on the beat; let go and the loop is back in phase at the next 16th. The screen shows the parts
-side by side, each drawn as its treatment does it, its tag on top, and the one playing lit.
+**GLITCH.** Hold GLT in GLITCH mode and the one-bar loop is cut into parts on the grid (K2: 1/16, 1/8 or 1/4),
+and each part gets its own treatment: **STUT** repeats its first 1/32, **BUZZ** its first 1/64, **CRSH** crushes it,
+**DOWN** and **UP** bend its pitch an octave across it, and **REV** plays it backwards. K4 PATTERN picks another, and
+K3 AMOUNT sets how many parts are treated. It starts at the next part's beginning and follows the grid, so every
+treatment lands on the beat; let go and the loop is back in phase at the next 16th. The screen shows the parts side by
+side, each drawn as its treatment does it, its tag on top, and the one playing lit. K1 MODE switches between GLITCH
+and CHROMATIC; the GLITCH pattern always spans one bar.
+
+**CHROMATIC.** Set GLT's K1 MODE to CHROMATIC and hold GLT. The other 26 keys become a piano keyboard for the active
+slice; the GLT key remains the mode switch. K2 ROOT, K3 SCALE and K4 OCTAVE tune it. Choose CHROMATIC, MAJOR, MINOR,
+MAJ PENTA, MIN PENTA, BLUES or DORIAN. Notes are monophonic with last-note priority and loop while held. Releasing a
+note lets its slice tail finish; releasing GLT restores the slice view. The animated keyboard marks the scale tones and
+root, with a moving light sweep across the keys.
+
+![Chromatic keyboard with a moving scale sweep](img/pad-chromatic.png "Chromatic keyboard")
 
 **RANDOM.** Hold RND and each step rolls the dice (K2 AMOUNT: how many steps), with a random pitch up to K3's
 semitones. K1 MODE says what the dice can do, and each mode has its own picture:

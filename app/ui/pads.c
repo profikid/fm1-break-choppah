@@ -6,7 +6,7 @@
 /* what K1-K4 tune while a pad is held, by pad (brk.h PAD_*); 0: that knob does nothing for it */
 static const char *const PAD_KNOB[BRK_NPADS][4] = {
     {"RATE", "DECAY", "PITCH", "LEVEL"}, {"RATE", "DECAY", "PITCH", "LEVEL"}, {"RATE", "DECAY", "PITCH", "LEVEL"},
-    {"SPEED", 0, 0, 0}, {"GRID", "LENGTH", "AMOUNT", "PATTERN"}, {"MODE", "SPEED", 0, "PITCH"}, {"MODE", "STOP", "SPIN UP", 0},
+    {"SPEED", 0, 0, 0}, {"MODE", "GRID", "AMOUNT", "PATTERN"}, {"MODE", "SPEED", 0, "PITCH"}, {"MODE", "STOP", "SPIN UP", 0},
     {"RATE", "LENGTH", 0, 0}, {"MODE", "AMOUNT", "PITCH", 0}, {"TARGET", "RESO", "SPEED", 0},
     {"PRESET", "FEEDBACK", "TONE", "MIX"}};
 static const char *const PAD_TITLE[BRK_NPADS] = {"ROLL", "ROLL", "ROLL", "REVERSE", "GLITCH", "HALF SPEED",
@@ -24,6 +24,39 @@ static const char *const DBL_KNOB[4] = {"MODE", "RATE", "STYLE", "PITCH"};   /* 
 static const char *const GLT_GRID_NAME[BRK_GLT_GRIDS] = {"1/16", "1/8", "1/4"};
 /* Knob order is slow to fast. Stored IDs keep their old meanings for settings and packs. */
 static const uint8_t ROLL_DIV_ORDER[BRK_ROLL_DIVS] = {10u, 9u, 0u, 8u, 11u, 1u, 5u, 2u, 6u, 3u, 7u, 4u};
+enum { GLT_CHROMATIC, GLT_MAJOR, GLT_MINOR, GLT_MAJOR_PENT, GLT_MINOR_PENT, GLT_BLUES, GLT_DORIAN, GLT_SCALES };
+static const char *const GLT_SCALE_NAME[GLT_SCALES] = {"CHROMATIC", "MAJOR", "MINOR", "MAJ PENTA", "MIN PENTA", "BLUES", "DORIAN"};
+static const uint16_t GLT_SCALE_MASK[GLT_SCALES] = {0xFFFu, 0xAB5u, 0x5ADu, 0x295u, 0x4A9u, 0x4E9u, 0x6ADu};
+static const char *const GLT_ROOT_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+static int glt_chromatic_mark(uint32_t key, int *root)
+{
+    int32_t p = (int32_t)key - 7 - (int32_t)(set.glt_root % 12u) +
+                clamp((int32_t)set.glt_octave, -1, 1) * 12;
+    int32_t pc = p % 12;
+    if (pc < 0) pc += 12;
+    *root = pc == 0;
+    return (GLT_SCALE_MASK[set.glt_scale % GLT_SCALES] & (uint16_t)(1u << pc)) != 0;
+}
+static int glt_chromatic_pitch(uint32_t key)
+{
+    int32_t root = (int32_t)(set.glt_root % 12u);
+    int32_t oct = clamp((int32_t)set.glt_octave, -1, 1);
+    /* Physical key IDs start at F3 (0); C4 (7) is the default sample root. */
+    int32_t p = (int32_t)key - 7 - root + oct * 12, best = 7, best_d = 0, d;
+    uint32_t scale = set.glt_scale % GLT_SCALES;
+    uint16_t mask = GLT_SCALE_MASK[scale];
+    if (scale == GLT_CHROMATIC)
+        return p;
+    for (d = -6; d <= 6; d++) {
+        int32_t pc = (p + d) % 12;
+        int32_t ad = d < 0 ? -d : d;
+        if (pc < 0)
+            pc += 12;
+        if ((mask & (uint16_t)(1u << pc)) && ad < best)
+            best = ad, best_d = d;     /* nearest in-scale pitch; a tie keeps the lower note */
+    }
+    return p + best_d;
+}
 static const char *const GLT_KIND_TAG[BRK_GK] = {"", "STUT", "BUZZ", "CRSH", "DOWN", "UP", "REV"};
 static int scratching(void) { return set.pads.stop_mode == STOP_SCRATCH; }   /* TAPE STOP is the record */
 static int doubling(void) { return set.half_mode == 1u; }                    /* HALF SPEED is DOUBLE */
@@ -31,6 +64,8 @@ static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEE
 {
     if (pad < 0 || pad >= BRK_NPADS || k < 0 || k > 3)
         return 0;
+    if (pad == PAD_GLITCH && set.glt_mode && k > 0)
+        return k == 1 ? "ROOT" : k == 2 ? "SCALE" : "OCTAVE";
     if (pad == PAD_RANDOM && k == 3)
         return RND_K4[set.rnd_mode % BRK_RND_MODES];
     return pad == PAD_HALF && doubling() ? DBL_KNOB[k] : PAD_KNOB[pad][k];
@@ -84,8 +119,13 @@ static void pad_knob_value(int pad, int k, char *t)
         break;
     case PAD_REVERSE: times_text(p->rev_speed, t); break;
     case PAD_GLITCH:
-        if (k == 0) text_cat(t, GLT_GRID_NAME[set.glt_grid % BRK_GLT_GRIDS]);
-        else if (k == 1) text_cat(t, set.glt_bars ? "2 BARS" : "1 BAR");
+        if (k == 0) text_cat(t, set.glt_mode ? "CHROMATIC" : "GLITCH");
+        else if (set.glt_mode && k == 1) text_cat(t, GLT_ROOT_NAME[set.glt_root % 12u]);
+        else if (set.glt_mode && k == 2) text_cat(t, GLT_SCALE_NAME[set.glt_scale % GLT_SCALES]);
+        else if (set.glt_mode && k == 3) {
+            int_text((int32_t)set.glt_octave, t);
+            text_cat(t, " OCT");
+        } else if (k == 1) text_cat(t, GLT_GRID_NAME[set.glt_grid % BRK_GLT_GRIDS]);
         else if (k == 2) pct_text((float)set.glt_amount * 0.01f, t);
         else int_text((int32_t)(set.glt_var ? set.glt_var : 1u), t);
         break;
@@ -179,10 +219,22 @@ static void pad_knob_turn(int pad, int k, int32_t d)
         break;
     case PAD_REVERSE: p->rev_speed = knob_f(p->rev_speed, d, 0.05f, 0.5f, 2.0f); break;
     case PAD_GLITCH:                     /* (the next part plays the new pattern) */
-        if (k == 0) set.glt_grid = (uint8_t)clamp((int32_t)(set.glt_grid % BRK_GLT_GRIDS) + d, 0, BRK_GLT_GRIDS - 1);
-        else if (k == 1) set.glt_bars = d > 0 ? 1u : 0u;
-        else if (k == 2) set.glt_amount = (uint8_t)clamp((int32_t)set.glt_amount + d * 5, 0, 100);
-        else set.glt_var = (uint8_t)clamp((int32_t)(set.glt_var ? set.glt_var : 1u) + d, 1, 99);
+        if (k == 0) {
+            set.glt_mode = (uint8_t)clamp((int32_t)(set.glt_mode ? 1u : 0u) + d, 0, 1);
+        } else if (set.glt_mode) {
+            if (k == 1) {
+                int32_t root = ((int32_t)(set.glt_root % 12u) + d) % 12;
+                set.glt_root = (uint8_t)(root < 0 ? root + 12 : root);
+            } else if (k == 2)
+                set.glt_scale = (uint8_t)clamp((int32_t)(set.glt_scale % GLT_SCALES) + d, 0, GLT_SCALES - 1);
+            else
+                set.glt_octave = (int8_t)clamp((int32_t)set.glt_octave + d, -1, 1);
+        } else if (k == 1)
+            set.glt_grid = (uint8_t)clamp((int32_t)(set.glt_grid % BRK_GLT_GRIDS) + d, 0, BRK_GLT_GRIDS - 1);
+        else if (k == 2)
+            set.glt_amount = (uint8_t)clamp((int32_t)set.glt_amount + d * 5, 0, 100);
+        else
+            set.glt_var = (uint8_t)clamp((int32_t)(set.glt_var ? set.glt_var : 1u) + d, 1, 99);
         break;
     case PAD_HALF:                       /* (MODE: the next press is the new mode's) */
         if (k == 0) set.half_mode = d > 0 ? 1u : 0u;
@@ -432,7 +484,7 @@ static void draw_scratch(const brk_status_t *st, uint32_t held)
 static void draw_double(const brk_status_t *st, uint32_t held)
 {
     const brk_padset_t *p = &set.pads;
-    char t[24];
+    char t[40];
     int32_t i;
     const brk_break_t *b = brk_get_break();
     uint32_t r = st->dbl ? st->dbl : 2u + p->dbl_rate % BRK_DBL_RATES, n = b ? b->bars * 16u : 16u;
@@ -457,11 +509,11 @@ static void draw_double(const brk_status_t *st, uint32_t held)
 
 /* GLITCH: the bar's parts side by side, each its own piece of the break drawn as its treatment does it (a stutter
  * its first bit repeated, a crush in blocks, a bend leaning, a reverse mirrored), its tag on top; the part playing
- * lit and its progress; the grid and the length */
+ * lit and its progress; one bar is fixed so MODE can take K2. */
 static void draw_glitch(const brk_status_t *st)
 {
     uint32_t w = glt_word(), np = brk_glitch_parts(w), i, c;
-    uint32_t per_bar = set.glt_bars ? np / 2u : np;   /* (two bars: the bar's waveform twice) */
+    uint32_t per_bar = np;
     int32_t cw = 240 / (int32_t)np;
     char t[24];
     for (i = 0; i < np; i++) {
@@ -498,8 +550,76 @@ static void draw_glitch(const brk_status_t *st)
     t[0] = 0;                            /* the grid and the length; waiting, when it begins */
     text_cat(t, st->glt ? GLT_GRID_NAME[set.glt_grid % BRK_GLT_GRIDS] : "NEXT PART");
     if (st->glt)
-        text_cat(t, set.glt_bars ? "  2 BARS" : "  1 BAR");
+        text_cat(t, "  1 BAR");
     cv_text(234 - text_w(&FONT_XS, t), 2, &FONT_XS, t, st->glt ? C_GRAY : C_HI);
+}
+
+/* The held GLITCH key becomes the mode switch; the remaining 26 keys play the captured slice at its root/scale pitch. */
+static void draw_chromatic(uint32_t now)
+{
+    int32_t pos, sample = ui.chrom_sample;
+    char t[40];
+    cv_text(6, 12, &FONT_XS, "HOLD GLT: MODE  ·  OTHER KEYS: NOTES", C_GRAY);
+    cv_rect(4, 23, 232, 1, C_LINE);
+    for (pos = 0; pos < 16; pos++) {
+        int32_t id = WK[pos], x0 = 4 + pos * 232 / 16, x1 = 4 + (pos + 1) * 232 / 16;
+        int32_t pressed = (ui.keys >> id) & 1u, root;
+        int in_scale = glt_chromatic_mark((uint32_t)id, &root);
+        uint16_t fill = pressed ? C_HI : C_WHITE;
+        cv_rect(x0, 28, x1 - x0 - 1, 45, fill);
+        cv_rect(x0, 72, x1 - x0 - 1, 2, root ? C_AMB : in_scale ? C_ICE : C_LINE);
+        cv_rect(x0, 74, x1 - x0 - 1, 1, C_LINE);
+        if (id == 7 || id == 19)
+            cv_text(x0 + 2, 74, &FONT_XS, "C", C_GRAY);
+    }
+    for (pos = 0; pos < 11; pos++) {
+        int32_t id = BK[pos], white_before = 0, j, root;
+        int32_t center, x0, mode_key = id == BK[PAD_GLITCH];
+        int in_scale = glt_chromatic_mark((uint32_t)id, &root);
+        uint16_t fill = mode_key ? C_AMB : (ui.keys >> id) & 1u ? C_HI : C_BLOCK;
+        for (j = 0; j < 16; j++)
+            if (WK[j] < id)
+                white_before++;
+        center = 4 + white_before * 232 / 16;
+        x0 = center - 4;
+        cv_rect(x0, 24, 8, 34, fill);
+        cv_rect(x0, 56, 8, 2, root ? C_AMB : in_scale ? C_ICE : C_LINE);
+        cv_rect(x0, 58, 8, 1, mode_key ? C_AMB : C_LINE);
+        if (mode_key)
+            cv_text(x0 + 2, 59, &FONT_XS, "M", C_AMB);
+    }
+    {                                    /* a moving glint and cyan wake travel across the whole keyboard */
+        uint32_t sweep = 4u + (now / 12u) % 232u, trail;
+        for (trail = 0; trail < 11u; trail++) {
+            uint32_t x = sweep >= 4u + trail ? sweep - trail : 4u;
+            uint16_t c = trail ? rgb_mix(C_BLACK, C_ICE, 220u - trail * 18u) : C_WHITE;
+            cv_rect((int32_t)x, 25, trail ? 1 : 2, 30, c);
+        }
+        cv_rect((int32_t)sweep - 1, 22, 4, 1, C_ICE);
+    }
+    t[0] = 0;
+    text_cat(t, "ROOT ");
+    text_cat(t, GLT_ROOT_NAME[set.glt_root % 12u]);
+    text_cat(t, "  ");
+    text_cat(t, GLT_SCALE_NAME[set.glt_scale % GLT_SCALES]);
+    text_cat(t, "  ");
+    text_cat(t, set.glt_octave > 0 ? "+1 OCT" : set.glt_octave < 0 ? "-1 OCT" : "0 OCT");
+    cv_text(6, 81, &FONT_XS, t, C_WHITE);
+    {                                    /* a second glint rides the keybed's lower rail */
+        uint32_t x = 4u + (now / 12u) % 232u, d;
+        cv_rect(4, 78, 232, 1, C_LINE);
+        for (d = 0; d < 7u; d++) {
+            uint32_t px = x >= 4u + d ? x - d : 4u;
+            cv_rect((int32_t)px, 78, 2, 1, d ? rgb_mix(C_BLACK, C_ICE, 200u - d * 24u) : C_WHITE);
+        }
+    }
+    t[0] = 0;
+    if (sample >= 0) {
+        text_cat(t, "SAMPLE ");
+        int_text(sample + 1, t + text_len(t));
+    } else
+        text_cat(t, "NO SAMPLE");
+    cv_text(6, 90, &FONT_XS, t, sample >= 0 ? C_HI : C_GRAY);
 }
 
 
@@ -696,7 +816,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
     cv_oy = -top;                        /* (this band's rows of the picture) */
     t[0] = 0;
     text_cat(t, pad == PAD_TAPESTOP && scratching() ? "SCRATCH" : pad == PAD_HALF && doubling() ? "DOUBLE"
-                : PAD_TITLE[pad]);
+                : pad == PAD_GLITCH && set.glt_mode ? "CHROMATIC" : PAD_TITLE[pad]);
     if (pad <= PAD_ROLL32) {
         text_cat(t, " ");
         text_cat(t, BRK_ROLL_DIV_NAME[p->roll_div[pad] % BRK_ROLL_DIVS]);
@@ -744,7 +864,10 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         break;
     }
     case PAD_GLITCH:                     /* GLITCH: the pattern's parts and what each does */
-        draw_glitch(st);
+        if (set.glt_mode)
+            draw_chromatic(now);
+        else
+            draw_glitch(st);
         break;
     case PAD_HALF: {                     /* HALF SPEED: the break stretched, crawling */
         if (doubling()) {
