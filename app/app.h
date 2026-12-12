@@ -7,6 +7,10 @@
 #include "brk_fx.h"
 #include "build_version.h"
 
+/* USB MIDI host adds static state. Move the USB-audio capture ring into the existing pool so the host stack fits
+ * in SRAM without disabling USB recording. PLAT_POOL is empty in the host simulator. */
+#define FM1B_UAC_RING_POOL 1
+
 #define APP_NAME "CHOPPAH"
 #define APP_TAGLINE "AMEN CHOPPER"
 #define APP_DEFAULT_TEMPO_X10 1600u     /* 160 BPM */
