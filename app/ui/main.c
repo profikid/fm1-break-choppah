@@ -1416,7 +1416,7 @@ static void input(void)
         } else
             dir = 0;
         if (dir) {
-            set.pitch = (int8_t)clamp(set.pitch + dir, -24, 24);
+            set.pitch = (int8_t)clamp(set.pitch + dir, -(int32_t)pitch_range_limit(), (int32_t)pitch_range_limit());
             changed();
             say_int("PITCH", set.pitch, " ST");
         }
@@ -2101,7 +2101,7 @@ static const char *foot_knob(uint32_t i, char *t)
                                               {"P1", "P2", "P3", "MIX"},
                                               {"MODE", "BREAK B", "BAR A", "BAR B"}};
     static const char *const KN_PITCH[4] = {"PITCH", "GRAIN", "SNAP", ""};
-    static const char *const KN_SYS[4] = {"", "", "", "RESET ALL"};
+    static const char *const KN_SYS[4] = {"PITCH RANGE", "", "", "RESET ALL"};
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
     static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
