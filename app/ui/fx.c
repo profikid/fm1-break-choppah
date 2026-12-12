@@ -39,6 +39,14 @@ enum { DUB_PRESET_PAGE, DUB_CORE, DUB_COLOR, DUB_MOTION, DUB_UTILITY, DUB_NPAGES
 static const char *const DUB_PAGE_NAME[DUB_NPAGES] = {"PRESET", "CORE", "COLOR", "MOTION", "UTILITY"};
 static const char *const DUB_FILTER_NAME[3] = {"OFF", "LOW-PASS", "HIGH-PASS"};
 #define DUB_ICE RGB(150, 220, 255)
+static uint32_t dub_twist_at, dub_twist_seed = 0x6d2b79f5u;
+static uint8_t dub_twist_active;
+static void dub_knob_flash(int i, int32_t d)
+{
+    dub_twist_at = plat_ms();
+    dub_twist_seed = dub_twist_seed * 1664525u + 1013904223u + (uint32_t)(i * 31 + d);
+    dub_twist_active = 1u;
+}
 static const char *fx_type_name(uint32_t t) { return t == FXT_DELAY ? "DUB" : BRK_FXT_NAME[t % BRK_NFXT]; }
 static int dub_chain(uint32_t slot) { return slot < BRK_FX_SLOTS && chs(slot)->type == FXT_DELAY; }
 static int dub_inst(uint32_t slot)      /* the engine's DUB a slot plays (the pad at BRK_FX_SLOTS), -1: none */
@@ -87,6 +95,8 @@ static void dub_value(uint32_t slot, int i, char *t)
     case DUB_PRESET_PAGE:
         if (i == 0)
             text_cat(t, BRK_DUB_PRESET_NAME[set.dub_preset[slot] % BRK_DUB_PRESETS]);
+        else if (i == 3)
+            pct_text(p->mix, t);
         break;
     case DUB_UTILITY:
         if (i == 0) text_cat(t, p->safe ? "ON" : "OFF");
@@ -101,7 +111,7 @@ static void dub_value(uint32_t slot, int i, char *t)
 static const char *dub_knob_name(int i)
 {
     static const char *const N[DUB_NPAGES][4] = {
-        {"PRESET", "", "", ""}, {"TIME", "FEEDBACK", "TONE", "MIX"},
+        {"PRESET", "", "", "MIX"}, {"TIME", "FEEDBACK", "TONE", "MIX"},
         {"DRIVE", "WIDTH", "FILTER", "CUTOFF"}, {"MOD RATE", "MOD DEPTH", "FB PAN", "FREEZE"},
         {"SAFE", "INPUT", "OUTPUT", "DUCK"}};
     return N[FXPG < DUB_NPAGES ? FXPG : DUB_CORE][i & 3];
@@ -645,23 +655,27 @@ static void fx_knob_turn(uint32_t slot, int i, int32_t d)
         brk_dub_params_t dp, *p = &dp;
         if (i < 0 || i > 3)
             return;
-        if (FXPG == DUB_PRESET_PAGE) {
+        if (FXPG == DUB_PRESET_PAGE && i == 0) {
             int32_t id;
-            if (i)
-                return;
             undo_mark_fx(UNDO_FX_EDIT, slot);
             id = ((int32_t)set.dub_preset[slot] + d) % (int32_t)BRK_DUB_PRESETS;
             if (id < 0)
                 id += BRK_DUB_PRESETS;
             dub_load_preset(slot, (uint32_t)id);
+            dub_knob_flash(i, d);
             app_say("PRESET", BRK_DUB_PRESET_NAME[id]);
             ui.redraw |= RG_BLOCKS | RG_FOOT;
             changed();
             return;
         }
+        if (FXPG == DUB_PRESET_PAGE && i != 3)
+            return;
         undo_mark_fx(UNDO_FX_EDIT, slot);
         dub_get(slot, p);
         switch (FXPG) {
+        case DUB_PRESET_PAGE:
+            p->mix = knob_f(p->mix, d, 0.02f, 0.0f, 1.0f);
+            break;
         case DUB_CORE:
             if (i == 0) {
                 int32_t pos = p->division < BRK_DLY_DIVS ? (int32_t)BRK_DUB_MS_COUNT + p->division :
@@ -695,7 +709,8 @@ static void fx_knob_turn(uint32_t slot, int i, int32_t d)
             break;
         }
         dub_put(slot, p);
-        if (FXPG == DUB_CORE) {          /* (CORE: the legacy CC, as any chain slot's) */
+        dub_knob_flash(i, d);
+        if (FXPG == DUB_CORE || (FXPG == DUB_PRESET_PAGE && i == 3)) { /* PRESET K4 MIX uses CORE's CC */
             midi_send3(0xB0u, fx_cc_num(slot, (uint32_t)i),
                        (uint32_t)((i == 3 ? sl->mix : sl->p[i]) * 127.0f + 0.5f), MO_CC);
             cc_sent = 1u;
@@ -1368,14 +1383,37 @@ static void dub_visual(uint32_t slot, uint32_t now, uint32_t lower)
     const brk_dub_params_t *p = dub_at(slot, &dp);
     int inst = dub_inst(slot);
     float level = inst >= 0 ? brk_clampf(brk_fx_dub_level((uint32_t)inst), 0.0f, 1.0f) : 0.0f;
-    float phase = (float)now * (0.00005f + p->mod_rate * 0.00025f);
+    float time_shape = brk_clampf((float)p->division / (float)(BRK_DUB_DIV_CHOICES - 1u), 0.0f, 1.0f);
+    float phase = p->freeze ? 0.0f : (float)now * (0.000002f + p->mod_rate * 0.000014f);
+    float wobble = p->freeze ? 0.0f : p->mod_depth * brk_sin_turns(phase * 0.31f);
+    uint32_t twist_age = now - dub_twist_at;
+    float twist = dub_twist_active && twist_age < 850u ? 1.0f - (float)twist_age * (1.0f / 850.0f) : 0.0f;
+    float mix_gain = 0.2f + 0.8f * p->mix;
+    float utility_gain = (0.4f + 0.3f * p->input + 0.3f * p->output) * (1.0f - 0.35f * p->duck * level);
     uint32_t idx = set.dub_preset[slot] % BRK_DUB_PRESETS;
     uint32_t tint = idx * 256u / BRK_DUB_PRESETS;      /* the preset's own colour theme */
     uint16_t warm = rgb_mix(C_AMB, DUB_ICE, tint), cool = rgb_mix(DUB_ICE, C_WHITE, tint);
-    int32_t cx = 120, cy = 54, rx = 100, ry = 26, ring, j;
-    uint32_t i;
+    uint16_t hot = rgb_mix(warm, cool, (uint32_t)(p->tone * 255.0f));
+    uint16_t cold = rgb_mix(cool, C_WHITE, (uint32_t)(p->cutoff * 96.0f));
+    uint16_t flash_palette[4] = {C_HI, C_WHITE, DUB_ICE, RGB(210, 80, 255)};
+    uint16_t flash = flash_palette[(dub_twist_seed + now / 75u) & 3u];
+    int32_t cx = 120, cy = 54, rx = 70 + (int32_t)(30.0f * p->width), ry = 17 + (int32_t)(10.0f * p->width);
+    int32_t ring, j;
+    uint32_t i, echoes = 2u + (uint32_t)(p->feedback * 6.0f);
+    uint32_t sparks = 4u + (uint32_t)(p->cutoff * 10.0f + p->drive * 6.0f);
+    float pan = (p->feedback_pan - 0.5f) * 24.0f;
     char t[32];
     const char *name = BRK_DUB_PRESET_NAME[idx];
+    if (p->filter_mode == 1u) {
+        hot = rgb_mix(hot, warm, 90u);
+        cold = rgb_mix(cold, warm, 70u);
+    } else if (p->filter_mode == 2u) {
+        hot = rgb_mix(hot, cool, 70u);
+        cold = rgb_mix(cold, C_WHITE, 110u);
+    }
+    hot = rgb_mix(hot, flash, (uint32_t)(twist * 210.0f));
+    cold = rgb_mix(cold, flash, (uint32_t)(twist * 210.0f));
+    phase += twist * (float)((dub_twist_seed >> 16u) & 15u) * 0.012f;
     dub_view_text(4, 0, &FONT_XS, name, C_AMB, lower);
     if (dub_is_edited(slot))
         dub_view_text(4 + text_w(&FONT_XS, name), 0, &FONT_XS, "*", C_AMB, lower);
@@ -1401,36 +1439,58 @@ static void dub_visual(uint32_t slot, uint32_t now, uint32_t lower)
         dub_view_text(4, 44, &FONT_XS, t, th_warn, lower);
     } else {
         for (ring = 0; ring < 3; ring++) {
-            float s = 0.56f + 0.22f * (float)ring;
-            uint16_t c = ring == 1 ? cool : ring == 2 ? warm : C_LINE;
+            float s = 0.54f + 0.22f * (float)ring + wobble * 0.035f;
+            float breathe = p->freeze ? 1.0f : 1.0f + 0.045f * brk_sin_turns(phase * 0.2f + (float)ring * 0.2f);
+            uint16_t c = ring == 1 ? cold : ring == 2 ? hot : C_LINE;
+            uint32_t glow = (uint32_t)((ring ? mix_gain * (0.3f + 0.7f * p->feedback) : 0.35f) *
+                                       (p->safe ? 190.0f : 230.0f));
+            c = rgb_mix(C_BLACK, c, glow);
             for (j = 0; j < 128; j++) {
-                float a = (float)j * (1.0f / 128.0f);
-                dub_view_dot(cx + st_round(brk_sin_turns(a + 0.25f) * rx * s),
-                             cy + st_round(brk_sin_turns(a) * ry * s), c, lower);
+                float a = (float)j * (1.0f / 128.0f) + phase * 0.018f * (float)(ring + 1);
+                dub_view_dot(cx + st_round(brk_sin_turns(a + 0.25f) * rx * s * breathe),
+                             cy + st_round(brk_sin_turns(a) * ry * s * breathe), c, lower);
             }
         }
-        for (i = 0; i < 5u; i++) {
-            float decay = 1.0f, a = phase + (float)i * 0.2f;
-            float tone = p->tone + (1.0f - p->tone) * (1.0f - (float)i / 5.0f);
-            uint16_t c = i & 1u ? cool : warm;
+        for (i = 0; i < echoes; i++) {
+            float decay = 1.0f, gap = 0.08f + time_shape * 0.2f;
+            float a = phase * 0.04f + (float)i * gap + pan * 0.001f;
+            float tone = p->tone + (1.0f - p->tone) * (1.0f - (float)i / (float)echoes);
+            uint16_t c = i & 1u ? cold : hot;
             int32_t q;
             for (j = 0; j < (int32_t)i; j++)
                 decay *= p->feedback;
-            c = rgb_mix(C_BLACK, c, (uint32_t)(brk_clampf(decay * tone, 0.0f, 1.0f) * 230.0f));
+            c = rgb_mix(C_BLACK, c, (uint32_t)(brk_clampf(decay * tone * mix_gain * utility_gain, 0.0f, 1.0f) * 255.0f));
             for (q = 0; q <= 40; q++) {
-                float s = 0.22f + (float)q * 0.017f;
-                dub_view_dot(cx + st_round(brk_sin_turns(a + 0.25f) * rx * s),
-                             cy + st_round(brk_sin_turns(a) * ry * s), c, lower);
+                float s = 0.2f + (float)q * 0.016f + wobble * 0.045f;
+                float aa = a + (p->freeze ? 0.0f : p->mod_depth * 0.035f * brk_sin_turns(phase + (float)i * 0.1f));
+                dub_view_dot(cx + st_round(brk_sin_turns(aa + 0.25f) * rx * s + pan),
+                             cy + st_round(brk_sin_turns(aa) * ry * s - pan * 0.18f), c, lower);
             }
             {
-                int32_t ex = cx + st_round(brk_sin_turns(a + 0.25f) * (float)(rx + 4));
-                int32_t ey = cy + st_round(brk_sin_turns(a) * (float)(ry + 4));
-                int32_t eh = 2 + (int32_t)(5.0f * decay * tone);
+                int32_t ex = cx + st_round(brk_sin_turns(a + 0.25f) * (float)(rx + 4) + pan);
+                int32_t ey = cy + st_round(brk_sin_turns(a) * (float)(ry + 4) - pan * 0.18f);
+                int32_t eh = 2 + (int32_t)(5.0f * decay * tone * mix_gain);
                 dub_view_line(ex - 2, ey, ex + 2, ey + (int32_t)(p->mod_depth * 2.0f), c, lower);
                 dub_view_rect(ex - 1, ey - eh / 2, 3, eh, c, lower);
             }
         }
-        dub_view_disc(cx, cy, 6, p->freeze ? C_WHITE : warm, lower);
+        for (i = 0; i < sparks; i++) {
+            float a = (float)i / (float)sparks + phase * 0.045f;
+            float pulse = p->freeze ? 1.0f : 0.35f + 0.65f * (0.5f + 0.5f * brk_sin_turns(phase * 0.5f + (float)i * 0.13f));
+            float inner = 0.76f + p->mod_depth * 0.06f;
+            float outer = 0.88f + p->drive * 0.1f + pulse * 0.035f;
+            uint16_t c = rgb_mix(C_BLACK, i & 1u ? cold : hot,
+                                 (uint32_t)(pulse * (0.45f + 0.55f * p->drive) * 255.0f));
+            int32_t x0 = cx + st_round(brk_sin_turns(a + 0.25f) * rx * inner + pan);
+            int32_t y0 = cy + st_round(brk_sin_turns(a) * ry * inner - pan * 0.18f);
+            int32_t x1 = cx + st_round(brk_sin_turns(a + 0.25f) * rx * outer + pan);
+            int32_t y1 = cy + st_round(brk_sin_turns(a) * ry * outer - pan * 0.18f);
+            dub_view_line(x0, y0, x1, y1, c, lower);
+            if (i % 3u == 0u)
+                dub_view_disc(x1, y1, p->drive > 0.65f ? 2 : 1, c, lower);
+        }
+        dub_view_disc(cx, cy, 3 + (int32_t)(mix_gain * 2.0f + level * 4.0f + p->drive * 2.0f),
+                      p->freeze ? C_WHITE : rgb_mix(C_BLACK, hot, (uint32_t)(mix_gain * utility_gain * 255.0f)), lower);
         dub_view_rect(4, 86, 232, 3, C_BLOCK, lower);
         dub_view_rect(4, 86, (int32_t)(232.0f * level), 3, p->freeze ? C_WHITE : warm, lower);
     }

@@ -76,6 +76,10 @@ expect fx_type 9
 expect fx_page 0
 expect dub_preset 0
 shot v_dub_preset.png
+# K4 MIX is available on the first DUB page, as on other effects.
+turn K4 -5 10
+wait 100
+shot v_dub_preset_mix.png
 turn K1 1 10
 wait 100
 expect fx_type 9

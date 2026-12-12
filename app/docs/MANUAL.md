@@ -694,7 +694,7 @@ kick's low end on SLICE KICK+SNR, or put MOD's ENV on its threshold.
 Its parts are PRESET, CORE (TIME, FEEDBACK, TONE, MIX), COLOR, MOTION and UTILITY. PRESET is first. Its body is the
 live echo visual over the whole of the DUB's view, with the selected sound's name on it (CLASSIC DUB first; `*` once
 edited) and the visual in that sound's own colours; **K1** picks a sound, and its value shows the full preset name on
-the left, under the knob's name. K2–K4 are inactive. On CORE, turn TIME below 1/16 for stepped short times from 80 ms down to
+the left, under the knob's name. **K4** sets MIX on PRESET as well as CORE. K2–K3 are inactive. On CORE, turn TIME below 1/16 for stepped short times from 80 ms down to
 1 ms. The PRESETS encoder keeps cycling the slot's effect like it does for
 other FX slots, and **SEL + PRESETS** still picks the pattern.
 Its MIX is a send, as DELAY's always was: the sound passes untouched, MIX is how much of it goes into the echoes, and

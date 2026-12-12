@@ -420,7 +420,7 @@ MORE is not a generic fourth knob page. Each effect supplies up to four addition
 | RING MOD | WAVE | MODE | inactive | MIX |
 | TREMOLO | SHAPE | SMOOTH | inactive | MIX |
 | REVERB | WIDTH | LOW CUT | MOD | DIFFUSE |
-| DUB PRESET | Selected preset's full name | — | — | — |
+| DUB PRESET | Selected preset's full name | inactive | inactive | MIX |
 | DUB COLOR | DRIVE | WIDTH | FILTER (OFF / LOW-PASS / HIGH-PASS) | CUTOFF |
 | DUB MOTION | MOD RATE | MOD DEPTH | FB PAN | FREEZE |
 | DUB UTILITY | SAFE | INPUT | OUTPUT | DUCK |
