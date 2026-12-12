@@ -6,22 +6,21 @@ tap PLAY
 wait 400
 tap FX
 wait 200
+# The default chain is empty: load its effects explicitly before capturing their pages.
+turn PRESET 2 10
+wait 100
 # slot 1 CRUNCH: on, its view
-press SEL
-tap FX
-release SEL
 expect fx_on 1
 turn K1 10 10
 wait 600
 shot v_crunch.png
-# FILTER (slot 2): on, resonant, then its MOD: depth up on the cutoff at 1/4
 tap FX
 wait 100
 expect fx_focus 1
 expect fx_page 0
-press SEL
-tap FX
-release SEL
+turn PRESET 1 10
+wait 100
+# FILTER (slot 2): on, resonant, then its MOD: depth up on the cutoff at 1/4
 turn K2 25 10
 turn SELECT 1 10
 wait 100
@@ -39,9 +38,8 @@ wait 100
 expect fx_focus 2
 expect fx_page 0
 # FLANGER (slot 3) on
-press SEL
-tap FX
-release SEL
+turn PRESET 5 10
+wait 100
 turn K3 6 10
 wait 600
 shot v_flanger.png
@@ -49,9 +47,9 @@ shot v_flanger.png
 tap FX
 wait 100
 expect fx_focus 3
-press SEL
-tap FX
-release SEL
+# Start slot 4 at RING MOD, then audition the library through DRIVE to DUB.
+turn PRESET 6 10
+wait 100
 turn PRESET -3 10
 wait 600
 shot v_drive.png
@@ -78,6 +76,10 @@ expect fx_type 9
 expect fx_page 0
 expect dub_preset 0
 shot v_dub_preset.png
+# K4 MIX is available on the first DUB page, as on other effects.
+turn K4 -5 10
+wait 100
+shot v_dub_preset_mix.png
 turn K1 1 10
 wait 100
 expect fx_type 9
@@ -86,6 +88,7 @@ shot v_dub_preset_selected.png
 turn SELECT 1 10
 wait 100
 expect fx_page 1
+shot v_dub_core.png
 # Below 1/16, TIME offers short stepped millisecond delays.
 turn K1 -3 10
 wait 100
@@ -93,7 +96,24 @@ shot v_dub_80ms.png
 turn K1 -17 10
 wait 100
 shot v_dub_1ms.png
-turn SELECT -1 10
+turn SELECT 1 10
+wait 100
+expect fx_page 2
+turn K3 1 10
+turn K4 14 10
+tap PLAY
+wait 500
+shot v_dub_color.png
+tap PLAY
+turn SELECT 1 10
+wait 100
+expect fx_page 3
+shot v_dub_motion.png
+turn SELECT 1 10
+wait 100
+expect fx_page 4
+shot v_dub_utility.png
+turn SELECT -4 10
 wait 100
 expect fx_page 0
 turn PRESET 1 10

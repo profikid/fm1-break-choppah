@@ -31,14 +31,18 @@ BRK_INL float soft(float x) { return x / (1.0f + brk_absf(x)); }
 static volatile float p_bpm = 170.0f;
 typedef struct { float ic1, ic2; } svf_t;  /* a TPT state-variable filter (Simper) */
 typedef struct { float a1, a2, a3, k; } svf_c;
+BRK_INL float svf_run(svf_t *s, const svf_c *c, float x, float *lp);
 typedef struct {
-    float lp_l, lp_r, cut, y_l, y_r, yo_l, yo_r, in_prev;
+    float lp_l, lp_r;
+    svf_t filter;
+    float y_l, y_r, yo_l, yo_r, in_prev;
     float time_s, fb_s, tone_s, mix_s, input_s, output_s, drive_s, width_s, freeze_s, duck, phase, meter;
     uint32_t w, fill, quiet;             /* the next frame written; frames written since the line was placed; silent
                                           * frames written in a row */
     uint8_t odd;
 } dl_state_t;
 #define DL_MIN_FRAMES 22.05f             /* 1 ms at the DUB line's 22.05 kHz rate */
+#define DL_FILTER_RESONANCE 0.42f        /* linked to CUTOFF; Q is about 0.86 */
 
 static volatile brk_fx_t p_fx;
 static volatile float p_wet_override = -1.0f; /* session performance macro; negative follows the saved FX setting */
@@ -341,7 +345,8 @@ void brk_fx_dub_preset(uint32_t id, brk_dub_params_t *out)
     }
 }
 typedef struct {
-    float time, fb, tone, mix, input, output, drive, width, cutoff_coef, mod_rate, mod_depth, feedback_pan, duck;
+    float time, fb, tone, mix, input, output, drive, width, mod_rate, mod_depth, feedback_pan, duck;
+    svf_c filter;
     uint8_t filter_mode, freeze, safe, capped;
 } dl_c_t;
 typedef struct { dl_state_t s; dl_c_t c; int16_t *buf; uint32_t n; } dub_t;   /* n: the line's frames of two */
@@ -375,7 +380,7 @@ BRK_INL float dl_sat(float x, float drive, float makeup, float w, float f)
 
 BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, float x, float *yl, float *yr)
 {
-    float ol, or_, mid, side, fb, pan, drive, makeup, input, rl, rr, fr;
+    float ol, or_, mid, side, fb, pan, drive, makeup, input, rl, rr, fr, lp;
     if (!buf || n < 64u) {
         *yl = *yr = 0.0f;
         return;
@@ -404,10 +409,11 @@ BRK_INL void dl_tick(const dl_c_t *c, dl_state_t *s, int16_t *buf, uint32_t n, f
     or_ = s->lp_r + (rr - s->lp_r) * s->freeze_s;
     fr = or_;                            /* the filter in the feedback (right into left): each round darker or thinner */
     if (c->filter_mode) {
-        s->cut += (or_ - s->cut) * c->cutoff_coef;
-        fr = c->filter_mode == 1u ? s->cut : or_ - s->cut;
+        float hp = svf_run(&s->filter, &c->filter, or_, &lp);
+        fr = c->filter_mode == 1u ? lp : hp;
         fr += (or_ - fr) * s->freeze_s;
-    }
+    } else
+        s->filter = (svf_t){0};
     fb = s->fb_s + (0.9992f - s->fb_s) * s->freeze_s;
     if (c->safe && s->freeze_s < 0.5f && fb > 0.95f)
         fb = 0.95f;
@@ -473,6 +479,7 @@ BRK_COLD static float dub_want(const brk_dub_params_t *p)   /* the time asked fo
 BRK_COLD static void dl_settings(dl_c_t *c, const brk_dub_params_t *p, uint32_t n)
 {
     float want = dub_want(p), tone = brk_clampf(p->tone, 0.0f, 1.0f);
+    float cutoff = 40.0f * c_exp2(brk_clampf(p->cutoff, 0.0f, 1.0f) * 7.6439f);
     c->time = brk_clampf(want, DL_MIN_FRAMES, n > 36u ? (float)(n - 4u) : 32.0f);
     c->capped = (uint8_t)(want > c->time + 1.0f);
     c->fb = brk_clampf(p->feedback, 0.0f, 0.98f);
@@ -482,8 +489,13 @@ BRK_COLD static void dl_settings(dl_c_t *c, const brk_dub_params_t *p, uint32_t 
     c->output = 2.0f * brk_clampf(p->output, 0.0f, 1.0f);
     c->drive = brk_clampf(p->drive, 0.0f, 1.0f);
     c->width = brk_clampf(p->width, 0.0f, 1.0f);
-    c->cutoff_coef = brk_clampf(6.2832f * (40.0f * c_exp2(brk_clampf(p->cutoff, 0.0f, 1.0f) * 7.6439f)) / 22050.0f,
-                                0.002f, 0.92f);
+    {
+        float g = c_tan_pi(brk_clampf(cutoff, 40.0f, 10000.0f) / 22050.0f);
+        c->filter.k = 2.0f - 2.0f * DL_FILTER_RESONANCE;
+        c->filter.a1 = 1.0f / (1.0f + g * (g + c->filter.k));
+        c->filter.a2 = g * c->filter.a1;
+        c->filter.a3 = g * c->filter.a2;
+    }
     c->mod_rate = 0.05f * c_exp2(brk_clampf(p->mod_rate, 0.0f, 1.0f) * 7.3219f);
     c->mod_depth = brk_clampf(p->mod_depth, 0.0f, 1.0f);
     c->feedback_pan = brk_clampf(p->feedback_pan, 0.0f, 1.0f);
@@ -507,8 +519,8 @@ void brk_fx_delay_buffer(int16_t *buf, uint32_t n)
     dub_mem = (int16_t *)(a + head);
     dub_total = (n - (uint32_t)((uintptr_t)dub_mem - (uintptr_t)buf) / 2u) / 2u;
     dub = (dub_t *)a;                    /* fixed halves: the chain's from the head, the pad's to the tail */
-    dub[BRK_DUB_CHAIN] = (dub_t){0};
-    dub[BRK_DUB_PAD] = (dub_t){0};
+    dub[BRK_DUB_CHAIN] = (dub_t){.s = {0}, .c = {0}, .buf = 0, .n = 0u};
+    dub[BRK_DUB_PAD] = (dub_t){.s = {0}, .c = {0}, .buf = 0, .n = 0u};
     dub[BRK_DUB_CHAIN].buf = dub_mem;
     dub[BRK_DUB_PAD].buf = dub_mem + 2u * (dub_total / 2u);
     dub[BRK_DUB_CHAIN].n = dub[BRK_DUB_PAD].n = dub_total / 2u;

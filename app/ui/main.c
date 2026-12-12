@@ -1826,9 +1826,9 @@ static void help_context(char *t)
     t[0] = 0;
     text_cat(t, PAGE_TITLE[ui.page % NPAGES]);
     if (ui.page == PG_SPLIT && sp_b()) {
-        text_cat(t, " / SPLIT B");
+        text_cat(t, ", SPLIT B");
     } else if (home_page()) {
-        text_cat(t, " / ");
+        text_cat(t, ", ");
         text_cat(t, HS_NAME[home_sec()]);
     } else if (ui.page == PG_FX) {
         text_cat(t, ui.fx_chain ? " CHAIN" : " SLOT ");
@@ -1842,21 +1842,21 @@ static void help_context(char *t)
             }
         }
     } else if (ui.page == PG_GLOBAL) {
-        text_cat(t, " / ");
+        text_cat(t, ", ");
         text_cat(t, GPART[ui.gpage % GPARTS]);
     } else if (ui.page == PG_MIX) {
-        text_cat(t, " / ");
+        text_cat(t, ", ");
         text_cat(t, ui.mpage == 1u ? "ROUTE" : ui.mpage == 2u ? "GROOVE" : "LEVELS");
     } else if (ui.page == PG_SEQ) {
-        text_cat(t, " / ");
+        text_cat(t, ", ");
         text_cat(t, SEQ_LANE_NAME[ui.seq_lane % NSEQL]);
     } else if (ui.page == PG_EDIT) {
-        text_cat(t, " / ");
+        text_cat(t, ", ");
         text_cat(t, ed.lvl == ED_SESSION ? "SESSION" : ed.lvl == ED_PATTERN ? "PATTERN" :
                     ed.lvl == ED_BAR ? "BAR" : "EVENT");
     } else if (ui.page == PG_ARP) {
-        text_cat(t, arp_kind == AK_PAD ? " / PAD" : arp_kind == AK_LOOP ? " / LOOP" :
-                    arp_kind == AK_SHOT ? " / SHOT" : " / KEY");
+        text_cat(t, arp_kind == AK_PAD ? ", PAD" : arp_kind == AK_LOOP ? ", LOOP" :
+                    arp_kind == AK_SHOT ? ", SHOT" : ", KEY");
     }
 }
 
@@ -2131,7 +2131,7 @@ static void draw_foot(const brk_status_t *st)
         vc = foot_knob_value_color(state);
         cv_text(4 + (int32_t)i * 60, super ? 0 : 18, &FONT_T, name, nc);
         if (dub_preset && i == 0u)
-            cv_text(120 - text_w(&FONT_T, t) / 2, super ? 12 : 30, &FONT_T, t, vc);
+            cv_text(4 + (int32_t)i * 60, super ? 12 : 30, &FONT_T, t, vc);
         else
             cv_text(4 + (int32_t)i * 60, super ? 12 : 30, &FONT_XS,
                     state == FOOT_UNAVAILABLE ? (ui.page == PG_TAP ? "EXT CLOCK" : "PACK ONLY") : t, vc);
@@ -2199,7 +2199,9 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         else
             sp_cat("MENU");
         sp_cat(". PRESETS: ");
-        if (ui.page == PG_ARP && arp_kind == AK_PAD)
+        if (ui.page == PG_FX)
+            sp_cat("LOADS EFFECT");
+        else if (ui.page == PG_ARP && arp_kind == AK_PAD)
             sp_cat("PAD EFFECT");
         else if (ui.page == PG_ARP)
             sp_cat("LOOP OR SHOT");
@@ -2216,7 +2218,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         if (key_tuned() >= 0)
             sp_cat(" FX CHANGES KEY LOOP OR SLICE FX.");
         else if (ui.page == PG_FX)
-            sp_cat(" FX BYPASSES SLOT.");
+            sp_cat(" FX BYPASSES.");
         else if (ui.page == PG_ARP)
             sp_cat(arp_kind == AK_PAD ? " FX SETS PAD TARGET." : " FX OPENS FX PAGE.");
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
