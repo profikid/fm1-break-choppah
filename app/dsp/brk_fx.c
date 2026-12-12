@@ -41,7 +41,7 @@ typedef struct {
                                           * frames written in a row */
     uint8_t odd;
 } dl_state_t;
-#define DL_MIN_FRAMES 22.05f             /* 1 ms at the DUB line's 22.05 kHz rate */
+#define DL_MIN_FRAMES 2.205f              /* 0.1 ms; dl_read interpolates between delay-line samples */
 #define DL_FILTER_RESONANCE 0.42f        /* linked to CUTOFF; Q is about 0.86 */
 
 static volatile brk_fx_t p_fx;
@@ -60,8 +60,10 @@ const char *const BRK_BG_ROLE_NAME[BRK_BG_ROLES] = {"KICK", "SNARE", "HAT", "PER
 const uint8_t BRK_BG_ROLE[BRK_BG_ROLES] = {1u, 2u, 4u, 8u, 3u, 6u, 15u};   /* (1 << ROLE_KICK ...) */
 const char *const BRK_DLY_DIV_NAME[BRK_DLY_DIVS] = {"1/16", "1/8", "3/16", "1/4", "3/8", "1/2", "1/8T", "1/4T"};
 static const float DLY_STEPS[BRK_DLY_DIVS] = {1.0f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f, 4.0f / 3.0f, 8.0f / 3.0f};
-const uint16_t BRK_DUB_MS[BRK_DUB_MS_COUNT] = {1u, 2u, 3u, 4u, 5u, 6u, 8u, 10u, 12u,
-                                                15u, 18u, 22u, 27u, 33u, 40u, 50u, 60u, 80u};
+/* Tenths of a millisecond. Keep the first 18 entries stable: saved division IDs use their indices.
+ * The new 0.1 ms choice is appended so existing presets retain their exact delay times. */
+const uint16_t BRK_DUB_MS[BRK_DUB_MS_COUNT] = {10u, 20u, 30u, 40u, 50u, 60u, 80u, 100u, 120u,
+                                                150u, 180u, 220u, 270u, 330u, 400u, 500u, 600u, 800u, 1u};
 const char *const BRK_TREM_DIV_NAME[BRK_TREM_DIVS] = {"1/2", "1/4", "1/8", "1/16", "1/32", "1/8T"};
 static const float TREM_STEPS[BRK_TREM_DIVS] = {8.0f, 4.0f, 2.0f, 1.0f, 0.5f, 4.0f / 3.0f};   /* 16ths a cycle */
 
@@ -472,7 +474,7 @@ BRK_AUDIO_RAM BRK_SIZE_OPT static void dl_run(const dl_c_t *c, dl_state_t *s, in
 BRK_COLD static float dub_want(const brk_dub_params_t *p)   /* the time asked for, frames at 22.05 kHz */
 {
     if (p->division >= BRK_DLY_DIVS)
-        return p->division < BRK_DUB_DIV_CHOICES ? (float)BRK_DUB_MS[p->division - BRK_DLY_DIVS] * 22.05f :
+        return p->division < BRK_DUB_DIV_CHOICES ? (float)BRK_DUB_MS[p->division - BRK_DLY_DIVS] * 2.205f :
                22050.0f * 60.0f / (p_bpm * 4.0f);
     return DLY_STEPS[p->division] * 22050.0f * 60.0f / (p_bpm * 4.0f);
 }
