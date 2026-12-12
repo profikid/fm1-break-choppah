@@ -99,7 +99,12 @@ shot v_dub_1ms.png
 turn SELECT 1 10
 wait 100
 expect fx_page 2
+turn K3 1 10
+turn K4 14 10
+tap PLAY
+wait 500
 shot v_dub_color.png
+tap PLAY
 turn SELECT 1 10
 wait 100
 expect fx_page 3

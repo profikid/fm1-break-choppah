@@ -1384,8 +1384,9 @@ static void dub_visual(uint32_t slot, uint32_t now, uint32_t lower)
     int inst = dub_inst(slot);
     float level = inst >= 0 ? brk_clampf(brk_fx_dub_level((uint32_t)inst), 0.0f, 1.0f) : 0.0f;
     float time_shape = brk_clampf((float)p->division / (float)(BRK_DUB_DIV_CHOICES - 1u), 0.0f, 1.0f);
-    float phase = p->freeze ? 0.0f : (float)now * (0.000002f + p->mod_rate * 0.000014f);
+    float phase = p->freeze ? 0.0f : (float)now * (0.000025f + p->mod_rate * 0.000075f);
     float wobble = p->freeze ? 0.0f : p->mod_depth * brk_sin_turns(phase * 0.31f);
+    float orbit, burst = brk_clampf(level * 4.0f, 0.0f, 1.0f);
     uint32_t twist_age = now - dub_twist_at;
     float twist = dub_twist_active && twist_age < 850u ? 1.0f - (float)twist_age * (1.0f / 850.0f) : 0.0f;
     float mix_gain = 0.2f + 0.8f * p->mix;
@@ -1414,6 +1415,7 @@ static void dub_visual(uint32_t slot, uint32_t now, uint32_t lower)
     hot = rgb_mix(hot, flash, (uint32_t)(twist * 210.0f));
     cold = rgb_mix(cold, flash, (uint32_t)(twist * 210.0f));
     phase += twist * (float)((dub_twist_seed >> 16u) & 15u) * 0.012f;
+    orbit = phase * (0.7f + 1.1f * p->mod_rate);
     dub_view_text(4, 0, &FONT_XS, name, C_AMB, lower);
     if (dub_is_edited(slot))
         dub_view_text(4 + text_w(&FONT_XS, name), 0, &FONT_XS, "*", C_AMB, lower);
@@ -1446,14 +1448,14 @@ static void dub_visual(uint32_t slot, uint32_t now, uint32_t lower)
                                        (p->safe ? 190.0f : 230.0f));
             c = rgb_mix(C_BLACK, c, glow);
             for (j = 0; j < 128; j++) {
-                float a = (float)j * (1.0f / 128.0f) + phase * 0.018f * (float)(ring + 1);
+                float a = (float)j * (1.0f / 128.0f) + orbit * (1.0f + 0.14f * (float)ring);
                 dub_view_dot(cx + st_round(brk_sin_turns(a + 0.25f) * rx * s * breathe),
                              cy + st_round(brk_sin_turns(a) * ry * s * breathe), c, lower);
             }
         }
         for (i = 0; i < echoes; i++) {
             float decay = 1.0f, gap = 0.08f + time_shape * 0.2f;
-            float a = phase * 0.04f + (float)i * gap + pan * 0.001f;
+            float a = orbit + (float)i * gap + pan * 0.001f;
             float tone = p->tone + (1.0f - p->tone) * (1.0f - (float)i / (float)echoes);
             uint16_t c = i & 1u ? cold : hot;
             int32_t q;
@@ -1469,14 +1471,17 @@ static void dub_visual(uint32_t slot, uint32_t now, uint32_t lower)
             {
                 int32_t ex = cx + st_round(brk_sin_turns(a + 0.25f) * (float)(rx + 4) + pan);
                 int32_t ey = cy + st_round(brk_sin_turns(a) * (float)(ry + 4) - pan * 0.18f);
-                int32_t eh = 2 + (int32_t)(5.0f * decay * tone * mix_gain);
-                dub_view_line(ex - 2, ey, ex + 2, ey + (int32_t)(p->mod_depth * 2.0f), c, lower);
-                dub_view_rect(ex - 1, ey - eh / 2, 3, eh, c, lower);
+                int32_t marker = 1 + (int32_t)(3.0f * decay * tone * mix_gain);
+                int32_t tx = cx + st_round(brk_sin_turns(a - gap * 0.12f + 0.25f) * (float)(rx + 4) + pan);
+                int32_t ty = cy + st_round(brk_sin_turns(a - gap * 0.12f) * (float)(ry + 4) - pan * 0.18f);
+                dub_view_line(tx, ty, ex, ey, rgb_mix(C_BLACK, c, 100u), lower);
+                dub_view_line(ex - 3, ey, ex + 3, ey + (int32_t)(p->mod_depth * 2.0f), c, lower);
+                dub_view_disc(ex, ey, marker, c, lower);
             }
         }
         for (i = 0; i < sparks; i++) {
-            float a = (float)i / (float)sparks + phase * 0.045f;
-            float pulse = p->freeze ? 1.0f : 0.35f + 0.65f * (0.5f + 0.5f * brk_sin_turns(phase * 0.5f + (float)i * 0.13f));
+            float a = (float)i / (float)sparks + orbit * 0.045f;
+            float pulse = p->freeze ? 1.0f : 0.35f + 0.65f * (0.5f + 0.5f * brk_sin_turns(orbit * 0.5f + (float)i * 0.13f));
             float inner = 0.76f + p->mod_depth * 0.06f;
             float outer = 0.88f + p->drive * 0.1f + pulse * 0.035f;
             uint16_t c = rgb_mix(C_BLACK, i & 1u ? cold : hot,
@@ -1489,7 +1494,31 @@ static void dub_visual(uint32_t slot, uint32_t now, uint32_t lower)
             if (i % 3u == 0u)
                 dub_view_disc(x1, y1, p->drive > 0.65f ? 2 : 1, c, lower);
         }
-        dub_view_disc(cx, cy, 3 + (int32_t)(mix_gain * 2.0f + level * 4.0f + p->drive * 2.0f),
+        if (p->filter_mode) {             /* the resonant peak follows CUTOFF around the outer orbit */
+            float a = 0.08f + 0.84f * p->cutoff + orbit * 0.025f;
+            float pulse = 0.58f + 0.42f * brk_sin_turns(orbit * 0.3f + p->cutoff * 0.25f);
+            uint16_t pc = p->filter_mode == 1u ? cold : hot;
+            int32_t px = cx + st_round(brk_sin_turns(a + 0.25f) * rx * 0.92f);
+            int32_t py = cy + st_round(brk_sin_turns(a) * ry * 0.92f);
+            pc = rgb_mix(C_BLACK, pc, (uint32_t)(pulse * 230.0f));
+            dub_view_line(px - 5, py - 3, px + 5, py + 3, pc, lower);
+            dub_view_disc(px, py, 2 + (int32_t)(2.0f * pulse), C_WHITE, lower);
+        }
+        if (burst > 0.025f) {             /* each wet echo kicks a short radial burst from the orbit */
+            for (i = 0; i < 12u; i++) {
+                float a = (float)i * (1.0f / 12.0f) + orbit * 0.06f;
+                float pulse = 0.35f + 0.65f * (0.5f + 0.5f * brk_sin_turns((float)now * 0.0015f + a));
+                float inner = 0.84f, outer = inner + burst * (0.025f + 0.12f * pulse);
+                uint16_t c = rgb_mix(C_BLACK, i & 1u ? cold : hot,
+                                     (uint32_t)(burst * (0.28f + 0.72f * pulse) * 255.0f));
+                int32_t x0 = cx + st_round(brk_sin_turns(a + 0.25f) * rx * inner);
+                int32_t y0 = cy + st_round(brk_sin_turns(a) * ry * inner);
+                int32_t x1 = cx + st_round(brk_sin_turns(a + 0.25f) * rx * outer);
+                int32_t y1 = cy + st_round(brk_sin_turns(a) * ry * outer);
+                dub_view_line(x0, y0, x1, y1, c, lower);
+            }
+        }
+        dub_view_disc(cx, cy, 3 + (int32_t)(mix_gain * 2.0f + burst * 4.0f + p->drive * 2.0f),
                       p->freeze ? C_WHITE : rgb_mix(C_BLACK, hot, (uint32_t)(mix_gain * utility_gain * 255.0f)), lower);
         dub_view_rect(4, 86, 232, 3, C_BLOCK, lower);
         dub_view_rect(4, 86, (int32_t)(232.0f * level), 3, p->freeze ? C_WHITE : warm, lower);
