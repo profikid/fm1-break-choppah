@@ -1,4 +1,6 @@
-# CHOPPAH
+# CHOPPAH — Version 2
+
+This is the CHOPPAH 2.0 user manual. It describes the firmware currently on `main`; features that are only specified or proposed are not presented as shipped.
 
 CHOPPAH is a hands-on live breakbeat instrument for the M-VAVE FM-1. **The break is the instrument.** Load a recorded break, play its sixteen slices, reshape playback with performance controls, sequence sample events and perform through the effects. CHOPPAH is sample-only: it does not synthesize drum, bass or synth voices.
 
@@ -26,6 +28,22 @@ CHOPPAH is a hands-on live breakbeat instrument for the M-VAVE FM-1. **The break
 
 ---
 
+## Version 2 at a glance
+
+Since CHOPPAH 1.6, the firmware has grown into a sample-based performance instrument. Version 2 includes:
+
+- A user-break pack workflow, pack themes, per-break loops, overlays, loops and one-shots, plus pack sound and pattern data.
+- A dedicated ARP performance surface and GLO > PACK browser/editor for pack content.
+- A six-slot FX chain, BAND GATE, expanded TAPE characters, independent DUB delay engines and per-source routing.
+- A recorder/session editor with overdub, replace, punch, count-in, MIDI capture and a 128-bar overview.
+- HOME's PERFORM / SPLIT / GENERATOR / pack-only LOOP workflow, plus chromatic GLITCH-pad mode.
+- GLOBAL's MIDI clock follow (including FOLLOW X2), explicit two-CHOPPAH LINK approval, pitch modes and voice limits.
+- Screen-reader support, full-screen modifier help, contextual unavailable-state feedback and a numeric BPM header.
+
+This manual describes only functionality present in the current firmware. Live pack loading while playback continues remains a separate 2.0 implementation gate; until it is shipped, stop playback before sending a pack.
+
+---
+
 ## 1. Install
 
 **Try it first:** the emulator runs the same code in the browser, with sound, played with the mouse.
@@ -48,8 +66,9 @@ seconds, or at once on any key, the **slicer view** opens. PLAY on the start scr
 The slicer view, top to bottom:
 
 - **Header:** play or stop, the break's name (a split: both, "AMEN + THINK", alike; long names shorten to their
-  first word), the pattern (P1–P16; "P2>" while P2 waits for the loop's end), and REC while recording. Tempo has
-  its own TAP page; it is not repeated in the shared header.
+  first word), the pattern (P1–P16; "P2>" while P2 waits for the loop's end), REC while recording, and the current
+  numeric tempo at the right. It is labeled BPM for the internal clock and EXT when an external clock owns tempo.
+  TAP remains the tempo-entry page; the readout stays visible on every page.
 - **Tabs:** the button you pressed (as printed on the panel), then the page's parts as tabs, the one you are on lit:
   the button again (or SELECT) goes to the next. On EDIT and FX the part edited shows at the right, "< SUB FX >".
   Opening a page, or turning to another part, says the same in the header for a moment: the button, then the part
@@ -66,16 +85,17 @@ The slicer view, top to bottom:
 - **Pads:** the eleven black-key pads, lit while held.
 - **Knobs:** the page's four knobs and their values.
 
-**Shared control rules.** Every page has four physical knobs, K1–K4, and their assignments are contextual. Read the labels on screen; never assume a knob keeps the same meaning on another page or tab. When a context has more than four meaningful parameters, its primary tab and **MORE** tab are shown together and remain visible; selecting MORE changes the K1–K4 bank, and returning restores the primary bank. The labels and values always describe the active bank. The shared footer greys both the label and value for explicit OFF, NONE, bypassed and unavailable states. Bypassed FX settings remain adjustable; OFF styling is not an automatic lock. Body-level indicators should follow the same distinction without dimming unrelated controls. The enable/bypass control remains available. A greyed control is not the same as a selected control or a parameter set to zero.
+**Shared control rules.** Every page has four physical knobs, K1–K4, and their assignments are contextual. Read the labels on screen; never assume a knob keeps the same meaning on another page or tab. When a context has more than four meaningful parameters, its primary tab and **MORE** tab stay visible; selecting MORE changes the K1–K4 bank. The labels and values always describe the active bank. **OFF, NONE and BYPASS** are subdued; bypassed FX parameters remain adjustable. A control that is unavailable in the current context is identified separately (for example, EXT CLOCK or PACK ONLY) rather than being presented as an ordinary OFF value. The enable/bypass control remains available. A greyed control is not the same as a selected control or a parameter set to zero.
 
-**The rules.** **ALGORITHM changes the break** on every page except EDIT, where it zooms the timeline; while the
-SCRATCH effect pad is held outside EDIT, it becomes the record's jog wheel. Tempo is set on the dedicated **TAP page**;
-its current value stays visible at the header's top right, labeled BPM or EXT when an outside clock owns it.
-**SELECT is the page's menu**: it picks what you edit on the page (an FX slot, a SEQ lane,
-GLOBAL's part, HOME's parts, ARP's black keys). **PRESETS never changes the break**: it picks the FX effect,
-the MIXER route's IN AT, or a pattern on the other pages; with SEL held it keeps the pattern action, except on
-ARP where it selects the shown effect, loop or shot.
-It no longer changes the break. **SEQ is where the pattern is sequenced**
+**The rules.** **ALGORITHM changes the break** on every page except **EDIT** (timeline zoom) and **FX** (moves the
+focused slot one place up or down the chain; the selected slot stays focused). On FX, clockwise moves the slot down
+the chain and counter-clockwise moves it up; the ends do not wrap. While the **SCRATCH** pad is held outside EDIT,
+ALGORITHM is the record's jog wheel. On HOME/SPLIT it changes the break in the half currently being changed by the
+split controls. Tempo is set on the dedicated **TAP page**; its numeric value stays visible at the header's top right,
+labeled BPM or EXT when an outside clock owns it. **SELECT is the page's menu**: it picks what you edit on the page
+(an FX slot, a SEQ lane, GLOBAL's part, HOME's parts, ARP's black keys). **PRESETS does not change the break**: it
+picks the FX effect, the MIXER route's IN AT, or a pattern on the other pages; on ARP it selects the shown effect,
+loop or shot. **SEQ is where the pattern is sequenced**
 (the break's steps and the kick, snare and hat lanes), **EDIT is your recordings** (the session editor: §5); the white keys play slices everywhere but SEQ, EDIT and ENV (tap tempo). **SEL +
 PRESETS is the pattern on every page** but ARP (the shown key's effect, loop or shot). A page's button pressed again is its next part. **Hold SEL** to show the current page's combinations full screen with its shifted knob names and values; release SEL to return. **SEL + ENV** opens a feature guide
 for the current page. It stays open as you navigate, describes each page and section, and closes in place when you press
@@ -89,20 +109,9 @@ FX slot's settings. The control map (§11) shows all of it at once.
 ### The demo
 
 Leave CHOPPAH alone for a minute while it is stopped (three minutes while it plays: the break plays on) and it goes
-into its demo, five scenes of eight seconds each, in time with the tempo (with the break's own beat while it plays):
-
-- **BARS:** the mark's sixteen bars bouncing to an Amen beat, kick low, snare in the middle, hats high.
-- **WAVE:** the break's waveform scrolling under a playhead, a slice chopped out of line on each beat.
-- **TUNNEL:** squares rushing out from the name, a white one every second beat.
-- **WORMHOLE:** a wireframe tube of twisting rings rushing at you, its far end bending round to a glowing core;
-  it lurches forward on each beat.
-- **STARS:** slice blocks flying out of the screen.
-
-The lights play along: a light runs round the buttons, and the keys follow the bars, the playhead, the tunnel
-(outwards from the middle keys), swirl round with the wormhole or twinkle with the stars. Touch any key, button or knob and the page you left comes
+into its demo: **WAVE, TUNNEL and WORMHOLE**, rotating every eight seconds. BARS and STARS are no longer part of the
+idle demo. The lights play along with the active scene. Touch any key, button or knob and the page you left comes
 back. That touch only ends the demo: it doesn't play a slice or start the break.
-
-![The demo's scenes: BARS, WAVE, TUNNEL, WORMHOLE, STARS](img/screen-demo.png "The demo")
 
 ### Screen reader
 
@@ -640,7 +649,10 @@ each slot shows the chain at a glance: amber on, grey bypassed, an outline empty
 
 **SELECT walks one list**, top to bottom: **CHAIN**, then slot 1 and, when it is open, its parts, then slot 2 and
 so on; it stops at either end. On **CHAIN**, K1–K4 are slots 1–4's mixes and **SEL + K1 / K2** slots 5 and 6's
-(the foot names them while SEL is held), so you can balance the whole chain without going into a slot.
+(the foot names them while SEL is held), so you can balance the whole chain without going into a slot. On the FX page,
+ALGORITHM reorders the focused slot: clockwise moves it down, counter-clockwise moves it up. Reordering carries the
+whole slot with it, including its effect, settings, modulation, snapshots and preset; the selected slot remains focused.
+The first and last positions are hard stops, not wraparound.
 
 ![FILTER open in slot 2 on its MOD part: the cutoff swept; CRUNCH on a line, the other slots empty](img/screen-fxchain.png "The FX chain")
 
@@ -709,8 +721,8 @@ other FX slots, and **SEL + PRESETS** still picks the pattern.
 Its MIX is a send, as DELAY's always was: the sound passes untouched, MIX is how much of it goes into the echoes, and
 the echoes come back at full. The chain plays **one DUB**: a second DELAY passes the sound on (`OFF: ONE DUB`); turn
 PRESETS to change its effect. If one DUB is active, trying to add DELAY in another slot skips over DELAY. The slices'
-ECHO and the black keys' DELAY throw into it; with no DUB in the chain they go into the DUB pad's own delay. The chain's DUB and the DUB pad have a fixed
-half of one delay memory each (about 0.34 s): at 170 BPM up to 3/16 (and 1/8T) fits; a longer time is capped, and K1
+ECHO and the black keys' DELAY throw into it; with no DUB in the chain they go into the DUB pad's own delay. The chain's DUB and the DUB pad use independent delay engines, so each keeps its own echoes and settings. Each engine
+has bounded delay memory (about 0.34 s): at 170 BPM up to 3/16 (and 1/8T) fits; a longer time is capped, and K1
 (or the pad's picture) then shows the time it plays in ms. Neither ever moves or cuts the other's echoes. DRIVE
 roughens the repeats without making them louder, so every echo dies away unless FREEZE holds the loop as it is.
 The FILTER sits in the feedback: the first echoes pass it by, and each round after is darker (LOW-PASS) or thinner
@@ -734,9 +746,8 @@ keeps the DUB's own line: its preset number, its `*`, HOLD and `OFF: ONE DUB` (w
 goes over the dry sound. The tail rings on after STOP. There is one: a second REVERB slot passes the sound on. Put it
 late in the chain to reverb the effects before it, or early to crunch or drive the reverb itself.
 
-The chain starts as CRUNCH → FILTER → FLANGER → RING MOD, all bypassed (all folded): SEL + FX switches the one under
-the cursor on.
-CRUNCH used to be HOME's K4; it is slot 1 now.
+The FX chain has **six slots and starts empty**. Add an effect with PRESETS on the selected slot; new effects start
+on. Use SEL + FX to bypass or enable a slot. The chain is saved with SAVE. The default tempo is **160 BPM**.
 
 STOP fades the break out at once (a white key held keeps looping); the reverb's and the dub delay's tails ring on.
 
@@ -773,7 +784,7 @@ beside the picture, the effect's level in and out.
 | DUB MOTION | Mod rate | Mod depth | Feedback pan | Freeze (holds the loop) |
 | DUB UTILITY | Safe (feedback held under 95 %) | Input | Output | Duck (the echoes duck under what plays) |
 | EQ | Low shelf's frequency (40 – 400 Hz) | Mid's Q (0.3 – 4) | High shelf's frequency (2 – 16 kHz) | Level (±12 dB) |
-| TAPE | Flutter | Wow's rate (0.1 – 3 Hz) | Hiss | |
+| TAPE | Flutter | Wow's rate (0.1 – 3 Hz) | Hiss | Character: VINTAGE · WARM · CRUNCH · DUST |
 | CLIP | Bias (lopsided) | Output (−12 … 0 dB) | | |
 | BAND GATE | Range (0 – −60 dB) | Attack (0.1 – 30 ms) | Release (5 – 1000 ms) | Trigger: LEVEL · DUCK · STEP · SLICE |
 
@@ -1029,27 +1040,8 @@ from one FM-1 to the other (LINK, below), or a computer, phone or tablet both ar
 
 <a id="link"></a>
 
-**CONNECT > LINK** (SELECT on from CHANNEL) links this FM-1 to another CHOPPAH, or any Bluetooth MIDI device, with nothing between
-them. **Open LINK on both CHOPPAHs** (Bluetooth on) and they do the rest: each takes turns looking around and making
-itself seen (LOOKING FOR CHOPPAHS), and the first to hear the other links to it, usually within a few seconds. Linked,
-the two agree who leads: **the one that was on LINK first** is LEAD, the other FOLLOW (it says THIS ONE LEADS or THIS
-ONE FOLLOWS; more than a second apart, else they pick one). An FM-1 that isn't on its own LINK page is never linked to
-by itself, so nobody else's FM-1 gets taken over. The left card is this FM-1 (its name, **FM-1 XXXX**, and its role),
-the right the other; the line between them runs dots while looking, dashes while connecting, and turns amber once
-linked, its arrow the clock's way. Not linked, the devices heard are listed under them (K1's marked).
-
-![LINK: looking for the other CHOPPAH, which links by itself](img/screen-link.png "GLOBAL's LINK")
-
-| Knob | Sets | |
-| --- | --- | --- |
-| K1 DEVICE | the list | Pick one by hand (any Bluetooth MIDI device): the list stays while you turn |
-| K2 LINK | right · left | Right links the one K1 picked; left lets go (both sides), and nothing links by itself again until K2 right or LINK is opened again |
-| K3 ROLE | OFF · LEAD · FOLLOW · OWN | LEAD: CLOCK OUT and NOTES OUT on. FOLLOW: CLOCK IN on, and CLOCK OUT too, to pass the clock on over USB. OFF: none of them. OWN: what GLO MIDI and CHANNEL say. Linking on the page sets it for you |
-| K4 AUTO | OFF · ON | Links to the same one again at power-on and whenever it comes back (LINK LOST says when it goes), on any page |
-
-The FM-1's Bluetooth holds one link at a time: linked to another CHOPPAH, it can't also be connected to a computer, phone
-or tablet over Bluetooth (A COMPUTER HOLDS BLUETOOTH says so on LINK: let the computer go, or use USB for it). A FOLLOW passes
-the clock on over USB.
+Use the approval-based two-device LINK procedure described in **GLOBAL > CONNECT > LINK** above. This is not a
+generic Bluetooth MIDI pairing page and does not support a multi-device chain.
 
 ## 8. The Slice Map
 
@@ -1134,7 +1126,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | MIXER / GROOVE | Swing | Inactive | Inactive | Inactive |
 | GLOBAL / MIDI | Clock in | Clock out | Bluetooth | MIDI to |
 | GLOBAL / CHANNEL | MIDI channel | Notes out | CC out | Program change out |
-| GLOBAL / LINK | Device | Link / disconnect | Role | Auto |
+| GLOBAL / LINK | Nearby CHOPPAH | SEL: request / disconnect | Receiver: SEL approve, HOME decline | Lead/follow agreed automatically |
 | GLOBAL / PITCH | Pitch mode | Grain | Snap | Inactive |
 | GLOBAL / VOICES | Loop voices | Shot voices | Loop hold | Inactive |
 | GLOBAL / SYSTEM | Inactive | Inactive | Inactive | Reset all |
