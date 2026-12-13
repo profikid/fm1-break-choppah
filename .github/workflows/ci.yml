@@ -106,13 +106,16 @@ jobs:
           ./build.sh --web
           cp app/build/choppah.fwsc "app/build/choppah-main-${GITHUB_SHA::7}.fwsc"
 
-      # The bleeding edge, for testing on a device before a release: the package of every push to main, kept 30 days
-      # (Actions > the run > Artifacts). Not attested and not a release: releases stay tags (release.yml).
-      - name: Firmware package (bleeding edge)
+      # One immutable build bundle per exact commit: firmware package + this same build's browser emulator.
+      # PR bundles are test artifacts, never beta deployments or releases. The Hub still checks every required
+      # check for this exact head SHA before making either payload available to an administrator.
+      - name: Firmware and emulator build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: choppah-main-${{ github.sha }}
-          path: app/build/choppah-main-*.fwsc
+          name: ${{ github.event_name == 'pull_request' && format('choppah-pr-{0}-{1}', github.event.pull_request.number, github.sha) || format('choppah-main-{0}', github.sha) }}
+          path: |
+            app/build/choppah-main-*.fwsc
+            app/build/emu/**
           if-no-files-found: error
           retention-days: 30
 
