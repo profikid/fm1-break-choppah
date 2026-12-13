@@ -139,12 +139,15 @@ jobs:
             -H "X-PR-Number: $PR_NUMBER" -H "X-PR-Head-Sha: $PR_HEAD_SHA" -H "X-PR-Artifact: firmware" \
             -H "Content-Type: application/octet-stream" --data-binary @app/build/choppah.fwsc \
             https://choppah.app/api/pr-builds/upload
-          (cd app/build/emu && find . -type f ! -path './o2/*' ! -path './web/*' ! -name '*.o' | sed 's|^./||' | sort > /tmp/choppah-pr-emu-files.txt)
+          rm -rf build/pr_site && mkdir -p build/pr_site
+          cp -r app/build/emu build/pr_site/emu
+          /usr/bin/python3 -c 'import sys; sys.path.insert(0, "tools"); import site_style; from pathlib import Path; site_style.emu(Path("build/pr_site"))'
+          (cd build/pr_site/emu && find . -type f ! -path './o2/*' ! -path './web/*' ! -name '*.o' | sed 's|^./||' | sort > /tmp/choppah-pr-emu-files.txt)
           while IFS= read -r f; do
             curl -sSf -X PUT -H "Authorization: Bearer $T" -H "X-Hub: 1" \
               -H "X-PR-Number: $PR_NUMBER" -H "X-PR-Head-Sha: $PR_HEAD_SHA" \
               -H "X-PR-Artifact: emulator-file" -H "X-PR-Path: $f" \
-              -H "Content-Type: application/octet-stream" --data-binary @"app/build/emu/$f" \
+              -H "Content-Type: application/octet-stream" --data-binary @"build/pr_site/emu/$f" \
               https://choppah.app/api/pr-builds/upload
           done < /tmp/choppah-pr-emu-files.txt
           jq -Rn '{files: [inputs]}' /tmp/choppah-pr-emu-files.txt | curl -sSf -X PUT \
