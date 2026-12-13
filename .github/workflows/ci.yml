@@ -127,6 +127,7 @@ jobs:
       # this PR number and its exact current head SHA. It stores test artifacts, never deployment credentials.
       - name: Publish PR firmware and emulator to the Hub
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
