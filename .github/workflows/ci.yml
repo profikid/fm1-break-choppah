@@ -104,7 +104,11 @@ jobs:
           printf '#ifndef APP_VERSION\n#define APP_VERSION "%s-beta (%s)"\n#endif\n' "$V" "${GITHUB_SHA::7}" > app/build_version.h
           ./build.sh
           ./build.sh --web
-          cp app/build/choppah.fwsc "app/build/choppah-main-${GITHUB_SHA::7}.fwsc"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            cp app/build/choppah.fwsc "app/build/choppah-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}.fwsc"
+          else
+            cp app/build/choppah.fwsc "app/build/choppah-main-${GITHUB_SHA::7}.fwsc"
+          fi
 
       # One immutable build bundle per exact commit: firmware package + this same build's browser emulator.
       # PR bundles are test artifacts, never beta deployments or releases. The Hub still checks every required
@@ -112,12 +116,33 @@ jobs:
       - name: Firmware and emulator build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.event_name == 'pull_request' && format('choppah-pr-{0}-{1}', github.event.pull_request.number, github.sha) || format('choppah-main-{0}', github.sha) }}
+          name: ${{ github.event_name == 'pull_request' && format('choppah-pr-{0}-{1}', github.event.pull_request.number, github.event.pull_request.head.sha) || format('choppah-main-{0}', github.sha) }}
           path: |
-            app/build/choppah-main-*.fwsc
+            app/build/choppah-*.fwsc
             app/build/emu/**
           if-no-files-found: error
           retention-days: 30
+
+      # PR builds go to the Hub using this run's short-lived OIDC token. The Hub accepts only this repo/workflow,
+      # this PR number and its exact current head SHA. It stores test artifacts, never deployment credentials.
+      - name: Publish PR firmware and emulator to the Hub
+        if: github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          T="$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+                 "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://choppah.app" | jq -r .value)"
+          curl -sSf -X PUT -H "Authorization: Bearer $T" -H "X-Hub: 1" \
+            -H "X-PR-Number: $PR_NUMBER" -H "X-PR-Head-Sha: $PR_HEAD_SHA" -H "X-PR-Artifact: firmware" \
+            -H "Content-Type: application/octet-stream" --data-binary @app/build/choppah.fwsc \
+            https://choppah.app/api/pr-builds/upload
+          (cd app/build && zip -qr /tmp/choppah-pr-emulator.zip emu)
+          curl -sSf -X PUT -H "Authorization: Bearer $T" -H "X-Hub: 1" \
+            -H "X-PR-Number: $PR_NUMBER" -H "X-PR-Head-Sha: $PR_HEAD_SHA" -H "X-PR-Artifact: emulator" \
+            -H "Content-Type: application/zip" --data-binary @/tmp/choppah-pr-emulator.zip \
+            https://choppah.app/api/pr-builds/upload
 
       # choppah.app/beta follows main: this run's package, once it has built and passed the tests above, sent with the
       # run's own GitHub OIDC token (no secret: choppah-hub's src/beta.js checks GitHub's signature, this repository,
