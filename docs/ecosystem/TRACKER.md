@@ -70,3 +70,12 @@ At least four further distinct requests are included in the prior ≥8 total but
 - **Metrics:** current repository search snapshot for the original returned 26 stars and 4 forks (retrieved 2026-12-13); no comparable verified watcher/download/install deltas for every derivative were available. Do not compare this GitHub snapshot directly with catalogue install counters.
 - **Lineage:** KUBYZ BREAKER remains the only newly recorded lineage addition from the prior run; no new derivative was verified today. Existing direct fork records remain unqualified as active derivatives unless independent divergence/maintenance is evidenced.
 - **Instagram limitation:** only publicly accessible/indexed content is searchable; private accounts, Stories, unindexed Reels and many comments are not covered. YouTube comments are not exhaustively retrievable.
+
+
+### Catalogue metric refresh — 2026-12-13
+
+- The current Firmware Hub CHOPPAH card shows **1,462 installs** and **30 GitHub stars** for CHOPPAH 1.6. Source: https://thefirmwarehub.com/firmware/choppah/ (retrieved 2026-12-13).
+- The current LOAF BREAKER card shows **1,285 installs** and **17 GitHub stars** for 0.9.130. Source: https://thefirmwarehub.com/firmware/loafbreaker/ (retrieved 2026-12-13).
+- The Hub home/index now shows **KUBYZ BREAKER 1.0.4** and **13 installs**; the individual detail card still surfaced 1.0.3 / 3 installs in another indexed snapshot. Treat this as an inconsistent/stale-index discrepancy, not a clean growth calculation. Sources: https://thefirmwarehub.com/ and https://thefirmwarehub.com/firmware/kubyzbreaker/ (retrieved 2026-12-13).
+- GitHub repository search snapshot for the original returned **26 stars and 4 forks**, while the Firmware Hub card reports 30 stars. The sources disagree; preserve source-specific values and do not average them.
+- These are cumulative snapshots, not previous-day deltas. The hub's own “this week” counters on its home page are not a 24-hour measure and are not attributed to unique people/devices.
