@@ -34,6 +34,9 @@ brk_scheduler
 brk_scratch
 brk_voice
 brk_voice_render
+brk_modifier
+brk_pad
+brk_render
 brk_math
 adpcm
 brk_split
