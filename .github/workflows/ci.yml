@@ -98,10 +98,32 @@ jobs:
         if: always()
         env:
           PYTHON: /usr/bin/python3
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          PR_TITLE: ${{ github.event.pull_request.title || '' }}
         run: |
           set -euo pipefail
           V="$(sh scripts/bump_version.sh minor)"
-          printf '#ifndef APP_VERSION\n#define APP_VERSION "%s-beta (%s)"\n#endif\n' "$V" "${GITHUB_SHA::7}" > app/build_version.h
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            BUILD_NAME="PR $PR_NUMBER $PR_TITLE"
+          else
+            BUILD_NAME="$GITHUB_REF_NAME"
+          fi
+          BUILD_NAME="$(
+            printf '%s' "$BUILD_NAME" | LC_ALL=C tr -cs '[:alnum:]' ' ' | awk '
+              {
+                label = ""
+                for (i = 1; i <= NF; i++) {
+                  candidate = label
+                  if (candidate != "") candidate = candidate " "
+                  candidate = candidate $i
+                  if (length(candidate) > 24) break
+                  label = candidate
+                }
+                print label
+              }
+            '
+          )"
+          printf '#ifndef APP_VERSION\n#define APP_VERSION "%s-beta (%s)"\n#endif\n' "$V" "$BUILD_NAME" > app/build_version.h
           ./build.sh
           ./build.sh --web
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
