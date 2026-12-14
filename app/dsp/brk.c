@@ -61,6 +61,7 @@ typedef struct {
     float amp, amp_to, amp_step;
     int32_t slice;
     uint8_t active, loop;
+    uint8_t choke_bypass;                /* a manually played slice stays audible while CHOKE mutes the loop */
     uint8_t wrap;                        /* runs on round the whole loop (playing, forwards) */
     float g_pos[2], g_age;               /* KEEP LENGTH: the two grains' read positions, samples into the cycle */
     float gate_left;                     /* the gate: the break's samples left before it fades (< 0: no gate) */
@@ -395,6 +396,7 @@ static void voice_start_in(voice_t *pv, int *pc, const brk_break_t *b, int32_t s
     *pc ^= 1;
     n = &pv[*pc];
     n->slice = s;
+    n->choke_bypass = 0u;
     n->lo = (float)b->slice[s];
     /* playing, a slice runs on into the next until the next trigger; stopped (free play) it stops at its end */
     n->hi = (float)(p_playing ? b->len : b->slice[s + 1]);
@@ -495,6 +497,7 @@ static void key_begin(lane_t *k, const brk_break_t *b, int32_t s)
     hi = k->lo + k->w > (float)b->len ? (float)b->len : k->lo + k->w;
     voice_start_in(k->pv, k->pc, b, s, rev, rev ? hi - 1.0f : k->lo, k->vel);
     n = &k->pv[*k->pc];
+    n->choke_bypass = 1u;               /* white-key slice hits are live over the muted break */
     n->lo = k->lo;
     if (rev) {                           /* backwards: round the window until the next repeat */
         n->hi = hi;
@@ -1108,6 +1111,8 @@ static void voice_tick(const brk_break_t *b, voice_t *o, float inc, float pf, fl
         o->g_age = age;
     }
     x = voice_fx_run(o, x) * o->amp;     /* the slice's own effect and level, then the voice's fade */
+    if (!o->choke_bypass)
+        x *= choke_amp;
     *acc += x;
     *ea += x * o->echo;
     *va += x * o->verb;
@@ -2162,7 +2167,7 @@ void brk_render(float *out, uint32_t n)
         mute_amp += ((p_mute ? 0.0f : 1.0f) - mute_amp) * 0.02f;   /* (-60 dB in 8 ms) */
         choke_amp += ((((pads_now >> PAD_TAPESTOP) & 1u) && p_ps.stop_mode == STOP_CHOKE ? 0.0f : 1.0f) - choke_amp) * 0.02f;
         {
-            float k = (1.0f / 32768.0f) * gate_amp * mute_amp * choke_amp * (tape < 0.02f ? tape * 50.0f : 1.0f);
+            float k = (1.0f / 32768.0f) * gate_amp * mute_amp * (tape < 0.02f ? tape * 50.0f : 1.0f);
             out[i] = acc * k;
             {
                 float layer = ly_sample(playing, sl, half, tape);
