@@ -1160,9 +1160,9 @@ static void ed_turn(int i, int32_t d)
 }
 
 /* --- the zoomed three-track roll; SUPER uses the header and tab row too. --- */
-#define ED_TRACK_TOP (ed_superzoom() ? 0 : 38)
-#define ED_TRACK_BOTTOM (ed_superzoom() ? 212 : 205)
-#define ED_TRACK_HEAD_OPEN 12
+#define ED_TRACK_TOP (ed_superzoom() ? 0 : 44)
+#define ED_TRACK_BOTTOM (ed_superzoom() ? 212 : 190)
+#define ED_TRACK_HEAD_OPEN 11
 #define ED_TRACK_HEAD_CLOSED 7
 #define ED_TRACK_BODY (ED_TRACK_BOTTOM - ED_TRACK_TOP - ED_TRACK_HEAD_OPEN - 2 * ED_TRACK_HEAD_CLOSED)
 #define ED_GRID_X 34
