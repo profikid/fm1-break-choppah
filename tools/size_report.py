@@ -50,7 +50,10 @@ FAMILIES = [   # (family, regex on the symbol's name), first match wins
 ]
 
 
-RAM_ONLY = (".bss", ".pool", ".noinit", ".cache_ram", ".sbss", ".stack", ".heap")   # no bytes in the image
+# Sections whose VMA is runtime RAM. .data/.app_ram/.ram_text may have a flash load
+# image too; the packaged image size remains the authority for compressed flash use.
+RAM_ONLY = (".bss", ".pool", ".noinit", ".cache_ram", ".sbss", ".stack", ".heap",
+            ".data", ".sdata", ".tbss", ".tdata", ".app_ram", ".ram_text")
 
 
 def sections(path):
@@ -108,8 +111,12 @@ def main():
     bss = size.get(".data", 0) + size.get(".bss", 0)
     if bss:
         print(f"RAM    .data + .bss {bss:,d} B of {RAM:,d} B: {RAM - bss:,d} B left")
-    if ".pool" in size:
-        print(f"POOL   {size['.pool']:,d} B of {POOL:,d} B: {POOL - size['.pool']:,d} B left (the build wants 8 KB spare)")
+    ram_code = sum(sz for name, sz, _ in secs if name.startswith((".app_ram", ".ram_text")))
+    if ram_code:
+        print(f"RAM CODE  .app_ram + .ram_text {ram_code:,d} B (runtime RAM; load image may be packed)")
+    pool_bytes = sum(sz for name, sz, _ in secs if name == ".pool" or name.startswith(".pool."))
+    if pool_bytes:
+        print(f"POOL   {pool_bytes:,d} B of {POOL:,d} B: {POOL - pool_bytes:,d} B left (the build wants 8 KB spare)")
     print("\nSECTIONS (objdump -h: index, name, size, VMA, LMA, file offset, alignment)")
     for ln in raw:
         print("  " + ln.strip())

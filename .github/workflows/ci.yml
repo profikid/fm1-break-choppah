@@ -124,13 +124,26 @@ jobs:
             '
           )"
           printf '#ifndef APP_VERSION\n#define APP_VERSION "%s-beta (%s)"\n#endif\n' "$V" "$BUILD_NAME" > app/build_version.h
-          ./build.sh
+          ./build.sh 2>&1 | tee app/build/firmware-build.log
           ./build.sh --web
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             cp app/build/choppah.fwsc "app/build/choppah-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}.fwsc"
           else
             cp app/build/choppah.fwsc "app/build/choppah-main-${GITHUB_SHA::7}.fwsc"
           fi
+
+      - name: Firmware RAM and flash report
+        run: |
+          set -euo pipefail
+          OD="$HOME/.jieli/toolchain/common/bin/objdump"
+          "$OD" -h app/build/choppah.elf > app/build/sections.txt
+          "$OD" -t app/build/choppah.elf > app/build/symbols.txt
+          IMG="$(grep -o 'ok    image [0-9]* B' app/build/firmware-build.log | grep -o '[0-9][0-9]*' | head -1 || true)"
+          /usr/bin/python3 tools/size_report.py app/build/sections.txt app/build/symbols.txt "$IMG" "$GITHUB_REF_NAME" \
+            > app/build/choppah-memory-report.txt
+          cat app/build/choppah-memory-report.txt
+      - name: Size report parser tests
+        run: /usr/bin/python3 tests/test_size_report.py
 
       # One immutable build bundle per exact commit: firmware package + this same build's browser emulator.
       # PR bundles are test artifacts, never beta deployments or releases. The Hub still checks every required
@@ -141,6 +154,7 @@ jobs:
           name: ${{ github.event_name == 'pull_request' && format('choppah-pr-{0}-{1}', github.event.pull_request.number, github.event.pull_request.head.sha) || format('choppah-main-{0}', github.sha) }}
           path: |
             app/build/choppah-*.fwsc
+            app/build/choppah-memory-report.txt
             app/build/emu/**
           if-no-files-found: error
           retention-days: 30
