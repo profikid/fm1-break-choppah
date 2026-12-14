@@ -99,7 +99,7 @@ DJ filter on them all; the FM-1's own time: #9.
 
 ## The split's modes (PRD.md S-035..S-041)
 
-Added 30 Nov 2026 (HOME's SPLIT K1 MODE; SEL + K1..K4). HOST 6. The sample work is `app/dsp/brk_split.c`, done once
+Added 30 Nov 2026 (HOME's SPLIT K1 MODE; SEL + K1..K4). HOST 6. The sample work is `app/sdk/src/engine/brk_split.c`, done once
 as a split loads; the PHRASE is the render's (`brk_phrase`). On the device: the load's time at the bar line (two bars
 decoded, as before, plus BEAT's swaps or ROLES' Slice Map, a few ms) is unmeasured.
 
