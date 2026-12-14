@@ -47,7 +47,7 @@ o2 = [
   "sdk/src/engine/adpcm.c",
   "sdk/src/engine/brk_split.c",
 ] # all engine and utility translation units from the pinned CHOPPAH SDK
-o2_cflags = ["-Oz", "-DCHOPPAH_NO_LEGACY_DEFAULT_CONTEXT=1"]            # minimize DSP code size; the app image was 200 B over the FM-1 slot
+o2_cflags = ["-Oz", ""]            # minimize DSP code size; the app image was 200 B over the FM-1 slot
 unity_opt = "z"                # the platform, app and UI at -Oz: smaller
 backup = true                  # backup and restore over USB (fm1-base device/backup.c; app.h APP_BACKUP_OBJS): the hub's
                                # snapshots (choppah.app/hub/snapshots, PRD_PACKS §10.12) and the site's backup page
