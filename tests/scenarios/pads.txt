@@ -177,7 +177,7 @@ wait 250
 turn K2 8 10
 wait 300
 wait 350
-shot p_dub.png
+shot p_dub_duotone.png
 key b10 up
 wait 250
 shot p_after.png

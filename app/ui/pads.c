@@ -946,59 +946,55 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         cv_text(234 - text_w(&FONT_XS, t), 2, &FONT_XS, t, C_WHITE);
         break;
     }
-    case PAD_DUB: {                      /* the pad's own stereo feedback instance */
+    case PAD_DUB: {                      /* blue source transient, amber repeats: pad-only duotone delay view */
         static const float SP[BRK_DLY_DIVS] = {1, 2, 3, 4, 6, 8, 4.0f / 3.0f, 8.0f / 3.0f};
         brk_dub_params_t dp;
         const brk_dub_params_t *d = dub_at(BRK_FX_SLOTS, &dp);
         float tempo = (float)set.tempo_x10 * 0.1f, step_ms = 60000.0f / (tempo * 4.0f);
         float cap = brk_fx_dub_capped_ms(BRK_DUB_PAD);
         float per = cap > 0.0f ? cap : step_ms * SP[d->division % BRK_DLY_DIVS];
-        float ph = per > 1.0f ? (float)(held % (uint32_t)per) / per : 0.0f;
-        float fb = brk_clampf(d->feedback, 0.0f, 0.98f), width = d->width;
-        float motion = brk_sin_turns(ph + (float)held * (0.0001f + d->mod_rate * 0.0006f)) * d->mod_depth;
+        float fb = brk_clampf(d->feedback, 0.0f, 0.98f);
         float level = brk_clampf(brk_fx_dub_level(BRK_DUB_PAD), 0.0f, 1.0f);
-        int32_t pulse = 2 + (int32_t)(5.0f * (0.5f + 0.5f * brk_sin_turns(ph + motion * 0.12f)));
-        int32_t cy = pv_num == 256 ? 48 : 53; /* center of the compact strip; centered after full-screen stretching */
-        int32_t radius = 12 + pulse, ring_mid, ring_outer;
-        uint32_t echoes = 5u;
-        ring_mid = radius + (pv_num == 256 ? 6 : 10);
-        ring_outer = radius + (pv_num == 256 ? 12 : 20);
+        int32_t cy = 55, spacing = 34 + (int32_t)(brk_clampf(per / 344.0f, 0.0f, 1.0f) * 7.0f);
+        uint32_t echoes = 4u;
         if (!brk_fx_dub_available(BRK_DUB_PAD)) {
             cv_text(5, 24, &FONT_XS, "DUB MEMORY UNAVAILABLE", th_warn);
             break;
         }
-        cv_text(5, 24, &FONT_XS, d->freeze ? "FREEZE" : "FEEDBACK", d->freeze ? C_WHITE : C_AMB);
-        pct_text(fb, t);
-        cv_text(234 - text_w(&FONT_XS, t), 24, &FONT_XS, t, C_WHITE);
-        if (cap > 0.0f) {                /* its time longer than its share of the line: the time it plays */
+        cv_text(5, 24, &FONT_XS, d->freeze ? "FREEZE" : "SOURCE", d->freeze ? C_WHITE : C_ICE);
+        cv_text(234 - text_w(&FONT_XS, d->freeze ? "HELD" : "ECHO"), 24, &FONT_XS,
+                d->freeze ? "HELD" : "ECHO", d->freeze ? C_WHITE : C_AMB);
+        t[0] = 0;
+        text_cat(t, "TIME ");
+        text_cat(t, BRK_DLY_DIV_NAME[d->division % BRK_DLY_DIVS]);
+        cv_text(120 - text_w(&FONT_XS, t) / 2, 24, &FONT_XS, t, C_GRAY);
+        if (cap > 0.0f) {
             t[0] = 0;
-            text_cat(t, "TIME ");
-            int_text((int32_t)(cap + 0.5f), t + 5);
+            text_cat(t, "CAP ");
+            int_text((int32_t)(cap + 0.5f), t + 4);
             text_cat(t, "MS");
-            cv_text(120 - text_w(&FONT_XS, t) / 2, 24, &FONT_XS, t, th_warn);
+            cv_text(120 - text_w(&FONT_XS, t) / 2, 35, &FONT_XS, t, th_warn);
         }
-        fx_ring(120, cy, radius, d->freeze ? C_WHITE : C_AMB);
-        fx_ring(120, cy, ring_mid, rgb_mix(C_AMB, C_BLACK, 72u));
-        fx_ring(120, cy, ring_outer, rgb_mix(C_ICE, C_BLACK, 96u));
-        fx_disc(120, cy, 7, d->freeze ? C_WHITE : C_AMB);
-        cv_rect(119, cy - 12, 2, 24, C_WHITE);
+        /* One clear source transient in blue; every repeat is the same hit in amber, quieter each time. */
+        cv_rect(7, cy, 226, 1, C_LINE);
+        fx_echo_slice(s, 8, 38, cy, 26, 1.0f, C_ICE);
         for (i = 0; i < (int32_t)echoes; i++) {
             float decay = 1.0f, brightness;
-            int32_t side = i & 1 ? -1 : 1;
-            int32_t x = 120 + side * (18 + i * 7) + (int32_t)(motion * width * 10.0f);
-            int32_t y = cy + (i & 1 ? -1 : 1) * (6 + (int32_t)(ph * 4.0f));
-            uint16_t col = i & 1 ? C_ICE : C_AMB;
-            int32_t j;
-            for (j = 0; j < i; j++) decay *= fb;
-            brightness = decay * brk_clampf(d->tone + (1.0f - d->tone) * (1.0f - (float)i / (float)echoes), 0.0f, 1.0f);
-            col = rgb_mix(C_BLACK, col, (uint32_t)(brightness * 220.0f));
-            fx_spoke(120, cy, (float)i / (float)echoes + ph * 0.08f, radius - 3, radius + 5, col);
-            fx_echo_slice(s, x - 8, 16, y, 16, brightness, col);
+            int32_t j, x = 54 + i * spacing;
+            uint16_t col;
+            for (j = 0; j <= i; j++) decay *= fb;
+            brightness = decay * brk_clampf(d->tone + (1.0f - d->tone) * (1.0f - (float)i / (float)echoes),
+                                              0.12f, 1.0f);
+            col = rgb_mix(C_BLACK, C_AMB, (uint32_t)(brightness * 220.0f));
+            cv_rect(x + 12, 34, 1, 48, rgb_mix(C_BLACK, C_AMB, (uint32_t)(brightness * 100.0f)));
+            fx_echo_slice(s, x, 25, cy, 21, brightness, col);
+            cv_rect(x + 11, 90, 3, 3, col);
         }
-        cv_rect(5, 90, 230, 3, C_BLOCK);
-        cv_rect(5, 90, (int32_t)(230.0f * level), 3, d->freeze ? C_WHITE : C_AMB);
-        cv_text(5, 72, &FONT_XS, "PING", C_AMB);
-        cv_text(198, 72, &FONT_XS, d->freeze ? "HELD" : "PONG", C_ICE);
+        cv_rect(8, 90, 39, 3, C_ICE);
+        cv_rect(8, 98, 224, 2, C_BLOCK);
+        cv_rect(8, 98, (int32_t)(224.0f * level), 2, d->freeze ? C_WHITE : C_AMB);
+        cv_text(8, 84, &FONT_XS, "DRY", C_ICE);
+        cv_text(208, 84, &FONT_XS, "WET", C_AMB);
         break;
     }
     default: break;

@@ -2674,7 +2674,7 @@ void app_frame(void)
     if (ui.shown != -1) {                /* the animation runs at about 30 frames a second (the held view stays) */
         if (ui.shown == PAD_TAPESTOP)
             ui.reel += 0.06f * st.tape;
-        if (ui.shown >= 0 && !ui.env_hold && now - ui.fx_drawn >= 33u)
+        if (ui.shown >= 0 && !ui.env_hold && now - ui.fx_drawn >= (ui.shown == PAD_DUB ? 16u : 33u))
             ui.redraw |= RG_FX;
         if (!ui.env_hold)
             ui.redraw &= ~(uint8_t)RG_BLOCKS;
@@ -2709,7 +2709,7 @@ void app_frame(void)
     /* The guide replaces the header and tabs while staying over the live page. */
     if (!ui.redraw && !ui.guide_redraw)
         return;
-    if (!ui.env_hold && (ui.redraw & RG_WAVE) && ui.page != PG_TAP && ui.page != PG_ARP && !nowave()) {
+    if (!ui.env_hold && ui.shown != PAD_DUB && (ui.redraw & RG_WAVE) && ui.page != PG_TAP && ui.page != PG_ARP && !nowave()) {
         uint32_t orange = 0u;
         if (ui.page == PG_HOME && set.click && st.playing && wave_click_active && now - wave_click_at < 180u)
             orange = 72u * (180u - (now - wave_click_at)) / 180u;
