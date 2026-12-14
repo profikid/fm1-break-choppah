@@ -15,6 +15,7 @@
 #include "choppah/engine/brk_context.h"
 
 static brk_engine_context_t *ch_engine;
+static brk_fx_context_t *ch_fx;
 
 #include "choppah/engine/brk_split.h"
 #if defined(__has_include)
@@ -867,7 +868,6 @@ static void mq_load(void)                /* boot: the pack's state as saved, che
 static union { uint64_t align; uint8_t bytes[CH_ENGINE_CONTEXT_BYTES]; } ch_engine_storage;
 static union { uint64_t align; uint8_t bytes[CH_FX_CONTEXT_BYTES]; } ch_fx_storage;
 
-static brk_fx_context_t *ch_fx;
 static int16_t pcm_a[CH_PCM_MAX] PLAT_POOL;
 #define CH_DUB_LEN 30720u                /* the dub delay's line: 0.70 s a side, 3/8 down to 97 BPM, 1/2 to 172 */
 static int16_t dub_line[CH_DUB_LEN] PLAT_POOL;
