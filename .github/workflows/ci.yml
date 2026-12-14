@@ -93,11 +93,13 @@ jobs:
           (
             cd /tmp/choppah-dub-before
             ./build.sh --host
+            mkdir -p app/build/scenarios
             app/build/host/choppah_host tests/scenarios/pads.txt app/build/scenarios
           )
           mkdir -p build/dub-captures
           cp /tmp/choppah-dub-before/app/build/scenarios/p_dub.png build/dub-captures/before.png
           ./build.sh --host
+          mkdir -p app/build/scenarios
           app/build/host/choppah_host tests/scenarios/pads.txt app/build/scenarios
           cp app/build/scenarios/p_dub_duotone.png build/dub-captures/after.png
 
