@@ -216,9 +216,28 @@ The same target report records app flash at 558,812 B (22,752 B free), static RA
 
 
 
+### PI32V2 target result — per-effect state overlay (PR #228)
+
+SDK PR #151 overlays the remaining per-effect state fields inside the 2,152-byte slot. Shared modulation phases stay outside the union; FILTER retains both cascade stages, MBCOMP retains both split filters and its detector/gain state, and BAND GATE retains its filter, envelope, gain, hold counter and trigger cursor. Slot initialization still clears the complete state on effect-type changes and initializes only the active effect's non-zero defaults. The exact compile-time size assertion now enforces a 2,064-byte slot.
+
+FM-1 PR #228 pins SDK commit `c6f85a4bfc28f5e104286f5f212214791f566481`. Its successful PI32V2 report at firmware commit `7318653a1c0f4e7301e26a33b4d1f7927debfaa8` measures:
+
+| Metric | TAPE-free baseline | Per-effect overlay | Change |
+|---|---:|---:|---:|
+| `fx_engine` (static RAM) | 49,032 B | 48,680 B | −352 B |
+| Static RAM (`.data + .bss`) | 96,292 B | 95,940 B | −352 B |
+| `pfx_mem` (platform pool) | 12,912 B | 12,384 B | −528 B |
+| Platform pool | 337,564 B | 337,036 B | −528 B |
+| Combined allocated-state reduction | — | — | **880 B** |
+
+The report also records app flash at 558,440 B (23,124 B free) and RAM-resident code at 17,740 B (15,028 B free). Static RAM headroom is 2,364 B and platform-pool headroom is 7,028 B. Firmware/emulator, engine tests, host acceptance, UX recovery, screen-reader audit, pack-builder tests, RAM/flash report, size parser tests and artifact publishing all passed.
+
+Across both valid optimizations, the measured reduction from the original separate-TAPE-state baseline is **1,360 B**: 544 B from static RAM and 816 B from the platform pool. This is the combined result of removing TAPE (480 B) and then compacting the remaining per-effect slot state (880 B); it is not the earlier invalid TAPE delay/EQ overlay.
+
+
 SDK PR #133 removes the TAPE DSP path because its wow delay and head-bump EQ state run concurrently and prevented the previous overlay. The `FXT_TAPE` numeric ID is retained as a reserved, always-bypassed legacy value so later effect IDs and saved settings do not shift. The FM-1 ARP key previously assigned to TAPE is now EQ.
 
-With TAPE removed, the SDK overlays the FLANGER delay buffer (`float[2][FL_LEN]`, 2,048 bytes) with EQ/MULTIBAND filter state (`svf_t[3][2]`, 48 bytes). Those effect types are mutually exclusive within one slot. The public slot stride and compile-time exact-size assertion are reduced from 2,200 to 2,152 bytes. Expected reduction is 48 bytes for each slot state: 192 bytes across four embedded states and 288 bytes across six caller-owned external states, 480 bytes total. This is an expected layout delta only; FM-1's PI32V2 target ELF report must confirm the actual `fx_engine`, `pfx_mem`, static RAM and platform-pool changes before the saving is called measured or shipped.
+With TAPE removed, the SDK overlays the FLANGER delay buffer (`float[2][FL_LEN]`, 2,048 bytes) with EQ/MULTIBAND filter state (`svf_t[3][2]`, 48 bytes). Those effect types are mutually exclusive within one slot. This reduced the slot stride from 2,200 to 2,152 bytes and the PI32V2 report above measured 480 bytes saved across four embedded and six external slot states.
 
 
 ## PI32V2 target measurement — valid separate-state baseline
@@ -239,4 +258,4 @@ This is the historical pre-optimization baseline with separate TAPE delay and EQ
 
 ## Withdrawn intermediate measurement
 
-The earlier 480-byte reduction from overlaying TAPE's concurrent wow-delay and head-bump EQ state remains withdrawn and must not be used. The valid 480-byte reduction documented above is measured in the merged TAPE-free PI32V2 target build: TAPE's FX-slot DSP path is removed, its numeric ID remains reserved for compatibility, and only mutually exclusive FLANGER versus EQ/MULTIBAND state is overlaid. This does not remove the separate Effect Pad TAPE STOP mode; that pad retains its TAPE, SCRATCH and CHOKE stop behaviors.
+The earlier 480-byte reduction from overlaying TAPE's concurrent wow-delay and head-bump EQ state remains withdrawn and must not be used. The valid 480-byte reduction documented above is measured in the merged TAPE-free PI32V2 target build: TAPE's FX-slot DSP path is removed, its numeric ID remains reserved for compatibility, and only mutually exclusive FLANGER versus EQ/MULTIBAND state is overlaid. This does not remove the separate Effect Pad TAPE STOP mode; that pad retains its TAPE, SCRATCH and CHOKE stop behaviors. The subsequent 880-byte per-effect state overlay is independently confirmed by the PI32V2 target report.
