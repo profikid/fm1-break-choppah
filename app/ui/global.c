@@ -623,7 +623,7 @@ static void global_turn(int i, int32_t d)
             set.ly_hold = (uint8_t)clamp((int32_t)(set.ly_hold ? set.ly_hold : 25u) + d * 5, 10, 60);
         else
             return;
-        brk_ly_voices(set.ly_lv, set.ly_sv);
+        brk_ly_voices_ctx(ch_engine, set.ly_lv, set.ly_sv);
         global_value(i, t);
         app_say(i == 0 ? "LOOP VOICES" : i == 1 ? "SHOT VOICES" : "HOLD", t);
         ui.redraw |= RG_BLOCKS;
@@ -992,7 +992,7 @@ static void glo_link(int32_t y)
  * long, in grains), where a key lands over four slices (the snap) */
 static void glo_pitch(int32_t y)
 {
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     float sps = key_sps(b), ratio = pitch_keeps() ? 1.0f : brk_exp2f((float)set.pitch * (-1.0f / 12.0f));
     float slice_ms = 150000.0f * sps / (float)(set.tempo_x10 ? set.tempo_x10 : APP_DEFAULT_TEMPO_X10);
     int32_t w = (int32_t)(120.0f * ratio + 0.5f), x, g;
@@ -1232,7 +1232,7 @@ static void split_turn(int i, int32_t d)
         was2 != (set.split_opt | (uint32_t)set.split_tempo << 8 | (uint32_t)(uint8_t)set.split_pitch << 16 |
                  (uint32_t)(uint8_t)set.split_gain << 24)) {
         if (!set.split)
-            brk_half(-1);
+            brk_half_ctx(ch_engine, -1);
         split_phrase_apply();            /* (PHRASE's bars at once) */
         if ((set.split || i == 0) && !(sel && i == 0 && split_mode_now() >= SPM_PHRASE))
             break_ask(set.brk);          /* the break again, at the next bar (break_poll); PHRASE's and ROULETTE's
@@ -1260,7 +1260,7 @@ static void split_roulette(void)
         bars = 0u;
         return;
     }
-    brk_status(&st);
+    brk_status_ctx(ch_engine, &st);
     if (!st.playing) {
         bars = 0u;
         was = -1;
@@ -1304,11 +1304,11 @@ static void split_pair_cards(int32_t y, int on)
 static void split_body(int32_t y)
 {
     char t[40], v[16];
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     brk_status_t st;
     uint32_t k, m = split_mode_now();
     int on = set.split != 0u;
-    brk_status(&st);
+    brk_status_ctx(ch_engine, &st);
     if (!set.split) {
         cv_rect(8, y, 224, 15, C_BLOCK);
         cv_rect(8, y, 3, 15, C_AMB);
