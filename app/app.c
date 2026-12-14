@@ -2309,7 +2309,8 @@ void app_init(void)
     th_prev_on = 0u;                     /* (a preview never outlives a start) */
     if (brk_engine_context_size() > sizeof ch_engine_storage.bytes ||
         brk_engine_context_alignment() > sizeof ch_engine_storage.align ||
-        brk_fx_context_size() > sizeof ch_fx_storage.bytes) {
+        brk_fx_context_size() > sizeof ch_fx_storage.bytes ||
+        brk_fx_context_alignment() > sizeof ch_fx_storage.align) {
         muted = 1u;
         return;                         /* SDK state grew beyond the statically reserved firmware budget */
     }
