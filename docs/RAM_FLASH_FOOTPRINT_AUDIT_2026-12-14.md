@@ -203,7 +203,7 @@ The search also found `gt_t[GT_N]` and the UI key caches; these are important be
 The 2,152-byte FX slot overlay and compact external stride were reverted in SDK PR #130 (`12dd0ad20cfa339959531878f98e300b69cf659a`). Source review found that TAPE uses the wow delay line and its head-bump EQ filters concurrently, so the state cannot be overlaid. The correct layout restores separate `fl[2][FL_LEN]` and `eq[3][2]` arrays and a 2,200-byte external slot stride, enforced by an exact compile-time assertion. The apparent 480-byte reduction from the intermediate firmware build is withdrawn: that image had an invalid state layout and must not be treated as a valid optimization or shipped result. This FM-1 follow-up pins the corrected SDK commit and reruns the target build to verify the restored state size and memory totals.
 
 
-## PI32V2 target measurement — baseline before compact external stride
+## PI32V2 target measurement — valid separate-state baseline
 
 The completed FM-1 main build (`f824d5270e36acb5f5356888feb0633ab8d4dda6`) reports:
 
@@ -216,7 +216,7 @@ The completed FM-1 main build (`f824d5270e36acb5f5356888feb0633ab8d4dda6`) repor
 
 Largest measured RAM symbols include PCM `pcm_a` 212,992 B, DUB line `dub_line` 61,440 B, SDK FX engine `fx_engine` 49,224 B, screen drawing buffer `cv_px` 28,800 B, external FX states `pfx_mem` 13,200 B, recorder events `rc_ev` 7,664 B, break engine `default_context` 5,616 B, and six `app_render` float buffers totalling 6,144 B. The platform pool and `.data + .bss` are distinct memory regions; do not add them together.
 
-This is the baseline before the compact external FX stride is consumed by FM-1. Expected change from the SDK stride reduction is 288 bytes in `pfx_mem` and 192 bytes in the four embedded slot states, for up to 480 bytes across those ten slot states. The post-bump target build report is the validation gate; the compile-time assertion proves the target `slot_st_t` is exactly 2,152 bytes.
+This build pins the pre-overlay SDK layout with independent TAPE delay and EQ state. It is the valid reference for the corrected FM-1 build. The post-revert target report must confirm the restored 2,200-byte `slot_st_t` layout and reproduce these memory totals within ordinary build variation.
 
 
 ## Withdrawn PI32V2 measurement — invalid intermediate state layout
