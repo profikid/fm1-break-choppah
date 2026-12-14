@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
-# Pull-request validation only. Deliberately has no id-token permission and no beta deployment steps:
-# untrusted PR code must never receive the OIDC authority used by the main-branch beta publisher.
+# Pull-request validation and preview publishing. The publish job gets a short-lived OIDC token only
+# after both validation jobs pass; the Hub scopes it to this PR's current head SHA and preview artifacts.
 name: Pull request build and test
 
 on:
@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: ci-pr-${{ github.event.pull_request.number }}
@@ -103,6 +104,17 @@ jobs:
           printf '#ifndef APP_VERSION\n#define APP_VERSION "%s-beta (%s)"\n#endif\n' "$V" "$BUILD_NAME" > app/build_version.h
           ./build.sh
           ./build.sh --web
+          cp app/build/choppah.fwsc "app/build/choppah-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}.fwsc"
+
+      - name: Preserve build outputs for the publish job
+        uses: actions/upload-artifact@v4
+        with:
+          name: choppah-pr-inputs-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          path: |
+            app/build/choppah-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}.fwsc
+            app/build/emu/**
+          if-no-files-found: error
+          retention-days: 1
 
   browser-pack:
     runs-on: ubuntu-latest
@@ -116,3 +128,62 @@ jobs:
           command -v google-chrome
           google-chrome --version
           sh tests/page_pack.sh
+
+
+  publish:
+    name: Publish PR build to Hub
+    needs: [build, browser-pack]
+    if: success()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    timeout-minutes: 10
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: choppah-pr-inputs-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          path: app/build
+      - name: Prepare emulator bundle
+        run: |
+          set -euo pipefail
+          cp "app/build/choppah-pr-${PR_NUMBER}-${PR_HEAD_SHA}.fwsc" app/build/choppah.fwsc
+          rm -rf build/pr_site && mkdir -p build/pr_site
+          cp -r app/build/emu build/pr_site/emu
+          /usr/bin/python3 -c 'import sys; sys.path.insert(0, "tools"); import site_style; from pathlib import Path; site_style.emu(Path("build/pr_site"))'
+          (cd build/pr_site && zip -qr ../choppah-pr-emulator.zip emu -x 'emu/o2/*' 'emu/web/*' '*.o')
+          ls -lh app/build/choppah.fwsc build/choppah-pr-emulator.zip
+      - name: Publish firmware and emulator to CHOPPAH Hub
+        run: |
+          set -euo pipefail
+          upload_pr_artifact() {
+            local kind="$1" content_type="$2" file="$3" attempt token response code
+            for attempt in 1 2 3; do
+              token="$(curl --retry 2 --retry-all-errors --retry-delay 2 -sSf \
+                -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+                "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://choppah.app" | jq -er .value)"
+              response="$(mktemp)"
+              code="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+                --retry 2 --retry-all-errors --retry-delay 2 --retry-max-time 90 \
+                -X PUT -H "Authorization: Bearer $token" -H "X-Hub: 1" \
+                -H "X-PR-Number: $PR_NUMBER" -H "X-PR-Head-Sha: $PR_HEAD_SHA" \
+                -H "X-PR-Artifact: $kind" -H "Content-Type: $content_type" \
+                --data-binary "@$file" https://choppah.app/api/pr-builds/upload)"
+              cat "$response"
+              rm -f "$response"
+              if [ "$code" = "201" ]; then
+                echo "$kind uploaded for PR #$PR_NUMBER ($PR_HEAD_SHA)"
+                return 0
+              fi
+              echo "::warning::$kind upload attempt $attempt returned HTTP $code"
+              sleep "$attempt"
+            done
+            echo "::error::$kind upload failed after retries"
+            return 1
+          }
+          upload_pr_artifact firmware application/octet-stream app/build/choppah.fwsc
+          upload_pr_artifact emulator application/zip build/choppah-pr-emulator.zip
