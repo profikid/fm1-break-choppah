@@ -2709,7 +2709,7 @@ void app_frame(void)
     /* The guide replaces the header and tabs while staying over the live page. */
     if (!ui.redraw && !ui.guide_redraw)
         return;
-    if (!ui.env_hold && (ui.redraw & RG_WAVE) && ui.page != PG_TAP && ui.page != PG_ARP && !nowave()) {
+    if (!ui.env_hold && ui.shown != PAD_DUB && (ui.redraw & RG_WAVE) && ui.page != PG_TAP && ui.page != PG_ARP && !nowave()) {
         uint32_t orange = 0u;
         if (ui.page == PG_HOME && set.click && st.playing && wave_click_active && now - wave_click_at < 180u)
             orange = 72u * (180u - (now - wave_click_at)) / 180u;
