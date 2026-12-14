@@ -107,6 +107,36 @@ EMU_KEYS = """<script>
     const previous = select.getAttribute("aria-description");
     select.setAttribute("aria-description", [previous, "Computer keyboard: Arrow Up and Arrow Down"].filter(Boolean).join(". "));
   }
+  /* The SVG keyboard keys are independent groups, so a keyboard-only view can crop the same panel drawing. */
+  for (const key of keys) if (key && key.g) key.g.classList.add("emu-keybed-key");
+  const params = new URLSearchParams(location.search);
+  const device = document.getElementById("device"), panelSvg = document.getElementById("panel");
+  if (params.get("embed") === "1") document.body.dataset.embed = "true";
+  for (const key of keys) if (key && key.hit) {
+    key.hit.dataset.fullTop = key.hit.style.top;
+    key.hit.dataset.fullHeight = key.hit.style.height;
+  }
+  function setView(view) {
+    if (!["screen", "keyboard", "fm1"].includes(view)) return;
+    device.dataset.view = view;
+    document.body.dataset.emuView = view;
+    panelSvg.setAttribute("viewBox", view === "keyboard" ? "0 320 1000 320" : "0 0 1000 640");
+    for (const key of keys) {
+      if (!key || !key.hit) continue;
+      if (view === "keyboard") {
+        key.hit.style.top = (parseFloat(key.hit.dataset.fullTop) * 2 - 100) + "%";
+        key.hit.style.height = (parseFloat(key.hit.dataset.fullHeight) * 2) + "%";
+      } else {
+        key.hit.style.top = key.hit.dataset.fullTop;
+        key.hit.style.height = key.hit.dataset.fullHeight;
+      }
+    }
+  }
+  setView(params.get("view") || "fm1");
+  window.addEventListener("message", (event) => {
+    if (event.origin !== location.origin || event.data?.type !== "choppah:emu-view") return;
+    setView(event.data.view);
+  });
 })();
 </script>
 """
