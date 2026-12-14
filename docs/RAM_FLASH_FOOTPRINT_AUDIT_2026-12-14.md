@@ -232,7 +232,23 @@ FM-1 PR #228 pins SDK commit `c6f85a4bfc28f5e104286f5f212214791f566481`. Its suc
 
 The report also records app flash at 558,440 B (23,124 B free) and RAM-resident code at 17,740 B (15,028 B free). Static RAM headroom is 2,364 B and platform-pool headroom is 7,028 B. Firmware/emulator, engine tests, host acceptance, UX recovery, screen-reader audit, pack-builder tests, RAM/flash report, size parser tests and artifact publishing all passed.
 
-Across both valid optimizations, the measured reduction from the original separate-TAPE-state baseline is **1,360 B**: 544 B from static RAM and 816 B from the platform pool. This is the combined result of removing TAPE (480 B) and then compacting the remaining per-effect slot state (880 B); it is not the earlier invalid TAPE delay/EQ overlay.
+Across all three valid optimizations, the measured reduction from the original separate-TAPE-state baseline is **2,384 B**: 1,568 B from static RAM and 816 B from the platform pool. This is the combined result of removing TAPE (480 B), compacting the remaining per-effect slot state (880 B), and reusing the mono input buffer as the left FX output (1,024 B). It does not include the earlier invalid TAPE delay/EQ overlay.
+
+
+### PI32V2 target result — in-place left FX output (PR #229)
+
+SDK PR #160 documents and tests that the FX renderer consumes every source sample at index `i` before writing the corresponding left output sample `l[i]`; therefore `left` may alias the primary input, while the right output remains a separate buffer. FM-1 PR #229 pins SDK commit `98eabb61d1ab5279de2c32ac88e5fb09ebce9d62` and reuses `app_render.mono` as both the primary break input and left output. The separate `app_render.l[APP_BLOCK]` buffer (256 floats / 1,024 bytes) is removed; metronome click injection and final PCM conversion now use the reused mono/left buffer.
+
+The successful PI32V2 report at firmware commit `8ac3cb8b7ab169a8e41c9ad25c30facc0d635c06` confirms:
+
+| Metric | Before alias | After alias | Change |
+|---|---:|---:|---:|
+| `app_render.l` | 1,024 B | removed | −1,024 B |
+| Static RAM (`.data + .bss`) | 95,940 B | 94,916 B | −1,024 B |
+| Static RAM headroom | 2,364 B | 3,388 B | +1,024 B |
+| Platform pool | 337,036 B | 337,036 B | unchanged |
+
+Final memory totals are app flash 558,696 B (22,868 B free), static RAM 94,916 B (3,388 B free), platform pool 337,036 B (7,028 B free), and RAM-resident code 17,740 B (15,028 B free). The report's RAM symbols show `app_render.echo`, `mono`, `ovl`, `r` and `verb` at 1,024 B each; `app_render.l` is absent. SDK alias regression, engine tests, layer acceptance, UX recovery, screen-reader audit, pack-builder tests, firmware/emulator, RAM/flash report, size parser and artifact publishing all passed; the browser-pack job passed on a retry after a 30-second page wait timeout.
 
 
 SDK PR #133 removes the TAPE DSP path because its wow delay and head-bump EQ state run concurrently and prevented the previous overlay. The `FXT_TAPE` numeric ID is retained as a reserved, always-bypassed legacy value so later effect IDs and saved settings do not shift. The FM-1 ARP key previously assigned to TAPE is now EQ.
@@ -253,9 +269,9 @@ The completed FM-1 main build (`f824d5270e36acb5f5356888feb0633ab8d4dda6`) repor
 
 Largest measured RAM symbols include PCM `pcm_a` 212,992 B, DUB line `dub_line` 61,440 B, SDK FX engine `fx_engine` 49,224 B, screen drawing buffer `cv_px` 28,800 B, external FX states `pfx_mem` 13,200 B, recorder events `rc_ev` 7,664 B, break engine `default_context` 5,616 B, and six `app_render` float buffers totalling 6,144 B. The platform pool and `.data + .bss` are distinct memory regions; do not add them together.
 
-This is the historical pre-optimization baseline with separate TAPE delay and EQ state. It remains the comparison point for the TAPE-removal build. The target report must show the exact 2,152-byte `slot_st_t` layout and quantify the new memory totals.
+This is the historical pre-optimization baseline with separate TAPE delay and EQ state. It remains the comparison point for all three measured optimizations. Subsequent PI32V2 reports confirm the 2,152-byte TAPE-free slot, the 2,064-byte per-effect slot, and the additional 1,024-byte in-place output-buffer saving.
 
 
 ## Withdrawn intermediate measurement
 
-The earlier 480-byte reduction from overlaying TAPE's concurrent wow-delay and head-bump EQ state remains withdrawn and must not be used. The valid 480-byte reduction documented above is measured in the merged TAPE-free PI32V2 target build: TAPE's FX-slot DSP path is removed, its numeric ID remains reserved for compatibility, and only mutually exclusive FLANGER versus EQ/MULTIBAND state is overlaid. This does not remove the separate Effect Pad TAPE STOP mode; that pad retains its TAPE, SCRATCH and CHOKE stop behaviors. The subsequent 880-byte per-effect state overlay is independently confirmed by the PI32V2 target report.
+The earlier 480-byte reduction from overlaying TAPE's concurrent wow-delay and head-bump EQ state remains withdrawn and must not be used. The valid 480-byte reduction documented above is measured in the merged TAPE-free PI32V2 target build: TAPE's FX-slot DSP path is removed, its numeric ID remains reserved for compatibility, and only mutually exclusive FLANGER versus EQ/MULTIBAND state is overlaid. This does not remove the separate Effect Pad TAPE STOP mode; that pad retains its TAPE, SCRATCH and CHOKE stop behaviors. The subsequent 880-byte per-effect state overlay and the 1,024-byte in-place output-buffer reuse are independently confirmed by PI32V2 target reports.
