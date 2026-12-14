@@ -1657,10 +1657,10 @@ static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint
                 visible |= 1u << slice;
         }
     }
-    if (span <= ED_BAR_T && !rp.run && visible)
-        active = visible;               /* stopped close-up: rows with no visible hits fold away */
-    if (span > ED_BAR_T || !active)
-        active = 0xFFFFu;                /* wide/empty views keep the full slice map available */
+    if (!rp.run && visible)
+        active = visible;               /* stopped views expand the slices actually present in the window */
+    if (!active)
+        active = 0xFFFFu;                /* an empty view keeps the full slice map available */
     for (i = 0; i < 16u; i++)
         row_of[i] = 0xFFu;
     for (i = 16u; i-- > 0u;)
@@ -1779,12 +1779,12 @@ static int ed_overview_event(uint32_t p, const rc_ev_t *e, uint32_t *track, uint
     } else if (lane == EF_PADS && (op == RC_PAD_DN || op == RC_PFX)) {
         uint32_t pad = e->a & 15u;
         *track = lane;
-        *subrow = pad;
+        *subrow = 0u;                /* all FX pads share one overview event lane */
         *color = ed_pad_color(pad);
     } else if (lane == EF_AUTO && op != RC_SHOT_UP && op != RC_CHROM_UP) {
         *track = lane;
-        *subrow = ed_auto_row(e);
-        *color = ed_auto_color(*subrow);
+        *subrow = 0u;                /* automation parameters are labels, not permanent sub-lanes */
+        *color = ed_auto_color(ed_auto_row(e));
     } else
         return 0;
     return 1;
@@ -1926,7 +1926,7 @@ static void ed_draw_session_overview(const brk_status_t *st)
                 if (ed_at(p, i)->t >= pat_ticks(p) || bar < first || bar >= end ||
                     !ed_overview_event(p, ed_at(p, i), &track, &subrow, &color) || !visible[track])
                     continue;
-                rows = track == EF_AUTO ? EA_N : 16u;
+                rows = 1u;                    /* FX and automation events share one compact overview lane */
                 ih = row_h[track] - 4;
                 if (ih < 1)
                     ih = 1;
