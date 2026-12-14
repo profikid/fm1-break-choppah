@@ -382,7 +382,7 @@ static void fx_slice_at(int32_t s, int32_t x, int32_t w, int32_t cy, int32_t sca
     if (s < 0 || s >= (int32_t)blk_n || w < 1)
         return;
     for (i = 0; i < w; i++) {
-        uint32_t wi = blk_wave_x(brk_get_break(), (uint32_t)s, (uint32_t)i * BLK_W / (uint32_t)w);
+        uint32_t wi = blk_wave_x(brk_get_break_ctx(ch_engine), (uint32_t)s, (uint32_t)i * BLK_W / (uint32_t)w);
         wave_draw_col(x + i, cy, scale, (uint32_t)((float)wave_px[wi] * h), (uint32_t)((float)wave_lo[wi] * h),
                       (uint32_t)((float)wave_mid[wi] * h), (uint32_t)((float)wave_hi[wi] * h), 24u, mode);
     }
@@ -421,7 +421,7 @@ static void fx_echo_slice(int32_t s, int32_t x, int32_t w, int32_t cy, int32_t s
     cy = pv_y(cy);
     pv_raw = 1;
     for (i = 0; i < w; i++) {
-        uint32_t wi = blk_wave_x(brk_get_break(), (uint32_t)s, (uint32_t)i * BLK_W / (uint32_t)w);
+        uint32_t wi = blk_wave_x(brk_get_break_ctx(ch_engine), (uint32_t)s, (uint32_t)i * BLK_W / (uint32_t)w);
         uint32_t peak = (uint32_t)((float)wave_px[wi] * h);
         uint32_t low = (uint32_t)((float)wave_lo[wi] * h);
         uint32_t mid = (uint32_t)((float)wave_mid[wi] * h);
@@ -444,7 +444,7 @@ static void fx_echo_slice(int32_t s, int32_t x, int32_t w, int32_t cy, int32_t s
  * round; the fader, flicked shut on a cut */
 static void draw_scratch(const brk_status_t *st, uint32_t held)
 {
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     const int32_t cx = 76, cy = FX_MID + 2, R = 37;
     float rot = b && b->len ? -st->pos / (float)b->len : 0.0f, sp = st->scr ? st->scr_speed : 1.0f;
     int32_t j;
@@ -486,7 +486,7 @@ static void draw_double(const brk_status_t *st, uint32_t held)
     const brk_padset_t *p = &set.pads;
     char t[40];
     int32_t i;
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     uint32_t r = st->dbl ? st->dbl : 2u + p->dbl_rate % BRK_DBL_RATES, n = b ? b->bars * 16u : 16u;
     float f = st->step < 0 ? 0.0f : ((float)((uint32_t)st->step % n) + st->phase) / (float)n;
     int32_t px = (int32_t)(f * 240.0f);
@@ -944,7 +944,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
             draw_rnd_wheel(st);
         break;
     case PAD_FILTER: {                   /* FILTER: the response curve, its cutoff sliding to the target */
-        float dj = brk_fx_dj_now(), xc = dj > 0.0f ? dj * 220.0f + 10.0f : (1.0f + dj) * 220.0f + 10.0f;
+        float dj = brk_fx_dj_now_ctx(ch_fx), xc = dj > 0.0f ? dj * 220.0f + 10.0f : (1.0f + dj) * 220.0f + 10.0f;
         float res = f->flt_res;
         for (i = 0; i < 240; i++) {
             float x = (float)i, d = dj > 0.0f ? xc - x : x - xc, y;
@@ -966,13 +966,13 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         brk_dub_params_t dp;
         const brk_dub_params_t *d = dub_at(BRK_FX_SLOTS, &dp);
         float tempo = (float)set.tempo_x10 * 0.1f, step_ms = 60000.0f / (tempo * 4.0f);
-        float cap = brk_fx_dub_capped_ms(BRK_DUB_PAD);
+        float cap = brk_fx_dub_capped_ms_ctx(ch_fx, BRK_DUB_PAD);
         float per = cap > 0.0f ? cap : step_ms * SP[d->division % BRK_DLY_DIVS];
         float fb = brk_clampf(d->feedback, 0.0f, 0.98f);
-        float level = brk_clampf(brk_fx_dub_level(BRK_DUB_PAD), 0.0f, 1.0f);
+        float level = brk_clampf(brk_fx_dub_level_ctx(ch_fx, BRK_DUB_PAD), 0.0f, 1.0f);
         int32_t cy = 55, spacing = 34 + (int32_t)(brk_clampf(per / 344.0f, 0.0f, 1.0f) * 7.0f);
         uint32_t echoes = 4u;
-        if (!brk_fx_dub_available(BRK_DUB_PAD)) {
+        if (!brk_fx_dub_available_ctx(ch_fx, BRK_DUB_PAD)) {
             cv_text(5, 24, &FONT_XS, "DUB MEMORY UNAVAILABLE", th_warn);
             break;
         }
