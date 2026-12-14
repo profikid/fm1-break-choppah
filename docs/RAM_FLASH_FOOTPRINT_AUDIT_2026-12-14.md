@@ -200,6 +200,22 @@ The search also found `gt_t[GT_N]` and the UI key caches; these are important be
 
 ## TAPE removal and mutually exclusive FX state overlay
 
+### PI32V2 target result — TAPE-free build
+
+The merged PR #225 target build confirms the expected reduction. Compared with the valid separate-state baseline above:
+
+| Metric | Baseline | TAPE-free build | Change |
+|---|---:|---:|---:|
+| `fx_engine` (static RAM) | 49,224 B | 49,032 B | −192 B |
+| Static RAM (`.data + .bss`) | 96,484 B | 96,292 B | −192 B |
+| `pfx_mem` (platform pool) | 13,200 B | 12,912 B | −288 B |
+| Platform pool | 337,852 B | 337,564 B | −288 B |
+| Combined allocated-state reduction | — | — | **480 B** |
+
+The same target report records app flash at 558,812 B (22,752 B free), static RAM at 96,292 B (2,012 B free), platform pool at 337,564 B (6,500 B free), and RAM-resident code at 18,120 B. The target build, emulator, engine tests, host acceptance, pack-builder tests, RAM/flash report, size-report parser tests, and artifact publishing all passed. This is the first valid target-measured 480-byte reduction from removing TAPE and overlaying only mutually exclusive FLANGER versus EQ/MULTIBAND state. It is not attributable to the earlier invalid overlay.
+
+
+
 SDK PR #133 removes the TAPE DSP path because its wow delay and head-bump EQ state run concurrently and prevented the previous overlay. The `FXT_TAPE` numeric ID is retained as a reserved, always-bypassed legacy value so later effect IDs and saved settings do not shift. The FM-1 ARP key previously assigned to TAPE is now EQ.
 
 With TAPE removed, the SDK overlays the FLANGER delay buffer (`float[2][FL_LEN]`, 2,048 bytes) with EQ/MULTIBAND filter state (`svf_t[3][2]`, 48 bytes). Those effect types are mutually exclusive within one slot. The public slot stride and compile-time exact-size assertion are reduced from 2,200 to 2,152 bytes. Expected reduction is 48 bytes for each slot state: 192 bytes across four embedded states and 288 bytes across six caller-owned external states, 480 bytes total. This is an expected layout delta only; FM-1's PI32V2 target ELF report must confirm the actual `fx_engine`, `pfx_mem`, static RAM and platform-pool changes before the saving is called measured or shipped.
