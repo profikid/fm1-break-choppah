@@ -107,6 +107,24 @@ EMU_KEYS = """<script>
     const previous = select.getAttribute("aria-description");
     select.setAttribute("aria-description", [previous, "Computer keyboard: Arrow Up and Arrow Down"].filter(Boolean).join(". "));
   }
+  /* The SVG keyboard keys are independent groups, so a keyboard-only view can crop the same panel drawing. */
+  for (const key of keys) if (key && key.g) key.g.classList.add("emu-keybed-key");
+  const params = new URLSearchParams(location.search);
+  const view = ["screen", "keyboard", "fm1"].includes(params.get("view")) ? params.get("view") : "fm1";
+  const device = document.getElementById("device");
+  device.dataset.view = view;
+  document.body.dataset.emuView = view;
+  if (params.get("embed") === "1") document.body.dataset.embed = "true";
+  if (view === "keyboard") {
+    document.getElementById("panel").setAttribute("viewBox", "0 320 1000 320");
+    for (const key of keys) {
+      if (!key || !key.hit) continue;
+      const top = parseFloat(key.hit.style.top);
+      const height = parseFloat(key.hit.style.height);
+      key.hit.style.top = (top * 2 - 100) + "%";
+      key.hit.style.height = (height * 2) + "%";
+    }
+  }
 })();
 </script>
 """
