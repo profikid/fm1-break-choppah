@@ -1160,10 +1160,10 @@ static void ed_turn(int i, int32_t d)
 }
 
 /* --- the zoomed three-track roll; SUPER uses the header and tab row too. --- */
-#define ED_TRACK_TOP (ed_superzoom() ? 0 : 45)
-#define ED_TRACK_BOTTOM (ed_superzoom() ? 212 : 190)
-#define ED_TRACK_HEAD_OPEN 14
-#define ED_TRACK_HEAD_CLOSED 10
+#define ED_TRACK_TOP (ed_superzoom() ? 0 : 38)
+#define ED_TRACK_BOTTOM (ed_superzoom() ? 212 : 205)
+#define ED_TRACK_HEAD_OPEN 12
+#define ED_TRACK_HEAD_CLOSED 7
 #define ED_TRACK_BODY (ED_TRACK_BOTTOM - ED_TRACK_TOP - ED_TRACK_HEAD_OPEN - 2 * ED_TRACK_HEAD_CLOSED)
 #define ED_GRID_X 34
 #define ED_GRID_W 200
@@ -1586,38 +1586,52 @@ static void ed_draw_playhead(const brk_status_t *st, uint32_t p, int32_t gy, int
 static void ed_draw_pads(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
 {
     uint32_t i;
-    int32_t row_h, y;
+    uint32_t row_end[6] = {0u, 0u, 0u, 0u, 0u, 0u};
     const pat_t *q = &pats.p[p];
-    for (i = 0; i < NPFX; i++) {
-        uint16_t c = ed_pad_color(i);
-        ed_row_geo(gy, gh, i, NPFX, &y, &row_h);
-        ed_micro_text(3, y + (row_h - 5) / 2, PAD_NAME[i], ed_row_ink(c));
-    }
+    /* FX is one shared event lane. Simultaneous/overlapping pad events occupy compact subrows,
+     * rather than reserving a permanent row for every pad. */
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
         const rc_ev_t *e = ed_at(p, i);
-        uint32_t op = e->op & (uint8_t)~RC_FRESH, pad;
-        int32_t x0, x1, by, rh;
+        uint32_t op = e->op & (uint8_t)~RC_FRESH, pad, end_tick, row;
+        int32_t x0, x1, yy, rh;
         int u;
+        uint16_t color;
         if (ed_state(p, e) || (op != RC_PAD_DN && op != RC_PFX))
             continue;
         pad = e->a & 15u;
         if (pad >= NPFX)
             continue;
-        x0 = ed_x_at(e->t, lo, span);
-        ed_row_geo(gy, gh, pad, NPFX, &by, &rh);
-        rh -= 2;
         u = op == RC_PAD_DN ? ed_up(p, i) : -1;
-        x1 = u >= 0 ? ed_x_at(ed_at(p, (uint32_t)u)->t, lo, span) : x0 + 2;
-        if (x1 <= x0)
-            x1 = x0 + 2;
+        end_tick = u >= 0 ? ed_at(p, (uint32_t)u)->t : (uint32_t)e->t + RC_TPS / 4u;
+        if (end_tick <= e->t)
+            end_tick = (uint32_t)e->t + 1u;
+        if ((uint32_t)e->t >= lo + span || end_tick <= lo)
+            continue;
+        for (row = 0; row < 5u && row_end[row] > e->t; row++)
+            ;
+        if (row >= 5u)
+            row = 4u; /* dense chords share the final compact row; their labels remain time-ordered */
+        row_end[row] = end_tick;
+        x0 = ed_x_at(e->t, lo, span);
+        x1 = ed_x_at((int32_t)end_tick, lo, span);
+        if (x1 < x0 + 10)
+            x1 = x0 + 10;
         if (x0 < ED_GRID_X)
             x0 = ED_GRID_X;
         if (x1 > ED_GRID_X + ED_GRID_W)
             x1 = ED_GRID_X + ED_GRID_W;
         if (x0 >= ED_GRID_X + ED_GRID_W || x1 <= ED_GRID_X)
             continue;
-        cv_rect(x0, by + 1, x1 - x0, rh > 2 ? rh : 2,
-                (ed_event_edit() && (int32_t)i == ed.ev) ? C_WHITE : op == RC_PFX ? ed_row_ink(ed_pad_color(pad)) : ed_pad_color(pad));
+        ed_row_geo(gy, gh, row, 5u, &yy, &rh);
+        yy++;
+        rh -= 2;
+        color = (ed_event_edit() && (int32_t)i == ed.ev) ? C_WHITE :
+                op == RC_PFX ? ed_row_ink(ed_pad_color(pad)) : ed_pad_color(pad);
+        cv_rect(x0, yy, x1 - x0, rh > 2 ? rh : 2, color);
+        if (x1 - x0 >= text_w(&FONT_XS, PAD_NAME[pad]) + 4 && rh >= FONT_XS.h + 2)
+            cv_text(x0 + 2, yy + 1, &FONT_XS, PAD_NAME[pad], C_BLACK);
+        else if (x1 - x0 >= 3)
+            cv_rect(x0 + 1, yy + 1, 1, rh > 3 ? rh - 2 : 1, C_BLACK);
     }
 }
 static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
@@ -1707,36 +1721,49 @@ static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint
 static void ed_draw_auto(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
 {
     uint32_t i;
-    int32_t row_h, y;
+    uint32_t row_end[6] = {0u, 0u, 0u, 0u, 0u, 0u};
     const pat_t *q = &pats.p[p];
-    for (i = 0; i < EA_N; i++) {
-        uint16_t c = ed_auto_color(i);
-        ed_row_geo(gy, gh, i, EA_N, &y, &row_h);
-        ed_micro_text(2, y + (row_h - 5) / 2, ED_AUTO_NAME[i], ed_row_ink(c));
-    }
+    static const char *const SHORT[EA_N] = {"BRK", "BPM", "FX", "PADS", "SLICE", "FILT", "GEN", "LAYER", "MOVE"};
+    /* Automation is a single event stream. Parameter families are labels on events, not tracks;
+     * concurrent changes stack only as much as the current time window requires. */
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
         const rc_ev_t *e = ed_at(p, i);
-        uint32_t op = e->op & (uint8_t)~RC_FRESH, row = ed_auto_row(e);
+        uint32_t op = e->op & (uint8_t)~RC_FRESH, kind = ed_auto_row(e), end_tick, row;
         int32_t x0, x1, yy, rh;
         int u;
+        uint16_t color;
         if (ed_state(p, e) || ed_lane(e) != EF_AUTO || op == RC_SHOT_UP || op == RC_CHROM_UP)
             continue;
-        x0 = ed_x_at(e->t, lo, span);
         u = ed_held(op) ? ed_up(p, i) : -1;
-        x1 = u >= 0 ? ed_x_at(ed_at(p, (uint32_t)u)->t, lo, span) : x0 + 2;
-        if (x1 <= x0)
-            x1 = x0 + 2;
+        end_tick = u >= 0 ? ed_at(p, (uint32_t)u)->t : (uint32_t)e->t + RC_TPS / 4u;
+        if (end_tick <= e->t)
+            end_tick = (uint32_t)e->t + 1u;
+        if ((uint32_t)e->t >= lo + span || end_tick <= lo)
+            continue;
+        for (row = 0; row < 5u && row_end[row] > e->t; row++)
+            ;
+        if (row >= 5u)
+            row = 4u;
+        row_end[row] = end_tick;
+        x0 = ed_x_at(e->t, lo, span);
+        x1 = ed_x_at((int32_t)end_tick, lo, span);
+        if (x1 < x0 + 12)
+            x1 = x0 + 12;
         if (x0 < ED_GRID_X)
             x0 = ED_GRID_X;
         if (x1 > ED_GRID_X + ED_GRID_W)
             x1 = ED_GRID_X + ED_GRID_W;
         if (x0 >= ED_GRID_X + ED_GRID_W || x1 <= ED_GRID_X)
             continue;
-        ed_row_geo(gy, gh, row, EA_N, &yy, &rh);
+        ed_row_geo(gy, gh, row, 5u, &yy, &rh);
         yy++;
         rh -= 2;
-        cv_rect(x0, yy, x1 - x0, rh > 2 ? rh : 2,
-                (ed_event_edit() && (int32_t)i == ed.ev) ? C_WHITE : ed_auto_color(row));
+        color = (ed_event_edit() && (int32_t)i == ed.ev) ? C_WHITE : ed_auto_color(kind);
+        cv_rect(x0, yy, x1 - x0, rh > 2 ? rh : 2, color);
+        if (x1 - x0 >= text_w(&FONT_XS, SHORT[kind]) + 4 && rh >= FONT_XS.h + 2)
+            cv_text(x0 + 2, yy + 1, &FONT_XS, SHORT[kind], C_BLACK);
+        else if (x1 - x0 >= 3)
+            cv_rect(x0 + 1, yy + 1, 1, rh > 3 ? rh - 2 : 1, C_BLACK);
     }
 }
 static int ed_overview_event(uint32_t p, const rc_ev_t *e, uint32_t *track, uint32_t *subrow, uint16_t *color)
