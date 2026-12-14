@@ -179,3 +179,21 @@ Regression tests cover section classification and VMA/LMA parsing. The report st
 - The report parser now distinguishes runtime RAM sections from flash-resident code/constants.
 - `tests/test_size_report.py` guards the classification logic.
 - No pool sizes, effect capacities, audio features or firmware behavior were changed in this audit.
+
+
+### Additional pool allocations found in the UI and recorder
+
+A repository-wide search for `PLAT_POOL` found additional declarations outside `app/app.c`:
+
+| Allocation | Source | Bytes / formula | Notes |
+|---|---|---:|---|
+| Key waveform cache | `app/ui/keys.c`: four arrays of 232 bytes | 928 | Cached peak and low/mid/high bands for the key view |
+| Split-view tear animation | `app/ui/keys.c`: 24 `gt_tear_t` records | 384 | Each record is 16 bytes on the current C layout (4 int16, 4 uint8, 1 uint32); target map remains authoritative |
+| SysEx scratch | `app/ui/main.c`: `sysex_buf[576]` | 576 | Shared decode/transfer scratch |
+| Recorder shadow | `app/ui/rec.c`: `settings_t rc_shadow` | `sizeof(settings_t)` | A second settings snapshot for record/overdub semantics |
+| Recorder fold map | `app/ui/rec.c`: `rc_fold[sizeof(settings_t)/4]` | `ceil(sizeof(settings_t)/4)` bytes | Byte-level change folding for overdub |
+| Screen-reader scratch | `app/ui/main.c`: `sp_buf_storage[ANN_MAX + 1]` | `ANN_MAX + 1` | The platform announcement limit is defined outside this source file |
+
+Adding only the three exact byte-sized arrays (928 + 384 + 576) to the previously documented 297,696-byte explicit pool subtotal gives a **299,584-byte known pool lower bound**. It still excludes recorder shadow/fold arrays, screen-reader scratch, break-change/evacuation descriptors and platform-owned pool allocations. Do not call 299,584 bytes the pool's total usage.
+
+The search also found `gt_t[GT_N]` and the UI key caches; these are important because the app already uses the platform pool for waveform caches rather than main SRAM. The existing release report's `.pool` section is the final aggregate measurement.
