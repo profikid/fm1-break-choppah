@@ -239,4 +239,4 @@ This is the historical pre-optimization baseline with separate TAPE delay and EQ
 
 ## Withdrawn intermediate measurement
 
-The earlier 480-byte reduction reported by the invalid TAPE delay/EQ overlay remains withdrawn and must not be used. The new 480-byte figure above is a separate expected saving from removing TAPE entirely and overlaying only mutually exclusive FLANGER versus EQ/MULTIBAND state. It is not yet a measured target result.
+The earlier 480-byte reduction from overlaying TAPE's concurrent wow-delay and head-bump EQ state remains withdrawn and must not be used. The valid 480-byte reduction documented above is measured in the merged TAPE-free PI32V2 target build: TAPE's FX-slot DSP path is removed, its numeric ID remains reserved for compatibility, and only mutually exclusive FLANGER versus EQ/MULTIBAND state is overlaid. This does not remove the separate Effect Pad TAPE STOP mode; that pad retains its TAPE, SCRATCH and CHOKE stop behaviors.
