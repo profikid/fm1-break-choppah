@@ -13,6 +13,7 @@
 #include "brk_bank.h"
 #include "choppah/engine/brk_math.h"
 #include "choppah/engine/brk_context.h"
+#include "choppah/engine/brk_fx.h"
 
 static brk_engine_context_t *ch_engine;
 static brk_fx_context_t *ch_fx;
