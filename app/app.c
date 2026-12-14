@@ -2780,7 +2780,7 @@ static float meter(const float *x, uint32_t n, float last)
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    static float mono[APP_BLOCK], l[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK];
+    static float mono[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK];
 
     float gain = muted ? 0.0f : (float)master_q12 * (1.0f / 4096.0f) * 8300000.0f;
     brk_status_t st;
@@ -2857,7 +2857,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         /* the break through the DJ filter into the chain (the drum lanes play the break itself) */
         brk_fx_sources(0, ovl, rt_shots);   /* ROUTE: each source in at its slot, its share around (PRD 8.5;
                                           * route_push sets where); a pad's LAYER is the loops and the shots */
-        brk_fx_process(mono, 0, echo, verb, 0, l, r, m, st.pads);
+        /* The SDK consumes each input sample before writing its left output: mono doubles as that output (1 KB saved). */
+        brk_fx_process(mono, 0, echo, verb, 0, mono, r, m, st.pads);
         if (nclick || click_env > 1e-3f) {   /* the metronome's click: dry, over everything, both sides */
             uint32_t j = 0u;
             for (i = 0; i < m; i++) {
@@ -2873,14 +2874,14 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 if (click_ph >= 1.0f)
                     click_ph -= 1.0f;
                 click_env *= 0.9982f;    /* (~12 ms to -20 dB) */
-                l[i] += x;
+                mono[i] += x;
                 r[i] += x;
             }
             if (click_env < 1e-3f)
                 click_env = 0.0f;
         }
         for (i = 0; i < m; i++) {
-            lr[2u * i] = (int32_t)(l[i] * gain);
+            lr[2u * i] = (int32_t)(mono[i] * gain);
             lr[2u * i + 1u] = (int32_t)(r[i] * gain);
         }
         lr += 2u * m;
