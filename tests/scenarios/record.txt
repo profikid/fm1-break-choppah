@@ -7,8 +7,10 @@ wait 2600
 tap EDIT
 wait 150
 expect page 4
+press SEL
 turn SELECT -1 10
 wait 50
+release SEL
 expect ed_rec 1
 # Start from known REC settings: BOTH, NEW, ALL, no count-in. COUNT-IN: 1 BAR.
 turn K1 -10 10
@@ -41,8 +43,10 @@ tap PLAY
 wait 200
 expect rec_nev 4
 # into the take: P1, its first bar, the first hit
+press SEL
 turn SELECT 1 10
 wait 50
+release SEL
 expect ed_rec 0
 tap EDIT
 wait 80
@@ -51,15 +55,19 @@ wait 80
 tap EDIT
 wait 80
 expect ed_lvl 3
+press SEL
 turn SELECT 1 10
 wait 80
+release SEL
 expect ed_vel 9
 shot rec_velocity.png
 turn K4 -2 10
 wait 80
 expect ed_vel 7
+press SEL
 turn SELECT 1 10
 wait 80
+release SEL
 expect ed_vel 16
 # back to the REC item: SOURCE PANEL, MODE MERGE, no count-in
 press SEL
@@ -69,8 +77,10 @@ tap EDIT
 release SEL
 wait 80
 expect ed_lvl 0
+press SEL
 turn SELECT -5 10
 wait 50
+release SEL
 expect ed_rec 1
 turn K1 1 10
 turn K2 1 10
@@ -113,8 +123,10 @@ expect rec_nev 2
 # a punch on bar 2: P1 > PATTERN, bar 2, SEL + REC
 turn K2 -1 10
 turn K3 -2 10
+press SEL
 turn SELECT 1 10
 wait 50
+release SEL
 tap EDIT
 wait 80
 tapkey w1
