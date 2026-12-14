@@ -190,8 +190,7 @@ static void arp_show(uint32_t i)
         arp_kind = AK_SHOT;
         arp_si = (uint8_t)x;
         if (ui.page == PG_ARP) {
-            uint8_t f = mq.sset[x % BRK_LY_SHOTS].cut && mq.sset[x % BRK_LY_SHOTS].mode == SHM_ONE ?
-                        (uint8_t)x : 0xFFu;
+            uint8_t f = mq.sset[x % BRK_LY_SHOTS].mode == SHM_ONE ? (uint8_t)x : 0xFFu;
             if (set.transition_fill != f) {
                 set.transition_fill = f;
                 set_dirty = 1u;
