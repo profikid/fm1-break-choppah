@@ -87,7 +87,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          git worktree add --detach /tmp/choppah-dub-before "$BASE_SHA"
+          git fetch --no-tags origin "$BASE_SHA"
+          git worktree add --detach /tmp/choppah-dub-before FETCH_HEAD
           git -C /tmp/choppah-dub-before submodule update --init --recursive
           (
             cd /tmp/choppah-dub-before
