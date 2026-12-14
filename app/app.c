@@ -12,6 +12,7 @@
 #include "choppah/engine/adpcm.h"
 #include "brk_bank.h"
 #include "choppah/engine/brk_math.h"
+#include "choppah/engine/brk_context.h"
 #include "choppah/engine/brk_split.h"
 #if defined(__has_include)
 #if __has_include("bank_data.h")
@@ -509,46 +510,46 @@ static void settings_apply(void)
     set.glt_root %= 12u;
     set.glt_scale %= 7u;                /* kept in step with ui/pads.c's GLT_SCALE_NAME */
     set.glt_octave = (int8_t)clamp((int32_t)set.glt_octave, -1, 1);
-    brk_tempo((float)set.tempo_x10 * 0.1f);
-    brk_pitch((float)(set.pitch + slot_pitch));
-    brk_swing((float)(slot_swing ? slot_swing : set.swing) * 0.01f);
-    brk_gen(&set.gen);
-    brk_fx_set(&set.fx);
+    brk_tempo_ctx(ch_engine, (float)set.tempo_x10 * 0.1f);
+    brk_pitch_ctx(ch_engine, (float)(set.pitch + slot_pitch));
+    brk_swing_ctx(ch_engine, (float)(slot_swing ? slot_swing : set.swing) * 0.01f);
+    brk_gen_ctx(ch_engine, &set.gen);
+    brk_fx_set_ctx(ch_fx, &set.fx);
     {
         uint32_t k;
         for (k = 0; k < BRK_FX_SLOTS; k++) {
             if (k >= BRK_FX_SAVED)
-                brk_fx_set_ext(k, chs(k));
-            brk_fx_set_mbc(k, chm(k));
-            brk_fx_set_fxx(k, chx(k));
+                brk_fx_set_ext_ctx(ch_fx, k, chs(k));
+            brk_fx_set_mbc_ctx(ch_fx, k, chm(k));
+            brk_fx_set_fxx_ctx(ch_fx, k, chx(k));
         }
         if (dub_live_slot() >= 0) {
             brk_dub_params_t p;
             dub_get((uint32_t)dub_live_slot(), &p);
-            brk_fx_set_dub(BRK_DUB_CHAIN, &p);
+            brk_fx_set_dub_ctx(ch_fx, BRK_DUB_CHAIN, &p);
         }
     }
     {
         brk_dub_params_t p;
         dub_get(BRK_FX_SLOTS, &p);
-        brk_fx_set_dub(BRK_DUB_PAD, &p);
+        brk_fx_set_dub_ctx(ch_fx, BRK_DUB_PAD, &p);
     }
-    brk_fx_tempo((float)set.tempo_x10 * 0.1f);
-    brk_padset(&set.pads);
-    brk_half_mode(set.half_mode == 1u);
+    brk_fx_tempo_ctx(ch_fx, (float)set.tempo_x10 * 0.1f);
+    brk_padset_ctx(ch_engine, &set.pads);
+    brk_half_mode_ctx(ch_engine, set.half_mode == 1u);
     if (set.half_pitch < -12 || set.half_pitch > 12)
         set.half_pitch = 0;
-    brk_half_pitch(set.half_pitch);
-    brk_glitch(glt_word());
-    brk_random(rnd_word());
-    brk_pitch_mode(pitch_keeps(), (float)(set.grain_ms ? set.grain_ms : 30u));
-    brk_gate((float)(set.gate ? set.gate : 100u) * 0.01f);
-    brk_snap(SNAP_SL[snap_index()]);
+    brk_half_pitch_ctx(ch_engine, set.half_pitch);
+    brk_glitch_ctx(ch_engine, glt_word());
+    brk_random_ctx(ch_engine, rnd_word());
+    brk_pitch_mode_ctx(ch_engine, pitch_keeps(), (float)(set.grain_ms ? set.grain_ms : 30u));
+    brk_gate_ctx(ch_engine, (float)(set.gate ? set.gate : 100u) * 0.01f);
+    brk_snap_ctx(ch_engine, SNAP_SL[snap_index()]);
     {
         uint32_t k;
         for (k = 0; k < BRK_KEYS; k++) {
-            brk_keyset(k, &set.keys[k]);
-            brk_slicefx(k, &set.slx[k]);
+            brk_keyset_ctx(ch_engine, k, &set.keys[k]);
+            brk_slicefx_ctx(ch_engine, k, &set.slx[k]);
         }
     }
 }
@@ -653,7 +654,7 @@ static void pat_load(void)               /* the table and its events; 1.9's PAT1
 static void pat_lanes_out(void)          /* the pattern's drum lanes: the engine plays their roles' slices */
 {
     const pat_t *p = &pats.p[set.pattern % NPAT];
-    brk_drum_lanes(p->lane[LANE_KICK], p->lane[LANE_SNARE], p->lane[LANE_HAT]);
+    brk_drum_lanes_ctx(ch_engine, p->lane[LANE_KICK], p->lane[LANE_SNARE], p->lane[LANE_HAT]);
 }
 static void pat_apply(void)              /* the pattern playing to the engine: its lanes; the loop follows the break */
 {
@@ -667,7 +668,7 @@ static void pat_apply(void)              /* the pattern playing to the engine: i
     s.prob = 100u;
     s.rsv[0] = s.rsv[1] = 0u;
     for (k = 0; k < PAT_STEPS; k++)
-        brk_step_set(k, &s);
+        brk_step_set_ctx(ch_engine, k, &s);
     pat_lanes_out();
 }
 
@@ -856,6 +857,14 @@ static void mq_load(void)                /* boot: the pack's state as saved, che
 
 
 /* ------------------------------------------------------------------- engine --- */
+/* Caller-owned SDK state replaces the legacy SDK singleton storage. These are conservative
+ * host-ABI upper bounds; init checks the actual target ABI sizes before accepting them. */
+#define CH_ENGINE_CONTEXT_BYTES 5888u
+#define CH_FX_CONTEXT_BYTES 48736u
+static union { uint64_t align; uint8_t bytes[CH_ENGINE_CONTEXT_BYTES]; } ch_engine_storage;
+static union { uint64_t align; uint8_t bytes[CH_FX_CONTEXT_BYTES]; } ch_fx_storage;
+static brk_engine_context_t *ch_engine;
+static brk_fx_context_t *ch_fx;
 static int16_t pcm_a[CH_PCM_MAX] PLAT_POOL;
 #define CH_DUB_LEN 30720u                /* the dub delay's line: 0.70 s a side, 3/8 down to 97 BPM, 1/2 to 172 */
 static int16_t dub_line[CH_DUB_LEN] PLAT_POOL;
@@ -1449,16 +1458,16 @@ BRK_COLD static void ly_apply(void)      /* the layer to the engine: the sources
 {
     uint32_t i;
     for (i = 0; i < BRK_LY_LOOPS; i++) {
-        brk_ly_loop_cfg(i, ly_lcfg(i));
-        brk_ly_loop(i, lyL[i].d, lyL[i].len, lyL[i].bars);
+        brk_ly_loop_cfg_ctx(ch_engine, i, ly_lcfg(i));
+        brk_ly_loop_ctx(ch_engine, i, lyL[i].d, lyL[i].len, lyL[i].bars);
     }
     for (i = 0; i < BRK_LY_SHOTS; i++) {
-        brk_ly_shot_cfg(i, ly_scfg(i));
-        brk_ly_shot_instrument(i, ly_shex[i].chromatic, ly_shex[i].root, ly_shex[i].attack, ly_shex[i].decay,
+        brk_ly_shot_cfg_ctx(ch_engine, i, ly_scfg(i));
+        brk_ly_shot_instrument_ctx(ch_engine, i, ly_shex[i].chromatic, ly_shex[i].root, ly_shex[i].attack, ly_shex[i].decay,
                               ly_shex[i].sustain, ly_shex[i].release);
-        brk_ly_shot(i, lyS[i].d, lyS[i].len, lyS[i].rate, lyS[i].bpm);
+        brk_ly_shot_ctx(ch_engine, i, lyS[i].d, lyS[i].len, lyS[i].rate, lyS[i].bpm);
     }
-    brk_ly_voices(set.ly_lv ? set.ly_lv : 1u, set.ly_sv ? set.ly_sv : 3u);
+    brk_ly_voices_ctx(ch_engine, set.ly_lv ? set.ly_lv : 1u, set.ly_sv ? set.ly_sv : 3u);
 }
 static void arp_pads_changed(void);      /* (ui/arp.c: the pads' table changed: the held and latched ones let go) */
 /* the ARP page's effect pads (D5): the pack's while it is on, when it brought its own; else the FM-1's */
@@ -1674,7 +1683,7 @@ static void pack_runtime_apply(void)
         pw = pfx_pack();
         arp_pads_changed();
     }
-    brk_overlay_on(pack_on());
+    brk_overlay_on_ctx(ch_engine, pack_on());
 }
 
 /* the Slice Map as the pack says (PS-004): a role set by hand wins over the one heard */
@@ -1941,9 +1950,9 @@ static void split_phrase_apply(void)
 {
     uint32_t o = split_opt_now();
     if (set.split && split_mode_now() == SPM_PHRASE)
-        brk_phrase(SP_PHRASE[o][0], SP_PHRASE[o][1]);
+        brk_phrase_ctx(ch_engine, SP_PHRASE[o][0], SP_PHRASE[o][1]);
     else
-        brk_phrase(0u, 0u);
+        brk_phrase_ctx(ch_engine, 0u, 0u);
 }
 
 /* Reserve an unused extent of the existing PCM pool. This is a memory-neutral ping-pong: the outgoing
@@ -1951,7 +1960,7 @@ static void split_phrase_apply(void)
  * takes the established muted path and decodes at pcm_a. */
 static int16_t *break_pcm_target(uint32_t len, int *gapless)
 {
-    const brk_break_t *cur = brk_get_break();
+    const brk_break_t *cur = brk_get_break_ctx(ch_engine, );
     uintptr_t base = (uintptr_t)pcm_a, end = base + sizeof(pcm_a), first, last;
     uint32_t bytes = len * (uint32_t)sizeof(int16_t);
     *gapless = 0;
@@ -1994,7 +2003,7 @@ static const brk_break_t *break_load(uint32_t i)
 {
     const uint8_t *bk;
     const bank_slot_t *s = slot_of(i, &bk);
-    brk_break_t *d = brk_get_break() == &brk_cur[0] ? &brk_cur[1] : &brk_cur[0];
+    brk_break_t *d = brk_get_break_ctx(ch_engine, ) == &brk_cur[0] ? &brk_cur[1] : &brk_cur[0];
     const brk_break_t *b = 0;
     int gapless = 0;
     int16_t *dst = s ? break_pcm_target(s->len, &gapless) : pcm_a;
@@ -2008,7 +2017,7 @@ static const brk_break_t *break_load(uint32_t i)
         if (!wave_defer)
             wave_build(d);
         roles_hear(d, roles_now);     /* its Slice Map, heard */
-        brk_roles(roles_now, BRK_MAX_SLICES);
+        brk_roles_ctx(ch_engine, roles_now, BRK_MAX_SLICES);
         return d;
     }
     if (s) {
@@ -2035,9 +2044,9 @@ static const brk_break_t *break_load(uint32_t i)
     roles_hear(b, roles_now);         /* the Slice Map: the kicks, snares, hats and the rest, heard */
     slot_roles(i, b);
     /* pack_runtime_apply() above also covers the split path. */
-    brk_roles(roles_now, BRK_MAX_SLICES);
-    brk_pitch((float)(set.pitch + slot_pitch));
-    brk_swing((float)(slot_swing ? slot_swing : set.swing) * 0.01f);
+    brk_roles_ctx(ch_engine, roles_now, BRK_MAX_SLICES);
+    brk_pitch_ctx(ch_engine, (float)(set.pitch + slot_pitch));
+    brk_swing_ctx(ch_engine, (float)(slot_swing ? slot_swing : set.swing) * 0.01f);
     return b;
 }
 
@@ -2109,7 +2118,7 @@ static int chg_prepare(uint32_t i)
     const uint8_t *bk;
     const bank_slot_t *s = slot_of(i, &bk);
     const bank_sset_t *ss = sset_of(i);
-    brk_break_t *d = brk_get_break() == &brk_cur[0] ? &brk_cur[1] : &brk_cur[0];
+    brk_break_t *d = brk_get_break_ctx(ch_engine, ) == &brk_cur[0] ? &brk_cur[1] : &brk_cur[0];
     roles_acc_t a;
     int16_t buf[CHG_PIECE];
     adpcm_state_t st = {0, 0, 0};
@@ -2167,7 +2176,7 @@ static int32_t chg_place(uint32_t len, uint32_t u0, uint32_t u1, uint32_t p0)
 static brk_break_t *chg_commit(const brk_status_t *st)
 {
     brk_break_t *d = chg.d;
-    const brk_break_t *old = brk_get_break();
+    const brk_break_t *old = brk_get_break_ctx(ch_engine, );
     uintptr_t base = (uintptr_t)pcm_a, op = old && old->pcm ? (uintptr_t)old->pcm : 0u;
     uint32_t u0 = 0u, u1 = 0u, ls = d->bars * 16u, p0, a0, a1, k;
     int32_t sh;
@@ -2197,7 +2206,7 @@ static brk_break_t *chg_commit(const brk_status_t *st)
     if (a1 > d->len)
         a1 = d->len;
     if (a0 < a1)
-        brk_guard(1u, d, a0, a1);        /* (not written yet) */
+        brk_guard_ctx(ch_engine, 1u, d, a0, a1);        /* (not written yet) */
     chg_decode(&as, 0u, a0, dst);
     chg.st = as;
     chg_decode(&as, a0, a1, 0);
@@ -2219,9 +2228,9 @@ static brk_break_t *chg_commit(const brk_status_t *st)
     for (k = 0; k < BRK_MAX_SLICES; k++)
         roles_now[k] = chg.roles[k];
     slot_roles(chg.slot, d);
-    brk_roles(roles_now, BRK_MAX_SLICES);
-    brk_pitch((float)(set.pitch + slot_pitch));
-    brk_swing((float)(slot_swing ? slot_swing : set.swing) * 0.01f);
+    brk_roles_ctx(ch_engine, roles_now, BRK_MAX_SLICES);
+    brk_pitch_ctx(ch_engine, (float)(set.pitch + slot_pitch));
+    brk_swing_ctx(ch_engine, (float)(slot_swing ? slot_swing : set.swing) * 0.01f);
     chg.state = 2u;
     return d;
 }
@@ -2230,14 +2239,14 @@ static brk_break_t *chg_commit(const brk_status_t *st)
 static int chg_finish(void)
 {
     brk_break_t *d = chg.d;
-    if (brk_get_break() == chg.old)
+    if (brk_get_break_ctx(ch_engine, ) == chg.old)
         return 0;                        /* (not yet: the bar line) */
     if (chg.at < chg.end)
         chg_decode(&chg.st, chg.at, chg.end, pcm_a + (d->pcm - pcm_a));   /* (pcm_a's own, not the const view) */
     chg.at = chg.end;
-    brk_guard(1u, 0, 0u, 0u);
+    brk_guard_ctx(ch_engine, 1u, 0, 0u, 0u);
     chg.state = 0u;
-    if (brk_get_break() == d)
+    if (brk_get_break_ctx(ch_engine, ) == d)
         wave_build(d);
     return 1;
 }
@@ -2252,7 +2261,7 @@ static brk_break_t ev_h PLAT_POOL;       /* and its head, beside it, when the wi
 static uint8_t cv_lent PLAT_POOL;        /* (app_init clears it: the pool isn't) */
 static int evac(const brk_status_t *st)
 {
-    const brk_break_t *old = brk_get_break();
+    const brk_break_t *old = brk_get_break_ctx(ch_engine, );
     int16_t *cv = (int16_t *)cv_px;
     uint32_t lo = st->read_lo, hi = st->read_hi, wh, k, ex = 0u;
     if (!old || !old->pcm || old == &ev_b || lo >= hi || hi > old->len || hi - lo > CV_MAX)
@@ -2276,13 +2285,13 @@ static int evac(const brk_status_t *st)
     ev_h.pcm = cv + (hi - lo);
     ev_h.len = ex;
     cv_lent = 1u;
-    brk_window(&ev_b, lo, wh, ex ? &ev_h : 0);
-    brk_rebase(old, &ev_b);
+    brk_window_ctx(ch_engine, &ev_b, lo, wh, ex ? &ev_h : 0);
+    brk_rebase_ctx(ch_engine, old, &ev_b);
     return 1;
 }
 static void evac_end(void)               /* the canvas back to the screen */
 {
-    brk_window(0, 0u, 0u, 0);
+    brk_window_ctx(ch_engine, 0, 0u, 0u, 0);
     cv_lent = 0u;                        /* (the caller redraws the screen) */
 }
 
@@ -2296,13 +2305,23 @@ void app_init(void)
     chg.state = 0u;                      /* (a break change: none) */
     cv_lent = 0u;
     th_prev_on = 0u;                     /* (a preview never outlives a start) */
-    brk_init();
-    brk_fx_init();
-    brk_fx_delay_buffer(dub_line, CH_DUB_LEN);
-    brk_fx_pad_buffer(pfx_mem);
+    if (brk_engine_context_size() > sizeof ch_engine_storage.bytes ||
+        brk_engine_context_alignment() > sizeof ch_engine_storage.align ||
+        brk_fx_context_size() > sizeof ch_fx_storage.bytes) {
+        muted = 1u;
+        return;                         /* SDK state grew beyond the statically reserved firmware budget */
+    }
+    ch_engine = brk_engine_context_init(ch_engine_storage.bytes, sizeof ch_engine_storage.bytes);
+    ch_fx = brk_fx_context_init(ch_fx_storage.bytes, sizeof ch_fx_storage.bytes);
+    if (!ch_engine || !ch_fx) {
+        muted = 1u;
+        return;
+    }
+    brk_fx_delay_buffer_ctx(ch_fx, dub_line, CH_DUB_LEN);
+    brk_fx_pad_buffer_ctx(ch_fx, pfx_mem);
     breaks_count();                      /* the pack, the bank's (breaks/breaks.txt) */
     store_load();
-    brk_set_break(break_load(set.brk));  /* boot: the audio isn't running yet */
+    brk_set_break_ctx(ch_engine, break_load(set.brk));  /* boot: the audio isn't running yet */
     settings_apply();
     pat_apply();
 }
@@ -2534,9 +2553,9 @@ static void transport(int on, int restart)
     }
     ext.pend = 0u;
     if (restart)
-        brk_reset();
+        brk_reset_ctx(ch_engine, );
     else
-        brk_play(on);
+        brk_play_ctx(ch_engine, on);
     if (set.clk_out && (on || !restart))
         plat_midi_send(PKT_RT(on ? 0xFAu : 0xFCu), clock_dest());
 }
@@ -2648,8 +2667,8 @@ void app_loop(void)
                 float want = set.clk_x2 ? ext.bpm * 2.0f : ext.bpm;
                 uint16_t tempo_x10 = (uint16_t)(want * 10.0f + 0.5f);
                 if (tempo_x10 != set.tempo_x10) {
-                    brk_tempo(want);
-                    brk_fx_tempo(want);
+                    brk_tempo_ctx(ch_engine, want);
+                    brk_fx_tempo_ctx(ch_fx, want);
                     set.tempo_x10 = tempo_x10;
                 }
             } else {
@@ -2662,14 +2681,14 @@ void app_loop(void)
              * If FOLLOW was enabled mid-performance, adopt the current transport position. */
             if (!ext.run && ext.i >= 2u) {
                 brk_status_t bs;
-                brk_status(&bs);
+                brk_status_ctx(ch_engine, &bs);
                 if (ext.pend) {
                     ext.pend = 0u;
                     ext.n = 0u;
                     ext.cont = 0u;
                     ext.run = 1u;
-                    brk_play(0);
-                    brk_play(1);
+                    brk_play_ctx(ch_engine, 0);
+                    brk_play_ctx(ch_engine, 1);
                     muted = 0u;
                 } else if (bs.playing && bs.steps) {
                     ext.n = (bs.steps * 6u + (uint32_t)(bs.phase * 6.0f + 0.5f)) >> set.clk_x2;
@@ -2700,8 +2719,8 @@ void app_loop(void)
             if (st == 0xFAu)
                 ext.spp = 0u;
             ext.run = 1u;
-            brk_play(0);
-            brk_play(1);
+            brk_play_ctx(ch_engine, 0);
+            brk_play_ctx(ch_engine, 1);
             muted = 0u;
         } else if (st == 0xFCu) {
             ext.from = (uint8_t)plat_midi_in_from();
@@ -2709,7 +2728,7 @@ void app_loop(void)
                 plat_midi_send(PKT_RT(0xFCu), midi_dest() & ~plat_midi_in_from());
             ext.pend = 0u;
             ext.run = 0u;
-            brk_play(0);
+            brk_play_ctx(ch_engine, 0);
         }
     }
     rc_from_midi = 0u;
@@ -2798,14 +2817,14 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         float age = (float)d * ((float)BRK_SR / 24000000.0f);
         sync_seen = sync_c;
         if (age > -(float)BRK_SR * 0.05f && age < (float)BRK_SR * 0.25f)
-            brk_sync(sync_n24, age);
+            brk_sync_ctx(ch_engine, sync_n24, age);
     }
     while (n) {
         uint32_t m = n < APP_BLOCK ? n : APP_BLOCK, i;
-        brk_sends(echo, verb);           /* the slices' throws into the delay and the reverb */
-        brk_overlay_out(ovl);            /* the pack's loops, beside the break */
-        brk_shots_out(rt_shots);         /* (ROUTE: the shots on a bus of their own) */
-        brk_render(mono, m);
+        brk_sends_ctx(ch_engine, echo, verb);           /* the slices' throws into the delay and the reverb */
+        brk_overlay_out_ctx(ch_engine, ovl);            /* the pack's loops, beside the break */
+        brk_shots_out_ctx(ch_engine, rt_shots);         /* (ROUTE: the shots on a bus of their own) */
+        brk_engine_context_render(ch_engine, mono, m);
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */
             static float lvl = 1.0f;
             float want = (float)set.brk_level * 0.01f;
@@ -2829,7 +2848,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         meter_sh = meter(rt_shots, m, meter_sh);
         if (set.clk_out) {               /* clock out: each tick due as its sample plays (a block from now) */
             uint16_t off[16];
-            uint32_t k, nt = brk_clock_ticks(off, 16u);
+            uint32_t k, nt = brk_clock_ticks_ctx(ch_engine, off, 16u);
             for (k = 0; k < nt && (uint8_t)(clkq_w - clkq_r) < CLKQ; k++) {
                 clkq_due[clkq_w % CLKQ] = (uint8_t)(t0 + (uint32_t)((float)(done + off[k] + total) * MS_PER_SAMPLE + 0.5f));
                 clkq_w++;
@@ -2839,7 +2858,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         {                                /* the metronome's clicks: on the beats begun, the bar's first higher */
             uint16_t off[8];
             uint8_t idx[8];
-            uint32_t k, ne = brk_step_events(off, idx, 8u);
+            uint32_t k, ne = brk_step_events_ctx(ch_engine, off, idx, 8u);
             nclick = 0u;
             for (k = 0; k < ne; k++)
                 if ((set.click || count_click) && !(idx[k] & 3u) && nclick < 4u) {
@@ -2847,17 +2866,17 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                     click_hi[nclick++] = idx[k] == 0u;
                 }
         }
-        brk_status(&st);
+        brk_status_ctx(ch_engine, &st);
         {                                /* BAND GATE's hits: this block's 16ths and the slices begun (A-49j) */
             uint16_t so[8], ro[8];
             uint8_t si[8], rb[8];
-            uint32_t ns = brk_step_events(so, si, 8u), nr = brk_role_events(ro, rb, 8u);
-            brk_fx_hits(so, si, ns, ro, rb, nr);
+            uint32_t ns = brk_step_events_ctx(ch_engine, so, si, 8u), nr = brk_role_events_ctx(ch_engine, ro, rb, 8u);
+            brk_fx_hits_ctx(ch_fx, so, si, ns, ro, rb, nr);
         }
         /* the break through the DJ filter into the chain (the drum lanes play the break itself) */
-        brk_fx_sources(0, ovl, rt_shots);   /* ROUTE: each source in at its slot, its share around (PRD 8.5;
+        brk_fx_sources_ctx(ch_fx, 0, ovl, rt_shots);   /* ROUTE: each source in at its slot, its share around (PRD 8.5;
                                           * route_push sets where); a pad's LAYER is the loops and the shots */
-        brk_fx_process(mono, 0, echo, verb, 0, l, r, m, st.pads);
+        brk_fx_process_ctx(ch_fx, mono, 0, echo, verb, 0, l, r, m, st.pads);
         if (nclick || click_env > 1e-3f) {   /* the metronome's click: dry, over everything, both sides */
             uint32_t j = 0u;
             for (i = 0; i < m; i++) {
@@ -2889,12 +2908,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 }
 
 /* (the audio interrupt, right after a render that took over 90 % of its time: PRD E-7) */
-void app_overload(void) { brk_fx_overload(); }
+void app_overload(void) { brk_fx_overload_ctx(ch_fx, ); }
 
 void app_panic(void)
 {
     muted = 1u;
-    brk_play(0);
+    brk_play_ctx(ch_engine, 0);
 }
 
 /* ----------------------------------------------------------------------- UI --- */
@@ -2906,21 +2925,21 @@ static void layer_resume_after_flash(uint8_t loops)
     uint32_t i;
     for (i = 0; i < BRK_LY_LOOPS; i++)
         if (loops & (1u << i))
-            brk_ly_want(i, 1, 0u);       /* LYQ_NOW: restore the previously sounding loops */
+            brk_ly_want_ctx(ch_engine, i, 1, 0u);       /* LYQ_NOW: restore the previously sounding loops */
 }
 static int layer_quiet_before_flash(uint8_t *resume)
 {
     brk_ly_status_t st;
     uint32_t start = plat_ms();
-    brk_ly_status(&st);
+    brk_ly_status_ctx(ch_engine, &st);
     *resume = st.on;
-    brk_ly_stop();
+    brk_ly_stop_ctx(ch_engine, );
     do {
 #ifdef PLAT_HOST
         float discard[128];              /* the host has no audio interrupt; advance the real render deterministically */
-        brk_render(discard, 128u);
+        brk_engine_context_render(ch_engine, discard, 128u);
 #endif
-        brk_ly_status(&st);
+        brk_ly_status_ctx(ch_engine, &st);
         if (!st.busy)
             return 1;
     } while (plat_ms() - start < 30u);
