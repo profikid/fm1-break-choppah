@@ -419,7 +419,7 @@ static void ed_zoom(int out)             /* EDIT: in (from EVENT round to SESSIO
     }
     ed_say();
 }
-static void ed_walk(int32_t d)           /* SELECT: session bar, pattern, bar or event (stopping at the ends) */
+static void ed_walk(int32_t d)           /* SEL + SELECT: session bar, pattern, bar or event (stopping at the ends) */
 {
     ed.hold = 1u;
     if (ed_event_edit() && ed.lvl != ED_EVENT) {

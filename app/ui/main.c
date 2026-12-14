@@ -1454,9 +1454,9 @@ static void input(void)
             else if (ui.page == PG_GLOBAL)   /* GLOBAL: its parts; PACK: its sections and items */
                 global_walk(d);
             else if (ui.page == PG_EDIT && btn & 1u << B_SEL)
-                ed_lane_turn(d);         /* EDIT: SEL + SELECT opens a track; SELECT walks its patterns, bars and events */
+                ed_walk(d);              /* EDIT: SEL + SELECT navigates the timeline and its events */
             else if (ui.page == PG_EDIT)
-                ed_walk(d);              /* overview: navigate items; timeline edit: select the next event and recenter */
+                ed_lane_turn(d);         /* EDIT: SELECT always cycles SLICES, FX PADS and AUTOMATION */
             else if (ui.page == PG_SEQ) {   /* SEQ: the lane its keys edit */
                 ui.seq_lane = (uint8_t)((ui.seq_lane + (d > 0 ? 1u : SL_SHOTS - 1u)) % SL_SHOTS);
                 page_say();
