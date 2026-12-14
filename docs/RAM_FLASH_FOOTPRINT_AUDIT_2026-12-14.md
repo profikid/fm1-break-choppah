@@ -7,9 +7,7 @@
 
 ## Executive summary
 
-This is a source-level audit. No target build was executed during this pass and no linker map, ELF symbol table, or runtime high-water measurement was available. The byte totals below are exact for explicitly declared arrays, not a complete measurement of total SRAM or flash use.
-
-The most important immediate finding is architectural: at this audited `main` revision, `app/fm1.toml` still compiles `dsp/*.c`, and the app includes local `brk.h` / `brk_fx.h`. The SDK submodule/migration work must be completed and validated before the SDK can be treated as the source of truth for the shipped FM-1 image. Do not count migration as a memory saving until the resulting firmware map proves the duplicate implementation is no longer linked.
+The source inventory below is supplemented by a completed PI32V2 target build at firmware commit `f824d5270e36acb5f5356888feb0633ab8d4dda6`, with an ELF section/symbol report archived by CI. That build pins SDK commit `b306a4917086b08423bea4288df86ad54617e272`, fm1-base `c8e05997ce970875038156d2bbd69e712eac1543`, and felucca-bsp `18eadadb8c364abd026accd2b1ea1c14ca347f06`. The source-declared pool lower bounds remain distinct from measured region totals and do not include runtime stack/heap high-water.
 
 ## 1. Explicit platform-pool allocations
 
@@ -60,13 +58,13 @@ These are configuration comments, not measured section totals. The audit must ca
 
 ## 5. SDK integration is a prerequisite for trustworthy attribution
 
-At the audited `main` baseline:
-- `app/fm1.toml` has `include = ["dsp"]` and `o2 = ["dsp/*.c"]`.
-- `app/app.h` includes local `brk.h` and `brk_fx.h`.
-- Local `app/dsp/` implementation files are present.
-- The repo has an SDK submodule, but this main-branch build configuration still compiles local DSP sources.
+At the measured main build:
+- `app/fm1.toml` includes `sdk/include` and explicitly compiles the engine and DSP translation units from `sdk/src/engine/*.c`.
+- `app/app.h` includes the SDK `choppah/engine/brk.h` and `brk_fx.h` headers.
+- The build log confirms `app/sdk` is checked out at `b306a4917086b08423bea4288df86ad54617e272`; the target ELF contains SDK FX symbols and the `fx_engine` state.
+- `include = ["dsp", "sdk/include"]` remains because the `dsp` include directory provides app-local DSP support headers; it does not mean `dsp/*.c` are compiled.
 
-Therefore the SDK migration PRs and their current branch changes must be assessed separately from this main baseline. Do not remove local DSP sources or claim SDK footprint until the FM-1 target build actually links the pinned SDK revision and passes firmware install, host/audio tests and device acceptance.
+The SDK is therefore the linked engine source of truth. The legacy API calls in `app/app.c` use the SDK's compatibility facade, not a second local DSP implementation. The 49,224-byte `fx_engine` symbol is the single SDK FX context state; moving to caller-owned contexts alone would not save RAM unless the same state can be safely overlaid with another lifetime.
 
 ## 6. Prioritized opportunities
 
@@ -134,9 +132,10 @@ Other confirmed `PLAT_POOL` declarations include the incremental break-change st
 
 ### DSP and application ownership
 
-- The current audited main build configuration still compiles local `app/dsp/*.c` translation units and includes local `brk.h` / `brk_fx.h`. The SDK submodule exists, but the production FM-1 source selection must be proven against the pinned SDK commit before claiming the SDK owns the shipped binary.
-- Local FX state has four embedded saved slot states and six external slot states. Each slot's `slot_st_t` includes a 2 x 256 float flanger/tape buffer (2,048 bytes) even when the current effect is not FLANGER/TAPE. This is a prime state-overlay/representation audit target.
-- Reverb's single shared delay array is 36,034 bytes in the current SDK implementation. The local DSP implementation should be compared byte-for-byte/structurally to the SDK revision actually linked before attributing that figure to a shipping image.
+- The measured build compiles the SDK engine at `app/sdk`, not a duplicate local `app/dsp/*.c` engine.
+- The linked SDK FX context is `fx_engine` (49,224 bytes in the baseline report); the break engine's separate `default_context` is 5,616 bytes. These are distinct state domains, not duplicate FX contexts.
+- Each FX slot has four embedded chain states and six external states. The merged overlay removes 48 bytes per slot by sharing flanger/tape and EQ storage. The next SDK commit tightens the external slot stride from 2,200 to 2,152 bytes and adds an exact compile-time size assertion.
+- The shared reverb delay array is 36,034 bytes in the linked SDK implementation. It remains shared by the chain and pad paths; no tail or capacity reduction is proposed.
 - `app_render` static block arrays and the PCM/DUB/FX buffers are not interchangeable: each has a distinct lifetime and real-time concurrency requirement.
 
 ### BLE, USB and platform pool
@@ -201,4 +200,34 @@ The search also found `gt_t[GT_N]` and the UI key caches; these are important be
 
 ## SDK FX slot overlay under target build
 
-The SDK's first FX state overlay optimization has merged to SDK main as `7ddf0374e245efc8c54599098351d94a462fca64`. Each SDK FX slot's flanger/tape stereo delay line (2,048 bytes) and EQ state (48 bytes) share a union because a slot runs one effect type at a time. The source-level reduction is 48 bytes per instantiated slot state (up to 480 bytes across ten possible states). This FM-1 audit does not yet pin that SDK revision or consume its FX implementation: the app still compiles its local `app/dsp` implementation and calls compatibility entry points. Caller-owned SDK context migration and source ownership are separate follow-up work. The FM-1 target ELF report remains required to validate the PI32V2 layout and retained image.
+The SDK FX state overlay merged to SDK main as `7ddf0374e245efc8c54599098351d94a462fca64`; the follow-up external stride reduction merged as `b9e7d5c8627532fdb56af52fcf512b14bb04c81c`. FM-1 now pins the latter SDK commit. Each slot overlays the 2,048-byte flanger/tape stereo delay line with its 48-byte EQ state, and the external slot stride is reduced from 2,200 to 2,152 bytes with an exact compile-time assertion. The target ELF confirms the expected 192-byte reduction in `fx_engine` and 288-byte reduction in `pfx_mem`, for 480 bytes total across four embedded and six external slot states. This is measured in the target image, not an estimate. The app continues to use the SDK compatibility facade; migrating to caller-owned contexts is not required for this storage reduction and must not be counted as a further saving without new measurements.
+
+
+## PI32V2 target measurement — baseline before compact external stride
+
+The completed FM-1 main build (`f824d5270e36acb5f5356888feb0633ab8d4dda6`) reports:
+
+| Region | Measured use | Capacity | Free |
+|---|---:|---:|---:|
+| App flash image | 560,036 B | 581,564 B | 21,528 B |
+| Static RAM (`.data + .bss`) | 96,484 B | 98,304 B | 1,820 B |
+| Platform pool | 337,852 B | 344,064 B | 6,212 B |
+| RAM-resident code (`.app_ram + .ram_text`) | 19,620 B | 32,768 B | 13,148 B |
+
+Largest measured RAM symbols include PCM `pcm_a` 212,992 B, DUB line `dub_line` 61,440 B, SDK FX engine `fx_engine` 49,224 B, screen drawing buffer `cv_px` 28,800 B, external FX states `pfx_mem` 13,200 B, recorder events `rc_ev` 7,664 B, break engine `default_context` 5,616 B, and six `app_render` float buffers totalling 6,144 B. The platform pool and `.data + .bss` are distinct memory regions; do not add them together.
+
+This is the baseline before the compact external FX stride is consumed by FM-1. Expected change from the SDK stride reduction is 288 bytes in `pfx_mem` and 192 bytes in the four embedded slot states, for up to 480 bytes across those ten slot states. The post-bump target build report is the validation gate; the compile-time assertion proves the target `slot_st_t` is exactly 2,152 bytes.
+
+
+## PI32V2 target measurement — compact SDK stride applied
+
+The updated FM-1 PR build at commit `af95b5efc8763446ec49e2a86c5a33c8859753bb` compiled SDK commit `b9e7d5c8627532fdb56af52fcf512b14bb04c81c` and passed the complete firmware/emulator, RAM/flash report, parser, artifact and Hub PR-build steps.
+
+| Region | Baseline | Updated | Change |
+|---|---:|---:|---:|
+| App flash image | 560,036 B | 560,096 B | +60 B |
+| Static RAM (`.data + .bss`) | 96,484 B | 96,292 B | **−192 B** |
+| Platform pool | 337,852 B | 337,564 B | **−288 B** |
+| RAM-resident code | 19,620 B | 19,592 B | −28 B |
+
+The two state-storage regions therefore save exactly **480 bytes** in the target image: `fx_engine` falls from 49,224 B to 49,032 B (192 B), and `pfx_mem` falls from 13,200 B to 12,912 B (288 B). This matches the four embedded and six external slot states. Flash image size is not expected to shrink from this data-layout change; the observed +60 B is within normal code/layout variation and is not a claimed flash regression from the optimization. The updated report leaves 2,012 B of static RAM headroom and 6,500 B of platform-pool headroom; the latter remains below the build's preferred 8 KiB spare threshold.
