@@ -2674,7 +2674,7 @@ void app_frame(void)
     if (ui.shown != -1) {                /* the animation runs at about 30 frames a second (the held view stays) */
         if (ui.shown == PAD_TAPESTOP)
             ui.reel += 0.06f * st.tape;
-        if (ui.shown >= 0 && !ui.env_hold && now - ui.fx_drawn >= 33u)
+        if (ui.shown >= 0 && !ui.env_hold && now - ui.fx_drawn >= (ui.shown == PAD_DUB ? 16u : 33u))
             ui.redraw |= RG_FX;
         if (!ui.env_hold)
             ui.redraw &= ~(uint8_t)RG_BLOCKS;
