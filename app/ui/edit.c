@@ -1926,7 +1926,7 @@ static void ed_draw_session_overview(const brk_status_t *st)
                 if (ed_at(p, i)->t >= pat_ticks(p) || bar < first || bar >= end ||
                     !ed_overview_event(p, ed_at(p, i), &track, &subrow, &color) || !visible[track])
                     continue;
-                rows = 1u;                    /* FX and automation events share one compact overview lane */
+                rows = track == EF_SLICES ? 16u : 1u; /* FX and automation share one lane; slices retain their 16 roles */
                 ih = row_h[track] - 4;
                 if (ih < 1)
                     ih = 1;
