@@ -13,6 +13,9 @@
 #include "brk_bank.h"
 #include "choppah/engine/brk_math.h"
 #include "choppah/engine/brk_context.h"
+
+static brk_engine_context_t *ch_engine;
+
 #include "choppah/engine/brk_split.h"
 #if defined(__has_include)
 #if __has_include("bank_data.h")
@@ -863,7 +866,7 @@ static void mq_load(void)                /* boot: the pack's state as saved, che
 #define CH_FX_CONTEXT_BYTES 48736u
 static union { uint64_t align; uint8_t bytes[CH_ENGINE_CONTEXT_BYTES]; } ch_engine_storage;
 static union { uint64_t align; uint8_t bytes[CH_FX_CONTEXT_BYTES]; } ch_fx_storage;
-static brk_engine_context_t *ch_engine;
+
 static brk_fx_context_t *ch_fx;
 static int16_t pcm_a[CH_PCM_MAX] PLAT_POOL;
 #define CH_DUB_LEN 30720u                /* the dub delay's line: 0.70 s a side, 3/8 down to 97 BPM, 1/2 to 172 */
