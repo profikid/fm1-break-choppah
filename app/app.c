@@ -468,15 +468,15 @@ static void settings_defaults(void)
         brk_mbc_defaults(chm(k));
         brk_fxx_defaults(chx(k), chs(k)->type);
     }
-    {   /* the ARP page's keys: three filters (low, band, high), crunch, drive, ring mod, flanger, a gate, tape wow,
+    {   /* the ARP page's keys: three filters (low, band, high), crunch, drive, ring mod, flanger, a gate, EQ,
          * a delay and a reverb throw */
         static const uint8_t T[NPFX] = {FXT_FILTER, FXT_FILTER, FXT_FILTER, FXT_CRUNCH, FXT_DRIVE, FXT_RING,
-                                        FXT_FLANGER, FXT_TREMOLO, FXT_TAPE, FXT_DELAY, FXT_REVERB};
+                                        FXT_FLANGER, FXT_TREMOLO, FXT_EQ, FXT_DELAY, FXT_REVERB};
         static const float P[NPFX][4] = {{0.40f, 0.55f, 0.0f, 1.0f}, {0.62f, 0.40f, 1.0f, 1.0f},
                                          {0.60f, 0.70f, 0.5f, 1.0f}, {0.75f, 0.60f, 0.3f, 1.0f},
                                          {0.60f, 0.50f, 0.6f, 1.0f}, {0.45f, 0.30f, 0.0f, 1.0f},
                                          {0.45f, 0.80f, 0.85f, 1.0f}, {0.60f, 1.00f, 0.0f, 1.0f},
-                                         {0.50f, 0.50f, 0.70f, 1.0f}, {2.0f / 7.0f, 0.60f, 0.5f, 0.8f},
+                                         {0.5f, 0.5f, 0.5f, 1.0f}, {2.0f / 7.0f, 0.60f, 0.5f, 0.8f},
                                          {0.75f, 0.40f, 0.25f, 0.6f}};
         for (k = 0; k < NPFX; k++) {
             brk_fx_slot_defaults(&set.pfx[k], T[k]);
