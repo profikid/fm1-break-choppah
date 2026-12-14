@@ -56,7 +56,7 @@ static int dub_inst(uint32_t slot)      /* the engine's DUB a slot plays (the pa
 static void dub_time_text(uint32_t slot, char *t)   /* its division / ms choice, or its capped time */
 {
     uint32_t d = set.dub_snap[slot].division;
-    float ms = dub_inst(slot) >= 0 ? brk_fx_dub_capped_ms((uint32_t)dub_inst(slot)) : 0.0f;
+    float ms = dub_inst(slot) >= 0 ? brk_fx_dub_capped_ms_ctx(ch_fx, (uint32_t)dub_inst(slot)) : 0.0f;
     t[0] = 0;
     if (ms > 0.0f) {
         int_text((int32_t)(ms + 0.5f), t);
@@ -981,7 +981,7 @@ static void draw_mbcomp(uint32_t now)
     int32_t x, xlo, xhi, py = 0, focus = FXPG >= MBP_LOW && FXPG <= MBP_HIGH ? FXPG - MBP_LOW : -1;
     char t[16];
     solo = m->solo <= MB_BANDS ? m->solo : 0u;
-    brk_fx_mb_meter(k, gr, lvl);
+    brk_fx_mb_meter_ctx(ch_fx, k, gr, lvl);
     flo = brk_mb_xlo_hz(m->xlo);
     fhi = brk_mb_xhi_hz(m->xhi);
     xlo = MB_X(flo);
@@ -1252,7 +1252,7 @@ static void draw_xview(uint32_t now)
     int32_t x, py = 0, y, yb;
     uint16_t col = sl->on ? MB_COL(1u) : C_GRAY;
     char nm[16];
-    brk_fx_meter(eng_slot(k), &m);
+    brk_fx_meter_ctx(ch_fx, eng_slot(k), &m);
     live = eng_slot(k) < BRK_FX_ALL;     /* (while its voice sounds) */
     for (i = 0; i < 4u; i++)             /* the settings as the modulator leaves them (as set while it is off) */
         p[i] = live ? m.p[i] : i < 3u ? sl->p[i] : sl->mix;
@@ -1390,7 +1390,7 @@ static void dub_visual(uint32_t slot, uint32_t now, uint32_t lower)
     brk_dub_params_t dp;
     const brk_dub_params_t *p = dub_at(slot, &dp);
     int inst = dub_inst(slot);
-    float level = inst >= 0 ? brk_clampf(brk_fx_dub_level((uint32_t)inst), 0.0f, 1.0f) : 0.0f;
+    float level = inst >= 0 ? brk_clampf(brk_fx_dub_level_ctx(ch_fx, (uint32_t)inst), 0.0f, 1.0f) : 0.0f;
     float time_shape = brk_clampf((float)p->division / (float)(BRK_DUB_DIV_CHOICES - 1u), 0.0f, 1.0f);
     float phase = p->freeze ? 0.0f : (float)now * (0.000025f + p->mod_rate * 0.000075f);
     float wobble = p->freeze ? 0.0f : p->mod_depth * brk_sin_turns(phase * 0.31f);
@@ -1437,7 +1437,7 @@ static void dub_visual(uint32_t slot, uint32_t now, uint32_t lower)
     dub_view_text(4, 12, &FONT_XS, t, C_GRAY, lower);
     if (p->freeze)
         dub_view_text(236 - text_w(&FONT_XS, "HOLD"), 12, &FONT_XS, "HOLD", C_WHITE, lower);
-    if (inst < 0 || !brk_fx_dub_available((uint32_t)inst)) {
+    if (inst < 0 || !brk_fx_dub_available_ctx(ch_fx, (uint32_t)inst)) {
         if (inst < 0 && dub_live_slot() >= 0) {
             t[0] = 0;
             text_cat(t, "ONE DUB: SLOT ");
@@ -1731,7 +1731,7 @@ static void draw_bgate(uint32_t now)
     trig = bg_trig(k);
     att_ms = brk_bg_att_ms(xx[0]);
     rel_ms = brk_bg_rel_ms(xx[1]);
-    brk_fx_meter(k, &m);
+    brk_fx_meter_ctx(ch_fx, k, &m);
     in_db = m.in > 0.0039f ? 6.0206f * brk_log2f(m.in) : -60.0f;
 
     /* The MB COMP's upper panel: mode tabs, then the response at the gate's current key and scope. */
@@ -1982,7 +1982,7 @@ static void draw_stack(uint32_t now, uint32_t mini)
     uint32_t k, s, f = ui.fx_focus % BRK_FX_SLOTS, here, full, open = !ui.fx_chain && fx_open(f) && !mini;
     int32_t y, oy, sh, h;
     brk_fx_meter_t m;
-    brk_fx_meter(f, &m);
+    brk_fx_meter_ctx(ch_fx, f, &m);
     for (s = 0; s < (mini ? 1u : 3u); s++) {
         oy = (int32_t)s * 52;
         sh = mini || s == 2u ? 44 : 52;

@@ -92,7 +92,7 @@ static uint32_t pfx_pick(uint32_t on, uint32_t busy)   /* the voice a key presse
 static void pfx_update(uint32_t now)
 {
     static uint32_t was;
-    uint32_t on = pfx_on(), busy = brk_fx_pad_busy(), v, i;
+    uint32_t on = pfx_on(), busy = brk_fx_pad_busy_ctx(ch_fx), v, i;
     for (v = 0; v < BRK_PAD_V; v++) {    /* a key let go whose voice is quiet: the voice free */
         i = pfx_owner[v];
         if (i && !(on >> (i - 1u) & 1u) && !(busy >> v & 1u)) {
@@ -115,8 +115,8 @@ static void pfx_update(uint32_t now)
     for (v = 0; v < BRK_PAD_V; v++)
         if (pfx_owner[v]) {
             i = pfx_owner[v] - 1u;
-            brk_fx_set_pad(v, pfx_at(i), on >> i & 1u);
-            brk_fx_set_fxx(BRK_FX_SLOTS + v, pfxx_at(i));
+            brk_fx_set_pad_ctx(ch_fx, v, pfx_at(i), on >> i & 1u);
+            brk_fx_set_fxx_ctx(ch_fx, BRK_FX_SLOTS + v, pfxx_at(i));
         }
 }
 
@@ -139,7 +139,7 @@ static void ly_loop_key(uint32_t i, int down, uint32_t btn, uint32_t now)
         if (btn & 1u << B_SEL) {         /* SEL + the key: restart from bar 1 at the next bar (a drop) */
             lk_mode[i] = 0u;
             ly_lat |= b;
-            brk_ly_restart(i);
+            brk_ly_restart_ctx(ch_engine, i);
         }
         ly_say_loop(i, ly_lat & b ? "ON" : "OFF");
         ui.redraw |= RG_BLOCKS | RG_FOOT;
@@ -169,7 +169,7 @@ static void ly_frame(uint32_t now)       /* every input: a loop key held long en
     {                                    /* the latches as the engine has them (AUTO at PLAY, every loop off at STOP,
                                           * a voice given to another loop): each once its change is in */
         brk_ly_status_t ls;
-        brk_ly_status(&ls);
+        brk_ly_status_ctx(ch_engine, &ls);
         for (i = 0; i < BRK_LY_LOOPS; i++)
             if (!lk_mode[i] && !(ls.pend >> i & 1u) && now - lk_sent[i] > 100u)
                 ly_lat = (uint8_t)((ly_lat & ~(1u << i)) | (ls.on & 1u << i));
@@ -272,7 +272,7 @@ static uint32_t arp_lit(uint32_t *mid)
 {
     brk_ly_status_t ls;
     uint32_t i, x, k, m = 0u, on = pfx_on();
-    brk_ly_status(&ls);
+    brk_ly_status_ctx(ch_engine, &ls);
     *mid = 0u;
     for (i = 0; i < NPFX; i++) {
         k = bk_kind(i, &x);
@@ -312,7 +312,7 @@ static void pack_apply(void)
     ly_scan();
     ly_apply();
     theme_apply(pack_on());
-    brk_overlay_on(pack_on());
+    brk_overlay_on_ctx(ch_engine, pack_on());
     if (!pack_on())                      /* (its loops let go: none latched, none held) */
         for (i = 0; i < BRK_LY_LOOPS; i++) {
             lk_mode[i] = 0u;
@@ -644,7 +644,7 @@ static void ly_turn(uint32_t i, int32_t d)
             l->quant = (uint8_t)step_to(l->quant, d, 0, LYQ_N - 1);
         else
             l->au = d > 0;
-        brk_ly_loop_cfg(arp_li, ly_lcfg(arp_li));
+        brk_ly_loop_cfg_ctx(ch_engine, arp_li, ly_lcfg(arp_li));
     } else {
         ly_sset_t *h = &mq.sset[arp_si % BRK_LY_SHOTS], p;
         ly_shex_t *x = &ly_shex[arp_si % BRK_LY_SHOTS];
@@ -688,8 +688,8 @@ static void ly_turn(uint32_t i, int32_t d)
             h->decay = (uint8_t)clamp((int32_t)h->decay + d, 0, 31);
         else
             h->cut = d > 0;
-        brk_ly_shot_cfg(arp_si, ly_scfg(arp_si));
-        brk_ly_shot_instrument(arp_si, x->chromatic, x->root, x->attack, x->decay, x->sustain, x->release);
+        brk_ly_shot_cfg_ctx(ch_engine, arp_si, ly_scfg(arp_si));
+        brk_ly_shot_instrument_ctx(ch_engine, arp_si, x->chromatic, x->root, x->attack, x->decay, x->sustain, x->release);
     }
     ly_value(i, t);
     app_say(ly_knob_name(i), t);
@@ -749,7 +749,7 @@ static void arp_pack_knob_turn(uint32_t i, int32_t d)
         ui.redraw |= RG_ALL;
     } else if (i == 2u && pk_nloops()) {
         mq.lset[0].au = d > 0;
-        brk_ly_loop_cfg(0, ly_lcfg(0));
+        brk_ly_loop_cfg_ctx(ch_engine, 0, ly_lcfg(0));
     } else
         return;
     arp_pack_knob_value(i, t);
@@ -818,7 +818,7 @@ static void pk_swatch(int32_t x, int32_t y, uint32_t th, int32_t w, int32_t h)  
 }
 static uint32_t pk_slice_lit(const brk_status_t *st)   /* the white key whose slice sounds, 16 none */
 {
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     if (!st->playing || st->slice < 0 || !b || !b->nslices)
         return 16u;
     return b->nslices > BRK_KEYS ? (uint32_t)st->slice * BRK_KEYS / b->nslices : (uint32_t)st->slice;
@@ -1065,7 +1065,7 @@ static void pk_body(uint32_t s, int32_t top, int32_t ch, const brk_ly_status_t *
     }
     case PS_SLICES: {                    /* the break at its sixteen slices: the cursor's framed, the one sounding lit;
                                           * under each its number (FX: its effect) */
-        const brk_break_t *b = brk_get_break();
+        const brk_break_t *b = brk_get_break_ctx(ch_engine);
         uint32_t sl = pk_slice_lit(st), j;
         int32_t wh = ch - 12, cy = top + 1 + wh / 2, sc = wh / 2 - 1;
         for (i = 0; i < BRK_KEYS; i++) {
@@ -1171,8 +1171,8 @@ static void draw_pack(void)
     uint32_t s, n = 0u, o = 0u, k, two, nb, na;
     int32_t y, yo, oy, sh, open;
     pk_fix();
-    brk_ly_status(&ls);
-    brk_status(&st);
+    brk_ly_status_ctx(ch_engine, &ls);
+    brk_status_ctx(ch_engine, &st);
     for (s = 0; s < PS_N; s++)
         if (pk_has(s)) {
             if (s == pk_section)
@@ -1302,7 +1302,7 @@ static void draw_layer(void)
 {
     brk_ly_status_t ls;
     uint32_t i;
-    brk_ly_status(&ls);
+    brk_ly_status_ctx(ch_engine, &ls);
     if (ui.shown < 0) {                  /* held keys keep their live view above the performance lanes */
         cv_begin(240, 44, C_BLACK);
         if (arp_kind == AK_LOOP) {

@@ -73,7 +73,7 @@ static int32_t rc_tick(const brk_status_t *st)   /* the transport's tick, -1 sto
 }
 static uint32_t rc_break_bars(void)
 {
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     uint32_t n = b && b->bars ? b->bars : 2u;
     return n > RC_BARS_MAX ? RC_BARS_MAX : n;
 }
@@ -249,7 +249,7 @@ static uint32_t rc_t_now(void)           /* the tick in the pattern recorded */
 {
     brk_status_t st;
     int32_t t;
-    brk_status(&st);
+    brk_status_ctx(ch_engine, &st);
     t = rc_tick(&st) - (int32_t)rp.t0;
     return t < 0 ? 0u : (uint32_t)t >= pat_ticks(set.pattern) ? pat_ticks(set.pattern) - 1u : (uint32_t)t;
 }
@@ -351,12 +351,12 @@ static void rc_begin(uint32_t p)         /* a take from pattern p's start (the t
         set = mine;
     }
     rc_diff(0u);                         /* (rc_shadow becomes yours as it goes) */
-    brk_ly_status(&ls);
+    brk_ly_status_ctx(ch_engine, &ls);
     for (i = 0; i < BRK_LY_LOOPS; i++)   /* the loops on, the half latched, the effect keys latched */
         if (ls.on >> i & 1u)
             rc_put_at(0u, RC_LOOP, i | 1u << 2);
-    if (brk_get_half() >= 0)
-        rc_put_at(0u, RC_HALF, (uint32_t)(brk_get_half() + 1));
+    if (brk_get_half_ctx(ch_engine) >= 0)
+        rc_put_at(0u, RC_HALF, (uint32_t)(brk_get_half_ctx(ch_engine) + 1));
     for (i = 0; i < NPFX; i++)
         if (pfx_latched >> i & 1u)
             rc_put_at(0u, RC_PFX, i | 1u << 5);
@@ -370,7 +370,7 @@ static void rc_let_go(uint32_t t)        /* what the take holds down, let go (it
     for (i = 0; i < 16u; i++) {
         if (rc.keys >> i & 1u)
             rc_put_at(t, RC_KEY_UP, i);
-        if (rc_chroma_keys >> i & 1u) { rc_put_at(t, RC_CHROM_UP, (rc_chroma_shot[i] & 15u) | (i << 4)); brk_ly_note(rc_chroma_shot[i], rc_chroma_note[i], 0); rc_chroma_keys &= (uint16_t)~(1u << i); }
+        if (rc_chroma_keys >> i & 1u) { rc_put_at(t, RC_CHROM_UP, (rc_chroma_shot[i] & 15u) | (i << 4)); brk_ly_note_ctx(ch_engine, rc_chroma_shot[i], rc_chroma_note[i], 0); rc_chroma_keys &= (uint16_t)~(1u << i); }
         if (rc.shots >> i & 1u)
             rc_put_at(t, RC_SHOT_UP, i);
     }
@@ -458,17 +458,17 @@ static void rc_key_vel(int s, int down, uint32_t vel)   /* vel: 1..16, 16 full (
     int chromatic = 0;
     if (!down && bit && (rc_chroma_keys & bit)) {
         shot = rc_chroma_shot[s]; note = rc_chroma_note[s];
-        brk_ly_note(shot, note, 0);
+        brk_ly_note_ctx(ch_engine, shot, note, 0);
         rc_chroma_keys &= (uint16_t)~bit;
         chromatic = 1;
         rc_put(RC_CHROM_UP, (shot & 15u) | ((uint32_t)s << 4));
     } else if (s >= 0 && s < 16 && arp_chromatic_note((uint32_t)s, &shot, &note)) {
         if (down) {
-            brk_ly_note(shot, note, 1); rc_chroma_shot[s] = (uint8_t)shot; rc_chroma_note[s] = note; rc_chroma_keys |= bit;
+            brk_ly_note_ctx(ch_engine, shot, note, 1); rc_chroma_shot[s] = (uint8_t)shot; rc_chroma_note[s] = note; rc_chroma_keys |= bit;
             rc_put(RC_CHROM_DN, (shot & 15u) | ((uint32_t)s << 4));
         }
         chromatic = 1;
-    } else brk_key_vel(s, down, vel);
+    } else brk_key_vel_ctx(ch_engine, s, down, vel);
     if (rc.on && s >= 0 && s < 16 && !chromatic && (down ? rc_wants(RC_KEY_DN) != 0 : (rc.keys >> s & 1u) != 0u)) {
         vel = vel < 1u ? 1u : vel > 16u ? 16u : vel;
         rc_put_at(rc_t_now(), down ? RC_KEY_DN : RC_KEY_UP, (uint32_t)s | (down ? (16u - vel) << 4 : 0u));
@@ -477,7 +477,7 @@ static void rc_key_vel(int s, int down, uint32_t vel)   /* vel: 1..16, 16 full (
 }
 static void rc_pad(int i, int down)
 {
-    brk_pad(i, down);
+    brk_pad_ctx(ch_engine, i, down);
     /* CHOKE can fire the selected transition-fill one-shot into its gap. It is an ordinary ONE shot,
      * so it plays out independently while the break bus is choked. Record both edges like a played shot. */
     if (i == PAD_TAPESTOP && set.pads.stop_mode == STOP_CHOKE) {
@@ -492,7 +492,7 @@ static void rc_pad(int i, int down)
 }
 static void rc_ly_hit(uint32_t i, int down)
 {
-    brk_ly_hit(i, down);
+    brk_ly_hit_ctx(ch_engine, i, down);
     if (rc.on && i < 16u && (down ? rc_wants(RC_SHOT_DN) != 0 : (rc.shots >> i & 1u) != 0u)) {
         rc_put_at(rc_t_now(), down ? RC_SHOT_DN : RC_SHOT_UP, i);
         rc.shots = (uint16_t)(down ? rc.shots | 1u << i : rc.shots & ~(1u << i));
@@ -500,12 +500,12 @@ static void rc_ly_hit(uint32_t i, int down)
 }
 static void rc_ly_want(uint32_t i, int on, uint32_t q)
 {
-    brk_ly_want(i, on, q);
+    brk_ly_want_ctx(ch_engine, i, on, q);
     rc_put(RC_LOOP, (i & 3u) | (uint32_t)!!on << 2 | (q & 3u) << 3);
 }
-static void rc_half(int h) { brk_half(h); rc_put(RC_HALF, (uint32_t)(h + 1)); }
-static void rc_jog(int32_t d) { brk_jog(d); rc_put(RC_JOG, (uint32_t)(uint8_t)(int8_t)clamp(d, -127, 127)); }
-static void rc_role(uint32_t r) { brk_role_hit(r); rc_put(RC_ROLE, r); }
+static void rc_half(int h) { brk_half_ctx(ch_engine, h); rc_put(RC_HALF, (uint32_t)(h + 1)); }
+static void rc_jog(int32_t d) { brk_jog_ctx(ch_engine, d); rc_put(RC_JOG, (uint32_t)(uint8_t)(int8_t)clamp(d, -127, 127)); }
+static void rc_role(uint32_t r) { brk_role_hit_ctx(ch_engine, r); rc_put(RC_ROLE, r); }
 
 /* --- playing back --- */
 static void rp_release(void)             /* what the playback holds, let go */
@@ -513,15 +513,15 @@ static void rp_release(void)             /* what the playback holds, let go */
     uint32_t i;
     for (i = 0; i < 16u; i++) {
         if (rp.keys >> i & 1u)
-            brk_key((int)i, 0);
+            brk_key_ctx(ch_engine, (int)i, 0);
         if (rp.shots >> i & 1u)
-            brk_ly_hit(i, 0);
+            brk_ly_hit_ctx(ch_engine, i, 0);
         if (rp.chromatic >> i & 1u)
-            brk_ly_note(rp.chromatic_shot[i], rp.chromatic_note[i], 0);
+            brk_ly_note_ctx(ch_engine, rp.chromatic_shot[i], rp.chromatic_note[i], 0);
     }
     for (i = 0; i < NPFX; i++)
         if (rp.pads >> i & 1u)
-            brk_pad((int)i, 0);
+            brk_pad_ctx(ch_engine, (int)i, 0);
     rp.keys = rp.pads = rp.shots = rp.chromatic = 0u;
 }
 static int rc_hit_slot(uint32_t op, uint32_t a)   /* the QUANT's slot of a hit (down or up), -1 not a hit */
@@ -632,19 +632,19 @@ static void rp_fire(const rc_ev_t *e)
 {
     uint32_t a = e->a, b = 1u << (a & 15u);
     switch (e->op) {
-    case RC_KEY_DN: brk_key_vel((int)(a & 15u), 1, 16u - (a >> 4)); rp.keys |= (uint16_t)b; break;
-    case RC_KEY_UP: brk_key((int)(a & 15u), 0); rp.keys &= (uint16_t)~b; break;
-    case RC_PAD_DN: if (a < NPFX) { brk_pad((int)a, 1); rp.pads |= (uint16_t)b; } break;
-    case RC_PAD_UP: if (a < NPFX) { brk_pad((int)a, 0); rp.pads &= (uint16_t)~b; } break;
-    case RC_SHOT_DN: brk_ly_hit(a & 15u, 1); rp.shots |= (uint16_t)b; break;
-    case RC_SHOT_UP: brk_ly_hit(a & 15u, 0); rp.shots &= (uint16_t)~b; break;
-    case RC_CHROM_DN: { uint32_t sh = a & 15u, k = a >> 4 & 15u; uint8_t note = (uint8_t)((ly_shex[sh].root + k) & 127u); brk_ly_note(sh, note, 1); rp.chromatic_shot[k] = (uint8_t)sh; rp.chromatic_note[k] = note; rp.chromatic |= (uint16_t)(1u << k); break; }
-    case RC_CHROM_UP: { uint32_t k = a >> 4 & 15u; if (rp.chromatic & (uint16_t)(1u << k)) brk_ly_note(rp.chromatic_shot[k], rp.chromatic_note[k], 0); rp.chromatic &= (uint16_t)~(1u << k); break; }
-    case RC_LOOP: brk_ly_want(a & 3u, (int)(a >> 2 & 1u), a >> 3 & 3u); break;
-    case RC_HALF: brk_half((int)a - 1); break;
-    case RC_JOG: brk_jog((int8_t)a); break;
+    case RC_KEY_DN: brk_key_vel_ctx(ch_engine, (int)(a & 15u), 1, 16u - (a >> 4)); rp.keys |= (uint16_t)b; break;
+    case RC_KEY_UP: brk_key_ctx(ch_engine, (int)(a & 15u), 0); rp.keys &= (uint16_t)~b; break;
+    case RC_PAD_DN: if (a < NPFX) { brk_pad_ctx(ch_engine, (int)a, 1); rp.pads |= (uint16_t)b; } break;
+    case RC_PAD_UP: if (a < NPFX) { brk_pad_ctx(ch_engine, (int)a, 0); rp.pads &= (uint16_t)~b; } break;
+    case RC_SHOT_DN: brk_ly_hit_ctx(ch_engine, a & 15u, 1); rp.shots |= (uint16_t)b; break;
+    case RC_SHOT_UP: brk_ly_hit_ctx(ch_engine, a & 15u, 0); rp.shots &= (uint16_t)~b; break;
+    case RC_CHROM_DN: { uint32_t sh = a & 15u, k = a >> 4 & 15u; uint8_t note = (uint8_t)((ly_shex[sh].root + k) & 127u); brk_ly_note_ctx(ch_engine, sh, note, 1); rp.chromatic_shot[k] = (uint8_t)sh; rp.chromatic_note[k] = note; rp.chromatic |= (uint16_t)(1u << k); break; }
+    case RC_CHROM_UP: { uint32_t k = a >> 4 & 15u; if (rp.chromatic & (uint16_t)(1u << k)) brk_ly_note_ctx(ch_engine, rp.chromatic_shot[k], rp.chromatic_note[k], 0); rp.chromatic &= (uint16_t)~(1u << k); break; }
+    case RC_LOOP: brk_ly_want_ctx(ch_engine, a & 3u, (int)(a >> 2 & 1u), a >> 3 & 3u); break;
+    case RC_HALF: brk_half_ctx(ch_engine, (int)a - 1); break;
+    case RC_JOG: brk_jog_ctx(ch_engine, (int8_t)a); break;
     case RC_MC1: case RC_MC2: break;     /* (MATHCORE's launches until 6 Dec 2026: old takes play on without them) */
-    case RC_ROLE: brk_role_hit(a); break;
+    case RC_ROLE: brk_role_hit_ctx(ch_engine, a); break;
     case RC_PFX:
         if ((a & 15u) < NPFX) {
             uint16_t m = (uint16_t)(1u << (a & 15u));
@@ -777,7 +777,7 @@ static void rc_poll(void)
     brk_status_t st;
     int32_t now;
     pat_t *q;
-    brk_status(&st);
+    brk_status_ctx(ch_engine, &st);
     now = rc_tick(&st);
     if (now < 0) {                       /* stopped (or not begun) */
         count_click = 0u;
@@ -1181,14 +1181,14 @@ static void seq_hear_hit(void)
     if (h < 0 || playing_now())
         return;
     a = rc_ev[pat_now()->first + (uint32_t)h].a;   /* (a down's a: the slice, 16 - velocity above it) */
-    brk_key_vel((int)(a & 15u), 1, 16u - (a >> 4 & 15u));
-    brk_key((int)(a & 15u), 0);          /* (stopped: the slice to its end) */
+    brk_key_vel_ctx(ch_engine, (int)(a & 15u), 1, 16u - (a >> 4 & 15u));
+    brk_key_ctx(ch_engine, (int)(a & 15u), 0);          /* (stopped: the slice to its end) */
 }
 static void seq_hear_drum(uint32_t l)
 {
     static const uint8_t ROLE[NLANES] = {ROLE_KICK, ROLE_SNARE, ROLE_HAT};
     if (l < NLANES && !playing_now())
-        brk_role_hit(ROLE[l]);
+        brk_role_hit_ctx(ch_engine, ROLE[l]);
 }
 static void seq_key(uint32_t i)          /* a white key on SEQ: the 16th to edit, or a drum step on and off */
 {

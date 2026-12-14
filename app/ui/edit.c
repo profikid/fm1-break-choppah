@@ -529,7 +529,7 @@ static void ed_queue_pattern(uint32_t pattern)
         ed.queued = -1;
         app_say("LAUNCH", "CANCELLED");
     } else {
-        brk_status(&st);
+        brk_status_ctx(ch_engine, &st);
         now = rc_tick(&st);
         ed.queued = (int8_t)pattern;
         if (now < 0 || ed.launch == ED_LAUNCH_NOW)
@@ -557,7 +557,7 @@ static void ed_key(uint32_t i, int down, int sel)
         rc_ev_t *e = ed_at(ed.pat, (uint32_t)ed.ev);
         int u = ed_up(ed.pat, (uint32_t)ed.ev);
         if (!playing_now())
-            brk_key((int)i, down);
+            brk_key_ctx(ch_engine, (int)i, down);
         if (!down)
             return;
         e->a = (uint8_t)((e->a & 0xF0u) | i);
@@ -1003,7 +1003,7 @@ static void ed_turn(int i, int32_t d)
             ed.loop_size = ed_cycle(ed.loop_size, ED_LOOP_N, d);
         else if (i == 3) {
             ed.fx_amount = (uint8_t)clamp((int32_t)ed.fx_amount + 5 * d, 0, 100);
-            brk_fx_set_wet_override((float)ed.fx_amount * 0.01f);
+            brk_fx_set_wet_override_ctx(ch_fx, (float)ed.fx_amount * 0.01f);
             ed.fx_applied = 1u;
         }
         if (!sel) {
@@ -1091,8 +1091,8 @@ static void ed_turn(int i, int32_t d)
             if (op == RC_KEY_DN) {
                 ed.slice = (uint8_t)(a & 15u);
                 if (!playing_now()) {    /* (stopped: heard) */
-                    brk_key((int)(a & 15u), 1);
-                    brk_key((int)(a & 15u), 0);
+                    brk_key_ctx(ch_engine, (int)(a & 15u), 1);
+                    brk_key_ctx(ch_engine, (int)(a & 15u), 0);
                 }
             }
             r = ed_find(p, e);
@@ -1109,8 +1109,8 @@ static void ed_turn(int i, int32_t d)
             uint32_t v = (uint32_t)clamp((int32_t)ed_vel(e) + d, 1, 16);
             e->a = (uint8_t)((e->a & 15u) | (16u - v) << 4);
             if (!playing_now()) {        /* (stopped: heard) */
-                brk_key_vel((int)(e->a & 15u), 1, v);
-                brk_key((int)(e->a & 15u), 0);
+                brk_key_vel_ctx(ch_engine, (int)(e->a & 15u), 1, v);
+                brk_key_ctx(ch_engine, (int)(e->a & 15u), 0);
             }
             rc_dirty = 1u;
         } else if (i == 3 && l == EF_AUTO && !sel) {   /* VALUE: a byte's setting up or down */
@@ -2113,7 +2113,7 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
     int session = ui.page == PG_EDIT && ed.lvl == ED_SESSION && !ed.recit;
     if (session) {
         if (!ed.fx_applied) {
-            brk_fx_set_wet_override((float)ed.fx_amount * 0.01f);
+            brk_fx_set_wet_override_ctx(ch_fx, (float)ed.fx_amount * 0.01f);
             ed.fx_applied = 1u;
         }
         if (ed.press_pat >= 0 && !ed.press_long && (ui.keys & (1u << WK[(uint32_t)ed.press_pat])) &&
@@ -2137,7 +2137,7 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
             ui.redraw |= RG_BLOCKS;
         }
     } else if (ed.fx_applied) {
-        brk_fx_set_wet_override(-1.0f);
+        brk_fx_set_wet_override_ctx(ch_fx, -1.0f);
         ed.fx_applied = 0u;
     }
     if (ui.page != PG_EDIT)

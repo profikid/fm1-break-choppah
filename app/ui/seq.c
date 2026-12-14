@@ -27,7 +27,7 @@ _Static_assert(sizeof(pat_t) <= EDIT_SNAP, "one edit snapshot holds a pattern's 
 static edit_snapshot_t undo_edit, ab_edit;
 static uint32_t n_slices(void)
 {
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     return b && b->nslices < 16u ? b->nslices : 16u;
 }
 static pat_t *pat_now(void) { return &pats.p[set.pattern % NPAT]; }
@@ -237,7 +237,7 @@ static void lane_toggle(uint32_t l, uint32_t i)
 static int playing_now(void)
 {
     brk_status_t st;
-    brk_status(&st);
+    brk_status_ctx(ch_engine, &st);
     return st.playing;
 }
 static void midi_slice(int s, int on, uint32_t vel)   /* a note 48..63: as the white key, at its velocity (REC: recorded

@@ -208,7 +208,7 @@ static void break_turn(int32_t d)
     int half;
     if (!n_breaks)
         return;
-    half = set.split ? brk_get_half() : -1;
+    half = set.split ? brk_get_half_ctx(ch_engine) : -1;
     if (set.split && ui.page == PG_SPLIT && ui.home_hold) {
         /* HOME held in SPLIT is a momentary modifier: change the half that is NOT latched.
          * With A latched, change B; with B (or neither) latched, change A. */
@@ -327,8 +327,8 @@ void app_backup_restored(void)
 static uint32_t chg_need = 2u * BRK_SR / 50u;   /* the lead, samples (40 ms to begin with) */
 static void chg_learn(uint32_t silent_at)
 {
-    uint32_t took = (brk_renders() - silent_at + 1u) * 256u + CHG_FADE + 256u, bar;
-    float bpm = brk_get_tempo();
+    uint32_t took = (brk_renders_ctx(ch_engine) - silent_at + 1u) * 256u + CHG_FADE + 256u, bar;
+    float bpm = brk_get_tempo_ctx(ch_engine);
     chg_need = took > chg_need ? took : chg_need - (chg_need - took) / 8u;   /* up at once, down slowly */
     bar = (uint32_t)((float)BRK_SR * 240.0f / (bpm > 40.0f ? bpm : 40.0f));
     if (chg_need > bar / 2u)
@@ -338,13 +338,13 @@ static void chg_learn(uint32_t silent_at)
 static void break_done(const brk_break_t *nb, int playing)
 {
     uint32_t f = set.transition_fill;
-    brk_change_lead(0u);
-    if (nb && playing && f < BRK_LY_SHOTS && lyS[f].d && mq.sset[f].cut && brk_cut_swap(f, nb)) {
+    brk_change_lead_ctx(ch_engine, 0u);
+    if (nb && playing && f < BRK_LY_SHOTS && lyS[f].d && mq.sset[f].cut && brk_cut_swap_ctx(ch_engine, f, nb)) {
         /* The CUT shot bridges to the prepared destination: it starts at the next bar and swaps on its last sample. */
     } else if (nb)
-        brk_swap_break(nb);              /* on the next step: the bar line */
+        brk_swap_break_ctx(ch_engine, nb);              /* on the next step: the bar line */
     else
-        brk_set_break(0);                /* (no breaks at all: silence) */
+        brk_set_break_ctx(ch_engine, 0);                /* (no breaks at all: silence) */
     if (nb)
         wave_build(nb);                  /* (the screen's picture after the swap: none of it in the quiet) */
     brk_next = -1;
@@ -381,12 +381,12 @@ static void break_poll(void)
     if (chg.state == 2u && !chg_finish())
         return;                          /* (the last change's back first) */
     if (muting == 3u) {                  /* the playing break's window in the canvas: the pool free once it reads it */
-        if (brk_get_break() != &ev_b) {
-            if (brk_renders() - mark > 4u) {
+        if (brk_get_break_ctx(ch_engine) != &ev_b) {
+            if (brk_renders_ctx(ch_engine) - mark > 4u) {
                 evac_end();              /* (it didn't take: quiet before the bar after all) */
                 ui.redraw |= RG_BREAK;
                 ev_fail = 1u;
-                brk_change_lead(chg_need);
+                brk_change_lead_ctx(ch_engine, chg_need);
                 muting = 2u;
             }
             return;
@@ -394,7 +394,7 @@ static void break_poll(void)
         wave_defer = 1u;
         {
             const brk_break_t *nb = break_load((uint32_t)brk_next);
-            brk_status(&st);
+            brk_status_ctx(ch_engine, &st);
             break_done(nb, st.playing);  /* on the bar line */
         }
         wave_defer = 0u;
@@ -403,7 +403,7 @@ static void break_poll(void)
         return;
     }
     if (muting == 4u) {                  /* swapped in: the canvas back */
-        if (brk_get_break() == &ev_b)
+        if (brk_get_break_ctx(ch_engine) == &ev_b)
             return;
         evac_end();
         ui.redraw |= RG_BREAK;
@@ -411,23 +411,23 @@ static void break_poll(void)
         brk_hurry = 0u;
         return;
     }
-    if (brk_next < 0 || brk_cut_busy()) {
+    if (brk_next < 0 || brk_cut_busy_ctx(ch_engine)) {
         brk_hurry = 0u;
         if (brk_next < 0) {
             chg.state = 0u;
             if (muting == 2u) {
-                brk_change_lead(0u);     /* (nothing to change after all) */
-                brk_mute(0);
+                brk_change_lead_ctx(ch_engine, 0u);     /* (nothing to change after all) */
+                brk_mute_ctx(ch_engine, 0);
                 muting = 0u;
             }
         }
         return;                         /* (a CUT shot bridging the last change: it lands first) */
     }
-    brk_status(&st);
+    brk_status_ctx(ch_engine, &st);
     brk_hurry = 1u;
     if (muting == 2u) {
         if (st.playing && !ev_fail && !break_cut_set()) {   /* evac: the canvas lent as late as it can be */
-            float bpm = brk_get_tempo();
+            float bpm = brk_get_tempo_ctx(ch_engine);
             uint32_t q = (uint32_t)(15000.0f / (bpm > 30.0f ? bpm : 30.0f));   /* a 16th, ms */
             uint32_t left = st.to_next * 10u / 441u + (st.bar16 == 14 ? q : 0u);   /* to the bar line, ms */
             if (st.bar16 < 14 || left > ev_build_ms + ev_gap_ms + 10u)
@@ -435,9 +435,9 @@ static void break_poll(void)
             if (left * 10u < ev_build_ms * 7u)
                 return;                  /* (too late to build in time: the next bar's) */
             if (evac(&st)) {
-                brk_change_lead(0u);     /* the window moved out of the pool's way: no quiet at all */
-                brk_mute(0);
-                mark = brk_renders();
+                brk_change_lead_ctx(ch_engine, 0u);     /* the window moved out of the pool's way: no quiet at all */
+                brk_mute_ctx(ch_engine, 0);
+                mark = brk_renders_ctx(ch_engine);
                 ev_t0 = plat_ms();
                 muting = 3u;
                 return;
@@ -446,18 +446,18 @@ static void break_poll(void)
         }
         if (!st.silent_at) {
             if (!st.playing) {           /* stopped while waiting: as stopped */
-                brk_change_lead(0u);
-                brk_mute(1);
-                mark = brk_renders();
+                brk_change_lead_ctx(ch_engine, 0u);
+                brk_mute_ctx(ch_engine, 1);
+                mark = brk_renders_ctx(ch_engine);
                 muting = 1u;
             } else
-                brk_change_lead(chg_need);   /* (the lead as learnt: the render reads it each block) */
+                brk_change_lead_ctx(ch_engine, chg_need);   /* (the lead as learnt: the render reads it each block) */
             return;
         }
         wave_defer = 1u;
         {
             const brk_break_t *nb = break_load((uint32_t)brk_next);
-            brk_status(&st);
+            brk_status_ctx(ch_engine, &st);
             break_done(nb, st.playing);
         }
         wave_defer = 0u;
@@ -467,7 +467,7 @@ static void break_poll(void)
         return;
     }
     if (muting == 1u) {
-        if (brk_renders() - mark < 2u)   /* the fade out done */
+        if (brk_renders_ctx(ch_engine) - mark < 2u)   /* the fade out done */
             return;
         wave_defer = 1u;
         break_done(break_load((uint32_t)brk_next), st.playing);
@@ -483,8 +483,8 @@ static void break_poll(void)
             wave_defer = 0u;
             return;
         }
-        brk_mute(1);
-        mark = brk_renders();
+        brk_mute_ctx(ch_engine, 1);
+        mark = brk_renders_ctx(ch_engine);
         muting = 1u;
         return;
     }
@@ -510,8 +510,8 @@ static void break_poll(void)
             }
             return;
         } else if ((nb = chg_commit(&st)) != 0) {
-            brk_change_lead(0u);
-            brk_swap_break(nb);          /* on the bar line: its back follows (chg_finish) */
+            brk_change_lead_ctx(ch_engine, 0u);
+            brk_swap_break_ctx(ch_engine, nb);          /* on the bar line: its back follows (chg_finish) */
             brk_next = -1;
             miss = 0u;
             ui.redraw |= RG_BREAK;
@@ -521,7 +521,7 @@ static void break_poll(void)
     }
     ev_fail = 0u;
     if (break_cut_set())
-        brk_change_lead(chg_need);       /* (a CUT shot: the render goes quiet just in time for the bar line) */
+        brk_change_lead_ctx(ch_engine, chg_need);       /* (a CUT shot: the render goes quiet just in time for the bar line) */
     muting = 2u;                         /* (evac at the bar's last 16th: no quiet, nothing armed before it) */
 }
 
@@ -533,7 +533,7 @@ static void slices_let_go(uint32_t keys)
         return;
     for (i = 0; i < 16u; i++)
         if (keys >> WK[i] & 1u)
-            brk_key((int)i, 0);
+            brk_key_ctx(ch_engine, (int)i, 0);
 }
 
 /* the split (PRD S-030): a white key pressed latches its half, the loop rounding that bar alone from the next bar line;
@@ -541,14 +541,14 @@ static void slices_let_go(uint32_t keys)
  * latch as it is */
 static void split_key(uint32_t i, uint32_t keys, uint32_t btn)
 {
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     uint32_t k;
     int h;
     if (!b || !b->split)
         return;
     h = i >= b->split;
     if (btn & 1u << B_SEL) {
-        if (brk_get_half() >= 0) {
+        if (brk_get_half_ctx(ch_engine) >= 0) {
             rc_half(-1);
             app_say("LOOP", "A AND B");
         }
@@ -557,7 +557,7 @@ static void split_key(uint32_t i, uint32_t keys, uint32_t btn)
     for (k = 0; k < 16u; k++)
         if (k != i && keys >> WK[k] & 1u && (int)(k >= b->split) != h)
             return;                      /* a layer: the latch stays */
-    if (brk_get_half() != h) {
+    if (brk_get_half_ctx(ch_engine) != h) {
         rc_half(h);
         app_say("LOOP", h ? "B" : "A");
     }
@@ -996,14 +996,14 @@ static void chrom_note(uint8_t key, uint32_t physical, int down)
         (void)chrom_order_remove(key);
         if (chrom_count < 27u)
             chrom_order[chrom_count++] = key;
-        brk_chromatic_key(key, glt_chromatic_pitch(physical), 1);
+        brk_chromatic_key_ctx(ch_engine, key, glt_chromatic_pitch(physical), 1);
     } else {
         int was_top = chrom_order_remove(key);
-        brk_chromatic_key(key, 0, 0);
+        brk_chromatic_key_ctx(ch_engine, key, 0, 0);
         if (was_top && chrom_count) {
             uint8_t prior = chrom_order[chrom_count - 1u];
             uint32_t raw = prior < 16u ? WK[prior] : BK[prior - 16u];
-            brk_chromatic_key(prior, glt_chromatic_pitch(raw), 1);
+            brk_chromatic_key_ctx(ch_engine, prior, glt_chromatic_pitch(raw), 1);
         }
     }
 }
@@ -1046,10 +1046,10 @@ static void input(void)
                                           * press only ends it (app_frame) */
         for (i = 0; i < 16u; i++)        /* (but what is let go is let go: no key loop or pad left on) */
             if (kup >> WK[i] & 1u)
-                brk_key((int)i, 0);
+                brk_key_ctx(ch_engine, (int)i, 0);
         for (i = 0; i < 11u; i++)
             if (kup >> BK[i] & 1u)
-                brk_pad((int)i, 0);
+                brk_pad_ctx(ch_engine, (int)i, 0);
         for (k = 0; k < NE; k++)
             if (plat_enc(k))
                 ui.touched = 1u;
@@ -1067,7 +1067,7 @@ static void input(void)
     if (chrom_enter) {
         ui.chrom_sample = ui.key_focus >= 0 ? ui.key_focus : active_key_sample >= 0 ? active_key_sample :
                           ui.last_slice >= 0 ? ui.last_slice : 0;
-        brk_chromatic_sample(ui.chrom_sample);
+        brk_chromatic_sample_ctx(ch_engine, ui.chrom_sample);
         chrom_count = 0u;
         for (i = 0; i < 16u; i++)     /* release slice keys as the mode changes */
             if (keys >> WK[i] & 1u)
@@ -1176,14 +1176,14 @@ static void input(void)
     }
     if (midi_play_ask) {                 /* PLAY from MIDI (CC 44, MMC play / stop): as the button */
         brk_status_t st;
-        brk_status(&st);
+        brk_status_ctx(ch_engine, &st);
         if (midi_play_ask == 1u || (midi_play_ask == 2u) != (st.playing != 0))
             bdn |= 1u << B_PLAY;
         midi_play_ask = 0u;
     }
     if (bdn & 1u << B_PLAY) {
         brk_status_t st;
-        brk_status(&st);
+        brk_status_ctx(ch_engine, &st);
         if (btn & 1u << B_HOME) {        /* HOME + PLAY: back to bar 1 */
             transport(st.playing, 1);
             app_say("RESET", "");
@@ -1326,7 +1326,7 @@ static void input(void)
     if (bdn & 1u << B_ARP && btn & 1u << B_SEL) {   /* SEL + ARP: the loop's slices shuffled (the generator itself is
                                           * HOME's third part); not kept: the next pattern, or the break again, puts
                                           * the loop back as the break has it (record it to keep it) */
-        brk_randomize();
+        brk_randomize_ctx(ch_engine);
         app_say("RANDOMIZE", "");
         ui.redraw |= RG_BLOCKS;
     } else if (bdn & 1u << B_ARP) {      /* ARP: the black keys' effects; again, the shown key's next part; held on
@@ -1531,7 +1531,7 @@ static void leds(void)
         after_intro = 0u;
         plat_lights_mid(0u, 0u);
     }
-    brk_status(&st);
+    brk_status_ctx(ch_engine, &st);
     if (st.playing)
         b |= 1u << B_PLAY;
     static const uint8_t PAGE_BTN[NPAGES] = {B_HOME, B_HOME, B_FX, B_GLO, B_EDIT, B_LFO, B_SEQ, B_EDIT, B_ENV, B_ARP,
@@ -1706,7 +1706,7 @@ static void draw_tabs(void)
     cv_begin(240, 14, C_BLACK);
     x = ui.page == PG_MIX ? 4 : cv_text(4, 1, &FONT_T, BTN[ui.page % NPAGES], C_WHITE) + 6;
     if (ui.page == PG_SPLIT && ui.home_hold && set.split) {
-        int half = brk_get_half();
+        int half = brk_get_half_ctx(ch_engine);
         uint32_t target_b = half != 0;   /* A latched (or neither): target B; B latched: target A */
         x = tab(x, "HOME HOLD", 1);
         tab(x, target_b ? "BREAK B" : "BREAK A", 1);
@@ -2283,7 +2283,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
     uint32_t i;
     char t[48], k[8];
     brk_status_t ss;
-    brk_status(&ss);
+    brk_status_ctx(ch_engine, &ss);
     sp_buf[0] = 0;
     if (ui.env_hold) {
         sp_cat("BPM CONTROL. SELECT CHANGES WHOLE BPM. ALGORITHM CHANGES TENTHS. RELEASE ENV TO RETURN.");
@@ -2364,8 +2364,8 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         sp_cat(". RELEASE SEL TO EXIT.");
         return;
     }
-    if (ui.shown >= 100 && !ui.key_layer && duo_keys(&ss, brk_get_break())) {   /* the split view: both */
-        const brk_break_t *b = brk_get_break();
+    if (ui.shown >= 100 && !ui.key_layer && duo_keys(&ss, brk_get_break_ctx(ch_engine))) {   /* the split view: both */
+        const brk_break_t *b = brk_get_break_ctx(ch_engine);
         int32_t a = ss.slice < (int32_t)b->split ? ss.slice : ss.layer;
         sp_cat("BREAK A. KEY ");
         int_text(a + 1, t);
@@ -2398,7 +2398,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         }
     }
     if (all) {                           /* WHERE: the break, the pattern, the tempo, playing or not */
-        const brk_break_t *b = brk_get_break();
+        const brk_break_t *b = brk_get_break_ctx(ch_engine);
         sp_cat(". ");
         sp_cat(b ? b->name : "");
         sp_cat(". PATTERN ");
@@ -2475,7 +2475,7 @@ void app_frame(void)
     break_poll();
     link_poll();                         /* GLOBAL's LINK: the scan, the link coming and going (ui/global.c) */
     split_roulette();                    /* (the split's ROULETTE: a new B every n bars) */
-    brk_ly_gain((float)set.lane_level * 0.01f, (float)set.shot_level * 0.01f);   /* the MIXER's LOOPS, SHOTS */
+    brk_ly_gain_ctx(ch_engine, (float)set.lane_level * 0.01f, (float)set.shot_level * 0.01f);   /* the MIXER's LOOPS, SHOTS */
     route_push();                        /* ROUTE: where each source goes in, its share, the DJ filter, MASTER */
     speak(now);                          /* (the screen reader: what this frame's input changed) */
     if (cv_lent) {                       /* the canvas holds the playing break's window (a break change, the bar's last
@@ -2569,8 +2569,8 @@ void app_frame(void)
         }
     }
     ui.touched = 0u;
-    brk_status(&st);
-    b = brk_get_break();
+    brk_status_ctx(ch_engine, &st);
+    b = brk_get_break_ctx(ch_engine);
     rc_frame();                          /* a take: the settings changed, the ARP keys' effects (ui/rec.c); the
                                           * patterns' turns are rc_poll's (every pass) */
     ed_frame(&st);                       /* EDIT follows the playhead and releases its temporary FX override */
@@ -2609,13 +2609,13 @@ void app_frame(void)
         ui.redraw |= RG_BLOCKS;
     if (!ui.help && ui.page == PG_MIX && now - ui.mix_drawn >= 33u)   /* the MIXER's meters: about 30 times a second */
         ui.redraw |= RG_BLOCKS;
-    brk_fx_watch(ui.page == PG_FX || ui.page == PG_ARP ? eng_slot(fxk()) : BRK_FX_ALL);   /* (the engine meters it alone) */
+    brk_fx_watch_ctx(ch_fx, ui.page == PG_FX || ui.page == PG_ARP ? eng_slot(fxk()) : BRK_FX_ALL);   /* (the engine meters it alone) */
     {                                    /* ARP: a key on or let go, a voice quiet: its view and the foot */
         static uint32_t pfx_seen;
         brk_ly_status_t ls;
         uint32_t pv;
-        brk_ly_status(&ls);
-        pv = (pfx_on() | brk_fx_pad_busy() << 16 | (uint32_t)(eng_slot(fxk()) < BRK_FX_ALL) << 24) ^
+        brk_ly_status_ctx(ch_engine, &ls);
+        pv = (pfx_on() | brk_fx_pad_busy_ctx(ch_fx) << 16 | (uint32_t)(eng_slot(fxk()) < BRK_FX_ALL) << 24) ^
              (uint32_t)(ls.on | ls.pend << 4) << 25;
         if (!ui.help && pv != pfx_seen && ui.page == PG_ARP)
             ui.redraw |= RG_BLOCKS | RG_FOOT;
@@ -2623,7 +2623,7 @@ void app_frame(void)
     }
     {                                    /* the overload guard shed a slot: say so */
         static uint32_t shed_seen;
-        uint32_t sh = brk_fx_shed();
+        uint32_t sh = brk_fx_shed_ctx(ch_fx);
         if (sh > shed_seen)
             app_warn("OVERLOAD", "FX SLOT BYPASSED");
         shed_seen = sh;
@@ -2849,7 +2849,7 @@ static void dev_status(uint8_t *v)
 {
     brk_status_t st;
     uint32_t i, x = plat_xruns();
-    brk_status(&st);
+    brk_status_ctx(ch_engine, &st);
     for (i = 0; i < DEV_STATUS_BYTES; i++)
         v[i] = 0u;
     v[0] = 1u;
@@ -3150,7 +3150,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
             cu_reply(p[3], 1u, 0, 0u);
             return 1;
         }
-        brk_ly_clear();                  /* sources are now quiet before their flash sectors are erased */
+        brk_ly_clear_ctx(ch_engine);                  /* sources are now quiet before their flash sectors are erased */
         if (cu_size < 16u + 168u && cmd == 2u)
             code = 2u;
         for (i = 0; !code && i < (cu_size + 4095u) / 4096u; i++)
@@ -3241,7 +3241,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         return 1;
     }
     if (!strcmp(cmd, "expect_bpm")) {    /* expect_bpm LO HI (whole BPM): the tempo the engine plays at */
-        int32_t x100 = (int32_t)(brk_get_tempo() * 100.0f + 0.5f), bad = x100 < atoi(a) * 100 || x100 > atoi(b) * 100;
+        int32_t x100 = (int32_t)(brk_get_tempo_ctx(ch_engine) * 100.0f + 0.5f), bad = x100 < atoi(a) * 100 || x100 > atoi(b) * 100;
         host_fails += bad ? 1 : 0;
         printf("%s tempo %d.%02d BPM (%s..%s)\n", bad ? "FAIL" : "  ok", (int)(x100 / 100), (int)(x100 % 100), a, b);
         return 1;
@@ -3307,8 +3307,8 @@ int app_expect(const char *what, int *got)
     v[24] = 0;
     for (i = 0; i < BRK_PAD_V; i++)      /* the voices given to keys */
         v[24] += pfx_owner[i] != 0u;
-    v[25] = (int)brk_fx_pad_busy();
-    brk_status(&st);
+    v[25] = (int)brk_fx_pad_busy_ctx(ch_fx);
+    brk_status_ctx(ch_engine, &st);
     v[26] = (int)st.pads;                /* the HOME pads on (engine) */
     v[27] = set.midi_ch;
     v[28] = set.midi_out;
@@ -3323,9 +3323,9 @@ int app_expect(const char *what, int *got)
     v[37] = (int)n_user;                 /* a custom break (break 1) */
     v[38] = (int)n_breaks;
     v[39] = set.split;
-    v[40] = brk_get_break() ? (int)brk_get_break()->split : 0;   /* the break playing: its first half's slices */
+    v[40] = brk_get_break_ctx(ch_engine) ? (int)brk_get_break_ctx(ch_engine)->split : 0;   /* the break playing: its first half's slices */
     v[41] = st.half;                     /* the half in force, -1 both */
-    v[42] = brk_get_half();              /* the half asked for */
+    v[42] = brk_get_half_ctx(ch_engine);              /* the half asked for */
     v[43] = st.layer;                    /* the layer's key, -1 none */
     v[44] = set.split_b;                 /* break B's number + 1 */
     v[45] = ed.lvl;                      /* EDIT, the session editor: where it is (45..49, 55, 56; MATHCORE's until 6 Dec) */
@@ -3334,7 +3334,7 @@ int app_expect(const char *what, int *got)
     v[48] = ed.step;
     v[49] = ed.focus;
     for (i = 0; i < 4u; i++) {           /* the Slice Map: each role's slices */
-        const brk_break_t *b = brk_get_break();
+        const brk_break_t *b = brk_get_break_ctx(ch_engine);
         v[50 + i] = b ? (int)role_slices(roles_now, b->nslices, i, rl) : 0;
     }
     v[54] = st.role_missing;
@@ -3353,12 +3353,12 @@ int app_expect(const char *what, int *got)
     v[67] = pk_tag != 0u;                /* a pack of v2 (PRD_PACKS) */
     v[68] = (mq.tag[0] | mq.tag[1] | mq.tag[2]) != 0u;   /* the loop settings are a pack's */
     v[69] = 0;
-    v[70] = brk_get_break() ? (int)brk_get_break()->nslices : 0;
-    v[71] = brk_get_break() ? (int)brk_get_break()->bpm_x100 : 0;
+    v[70] = brk_get_break_ctx(ch_engine) ? (int)brk_get_break_ctx(ch_engine)->nslices : 0;
+    v[71] = brk_get_break_ctx(ch_engine) ? (int)brk_get_break_ctx(ch_engine)->bpm_x100 : 0;
     v[72] = slot_pitch;
     v[73] = 32;                          /* the loop's window: the shortest repeat of 4, 8 or 16 steps, else 32 */
     {
-        const brk_break_t *b = brk_get_break();
+        const brk_break_t *b = brk_get_break_ctx(ch_engine);
         uint32_t w;
         for (w = 4u; b && w < 32u; w *= 2u) {
             uint32_t p = b->len * w / 32u, j, same = 1u;
@@ -3380,7 +3380,7 @@ int app_expect(const char *what, int *got)
     v[81] = brk_next;                    /* a break asked for, not in yet (-1 none) */
     {                                    /* the layer (docs/PRD_LAYER.md) */
         brk_ly_status_t ls;
-        brk_ly_status(&ls);
+        brk_ly_status_ctx(ch_engine, &ls);
         v[82] = (int)ly_nl;
         v[83] = (int)ly_ns;
         v[84] = ls.on;
@@ -3413,7 +3413,7 @@ int app_expect(const char *what, int *got)
     v[107] = set.split_tempo;
     v[108] = set.split_pitch;
     v[109] = set.split_gain;
-    v[110] = brk_get_break() ? (int)brk_get_break()->len : 0;   /* the break playing: its samples */
+    v[110] = brk_get_break_ctx(ch_engine) ? (int)brk_get_break_ctx(ch_engine)->len : 0;   /* the break playing: its samples */
     v[111] = v[112] = 0;                 /* (MATHCORE's until 6 Dec 2026) */
     v[113] = (int)((*chs(ui.fx_focus % BRK_FX_SLOTS)).mix * 100.0f + 0.5f);
     {                                    /* the 16th SEQ picks: its hit's slice + 1 (0 none) */
@@ -3434,7 +3434,7 @@ int app_expect(const char *what, int *got)
     v[122] = pfx_at(6u)->rsv[0];         /* pad 7's TARGET (LY-035) */
     {
         brk_ly_status_t ls;
-        brk_ly_status(&ls);
+        brk_ly_status_ctx(ch_engine, &ls);
         v[123] = ls.starts;              /* the shots begun so far */
     }
     v[124] = pat_now()->n;               /* the pattern's recording: its event slots, its bars, the next, its QUANT */
@@ -3476,7 +3476,7 @@ int app_expect(const char *what, int *got)
     v[165] = pk_midi_tracks;
     v[166] = pk_section;
     v[167] = pk_item;
-    v[168] = ui.shown >= 100 && duo_keys(&st, brk_get_break());   /* the split view on screen (PRD S-041) */
+    v[168] = ui.shown >= 100 && duo_keys(&st, brk_get_break_ctx(ch_engine));   /* the split view on screen (PRD S-041) */
     v[169] = gt_next > 0u;               /* tears thrown in this split view (S-041) */
     v[170] = set.click;                   /* TAP metronome click level */
     v[171] = set.dub_preset[ui.fx_focus % BRK_FX_SLOTS];
