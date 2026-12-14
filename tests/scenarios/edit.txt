@@ -37,19 +37,25 @@ expect ed_pat 0
 expect ed_session_bar 0
 expect ed_zoom 0
 shot ed_session_128.png
-# SELECT walks absolute bars, not just the sixteen pattern headers.
+# SEL + SELECT walks absolute bars, not just the sixteen pattern headers.
+press SEL
 turn SELECT 8 10
 wait 50
+release SEL
 expect ed_session_bar 8
 expect ed_pat 1
 expect ed_bar 0
+press SEL
 turn SELECT 119 10
 wait 50
+release SEL
 expect ed_session_bar 127
 expect ed_pat 15
 expect ed_bar 7
+press SEL
 turn SELECT 1 10
 wait 50
+release SEL
 expect ed_session_bar 127
 # ALGORITHM zooms to a 16-bar page. Page 8 is the final 16 bars (113-128).
 turn ALGO 3 10
@@ -57,43 +63,67 @@ wait 50
 expect ed_zoom 3
 shot ed_session_page8.png
 # All eight 16-bar pages are addressable; check each page boundary.
+press SEL
 turn SELECT -111 10
 wait 50
+release SEL
 expect ed_session_bar 16
 expect ed_pat 2
+press SEL
 turn SELECT 16 10
 wait 50
+release SEL
 expect ed_session_bar 32
+press SEL
 turn SELECT 16 10
 wait 50
+release SEL
 expect ed_session_bar 48
+press SEL
 turn SELECT 16 10
 wait 50
+release SEL
 expect ed_session_bar 64
+press SEL
 turn SELECT 16 10
 wait 50
+release SEL
 expect ed_session_bar 80
+press SEL
 turn SELECT 16 10
 wait 50
+release SEL
 expect ed_session_bar 96
+press SEL
 turn SELECT 16 10
 wait 50
+release SEL
 expect ed_session_bar 112
+press SEL
 turn SELECT 15 10
 wait 50
+release SEL
 expect ed_session_bar 127
 # The final bar is clamped; REC remains immediately before bar 1.
+press SEL
 turn SELECT 1 10
 wait 50
+release SEL
 expect ed_session_bar 127
+press SEL
 turn SELECT -127 10
 wait 50
+release SEL
 expect ed_session_bar 0
+press SEL
 turn SELECT -1 10
 wait 50
+release SEL
 expect ed_rec 1
+press SEL
 turn SELECT 1 10
 wait 50
+release SEL
 expect ed_rec 0
 expect ed_session_bar 0
 turn ALGO -3 10
@@ -125,14 +155,23 @@ expect ed_lvl 2
 shot ed_bar.png
 # the default track in focus is SLICES (the former HITS lane)
 expect ed_focus 2
+# Plain SELECT cycles sections; it works even at timeline zoom.
+turn SELECT 1 10
+wait 50
+expect ed_focus 3
+turn SELECT -1 10
+wait 50
+expect ed_focus 2
 shot ed_bar_hits.png
 # EVENT: the 16th framed (empty), then SELECT to the bar's first hit after it
 tap EDIT
 wait 100
 expect ed_lvl 3
 expect ed_on 0
+press SEL
 turn SELECT 1 10
 wait 50
+release SEL
 expect ed_on 1
 shot ed_event.png
 # its slice: a white key
@@ -154,10 +193,14 @@ turn K4 -1 10
 release SEL
 wait 50
 # the next event (SELECT), then back
+press SEL
 turn SELECT 1 10
 wait 50
+release SEL
+press SEL
 turn SELECT -1 10
 wait 50
+release SEL
 # SEL + EDIT: out to BAR; an empty 16th, EDIT: K1 adds a hit
 press SEL
 tap EDIT
@@ -211,8 +254,10 @@ release SEL
 wait 50
 expect ed_next 1
 # SELECT advances absolute session bars: P2 starts at bar 9, not bar 2.
+press SEL
 turn SELECT 8 10
 wait 50
+release SEL
 expect ed_pat 1
 expect ed_bars 4
 expect ed_next 0
