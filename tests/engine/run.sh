@@ -11,6 +11,9 @@ CC="${CC:-cc}"
 CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wfloat-conversion -Wno-unused-parameter"
 SOURCES="
 brk
+brk_modifier
+brk_pad
+brk_render
 brk_api
 brk_context
 brk_defaults
