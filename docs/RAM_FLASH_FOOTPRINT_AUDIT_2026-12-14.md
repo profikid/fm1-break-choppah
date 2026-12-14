@@ -198,9 +198,11 @@ Adding only the three exact byte-sized arrays (928 + 384 + 576) to the previousl
 The search also found `gt_t[GT_N]` and the UI key caches; these are important because the app already uses the platform pool for waveform caches rather than main SRAM. The existing release report's `.pool` section is the final aggregate measurement.
 
 
-## SDK FX slot overlay under target build
+## TAPE removal and mutually exclusive FX state overlay
 
-The 2,152-byte FX slot overlay and compact external stride were reverted in SDK PR #130 (`12dd0ad20cfa339959531878f98e300b69cf659a`). Source review found that TAPE uses the wow delay line and its head-bump EQ filters concurrently, so the state cannot be overlaid. The correct layout restores separate `fl[2][FL_LEN]` and `eq[3][2]` arrays and a 2,200-byte external slot stride, enforced by an exact compile-time assertion. The apparent 480-byte reduction from the intermediate firmware build is withdrawn: that image had an invalid state layout and must not be treated as a valid optimization or shipped result. This FM-1 follow-up pins the corrected SDK commit and reruns the target build to verify the restored state size and memory totals.
+SDK PR #133 removes the TAPE DSP path because its wow delay and head-bump EQ state run concurrently and prevented the previous overlay. The `FXT_TAPE` numeric ID is retained as a reserved, always-bypassed legacy value so later effect IDs and saved settings do not shift. The FM-1 ARP key previously assigned to TAPE is now EQ.
+
+With TAPE removed, the SDK overlays the FLANGER delay buffer (`float[2][FL_LEN]`, 2,048 bytes) with EQ/MULTIBAND filter state (`svf_t[3][2]`, 48 bytes). Those effect types are mutually exclusive within one slot. The public slot stride and compile-time exact-size assertion are reduced from 2,200 to 2,152 bytes. Expected reduction is 48 bytes for each slot state: 192 bytes across four embedded states and 288 bytes across six caller-owned external states, 480 bytes total. This is an expected layout delta only; FM-1's PI32V2 target ELF report must confirm the actual `fx_engine`, `pfx_mem`, static RAM and platform-pool changes before the saving is called measured or shipped.
 
 
 ## PI32V2 target measurement — valid separate-state baseline
@@ -216,9 +218,9 @@ The completed FM-1 main build (`f824d5270e36acb5f5356888feb0633ab8d4dda6`) repor
 
 Largest measured RAM symbols include PCM `pcm_a` 212,992 B, DUB line `dub_line` 61,440 B, SDK FX engine `fx_engine` 49,224 B, screen drawing buffer `cv_px` 28,800 B, external FX states `pfx_mem` 13,200 B, recorder events `rc_ev` 7,664 B, break engine `default_context` 5,616 B, and six `app_render` float buffers totalling 6,144 B. The platform pool and `.data + .bss` are distinct memory regions; do not add them together.
 
-This build pins the pre-overlay SDK layout with independent TAPE delay and EQ state. It is the valid reference for the corrected FM-1 build. The post-revert target report must confirm the restored 2,200-byte `slot_st_t` layout and reproduce these memory totals within ordinary build variation.
+This is the historical pre-optimization baseline with separate TAPE delay and EQ state. It remains the comparison point for the TAPE-removal build. The target report must show the exact 2,152-byte `slot_st_t` layout and quantify the new memory totals.
 
 
-## Withdrawn PI32V2 measurement — invalid intermediate state layout
+## Withdrawn intermediate measurement
 
-An intermediate PR build reported 49,032 B for `fx_engine` and 12,912 B for `pfx_mem`, 480 B below the baseline. That build used the invalid TAPE state overlay and is not a valid firmware result. The apparent saving is withdrawn. SDK PR #130 restores the 2,200-byte slot layout and separate TAPE delay/EQ storage. The corrected FM-1 target build is required to establish the valid post-revert memory totals; do not use the intermediate numbers for release or planning.
+The earlier 480-byte reduction reported by the invalid TAPE delay/EQ overlay remains withdrawn and must not be used. The new 480-byte figure above is a separate expected saving from removing TAPE entirely and overlaying only mutually exclusive FLANGER versus EQ/MULTIBAND state. It is not yet a measured target result.
