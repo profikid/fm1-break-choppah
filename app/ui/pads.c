@@ -977,7 +977,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         }
         /* One clear source transient in blue; every repeat is the same hit in amber, quieter each time. */
         cv_rect(7, cy, 226, 1, C_LINE);
-        fx_echo_slice(s, 8, 38, cy, 22, 1.0f, C_ICE);
+        fx_echo_slice(s, 8, 38, cy, 48, 1.0f, C_ICE);
         for (i = 0; i < (int32_t)echoes; i++) {
             float decay = 1.0f, brightness;
             int32_t j, x = 54 + i * spacing;
@@ -987,7 +987,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
                                               0.12f, 1.0f);
             col = rgb_mix(C_BLACK, C_AMB, (uint32_t)(brightness * 220.0f));
             cv_rect(x + 12, 34, 1, 48, rgb_mix(C_BLACK, C_AMB, (uint32_t)(brightness * 100.0f)));
-            fx_echo_slice(s, x, 25, cy, 18, brightness, col);
+            fx_echo_slice(s, x, 25, cy, 40, brightness, col);
             cv_rect(x + 11, 90, 3, 3, col);
         }
         cv_rect(8, 90, 39, 3, C_ICE);
