@@ -232,7 +232,7 @@ Bank 2 (92 KB) is its natural home; longer or slower overlays take room from the
 
 | ID | Requirement | Pri | Acceptance |
 | --- | --- | --- | --- |
-| PO-001 | Streaming overlay voice in `app/dsp/` (platform-free): flash pointer in, PCM out, phase from the transport | P0 | *Done (1.7): brk_overlay; test_overlay (bar 2 on its bar 2), tests/pack_v2.sh (heard)* |
+| PO-001 | Streaming overlay voice in `app/sdk/src/engine/` (platform-free): flash pointer in, PCM out, phase from the transport | P0 | *Done (1.7): brk_overlay; test_overlay (bar 2 on its bar 2), tests/pack_v2.sh (heard)* |
 | PO-002 | Render cost measured on the device against the last release (flash-cache misses: the reason `fx_samples` is in RAM) | P0 | Render < 85 % with all FX + overlay. *Host: 64 samples decoded at a time, a mark every 4096; on the FM-1: to measure before the release (OVERLOAD sheds the FX first)* |
 | PO-003 | MIXER: an OVERLAY fader and mute (the old LANES fader's reserved bytes) | P0 | *Done: MIXER K2 OVERLAY with its meter* |
 | PO-004 | Which performance actions reach the overlay (Q2): default **TAPE STOP, HALF and STOP** do; ROLL, FREEZE, REVERSE, scrub and slice FX don't; the DJ filter: a setting | P1 | *Done: TAPE STOP, HALF and STOP; the DJ filter: the route (through the chain after it, or around)* |
