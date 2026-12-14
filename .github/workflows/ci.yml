@@ -98,10 +98,32 @@ jobs:
         if: always()
         env:
           PYTHON: /usr/bin/python3
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          PR_TITLE: ${{ github.event.pull_request.title || '' }}
         run: |
           set -euo pipefail
           V="$(sh scripts/bump_version.sh minor)"
-          printf '#ifndef APP_VERSION\n#define APP_VERSION "%s-beta (%s)"\n#endif\n' "$V" "${GITHUB_SHA::7}" > app/build_version.h
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            BUILD_NAME="PR $PR_NUMBER $PR_TITLE"
+          else
+            BUILD_NAME="$GITHUB_REF_NAME"
+          fi
+          BUILD_NAME="$(
+            printf '%s' "$BUILD_NAME" | LC_ALL=C tr -cs '[:alnum:]' ' ' | awk '
+              {
+                label = ""
+                for (i = 1; i <= NF; i++) {
+                  candidate = label
+                  if (candidate != "") candidate = candidate " "
+                  candidate = candidate $i
+                  if (length(candidate) > 24) break
+                  label = candidate
+                }
+                print label
+              }
+            '
+          )"
+          printf '#ifndef APP_VERSION\n#define APP_VERSION "%s-beta (%s)"\n#endif\n' "$V" "$BUILD_NAME" > app/build_version.h
           ./build.sh
           ./build.sh --web
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
@@ -127,26 +149,48 @@ jobs:
       # this PR number and its exact current head SHA. It stores test artifacts, never deployment credentials.
       - name: Publish PR firmware and emulator to the Hub
         if: github.event_name == 'pull_request'
-        continue-on-error: true
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          T="$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-                 "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://choppah.app" | jq -r .value)"
-          curl -sSf -X PUT -H "Authorization: Bearer $T" -H "X-Hub: 1" \
-            -H "X-PR-Number: $PR_NUMBER" -H "X-PR-Head-Sha: $PR_HEAD_SHA" -H "X-PR-Artifact: firmware" \
-            -H "Content-Type: application/octet-stream" --data-binary @app/build/choppah.fwsc \
-            https://choppah.app/api/pr-builds/upload
+
+          # Build the emulator bundle before publishing either artifact. Each PUT gets a fresh OIDC token:
+          # the firmware and emulator uploads are independent authenticated requests.
           rm -rf build/pr_site && mkdir -p build/pr_site
           cp -r app/build/emu build/pr_site/emu
           /usr/bin/python3 -c 'import sys; sys.path.insert(0, "tools"); import site_style; from pathlib import Path; site_style.emu(Path("build/pr_site"))'
           (cd build/pr_site && zip -qr ../choppah-pr-emulator.zip emu -x 'emu/o2/*' 'emu/web/*' '*.o')
-          curl -sSf -X PUT -H "Authorization: Bearer $T" -H "X-Hub: 1" \
-            -H "X-PR-Number: $PR_NUMBER" -H "X-PR-Head-Sha: $PR_HEAD_SHA" -H "X-PR-Artifact: emulator" \
-            -H "Content-Type: application/zip" --data-binary @build/choppah-pr-emulator.zip \
-            https://choppah.app/api/pr-builds/upload
+          ls -lh app/build/choppah.fwsc build/choppah-pr-emulator.zip
+
+          upload_pr_artifact() {
+            local kind="$1" content_type="$2" file="$3" attempt token response code
+            for attempt in 1 2 3; do
+              token="$(curl --retry 2 --retry-all-errors --retry-delay 2 -sSf \
+                -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+                "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://choppah.app" | jq -er .value)"
+              response="$(mktemp)"
+              code="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+                --retry 2 --retry-all-errors --retry-delay 2 --retry-max-time 90 \
+                -X PUT -H "Authorization: Bearer $token" -H "X-Hub: 1" \
+                -H "X-PR-Number: $PR_NUMBER" -H "X-PR-Head-Sha: $PR_HEAD_SHA" \
+                -H "X-PR-Artifact: $kind" -H "Content-Type: $content_type" \
+                --data-binary "@$file" https://choppah.app/api/pr-builds/upload)"
+              cat "$response"
+              rm -f "$response"
+              if [ "$code" = "201" ]; then
+                echo "$kind uploaded for PR #$PR_NUMBER ($PR_HEAD_SHA)"
+                return 0
+              fi
+              echo "::warning::$kind upload attempt $attempt returned HTTP $code"
+              sleep "$attempt"
+            done
+            echo "::error::$kind upload failed after retries"
+            return 1
+          }
+
+          upload_pr_artifact firmware application/octet-stream app/build/choppah.fwsc
+          upload_pr_artifact emulator application/zip build/choppah-pr-emulator.zip
 
       # choppah.app/beta follows main: this run's package, once it has built and passed the tests above, sent with the
       # run's own GitHub OIDC token (no secret: choppah-hub's src/beta.js checks GitHub's signature, this repository,
