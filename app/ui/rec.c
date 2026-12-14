@@ -478,6 +478,13 @@ static void rc_key_vel(int s, int down, uint32_t vel)   /* vel: 1..16, 16 full (
 static void rc_pad(int i, int down)
 {
     brk_pad(i, down);
+    /* CHOKE can fire the selected transition-fill one-shot into its gap. It is an ordinary ONE shot,
+     * so it plays out independently while the break bus is choked. Record both edges like a played shot. */
+    if (i == PAD_TAPESTOP && set.pads.stop_mode == STOP_CHOKE) {
+        uint32_t f = set.transition_fill;
+        if (f < BRK_LY_SHOTS && lyS[f].d && mq.sset[f].mode == SHM_ONE)
+            rc_ly_hit(f, down);
+    }
     if (rc.on && i >= 0 && i < (int)NPFX && (down ? rc_wants(RC_PAD_DN) != 0 : (rc.pads >> i & 1u) != 0u)) {
         rc_put_at(rc_t_now(), down ? RC_PAD_DN : RC_PAD_UP, (uint32_t)i);
         rc.pads = (uint16_t)(down ? rc.pads | 1u << i : rc.pads & ~(1u << i));
