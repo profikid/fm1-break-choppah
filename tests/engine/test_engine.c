@@ -5,12 +5,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "adpcm.h"
-#include "brk.h"
-#include "brk_fx.h"
+#include "choppah/engine/adpcm.h"
+#include "choppah/engine/brk.h"
+#include "choppah/engine/brk_fx.h"
 #include "brk_synth.h"
-#include "brk_math.h"
-#include "brk_split.h"
+#include "choppah/engine/brk_math.h"
+#include "choppah/engine/brk_split.h"
 #define brk_randf_test(s) (brk_randf(s) * 2.0f - 1.0f)
 
 #define RATE 22050u
@@ -1341,7 +1341,7 @@ static float rms_of(const float *x, uint32_t n)
     return (float)sqrt(a / (double)n);
 }
 
-/* the split's sample work (app/dsp/brk_split.c, PRD S-035..S-040) */
+/* the split's sample work (app/sdk/src/engine/brk_split.c, PRD S-035..S-040) */
 static int16_t sp_pcm[40000], sp_ref[40000];
 static int16_t sp_herm(const int16_t *x, uint32_t n, float pos)   /* the reference: Hermite read out of place */
 {

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #pragma once
 #include <stdint.h>
-#include "brk.h"
+#include "choppah/engine/brk.h"
 
 /* the built-in breaks: one bar of a style, played by a small drum synth into RAM (16 slices) */
 uint32_t brk_synth_count(void);

@@ -4,7 +4,7 @@
  * well-known breaks and grooves (the Amen's kicks and ghost snares, Think's open hats, Apache's toms, a funky
  * drummer's syncopation, a jungle roller); they are new patterns, not samples. */
 #include "brk_synth.h"
-#include "brk_math.h"
+#include "choppah/engine/brk_math.h"
 
 #define GAIN 15000.0f                  /* full scale of one voice at velocity 1 */
 

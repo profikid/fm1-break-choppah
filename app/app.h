@@ -3,8 +3,8 @@
 #pragma once
 #include <stdint.h>
 #include "plat.h"
-#include "brk.h"
-#include "brk_fx.h"
+#include "choppah/engine/brk.h"
+#include "choppah/engine/brk_fx.h"
 #include "build_version.h"
 
 /* USB MIDI host adds static state. Move the USB-audio capture ring into the existing pool so the host stack fits
