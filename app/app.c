@@ -2857,6 +2857,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         /* the break through the DJ filter into the chain (the drum lanes play the break itself) */
         brk_fx_sources(0, ovl, rt_shots);   /* ROUTE: each source in at its slot, its share around (PRD 8.5;
                                           * route_push sets where); a pad's LAYER is the loops and the shots */
+        /* The SDK consumes each input sample before writing its left output: mono doubles as that output (1 KB saved). */
         brk_fx_process(mono, 0, echo, verb, 0, mono, r, m, st.pads);
         if (nclick || click_env > 1e-3f) {   /* the metronome's click: dry, over everything, both sides */
             uint32_t j = 0u;
