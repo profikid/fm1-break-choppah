@@ -202,7 +202,16 @@ The search also found `gt_t[GT_N]` and the UI key caches; these are important be
 
 SDK PR #133 removes the TAPE DSP path because its wow delay and head-bump EQ state run concurrently and prevented the previous overlay. The `FXT_TAPE` numeric ID is retained as a reserved, always-bypassed legacy value so later effect IDs and saved settings do not shift. The FM-1 ARP key previously assigned to TAPE is now EQ.
 
-With TAPE removed, the SDK overlays the FLANGER delay buffer (`float[2][FL_LEN]`, 2,048 bytes) with EQ/MULTIBAND filter state (`svf_t[3][2]`, 48 bytes). Those effect types are mutually exclusive within one slot. The public slot stride and compile-time exact-size assertion are reduced from 2,200 to 2,152 bytes. Expected reduction is 48 bytes for each slot state: 192 bytes across four embedded states and 288 bytes across six caller-owned external states, 480 bytes total. This is an expected layout delta only; FM-1's PI32V2 target ELF report must confirm the actual `fx_engine`, `pfx_mem`, static RAM and platform-pool changes before the saving is called measured or shipped.
+With TAPE removed, the SDK overlays the FLANGER delay buffer (`float[2][FL_LEN]`, 2,048 bytes) with EQ/MULTIBAND filter state (`svf_t[3][2]`, 48 bytes). Those effect types are mutually exclusive within one slot. The public slot stride and compile-time exact-size assertion are reduced from 2,200 to 2,152 bytes. The PR #225 PI32V2 target ELF report (workflow run `49275850410`, SDK `74bcf66b03f92ea9b73ddcf092f3193aadd8b326`) confirms the full reduction:
+
+| Region | Baseline | TAPE-free build | Change |
+|---|---:|---:|---:|
+| App flash image | 560,036 B | 558,812 B | **−1,224 B** |
+| Static RAM (`.data + .bss`) | 96,484 B | 96,292 B | **−192 B** |
+| Platform pool | 337,852 B | 337,564 B | **−288 B** |
+| RAM-resident code | 19,620 B | 18,120 B | **−1,500 B** |
+
+The symbol report confirms `fx_engine` fell from 49,224 B to 49,032 B (192 B) and `pfx_mem` from 13,200 B to 12,912 B (288 B). This is the measured 480-byte RAM reduction across four embedded and six external states, plus 1,500 bytes less RAM-resident code after removing TAPE DSP. The new build leaves 2,012 B static-RAM headroom and 6,500 B platform-pool headroom; the pool remains below the preferred 8 KiB spare threshold.
 
 
 ## PI32V2 target measurement — valid separate-state baseline
