@@ -217,3 +217,17 @@ The completed FM-1 main build (`f824d5270e36acb5f5356888feb0633ab8d4dda6`) repor
 Largest measured RAM symbols include PCM `pcm_a` 212,992 B, DUB line `dub_line` 61,440 B, SDK FX engine `fx_engine` 49,224 B, screen drawing buffer `cv_px` 28,800 B, external FX states `pfx_mem` 13,200 B, recorder events `rc_ev` 7,664 B, break engine `default_context` 5,616 B, and six `app_render` float buffers totalling 6,144 B. The platform pool and `.data + .bss` are distinct memory regions; do not add them together.
 
 This is the baseline before the compact external FX stride is consumed by FM-1. Expected change from the SDK stride reduction is 288 bytes in `pfx_mem` and 192 bytes in the four embedded slot states, for up to 480 bytes across those ten slot states. The post-bump target build report is the validation gate; the compile-time assertion proves the target `slot_st_t` is exactly 2,152 bytes.
+
+
+## PI32V2 target measurement — compact SDK stride applied
+
+The updated FM-1 PR build at commit `af95b5efc8763446ec49e2a86c5a33c8859753bb` compiled SDK commit `b9e7d5c8627532fdb56af52fcf512b14bb04c81c` and passed the complete firmware/emulator, RAM/flash report, parser, artifact and Hub PR-build steps.
+
+| Region | Baseline | Updated | Change |
+|---|---:|---:|---:|
+| App flash image | 560,036 B | 560,096 B | +60 B |
+| Static RAM (`.data + .bss`) | 96,484 B | 96,292 B | **−192 B** |
+| Platform pool | 337,852 B | 337,564 B | **−288 B** |
+| RAM-resident code | 19,620 B | 19,592 B | −28 B |
+
+The two state-storage regions therefore save exactly **480 bytes** in the target image: `fx_engine` falls from 49,224 B to 49,032 B (192 B), and `pfx_mem` falls from 13,200 B to 12,912 B (288 B). This matches the four embedded and six external slot states. Flash image size is not expected to shrink from this data-layout change; the observed +60 B is within normal code/layout variation and is not a claimed flash regression from the optimization. The updated report leaves 2,012 B of static RAM headroom and 6,500 B of platform-pool headroom; the latter remains below the build's preferred 8 KiB spare threshold.
