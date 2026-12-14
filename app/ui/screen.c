@@ -99,7 +99,7 @@ static void intro_draw(uint32_t now)
         cv_blit(0, 50);
     }
     if (ui.redraw & RG_HEAD) {
-        const brk_break_t *b = brk_get_break();
+        const brk_break_t *b = brk_get_break_ctx(ch_engine);
         cv_begin(240, 20, C_BLACK);      /* the version, at the top */
         version_text(t);
         cv_text((240 - text_w(&FONT_T, t)) / 2, 2, &FONT_T, t, C_GRAY);
@@ -477,7 +477,7 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b, uint32_t ora
         for (i = 1; i < b->nslices; i++)
             cv_rect((int32_t)(b->slice[i] * 240u / b->len), 0, 1, 5, C_GRAY);
         if (b->split) {                  /* the split: where B begins, A and B named (the half asked for amber) */
-            int ask = brk_get_half();
+            int ask = brk_get_half_ctx(ch_engine);
             cv_rect(sx, 0, 1, 44, C_AMB);
             cv_text(2, 32, &FONT_XS, "A", ask != 1 ? C_AMB : C_GRAY);
             cv_text(sx + 3, 32, &FONT_XS, "B", ask != 0 ? C_AMB : C_GRAY);
@@ -496,7 +496,7 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b, uint32_t ora
 #define BLK_EASE(v) ((uint32_t)(v) * (48u - (v)) / 24u)   /* (1 - (1 - v)^2: a quiet hat still shows) */
 static void blk_rows(const brk_status_t *st, uint32_t keys, int32_t y, int32_t rh)
 {
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     uint32_t row, k, c, pass;
     int32_t yy, bh = rh, nb = bh - 13, cy = 11 + (nb - 11) / 2 + 1, half = (nb - 11) / 2 - 1;
     char t[24];
@@ -552,7 +552,7 @@ static uint32_t sh_lerp(const uint8_t *v, uint32_t i, uint32_t f)   /* the cache
 }
 static void split_half(const brk_status_t *st, uint32_t keys, uint32_t row, int32_t y0, int32_t h)
 {
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     uint32_t k0 = row ? b->split : 0u, k1 = row ? b->nslices : b->split, a0, span, k, r, nr;
     int lat = st->half == (int32_t)row, dim = st->half >= 0 && !lat;
     int32_t x0, x1, xc, cy = y0 + h / 2, sc = h / 2 - 3;
