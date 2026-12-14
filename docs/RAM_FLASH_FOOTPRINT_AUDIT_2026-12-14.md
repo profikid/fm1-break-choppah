@@ -222,3 +222,17 @@ This build pins the pre-overlay SDK layout with independent TAPE delay and EQ st
 ## Withdrawn PI32V2 measurement — invalid intermediate state layout
 
 An intermediate PR build reported 49,032 B for `fx_engine` and 12,912 B for `pfx_mem`, 480 B below the baseline. That build used the invalid TAPE state overlay and is not a valid firmware result. The apparent saving is withdrawn. SDK PR #130 restores the 2,200-byte slot layout and separate TAPE delay/EQ storage. The corrected FM-1 target build is required to establish the valid post-revert memory totals; do not use the intermediate numbers for release or planning.
+
+
+## Corrected PI32V2 build after TAPE state restoration
+
+The merged FM-1 main build at commit `b230ce64622ed2589f5c1baa2c2c77c7b6c0505b` pins corrected SDK commit `12dd0ad20cfa339959531878f98e300b69cf659a`. Firmware/emulator, RAM/flash report, size-report parser tests, artifacts and beta packaging all passed. The archived `choppah-memory-report.txt` confirms the valid separate-state layout:
+
+| Region | Corrected use | Capacity | Free |
+|---|---:|---:|---:|
+| App flash image | 560,036 B | 581,564 B | 21,528 B |
+| Static RAM (`.data + .bss`) | 96,484 B | 98,304 B | 1,820 B |
+| Platform pool | 337,852 B | 344,064 B | 6,212 B |
+| RAM-resident code | 19,620 B | 32,768 B | 13,148 B |
+
+The largest FX symbols are back at the valid baseline: `fx_engine` 49,224 B and `pfx_mem` 13,200 B. This confirms there is **no valid 480-byte saving** from the reverted overlay. The memory report is archived in the successful main workflow run for this commit. Static RAM and pool headroom remain tight; the next optimization must preserve concurrent TAPE wow and EQ state and be measured against this baseline.
