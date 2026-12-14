@@ -892,11 +892,17 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         }
         if (p->stop_mode == STOP_CHOKE) {
             static const char *const CHOKE_MSG = "BREAK MUTED  /  LAYERS LIVE";
+            uint32_t f = set.transition_fill;
+            const char *shot = f < BRK_LY_SHOTS && lyS[f].d && mq.sset[f].mode == SHM_ONE ? lyS[f].name : "OFF";
             int32_t y = pv_y(FX_MID + 2);
             cv_text(120 - text_w(&FONT_XS, CHOKE_MSG) / 2, y - 10, &FONT_XS, CHOKE_MSG, C_WHITE);
             cv_rect(8, y + 5, 224, 2, C_LINE);
             cv_rect(8, y + 5, 224, 2, C_HI);
-            cv_text(120 - text_w(&FONT_XS, "HOLD TO CHOKE" ) / 2, y + 18, &FONT_XS, "HOLD TO CHOKE", C_AMB);
+            t[0] = 0;
+            text_cat(t, "SHOT: ");
+            text_cat(t, shot);
+            cv_text(120 - text_w(&FONT_XS, t) / 2, y + 15, &FONT_XS, t, C_WHITE);
+            cv_text(120 - text_w(&FONT_XS, "HOLD TO CHOKE" ) / 2, y + 29, &FONT_XS, "HOLD TO CHOKE", C_AMB);
             break;
         }
         for (k = 0; k < 2; k++) {
