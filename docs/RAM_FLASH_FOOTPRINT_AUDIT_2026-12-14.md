@@ -197,3 +197,8 @@ A repository-wide search for `PLAT_POOL` found additional declarations outside `
 Adding only the three exact byte-sized arrays (928 + 384 + 576) to the previously documented 297,696-byte explicit pool subtotal gives a **299,584-byte known pool lower bound**. It still excludes recorder shadow/fold arrays, screen-reader scratch, break-change/evacuation descriptors and platform-owned pool allocations. Do not call 299,584 bytes the pool's total usage.
 
 The search also found `gt_t[GT_N]` and the UI key caches; these are important because the app already uses the platform pool for waveform caches rather than main SRAM. The existing release report's `.pool` section is the final aggregate measurement.
+
+
+## SDK FX slot overlay under target build
+
+The firmware audit branch now pins the SDK revision containing the first RAM optimization: each FX slot's flanger/tape stereo delay line (2,048 bytes) and EQ state (48 bytes) share a union because a slot runs one effect type at a time. The source-level reduction is 48 bytes per instantiated slot state (up to 480 bytes across ten possible states). The firmware target build is being run against this exact SDK commit so the ELF report can validate the PI32V2 layout and retained image. This does not yet remove the legacy default FX context: the app still uses compatibility entry points, and migration to caller-owned contexts is a separate change.
