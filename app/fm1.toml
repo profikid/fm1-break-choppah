@@ -16,6 +16,7 @@ usb_host = true              # USB MIDI host mode for direct FM-1 LINK (requires
 pool_spare = 2048            # spend 6 KB of the default pool margin on USB host + USB audio ring; keep 6.2 KB free
 words = "words.tsv"
 include = ["dsp", "sdk/include"]
+device_include = ["device_include"]
 o2 = [
   "sdk/src/engine/brk.c",
   "sdk/src/engine/brk_api.c",
