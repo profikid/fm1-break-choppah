@@ -79,10 +79,44 @@ def header(current):
                                   for h, t in links) + "</nav></header></div>\n")
 
 
+EMU_KEYS = """<script>
+/* Add each computer shortcut to the actual FM-1 control it operates. This runs after the base emulator
+   has built its hit targets and KEYMAP, so the labels stay attached to the controls on every screen size. */
+(function () {
+  const label = (code) => code === "Escape" ? "ESC" : code.replace(/^Key|^Digit/, "").toUpperCase();
+  for (const [code, binding] of Object.entries(KEYMAP)) {
+    let control, kind;
+    if (binding.key !== undefined) {
+      control = keys[binding.key] && keys[binding.key].hit;
+      kind = WHITE_K.includes(binding.key) ? "computer-key-white" : "computer-key-black";
+    } else {
+      control = Object.values(buttons).find((button) => button.bit === binding.btn)?.hit;
+      kind = "computer-key-button";
+    }
+    if (!control) continue;
+    const text = label(code);
+    control.dataset.keyLabel = text;
+    control.classList.add("computer-key", kind);
+    const previous = control.getAttribute("aria-description");
+    control.setAttribute("aria-description", [previous, "Computer keyboard: " + text].filter(Boolean).join(". "));
+  }
+  const select = knobs.SELECT && knobs.SELECT.hit;
+  if (select) {
+    select.dataset.keyLabel = "↑ ↓";
+    select.classList.add("computer-key", "computer-key-knob");
+    const previous = select.getAttribute("aria-description");
+    select.setAttribute("aria-description", [previous, "Computer keyboard: Arrow Up and Arrow Down"].filter(Boolean).join(". "));
+  }
+})();
+</script>
+"""
+
+
 EMU_START = """<div class="start-here" aria-label="Where to start">
   <div><b>Switch on, then PLAY</b><p>The break plays at 170 BPM. The white keys are its sixteen slices: press one and it lands on the next snap point; hold it and it loops.</p></div>
   <div><b>Throw the pads</b><p>The black keys are momentary effects: rolls, reverse, glitch (a stutter, crush, bend or reverse a part of the bar), half speed (or double time), tape stop (or scratch, ALGORITHM as the record), gate, random, filter, dub. Hold one and turn K1–K4 to tune it.</p></div>
   <div><b>Find your way</b><p>Each button opens a page; press it again for its next part. <span class="k">SEL</span> held a second lists every combination. All of it is in the <a href="../manual/#controls">control map</a>.</p></div>
+  <div><b>Computer keyboard</b><p>Shortcut labels are printed on the panel: Q–I and A–K play the white keys; 1–0 and - trigger the black keys; P plays, O records, Esc goes HOME, Z/X change octave, and ↑/↓ turn SELECT. Click the panel first to focus it.</p></div>
 </div>
 """
 
@@ -99,6 +133,7 @@ def emu(site):
     s = (s[:m.start()] + header("Emulator") + '<main>\n<div class="intro"><h1>' + m.group(1) + " in the browser</h1><p>The "
          "same code the FM-1 runs, with sound. Play it with the mouse, a touch screen or the keyboard.</p></div>" + s[m.end():])
     s = s.replace('<details class="speak" id="speak">', EMU_START + '<details class="speak" id="speak">', 1)
+    s = s.replace("</body>", EMU_KEYS + "</body>", 1)
     page.write_text(s, encoding="utf-8")
 
 
