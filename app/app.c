@@ -1960,7 +1960,7 @@ static void split_phrase_apply(void)
  * takes the established muted path and decodes at pcm_a. */
 static int16_t *break_pcm_target(uint32_t len, int *gapless)
 {
-    const brk_break_t *cur = brk_get_break_ctx(ch_engine, );
+    const brk_break_t *cur = brk_get_break_ctx(ch_engine);
     uintptr_t base = (uintptr_t)pcm_a, end = base + sizeof(pcm_a), first, last;
     uint32_t bytes = len * (uint32_t)sizeof(int16_t);
     *gapless = 0;
@@ -2003,7 +2003,7 @@ static const brk_break_t *break_load(uint32_t i)
 {
     const uint8_t *bk;
     const bank_slot_t *s = slot_of(i, &bk);
-    brk_break_t *d = brk_get_break_ctx(ch_engine, ) == &brk_cur[0] ? &brk_cur[1] : &brk_cur[0];
+    brk_break_t *d = brk_get_break_ctx(ch_engine) == &brk_cur[0] ? &brk_cur[1] : &brk_cur[0];
     const brk_break_t *b = 0;
     int gapless = 0;
     int16_t *dst = s ? break_pcm_target(s->len, &gapless) : pcm_a;
@@ -2118,7 +2118,7 @@ static int chg_prepare(uint32_t i)
     const uint8_t *bk;
     const bank_slot_t *s = slot_of(i, &bk);
     const bank_sset_t *ss = sset_of(i);
-    brk_break_t *d = brk_get_break_ctx(ch_engine, ) == &brk_cur[0] ? &brk_cur[1] : &brk_cur[0];
+    brk_break_t *d = brk_get_break_ctx(ch_engine) == &brk_cur[0] ? &brk_cur[1] : &brk_cur[0];
     roles_acc_t a;
     int16_t buf[CHG_PIECE];
     adpcm_state_t st = {0, 0, 0};
@@ -2176,7 +2176,7 @@ static int32_t chg_place(uint32_t len, uint32_t u0, uint32_t u1, uint32_t p0)
 static brk_break_t *chg_commit(const brk_status_t *st)
 {
     brk_break_t *d = chg.d;
-    const brk_break_t *old = brk_get_break_ctx(ch_engine, );
+    const brk_break_t *old = brk_get_break_ctx(ch_engine);
     uintptr_t base = (uintptr_t)pcm_a, op = old && old->pcm ? (uintptr_t)old->pcm : 0u;
     uint32_t u0 = 0u, u1 = 0u, ls = d->bars * 16u, p0, a0, a1, k;
     int32_t sh;
@@ -2239,14 +2239,14 @@ static brk_break_t *chg_commit(const brk_status_t *st)
 static int chg_finish(void)
 {
     brk_break_t *d = chg.d;
-    if (brk_get_break_ctx(ch_engine, ) == chg.old)
+    if (brk_get_break_ctx(ch_engine) == chg.old)
         return 0;                        /* (not yet: the bar line) */
     if (chg.at < chg.end)
         chg_decode(&chg.st, chg.at, chg.end, pcm_a + (d->pcm - pcm_a));   /* (pcm_a's own, not the const view) */
     chg.at = chg.end;
     brk_guard_ctx(ch_engine, 1u, 0, 0u, 0u);
     chg.state = 0u;
-    if (brk_get_break_ctx(ch_engine, ) == d)
+    if (brk_get_break_ctx(ch_engine) == d)
         wave_build(d);
     return 1;
 }
@@ -2261,7 +2261,7 @@ static brk_break_t ev_h PLAT_POOL;       /* and its head, beside it, when the wi
 static uint8_t cv_lent PLAT_POOL;        /* (app_init clears it: the pool isn't) */
 static int evac(const brk_status_t *st)
 {
-    const brk_break_t *old = brk_get_break_ctx(ch_engine, );
+    const brk_break_t *old = brk_get_break_ctx(ch_engine);
     int16_t *cv = (int16_t *)cv_px;
     uint32_t lo = st->read_lo, hi = st->read_hi, wh, k, ex = 0u;
     if (!old || !old->pcm || old == &ev_b || lo >= hi || hi > old->len || hi - lo > CV_MAX)
@@ -2553,7 +2553,7 @@ static void transport(int on, int restart)
     }
     ext.pend = 0u;
     if (restart)
-        brk_reset_ctx(ch_engine, );
+        brk_reset_ctx(ch_engine);
     else
         brk_play_ctx(ch_engine, on);
     if (set.clk_out && (on || !restart))
@@ -2801,6 +2801,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     static float mono[APP_BLOCK], l[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK];
 
+    if (!ch_engine || !ch_fx) {
+        memset(lr, 0, (size_t)n * 2u * sizeof(*lr));
+        return;
+    }
     float gain = muted ? 0.0f : (float)master_q12 * (1.0f / 4096.0f) * 8300000.0f;
     brk_status_t st;
     uint32_t t0 = plat_ms(), done = 0u, total = n;
@@ -2908,12 +2912,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 }
 
 /* (the audio interrupt, right after a render that took over 90 % of its time: PRD E-7) */
-void app_overload(void) { brk_fx_overload_ctx(ch_fx, ); }
+void app_overload(void) { if (ch_fx) brk_fx_overload_ctx(ch_fx); }
 
 void app_panic(void)
 {
     muted = 1u;
-    brk_play_ctx(ch_engine, 0);
+    if (ch_engine) brk_play_ctx(ch_engine, 0);
 }
 
 /* ----------------------------------------------------------------------- UI --- */
@@ -2933,7 +2937,7 @@ static int layer_quiet_before_flash(uint8_t *resume)
     uint32_t start = plat_ms();
     brk_ly_status_ctx(ch_engine, &st);
     *resume = st.on;
-    brk_ly_stop_ctx(ch_engine, );
+    brk_ly_stop_ctx(ch_engine);
     do {
 #ifdef PLAT_HOST
         float discard[128];              /* the host has no audio interrupt; advance the real render deterministically */
