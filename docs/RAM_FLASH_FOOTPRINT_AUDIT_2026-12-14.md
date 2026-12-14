@@ -230,6 +230,16 @@ Largest measured RAM symbols include PCM `pcm_a` 212,992 B, DUB line `dub_line` 
 This is the historical pre-optimization baseline with separate TAPE delay and EQ state. It remains the comparison point for the TAPE-removal build. The target report must show the exact 2,152-byte `slot_st_t` layout and quantify the new memory totals.
 
 
-## Withdrawn intermediate measurement
+## Corrected TAPE-free PI32V2 measurement
 
-The earlier 480-byte reduction reported by the invalid TAPE delay/EQ overlay remains withdrawn and must not be used. The new 480-byte figure above is a separate expected saving from removing TAPE entirely and overlaying only mutually exclusive FLANGER versus EQ/MULTIBAND state. It is not yet a measured target result.
+The earlier 480-byte reduction from overlaying TAPE's concurrent delay/EQ state remains withdrawn and invalid. The new 480-byte reduction is a separate, measured result from removing TAPE and overlaying mutually exclusive FLANGER versus EQ/MULTIBAND state.
+
+The merged FM-1 PR #225 target build (workflow run `49275850410`) confirms:
+- App flash image: 560,036 B → 558,812 B (−1,224 B).
+- Static RAM: 96,484 B → 96,292 B (−192 B).
+- Platform pool: 337,852 B → 337,564 B (−288 B).
+- RAM-resident code: 19,620 B → 18,120 B (−1,500 B).
+- `fx_engine`: 49,224 B → 49,032 B (−192 B).
+- `pfx_mem`: 13,200 B → 12,912 B (−288 B).
+
+The 480-byte state saving is measured in the PI32V2 target ELF. The build leaves 2,012 B of static-RAM headroom and 6,500 B of platform-pool headroom.
