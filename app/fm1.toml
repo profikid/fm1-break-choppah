@@ -19,6 +19,9 @@ include = ["dsp", "sdk/include"]
 device_include = ["device_include"]
 o2 = [
   "sdk/src/engine/brk.c",
+  "sdk/src/engine/brk_modifier.c",
+  "sdk/src/engine/brk_pad.c",
+  "sdk/src/engine/brk_render.c",
   "sdk/src/engine/brk_api.c",
   "sdk/src/engine/brk_context.c",
   "sdk/src/engine/brk_defaults.c",
