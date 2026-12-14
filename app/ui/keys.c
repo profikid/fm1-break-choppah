@@ -94,7 +94,7 @@ static void key_knob_value(int key, int k, char *t)
     const brk_keyset_t *ks = &set.keys[key & 15];
     t[0] = 0;
     if (k == 0)
-        sixteenths_text(BRK_KEY_SLICES[ks->len % BRK_KEY_LENS] * key_sps(brk_get_break()), t);
+        sixteenths_text(BRK_KEY_SLICES[ks->len % BRK_KEY_LENS] * key_sps(brk_get_break_ctx(ch_engine)), t);
     else if (k == 1) {
         t[0] = ks->pitch > 0 ? '+' : 0;
         t[1] = 0;
@@ -167,7 +167,7 @@ static void draw_key_band(int key, const brk_status_t *st, uint32_t now, int32_t
 {
     int32_t kv_cy = kv_h == 96 ? FX_MID - 4 : 22 + (kv_h - 34) / 2, kv_sc = kv_h == 96 ? 30 : (kv_h - 34) / 2 - 2,
             kv_b = kv_h - 10;                /* (its centre line, its height a side, the bottom row) */
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     const brk_keyset_t *ks = &set.keys[key & 15];
     char t[24], v[16];
     float lo, w, ph;
@@ -515,7 +515,7 @@ static void duo_label(int s, int32_t key)   /* "A KEY 3 AMEN" top left, "B KEY 1
 }
 static void draw_duo_band(int focus, int a_key, const brk_status_t *st, uint32_t now, int32_t top)
 {
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     int32_t key[2], s, y;
     float lo[2], w[2], pos[2];
     uint32_t sig;
@@ -575,7 +575,7 @@ static void draw_duo_band(int focus, int a_key, const brk_status_t *st, uint32_t
 /* (drawn in bands: the canvas is 60 rows; under the waveform two of FX_BAND, the whole area three of 50) */
 static void draw_key(int key, const brk_status_t *st, uint32_t now)
 {
-    int32_t full = key_full(), k, duo = duo_keys(st, brk_get_break());
+    int32_t full = key_full(), k, duo = duo_keys(st, brk_get_break_ctx(ch_engine));
     kv_y = full ? 44 : FX_Y;
     kv_h = full ? 148 : 96;
     for (k = 0; k < (full ? 3 : 2); k++) {
