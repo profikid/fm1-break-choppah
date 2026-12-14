@@ -15,8 +15,29 @@ usb_audio_out = false
 usb_host = true              # USB MIDI host mode for direct FM-1 LINK (requires externally powered USB-C host adapter)
 pool_spare = 2048            # spend 6 KB of the default pool margin on USB host + USB audio ring; keep 6.2 KB free
 words = "words.tsv"
-include = ["dsp"]
-o2 = ["dsp/*.c"]               # the DSP units, each built separately
+include = ["dsp", "sdk/include"]
+device_include = ["device_include"]
+o2 = [
+  "sdk/src/engine/brk.c",
+  "sdk/src/engine/brk_api.c",
+  "sdk/src/engine/brk_context.c",
+  "sdk/src/engine/brk_defaults.c",
+  "sdk/src/engine/brk_fx.c",
+  "sdk/src/engine/brk_fx_api.c",
+  "sdk/src/engine/brk_fx_defaults.c",
+  "sdk/src/engine/brk_fx_filter.c",
+  "sdk/src/engine/brk_fx_presets.c",
+  "sdk/src/engine/brk_generator.c",
+  "sdk/src/engine/brk_handoff.c",
+  "sdk/src/engine/brk_layer_api.c",
+  "sdk/src/engine/brk_layer_render.c",
+  "sdk/src/engine/brk_scheduler.c",
+  "sdk/src/engine/brk_scratch.c",
+  "sdk/src/engine/brk_voice_render.c",
+  "sdk/src/engine/brk_math.c",
+  "sdk/src/engine/adpcm.c",
+  "sdk/src/engine/brk_split.c",
+] # all engine and utility translation units from the pinned CHOPPAH SDK
 o2_cflags = ["-Oz"]            # minimize DSP code size; the app image was 200 B over the FM-1 slot
 unity_opt = "z"                # the platform, app and UI at -Oz: smaller
 backup = true                  # backup and restore over USB (fm1-base device/backup.c; app.h APP_BACKUP_OBJS): the hub's

@@ -1,21 +1,42 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
-# CHOPPAH's engine tests: app/dsp/ built with the computer's own C compiler (no FM-1 toolchain, no fm1-base).
+# CHOPPAH's engine tests compile the exact SDK sources pinned by the FM-1 submodule.
 #   tests/engine/run.sh [OUTDIR]     WAV renders go to OUTDIR (default build/engine)
 set -e
 cd "$(dirname "$0")/../.."
 OUT="${1:-build/engine}"
+SDK=app/sdk
 mkdir -p "$OUT"
 CC="${CC:-cc}"
-# the device build rejects double precision: warn here on any float that gets promoted
-"$CC" -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wfloat-conversion -Wno-unused-parameter \
-    -Iapp/dsp -c app/dsp/brk.c -o "$OUT/brk.o"
-for f in brk_fx adpcm brk_math brk_split; do
-    "$CC" -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wfloat-conversion -Iapp/dsp -c app/dsp/$f.c -o "$OUT/$f.o"
+CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wfloat-conversion -Wno-unused-parameter"
+SOURCES="
+brk
+brk_api
+brk_context
+brk_defaults
+brk_fx
+brk_fx_api
+brk_fx_defaults
+brk_fx_filter
+brk_fx_presets
+brk_generator
+brk_handoff
+brk_layer_api
+brk_layer_render
+brk_scheduler
+brk_scratch
+brk_voice_render
+brk_math
+adpcm
+brk_split
+"
+for f in $SOURCES; do
+    # shellcheck disable=SC2086
+    "$CC" $CFLAGS -I"$SDK/include" -c "$SDK/src/engine/$f.c" -o "$OUT/$f.o"
 done
-# the tests' own synthesised breaks (tests/engine/brk_synth.c: test material only, not in the firmware)
-"$CC" -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wfloat-conversion -Iapp/dsp -Itests/engine \
-    -c tests/engine/brk_synth.c -o "$OUT/brk_synth.o"
-"$CC" -std=c99 -O2 -Wall -Iapp/dsp -Itests/engine tests/engine/test_engine.c "$OUT"/brk.o "$OUT"/brk_fx.o \
-    "$OUT"/brk_synth.o "$OUT"/adpcm.o "$OUT"/brk_math.o "$OUT"/brk_split.o -lm -o "$OUT/test_engine"
+# The tests' synthesised breaks are test fixtures, not part of the firmware.
+# shellcheck disable=SC2086
+"$CC" $CFLAGS -I"$SDK/include" -Itests/engine -c tests/engine/brk_synth.c -o "$OUT/brk_synth.o"
+# shellcheck disable=SC2086
+"$CC" -std=c99 -O2 -Wall -I"$SDK/include" -Itests/engine tests/engine/test_engine.c "$OUT"/*.o -lm -o "$OUT/test_engine"
 "$OUT/test_engine" "$OUT"

@@ -57,7 +57,7 @@ const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 3
 const ADJ = [-1, -1, -1, -1, 2, 4, 6, 8];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-/* IMA ADPCM as the FM-1 decodes it (app/dsp/adpcm.c): low nibble first, from state 0 */
+/* IMA ADPCM as the FM-1 decodes it (app/sdk/src/engine/adpcm.c): low nibble first, from state 0 */
 export function adpcmDecode(data, n) {
   let pred = 0, idx = 0;
   const out = new Float32Array(n);
@@ -638,7 +638,7 @@ export function readShotExtChunk(bytes, shotCount) {
   });
 }
 /* the effect pads (PRD_LAYER 3.6): each {type, on, target, p: [3], mix, x: [8]} as the FM-1's brk_fxslot_t and
-   brk_fxx_t (app/dsp/brk_fx.h), floats little-endian. FX_TYPES: the FM-1's effect library (MB COMP: not a pad) */
+   brk_fxx_t (app/sdk/include/choppah/engine/brk_fx.h), floats little-endian. FX_TYPES: the FM-1's effect library (MB COMP: not a pad) */
 export const FX_TYPES = ["EMPTY", "FILTER", "CRUNCH", "DRIVE", "PUNCH", "FLANGER", "RING MOD", "TREMOLO", "REVERB", "DELAY", "EQ", "TAPE", "MB COMP", "CLIP", "BAND GATE"];
 export const PAD_TARGETS = ["mix", "layer", "break"];
 const FX_D = [[0, 0, 0, 1], [0.55, 0.3, 0, 1], [0.57, 0.4, 0.2, 1], [0.35, 0.6, 0.7, 1], [0.5, 0.3, 0.3, 1], [0.4, 0.6, 0.75, 0.5],

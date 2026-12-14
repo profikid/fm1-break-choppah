@@ -10,7 +10,7 @@ xruns over STATUS, a soak, the ears-only checks, one JSON record a run).
 
 `app/app.c` is the core (settings, patterns, MIDI, the render); it ends by including the UI sources in unity-build
 order: `common`, `fx`, `pads`, `keys`, `global`, `arp`, `seq`, `rec`, `edit`, `mixer`, `screen`, `demo`, `main`.
-A page file sees what the files before it define. `app/dsp/*.c` are separate `o2` units (brk, brk_fx, adpcm, brk_math).
+A page file sees what the files before it define. `app/sdk/src/engine/*.c` are the pinned CHOPPAH SDK `o2` units; `app/dsp/brk_bank.h` remains FM-1-specific pack-bank layout.
 
 **MATHCORE is gone** (removed 6 Dec 2026, Laurens's call: "gone and gone"; its docs in `docs/archive/`): no scenes,
 lanes, chain, macros or groove events anywhere, firmware, site, pack format or hub. What stays is **the Slice Map**:
