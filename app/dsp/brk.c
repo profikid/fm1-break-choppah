@@ -81,6 +81,7 @@ static uint32_t bar, held_mask, reset_seen, pads_now, rng = 0x1234567u;
 static float to_next;                    /* samples to the next step */
 static float sync_rate = 1.0f;           /* the MIDI PLL's small frequency correction */
 static float tape = 1.0f;                /* tape stop: 1 running .. 0 stopped */
+static float choke_amp = 1.0f;           /* CHOKE: a short fade on the break bus only; layer/shot buses stay live */
 static float gate_amp = 1.0f;
 /* rolls (beat repeat), ratchets */
 static float roll_len, roll_left, roll_pos;
@@ -608,9 +609,9 @@ static int32_t generate(const brk_break_t *b, int32_t f)
 static int suppressed(void)              /* pads that own the voice: the sequencer counts on but stays quiet */
 {
     if (roll_arm)
-        return DBL_HELD() || (pads_now & 1u << PAD_TAPESTOP) != 0u;
-    return DBL_HELD() || (pads_now & (1u << PAD_ROLL8 | 1u << PAD_ROLL16 | 1u << PAD_ROLL32 |
-                                      1u << PAD_TAPESTOP)) != 0u;
+        return DBL_HELD() || (((pads_now & 1u << PAD_TAPESTOP) != 0u) && p_ps.stop_mode != STOP_CHOKE);
+    return DBL_HELD() || (pads_now & (1u << PAD_ROLL8 | 1u << PAD_ROLL16 | 1u << PAD_ROLL32)) != 0u ||
+           (((pads_now & 1u << PAD_TAPESTOP) != 0u) && p_ps.stop_mode != STOP_CHOKE);
 }
 
 static void roll_begin(const brk_break_t *b)   /* the roll repeats the slice sounding, from its start */
@@ -2087,8 +2088,8 @@ void brk_render(float *out, uint32_t n)
                     roll_gain = 0.02f;
             }
         }
-        /* tape stop: stop_beats down to nothing, spin_steps back up */
-        if ((pads_now >> PAD_TAPESTOP) & 1u && p_ps.stop_mode != STOP_SCRATCH) {
+        /* TAPE STOP: only TAPE changes playback speed; CHOKE leaves the transport and read heads untouched. */
+        if ((pads_now >> PAD_TAPESTOP) & 1u && p_ps.stop_mode == STOP_TAPE) {
             tape -= 1.0f / (brk_clampf(p_ps.stop_beats, 0.25f, 4.0f) * 4.0f * sl);
             if (tape < 0.0f)
                 tape = 0.0f;
@@ -2159,8 +2160,9 @@ void brk_render(float *out, uint32_t n)
         }
         gate_amp += (g - gate_amp) * 0.02f;
         mute_amp += ((p_mute ? 0.0f : 1.0f) - mute_amp) * 0.02f;   /* (-60 dB in 8 ms) */
+        choke_amp += ((((pads_now >> PAD_TAPESTOP) & 1u) && p_ps.stop_mode == STOP_CHOKE ? 0.0f : 1.0f) - choke_amp) * 0.02f;
         {
-            float k = (1.0f / 32768.0f) * gate_amp * mute_amp * (tape < 0.02f ? tape * 50.0f : 1.0f);
+            float k = (1.0f / 32768.0f) * gate_amp * mute_amp * choke_amp * (tape < 0.02f ? tape * 50.0f : 1.0f);
             out[i] = acc * k;
             {
                 float layer = ly_sample(playing, sl, half, tape);
@@ -2335,6 +2337,7 @@ BRK_COLD void brk_init(void)
     q_r = q_w;
     chrom_r = chrom_w;
     p_chrom_sample = -1;
+    choke_amp = 1.0f;
     chrom_active = 0u;
     chrom_key = -1;
     p_gen.complexity = 0.0f;
