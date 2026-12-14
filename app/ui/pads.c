@@ -955,7 +955,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         float per = cap > 0.0f ? cap : step_ms * SP[d->division % BRK_DLY_DIVS];
         float fb = brk_clampf(d->feedback, 0.0f, 0.98f);
         float level = brk_clampf(brk_fx_dub_level(BRK_DUB_PAD), 0.0f, 1.0f);
-        int32_t cy = 57, spacing = 34 + (int32_t)(brk_clampf(per / 344.0f, 0.0f, 1.0f) * 7.0f);
+        int32_t cy = 55, spacing = 34 + (int32_t)(brk_clampf(per / 344.0f, 0.0f, 1.0f) * 7.0f);
         uint32_t echoes = 4u;
         if (!brk_fx_dub_available(BRK_DUB_PAD)) {
             cv_text(5, 24, &FONT_XS, "DUB MEMORY UNAVAILABLE", th_warn);
@@ -977,7 +977,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         }
         /* One clear source transient in blue; every repeat is the same hit in amber, quieter each time. */
         cv_rect(7, cy, 226, 1, C_LINE);
-        fx_echo_slice(s, 8, 38, cy, 48, 1.0f, C_ICE);
+        fx_echo_slice(s, 8, 38, cy, 26, 1.0f, C_ICE);
         for (i = 0; i < (int32_t)echoes; i++) {
             float decay = 1.0f, brightness;
             int32_t j, x = 54 + i * spacing;
@@ -987,14 +987,14 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
                                               0.12f, 1.0f);
             col = rgb_mix(C_BLACK, C_AMB, (uint32_t)(brightness * 220.0f));
             cv_rect(x + 12, 34, 1, 48, rgb_mix(C_BLACK, C_AMB, (uint32_t)(brightness * 100.0f)));
-            fx_echo_slice(s, x, 25, cy, 40, brightness, col);
+            fx_echo_slice(s, x, 25, cy, 21, brightness, col);
             cv_rect(x + 11, 90, 3, 3, col);
         }
         cv_rect(8, 90, 39, 3, C_ICE);
         cv_rect(8, 98, 224, 2, C_BLOCK);
         cv_rect(8, 98, (int32_t)(224.0f * level), 2, d->freeze ? C_WHITE : C_AMB);
-        cv_text(8, 72, &FONT_XS, "DRY", C_ICE);
-        cv_text(208, 72, &FONT_XS, "WET", C_AMB);
+        cv_text(8, 84, &FONT_XS, "DRY", C_ICE);
+        cv_text(208, 84, &FONT_XS, "WET", C_AMB);
         break;
     }
     default: break;
