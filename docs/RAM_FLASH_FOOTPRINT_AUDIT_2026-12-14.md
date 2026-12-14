@@ -105,3 +105,77 @@ Do not use host build sizes as a proxy for PI32V2. Do not report source WAV blob
 - Keep render paths allocation-free and non-blocking.
 - Preserve audio timing, tails, split/handoff, USB recording and BLE MIDI/central behaviour.
 - Make one measured optimization per change where practical; no speculative "KB saved" claims.
+
+
+## Expanded FM-1 source inventory and corrected accounting
+
+### Platform pool: exact lower bound from declarations
+
+The earlier 290,032-byte subtotal omitted the recorder event pool. Including the confirmed `rc_ev` allocation makes the explicit pool lower bound **297,696 bytes**, before the other pool-resident structures below.
+
+| Allocation | Source declaration | Bytes | Notes |
+|---|---|---:|---|
+| Main decoded PCM | `pcm_a[106496]` int16 | 212,992 | 4.8 s at 22.05 kHz; split/handoff and gapless capacity |
+| DUB delay line | `dub_line[30720]` int16 | 61,440 | Two halves/instances; caller-owned DSP line memory |
+| External FX slot state | `6 * 2200` bytes | 13,200 | Two extra chain slots plus four pad voices |
+| Recorder events | `rc_ev[1916]`, 4 bytes each | 7,664 | Recorder's active event buffer; separate from persistent XDATA0 copy |
+| Full-break waveform cache | four 240-byte arrays | 960 | Peak and low/mid/high summaries |
+| Per-slice waveform cache | `16 * 26` bytes | 416 | Peak-only compact cache |
+| Routed shots bus | `float[256]` | 1,024 | One audio block |
+| **Explicit pool lower bound** | | **297,696** | Excludes `chg`, `ev_b`, `ev_h`, `cv_lent`, alignment and platform allocations |
+
+Other confirmed `PLAT_POOL` declarations include the incremental break-change state `chg`, two evacuation descriptors `ev_b`/`ev_h`, and `cv_lent`. Their exact target sizes and alignment must come from the ELF/map or compiler probe; they are deliberately not guessed.
+
+### Non-pool static RAM candidates
+
+- `app_render` owns six static float block arrays (`mono`, `l`, `r`, `echo`, `verb`, `ovl`), each 256 samples: **6,144 bytes** in static storage, not stack.
+- The recorder's `pats` table is statically allocated and compile-time capped at 3,840 bytes.
+- Other static state includes settings, pack descriptors, MIDI/clock queues, UI state, the local legacy DSP globals, and platform objects. Only the final section/symbol report can total them without double counting.
+
+### DSP and application ownership
+
+- The current audited main build configuration still compiles local `app/dsp/*.c` translation units and includes local `brk.h` / `brk_fx.h`. The SDK submodule exists, but the production FM-1 source selection must be proven against the pinned SDK commit before claiming the SDK owns the shipped binary.
+- Local FX state has four embedded saved slot states and six external slot states. Each slot's `slot_st_t` includes a 2 x 256 float flanger/tape buffer (2,048 bytes) even when the current effect is not FLANGER/TAPE. This is a prime state-overlay/representation audit target.
+- Reverb's single shared delay array is 36,034 bytes in the current SDK implementation. The local DSP implementation should be compared byte-for-byte/structurally to the SDK revision actually linked before attributing that figure to a shipping image.
+- `app_render` static block arrays and the PCM/DUB/FX buffers are not interchangeable: each has a distinct lifetime and real-time concurrency requirement.
+
+### BLE, USB and platform pool
+
+- `app/fm1.toml` enables the custom BLE stack, BLE central count 3, USB MIDI host and USB audio input; Bluetooth audio output is disabled.
+- The config comment estimates the custom BLE stack at about 40 KB and records a 2,048-byte pool spare setting. Those are configuration notes, not measured totals.
+- The current source includes USB-host and USB-audio special handling; do not disable either to make a report look smaller. Attribute actual BLE, USB host, USB audio ring, MIDI queues and platform objects from the linked symbol/section report.
+- The platform pool's total capacity and reserved margin are separate from `.data + .bss`; never add them together without respecting the actual memory regions in the platform linker script.
+
+### Flash, generated banks and non-firmware files
+
+- The FM-1 app slot is documented in `tools/size_report.py` as 581,564 bytes. The app image is the release/build log's reported image size; the .fwsc package byte size is not interchangeable with uncompressed image bytes.
+- `app/bank_data.h` is generated from starred entries in `breaks/breaks.txt`. The generated bank contributes to firmware flash. Original WAVs in `breaks/` are source/provenance assets and are not automatically resident in device RAM or firmware.
+- Web emulator files, docs, screenshots and tests are not firmware memory. Keep their package size reporting separate.
+- Release workflow already attaches a full ELF section/symbol family report. This audit adds the same report to CI firmware artifacts so PR changes can be compared before release.
+
+## Size reporter correction
+
+The existing reporter classified `.data`, `.app_ram` and `.ram_text` as flash-only because they were absent from its RAM section list. That made RAM-resident data/code appear in the flash symbol-family totals. The audit branch now classifies those sections as runtime RAM and reports RAM-resident code separately; packaged image bytes remain the authority for flash fit because startup RAM images may be compressed by `boot_pack`.
+
+Regression tests cover section classification and VMA/LMA parsing. The report still does not infer runtime heap/stack high-water marks or platform pool allocation ownership; those need target instrumentation.
+
+## Follow-up audit matrix
+
+| Domain | Confirmed | Next evidence |
+|---|---|---|
+| PCM | 212,992-byte fixed pool buffer | Maximum supported break + split/handoff concurrent read/write proof |
+| DUB | 61,440-byte fixed pool line | Maximum delay/time and actual per-instance line usage |
+| FX | 13,200-byte external state reservation plus embedded states | Target sizeof and per-effect state overlay matrix |
+| Recorder | 7,664-byte pool event array plus persistent copy | Peak event count, compaction and overflow proof |
+| Waveform/UI | 1,376-byte pool caches; 6,144-byte render block arrays | Linker placement, cache lifetime, draw parity |
+| BLE | Custom stack; central count 3 | Actual stack/static symbols, task stack high-water and pool impact |
+| USB | Host and USB audio input enabled | Host stack, endpoint/ring buffers, pool usage and peak concurrent load |
+| Flash | Image slot 581,564 bytes; release report exists | PR-by-PR ELF/image deltas and largest retained code/data |
+| Source bank | Generated bank built into firmware | Bank bytes vs source WAV assets and pack/user data separation |
+
+## Measurement automation added with this audit
+
+- CI captures the firmware build log, ELF sections and symbol table, then archives `choppah-memory-report.txt` with the PR firmware/emulator artifact.
+- The report parser now distinguishes runtime RAM sections from flash-resident code/constants.
+- `tests/test_size_report.py` guards the classification logic.
+- No pool sizes, effect capacities, audio features or firmware behavior were changed in this audit.
