@@ -422,6 +422,28 @@ static void test_double_scratch(void)
               "HALF SPEED's HALF: half the speed (%.0f against %.0f)", st.pos - p0, d1);
         brk_pad(PAD_HALF, 0);
     }
+    /* CHOKE: mute only the break bus; the transport keeps stepping and release brings the next slice back. */
+    fresh(1u);
+    brk_padset_defaults(&ps);
+    ps.stop_mode = STOP_CHOKE;
+    brk_padset(&ps);
+    brk_play(1);
+    render(buf, s * 2u, 0, 0, 0);
+    brk_status(&st);
+    {
+        uint32_t before_steps = st.steps;
+        brk_pad(PAD_TAPESTOP, 1);
+        render(buf, 4410u, 0, 0, 0);
+        peak = render(buf, 1024u, 0, 0, 0);
+        brk_status(&st);
+        CHECK(peak < 0.005f, "CHOKE: break bus fades to silence (%.4f)", peak);
+        CHECK(st.steps > before_steps, "CHOKE: sequencer clock continues (%u > %u)", (unsigned)st.steps,
+              (unsigned)before_steps);
+        brk_pad(PAD_TAPESTOP, 0);
+        render(buf, 4410u, 0, 0, 0);
+        peak = render(buf, 1024u, 0, 0, 0);
+        CHECK(peak > 0.02f, "CHOKE release: break returns (%.4f)", peak);
+    }
     /* SCRATCH: the hand stops the record, ALGORITHM moves it either way, a black key cuts it, let go it plays on */
     fresh(1);
     brk_padset_defaults(&ps);

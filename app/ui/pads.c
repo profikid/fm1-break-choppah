@@ -15,7 +15,7 @@ static const char *const PAD_TITLE[BRK_NPADS] = {"ROLL", "ROLL", "ROLL", "REVERS
 static const char *const DUB_PAD_PRESET_SHORT[BRK_DUB_PRESETS] = {
     "CLASSIC", "TAPE", "SPRING", "AMEN", "JUNGLE", "SLAP", "TRIPLET", "DOTTED", "GHOST", "RIDE", "FROZEN", "BROKEN"};
 static const char *const DBL_MODE_NAME[BRK_DBL_MODES] = {"CHOP", "SPEED"};   /* DOUBLE: the pitch kept, or higher */
-static const char *const STOP_MODE_NAME[BRK_STOP_MODES] = {"TAPE", "SCRATCH"};
+static const char *const STOP_MODE_NAME[BRK_STOP_MODES] = {"TAPE", "SCRATCH", "CHOKE"};
 static const char *const RND_MODE_NAME[BRK_RND_MODES] = {"SHUFFLE", "DRIFT", "TWIST"};
 static const char *const RND_K4[BRK_RND_MODES] = {0, "RANGE", "TWIST"};   /* RANDOM's K4, by its MODE */
 static const char *const RND_TWIST_TAG[BRK_RT] = {"-", "REV", "RPT", "X2"};
@@ -888,6 +888,15 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         int32_t k;
         if (scratching()) {
             draw_scratch(st, held);
+            break;
+        }
+        if (p->stop_mode == STOP_CHOKE) {
+            static const char *const CHOKE_MSG = "BREAK MUTED  /  LAYERS LIVE";
+            int32_t y = pv_y(FX_MID + 2);
+            cv_text(120 - text_w(&FONT_XS, CHOKE_MSG) / 2, y - 10, &FONT_XS, CHOKE_MSG, C_WHITE);
+            cv_rect(8, y + 5, 224, 2, C_LINE);
+            cv_rect(8, y + 5, 224, 2, C_HI);
+            cv_text(120 - text_w(&FONT_XS, "HOLD TO CHOKE" ) / 2, y + 18, &FONT_XS, "HOLD TO CHOKE", C_AMB);
             break;
         }
         for (k = 0; k < 2; k++) {
