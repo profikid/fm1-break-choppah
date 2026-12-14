@@ -505,12 +505,12 @@ with recordings or a place in a custom chain glow dimly. Hold SEL and tap white 
 order; tap a marked pattern again to remove it. Chain positions appear in the pattern headers.
 
 Zoom levels are **SESSION** (128 bars) > **PATTERN** (the selected slot's configured bars) > **BAR** (its 16ths) > **EVENT** (one recorded event). At those
-closer levels, the three tracks use an accordion: **FX PADS** shows held effects as time blocks and effect-state
-changes as points, with four related brand-color groups across its pad rows; **SLICES** shows slice rows from bottom
-to top; at close zoom while stopped it folds rows with no visible hits to give the remaining hits more height. During
-playback, the used rows stay stable across the pattern. **AUTOMATION** groups break, tempo, FX, pad, slice, filter,
-generator, layer and other changes on named rows. Automation row colors keep neighboring categories distinct. The grids show beat guides without
-horizontal track gridlines. The open track uses the full track body; the other two headers compress.
+closer levels, **FX** and **AUTOMATION** each use one shared event lane: effect-pad events and parameter changes are
+compact labeled blocks placed by time, with overlapping events stacked only as needed. No permanent row is reserved
+for each effect or automation parameter. **SLICES** keeps its slice rows from bottom to top; while stopped, slices
+without hits in the visible window fold away so the remaining waveform rows can grow taller. An empty view keeps all
+16 slices available. The grids show beat guides without horizontal track gridlines. The open view uses the full track
+body; the other two headers compress.
 
 Slice labels use the Slice Map's KICK, SNARE, HAT or PERC roles instead of numbers; multiple roles get compact K/S/H/P
 tags, and unassigned slices stay blank. Labels and colors follow the active break's Slice Map, refreshing when a
@@ -518,9 +518,7 @@ recorded break change takes effect. EDIT zooms in and SEL + EDIT zooms out. **SE
 
 ![EDIT SESSION: compact 128-bar overview layout reference](img/edit-roll-overview.png "EDIT: SESSION OVERVIEW")
 ![EDIT SESSION: queued P5 launch while P1 plays](img/edit-roll-launch.png "EDIT: QUEUED PATTERN LAUNCH")
-![EDIT FX PADS: effect rows grouped by color](img/edit-roll-fx-pads.png "EDIT: FX PADS")
 ![EDIT SLICES: Slice Map labels and role-colored rows](img/edit-roll-slices.png "EDIT: SLICES")
-![EDIT AUTOMATION: named change rows](img/edit-roll-automation.png "EDIT: AUTOMATION")
 
 | Level | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
