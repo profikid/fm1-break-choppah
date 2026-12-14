@@ -47,9 +47,9 @@ static void demo_clock(uint32_t now)
 {
     brk_status_t st;
     int32_t step;
-    brk_status(&st);
+    brk_status_ctx(ch_engine, &st);
     demo.beat = st.playing && st.bar16 >= 0 ? (float)(st.bar % 64u) * 4.0f + ((float)st.bar16 + st.phase) * 0.25f
-                                           : (float)(now - demo.t0) * brk_get_tempo() * (1.0f / 60000.0f);
+                                           : (float)(now - demo.t0) * brk_get_tempo_ctx(ch_engine) * (1.0f / 60000.0f);
     demo.frac = demo.beat - (float)(int32_t)demo.beat;
     step = (int32_t)(demo.beat * 4.0f) & 15;
     if (step == demo.step)
@@ -64,7 +64,7 @@ static uint16_t demo_depth(float z, float a, float b, uint16_t near) { return z 
 
 static void demo_wave(uint32_t now, int32_t top)   /* WAVE: the break scrolling under a playhead, a slice chopped each beat */
 {
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     int32_t x, shift = (int32_t)(demo.beat * 30.0f) % 240;   /* (two bars across the screen) */
     cv_text((240 - text_w(&FONT_XS, b ? b->name : "")) / 2, 20 - top, &FONT_XS, b ? b->name : "", C_GRAY);
     cv_text2((240 - text2_w(&FONT_B, "CHOP")) / 2, 38 - top, &FONT_B, "CHOP", C_WHITE);
