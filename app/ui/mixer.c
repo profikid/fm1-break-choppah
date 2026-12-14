@@ -9,7 +9,7 @@
  * on it). MASTER, after slot 6: K1 FX, K2 PADS, K3 CLICK, K4 OUT */
 static int home_full(void)               /* HOME's PERFORM / GENERATOR with a split in: its two halves take the area */
 {
-    const brk_break_t *b = brk_get_break();
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
     return (ui.page == PG_HOME || ui.page == PG_GEN) && b && b->split;
 }
 static int nowave(void)                  /* FX, GLOBAL, the whole LFO mixer and HOME's split own the content area: no
@@ -149,7 +149,7 @@ static void route_push(void)             /* ROUTE's settings into the engine (ev
     uint32_t s;
     for (s = 0; s < BRK_SRC; s++)
         w[s] = (float)set.rt_wet[s] * 0.01f;
-    brk_fx_route(set.rt_at, w, set.rt_dj, (float)set.pads_level * 0.01f, brk_exp2f((float)set.out_db * (1.0f / 6.0206f)));
+    brk_fx_route_ctx(ch_fx, set.rt_at, w, set.rt_dj, (float)set.pads_level * 0.01f, brk_exp2f((float)set.out_db * (1.0f / 6.0206f)));
 }
 static int rt_passes(uint32_t s, uint32_t k)   /* source s goes through slot k (in before it, some of it through) */
 {
