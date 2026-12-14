@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* CHOPPAH on fm1-base: the app's unity build (compiled into fm1-base's device/unity.c after the platform, so gfx.c's
  * cv_* drawing and the plat_* calls are in scope) and the glue between the contract (app.h) and the engine
- * (dsp/brk.c, dsp/brk_fx.c: their own -O2 units).
+ * (the pinned CHOPPAH SDK engine and FX units: separate -O2 units).
  *
  * M1 scope (PRD 13): the built-in break, 16 slices on the white keys, the 11 pads on the black keys, play / reset,
  * tempo and tap tempo, pitch on OCT-/OCT+, the generator, the four FX and the DJ filter, settings kept by SAVE.
@@ -9,10 +9,10 @@
  * on ALGORITHM. Every sound is the break's: the drum lanes play its slices (the Slice Map);
  * nothing is synthesised (a build with no bank is silent). */
 #include <stddef.h>
-#include "adpcm.h"
+#include "choppah/engine/adpcm.h"
 #include "brk_bank.h"
-#include "brk_math.h"
-#include "brk_split.h"
+#include "choppah/engine/brk_math.h"
+#include "choppah/engine/brk_split.h"
 #if defined(__has_include)
 #if __has_include("bank_data.h")
 #include "bank_data.h"
