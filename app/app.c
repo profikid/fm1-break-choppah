@@ -175,6 +175,8 @@ typedef struct {
     uint8_t glt_scale;                    /* CHROMATIC: GLT_SCALE_* */
     int8_t glt_octave;                    /* CHROMATIC: -1 .. +1 octaves */
     uint8_t pitch_range;                  /* GLOBAL > SYSTEM: 0..3 selects +/-12, 24, 36 or 48 semitones */
+    uint8_t stretch_rsv[3];                /* consume the old struct's tail padding: keep the new field truly append-only */
+    float stretch_ratio;                   /* appended: HALF SPEED > STRETCH, pitch-preserving 2.0x..32.0x */
 } settings_t;
 #define SET_SIZE_MIN offsetof(settings_t, rsv2)   /* the shortest save that loads: CHP7's first size */
 _Static_assert(offsetof(settings_t, rsv2) == 524u && offsetof(settings_t, mbc) == 552u,
@@ -428,6 +430,7 @@ static void settings_defaults(void)
     set.rsv = BRK_BANK_SCHEMA;            /* reserved byte: old saves have zero and need break-index migration */
     set.tempo_x10 = APP_DEFAULT_TEMPO_X10;
     set.swing = 50u;
+    set.stretch_ratio = 8.0f;              /* legacy STRETCH's former maximum */
     set.gen.anchor = 0.7f;
     set.gen.roll = 0.3f;
     set.gen.fill = 0.5f;
@@ -541,6 +544,8 @@ static void settings_apply(void)
     brk_fx_tempo_ctx(ch_fx, (float)set.tempo_x10 * 0.1f);
     brk_padset_ctx(ch_engine, &set.pads);
     brk_half_mode_ctx(ch_engine, set.half_mode);
+    set.stretch_ratio = brk_clampf(set.stretch_ratio, 2.0f, 32.0f);
+    brk_stretch_ctx(ch_engine, set.stretch_ratio);
     if (set.half_pitch < -12 || set.half_pitch > 12)
         set.half_pitch = 0;
     brk_half_pitch_ctx(ch_engine, set.half_pitch);
@@ -2347,6 +2352,8 @@ static void store_load(void)
             set.rt_wet[2] = set.rt_wet[3] = 0u;
         if (set.magic == SET_MAGIC) {
             uint32_t k;
+            if (sz < (int)offsetof(settings_t, stretch_ratio))
+                set.stretch_ratio = 2.0f + (float)(set.pads.dbl_rate > 6u ? 6u : set.pads.dbl_rate);
             legacy_break_schema = sz <= (int)offsetof(settings_t, rsv) || set.rsv != BRK_BANK_SCHEMA;
             if (sz < (int)(offsetof(settings_t, dub_snap) + sizeof set.dub_snap) || set.dub_schema != 1u) {
                 for (k = 0; k < BRK_DUB_PARAM_INSTANCES; k++)
