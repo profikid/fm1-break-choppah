@@ -436,7 +436,6 @@ static void settings_defaults(void)
     dub_defaults();
     set.pitch_keep = 1u;
     set.grain_ms = 30u;
-    set.stretch = 1u;
     set.gate = 100u;
     set.snap = 5u;                       /* 1 slice */
     set.brk_level = 100u;
@@ -515,7 +514,6 @@ static void settings_apply(void)
     set.glt_root %= 12u;
     set.glt_scale %= 7u;                /* kept in step with ui/pads.c's GLT_SCALE_NAME */
     set.glt_octave = (int8_t)clamp((int32_t)set.glt_octave, -1, 1);
-    set.stretch = (uint8_t)clamp((int32_t)(set.stretch ? set.stretch : 1u), 1, 8);
     brk_tempo_ctx(ch_engine, (float)set.tempo_x10 * 0.1f);
     brk_pitch_ctx(ch_engine, (float)(set.pitch + slot_pitch));
     brk_swing_ctx(ch_engine, (float)(slot_swing ? slot_swing : set.swing) * 0.01f);
