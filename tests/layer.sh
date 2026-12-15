@@ -191,6 +191,6 @@ expect ly_pads 1
 expect pfx0_type 8
 S
 } > "$O/s.txt"
-$H "$O/s.txt" app/build/scenarios > "$O/run.log" 2>&1 || { grep -E "FAIL|host:" "$O/run.log"; exit 1; }
-grep -q "EXPECTATIONS FAILED" "$O/run.log" && { grep FAIL "$O/run.log"; exit 1; }
+$H "$O/s.txt" app/build/scenarios > "$O/run.log" 2>&1 || { tail -80 "$O/run.log"; exit 1; }
+grep -q "EXPECTATIONS FAILED" "$O/run.log" && { tail -80 "$O/run.log"; exit 1; }
 echo "layer: a pack with loops (the overlay as L1), one-shots, its own pads and its key map read; the white keys the slices on ARP, the shots on the black keys the map gives them, a CUT fill silencing the break, a GATE shot stopping on release; loop 1 tapped latched on the bar and off again, loop 2 held playing while held; an old pack's fill key its pad; an empty key; ARP held on HOME fires a shot and stays on HOME; the pack's pads under its breaks and a built-in one alike"
