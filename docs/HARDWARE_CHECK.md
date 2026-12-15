@@ -1,6 +1,6 @@
 # CHOPPAH — the hardware check
 
-**Current product/UI authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This document tracks implementation evidence or release acceptance; it does not define alternate product behaviour.
+**Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system). **FM-1 controls:** [FM-1 design-system extension](CHOPPAH_DESIGN_SYSTEM.md). This document tracks device evidence and release acceptance.
 
 The release's acceptance on a real FM-1 (issues #7, #9, #10). Everything that can be held by a test is: the engine
 tests, the host scenarios, the node tests, the hub's tests, all in CI (see [STATUS.md](STATUS.md)). What is left needs

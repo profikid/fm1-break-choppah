@@ -1,6 +1,6 @@
 # CHOPPAH — EDIT becomes the SESSION editor (MATHCORE out)
 
-**Shared product and interaction authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This feature spec is subordinate to its global control and visual rules.
+**Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system). **FM-1 controls:** [FM-1 design-system extension](CHOPPAH_DESIGN_SYSTEM.md). This spec follows both.
 
 **Spec v5** · 14 Dec 2026 · Status: the recorder and editor are built; the shared-event presentation is specified in §12. See docs/STATUS.md for requirement state.
 (v1's five-tab design was replaced by v3. v4 introduced the three-track accordion; v5 changes FX and automation to shared event lanes and gives the slice view more room.)
