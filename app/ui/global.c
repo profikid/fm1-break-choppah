@@ -1003,7 +1003,7 @@ static void glo_pitch(int32_t y)
     float slice_ms = 150000.0f * sps / (float)(set.tempo_x10 ? set.tempo_x10 : APP_DEFAULT_TEMPO_X10);
     int32_t w = (int32_t)(120.0f * ratio + 0.5f), x, g;
     uint32_t sn = snap_index(), k;
-    char t[16], v[12];
+    char t[24], v[12];
     t[0] = 0;
     if (set.pitch > 0)
         text_cat(t, "+");
@@ -1041,6 +1041,10 @@ static void glo_pitch(int32_t y)
         text_cat(t, "WHERE YOU PLAY IT");
     }
     cv_text(60, y + 86, &FONT_T, t, sn ? C_WHITE : C_DIM);
+    int_text(set.stretch ? set.stretch : 1, v);
+    text_cat(v, "X");
+    cv_text(170, y + 86, &FONT_T, "STR", C_GRAY);
+    cv_text(190, y + 86, &FONT_T, v, set.stretch > 1u ? C_HI : C_WHITE);
 }
 
 /* PLAY > VOICES: the layer's voices (lit: those it may use), a loop key's hold, and the audio's load they cost */
