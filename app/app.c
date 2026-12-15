@@ -544,7 +544,8 @@ static void settings_apply(void)
     brk_fx_tempo_ctx(ch_fx, (float)set.tempo_x10 * 0.1f);
     brk_padset_ctx(ch_engine, &set.pads);
     brk_half_mode_ctx(ch_engine, set.half_mode);
-    set.stretch_ratio = brk_clampf(set.stretch_ratio, 2.0f, 32.0f);
+    if (!(set.stretch_ratio >= 2.0f && set.stretch_ratio <= 32.0f))
+        set.stretch_ratio = 8.0f;
     brk_stretch_ctx(ch_engine, set.stretch_ratio);
     if (set.half_pitch < -12 || set.half_pitch > 12)
         set.half_pitch = 0;
