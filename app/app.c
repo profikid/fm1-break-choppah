@@ -175,7 +175,6 @@ typedef struct {
     uint8_t glt_scale;                    /* CHROMATIC: GLT_SCALE_* */
     int8_t glt_octave;                    /* CHROMATIC: -1 .. +1 octaves */
     uint8_t pitch_range;                  /* GLOBAL > SYSTEM: 0..3 selects +/-12, 24, 36 or 48 semitones */
-    uint8_t stretch;                       /* GLOBAL > PLAY: pitch-preserving time expansion, 1..8x; 1 bypasses */
 } settings_t;
 #define SET_SIZE_MIN offsetof(settings_t, rsv2)   /* the shortest save that loads: CHP7's first size */
 _Static_assert(offsetof(settings_t, rsv2) == 524u && offsetof(settings_t, mbc) == 552u,
@@ -550,7 +549,6 @@ static void settings_apply(void)
     brk_glitch_ctx(ch_engine, glt_word());
     brk_random_ctx(ch_engine, rnd_word());
     brk_pitch_mode_ctx(ch_engine, pitch_keeps(), (float)(set.grain_ms ? set.grain_ms : 30u));
-    brk_stretch_ctx(ch_engine, (float)set.stretch);
     brk_gate_ctx(ch_engine, (float)(set.gate ? set.gate : 100u) * 0.01f);
     brk_snap_ctx(ch_engine, SNAP_SL[snap_index()]);
     {
