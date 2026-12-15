@@ -142,7 +142,8 @@ turn K2 -1 10
 wait 50
 expect ed_next 0
 shot ed_pattern.png
-tapkey w1
+# (its two bars over the sixteen white keys: w8 is bar 2)
+tapkey w8
 wait 50
 expect ed_bar 1
 tapkey w0
@@ -174,8 +175,8 @@ wait 50
 release SEL
 expect ed_on 1
 shot ed_event.png
-# its slice: a white key
-tapkey w10
+# its slice: K1 (the white keys are the bar's 16ths: edit_keys.txt)
+turn K1 7 10
 wait 100
 # NUDGE, LENGTH
 turn K2 2 10
