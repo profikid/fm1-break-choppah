@@ -18,6 +18,7 @@ Make physical LED feedback reinforce the currently available modifier combinatio
 | SEL + FX | On FX: bypass slot; ARP: open FX / set pad target; with white key: toggle loop / slice FX | FX only in those contexts | Implemented |
 | SEL + EDIT | Zoom out in EDIT | EDIT only while EDIT is active | Implemented; added to the help map |
 | SEL + white key | Reset the held key's loop or slice-FX settings | Held white key already has its normal slice/loop LED | No separate LED layer; existing key light identifies the target |
+| SEL + black key on ARP | Latch an FX pad or restart a loop at bar one | All eligible FX-pad and loop black keys glow in the mid layer while SEL help is open | Implemented; shot keys are not highlighted because SEL adds no shot action |
 | SEL + ALGORITHM | Break selection; EDIT timeline zoom | ALGORITHM is a rotary encoder, not a button LED | Screen help only; no physical LED exists on the target |
 | SEL + SELECT | Contextual page/menu navigation | SELECT is a rotary encoder | Screen help only |
 | SEL + PRESETS | Pattern / effect / ARP target selection | PRESETS is a rotary encoder | Screen help only |
