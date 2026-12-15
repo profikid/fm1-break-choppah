@@ -1556,17 +1556,28 @@ static void leds(void)
      * composed by the same renderer. */
     if (ui.help) {
         b |= 1u << B_SEL;
-        if (set.play_mode != PM_PLAY)
-            b |= 1u << B_REC;            /* clear / punch (not available in PLAY mode) */
-        b |= 1u << B_ARP;                /* random pattern / pad context */
+        if (set.play_mode != PM_PLAY || ui.page == PG_SEQ)
+            b |= 1u << B_REC;            /* clear / punch; PLAY mode only disables it outside SEQ */
+        b |= 1u << B_ARP;                /* random pattern */
         b |= 1u << B_SAVE;               /* undo / redo */
         if (ui.page == PG_FX || ui.page == PG_SEQ)
-            b |= 1u << B_LFO;            /* A/B compare */
-        if (key_tuned() >= 0 || ui.page == PG_FX || ui.page == PG_ARP)
-            b |= 1u << B_FX;             /* key slice FX / slot bypass / ARP FX target */
+            b |= 1u << B_LFO;            /* A/B compare exists only on FX / SEQ */
+        if ((key_tuned() >= 0) || ui.page == PG_FX || ui.page == PG_ARP)
+            b |= 1u << B_FX;             /* held-key FX / slot bypass / ARP FX target */
+        if (ui.page == PG_EDIT)
+            b |= 1u << B_EDIT;           /* SEL + EDIT zooms out */
         b |= 1u << B_ENV;                /* contextual page guide */
         b |= 1u << B_PLAY;               /* SONG / PLAY mode */
     }
+    /* Live modifier targets: these gestures are useful outside the SEL help screen too.
+     * ARP-held keys are already rendered from arp_lit(); FX+white-key toggles that
+     * key's loop/slice-FX layer; HOME+PLAY returns the transport to bar one. */
+    if (arp_here())
+        b |= 1u << B_ARP;
+    if ((ui.btn & (1u << B_FX)) && key_tuned() >= 0)
+        b |= 1u << B_FX;
+    if (ui.home_hold)
+        b |= 1u << B_PLAY;
     if (ed_keys()) {                     /* EDIT: the view's sixteen parts */
         uint32_t dm, m = ed_lit(&dm);
         for (i = 0; i < 16u; i++) {
