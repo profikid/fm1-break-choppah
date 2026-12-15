@@ -611,6 +611,8 @@ static void split_half(const brk_status_t *st, uint32_t keys, uint32_t row, int3
 }
 
 /* ------------------------------------------------- HOME's parts (88..191) --- */
+static uint8_t split_toggle_view;          /* hidden page 0, just left of PERFORM */
+
 /* HOME is the main screen: under the waveform a slim row of available parts (LOOP only for a pack break), the open
  * one lit and the active split or pack loop named amber; SPLIT's B is named too. The open part takes the rest of the
  * screen: PERFORM and GENERATOR show the 16 slice blocks. SELECT walks parts and items (SPLIT's MAIN and B); HOME
@@ -644,6 +646,20 @@ static void draw_home(const brk_status_t *st, uint32_t keys)
 {
     uint32_t o = home_sec(), k;
     int32_t oy;
+    if (split_toggle_view) {             /* page 0: one simple Splitbreak control */
+        cv_begin(240, 52, C_BLACK);
+        cv_text((240 - text_w(&FONT_B, "SPLITBREAK")) / 2, 4, &FONT_B, "SPLITBREAK", C_GRAY);
+        cv_text((240 - text_w(&FONT_B, set.split ? "ON" : "OFF")) / 2, 22, &FONT_B,
+                set.split ? "ON" : "OFF", set.split ? C_HI : C_DIM);
+        cv_blit(0, 88);
+        cv_begin(240, 52, C_BLACK);
+        cv_text((240 - text_w(&FONT_T, "PRESS SELECT TO TOGGLE")) / 2, 5, &FONT_T,
+                "PRESS SELECT TO TOGGLE", C_WHITE);
+        cv_text((240 - text_w(&FONT_T, "TURN SELECT RIGHT TO RETURN")) / 2, 24, &FONT_T,
+                "TURN SELECT RIGHT TO RETURN", C_GRAY);
+        cv_blit(0, 140);
+        return;
+    }
     if (home_full()) {                   /* a split: the parts' row at the top (44), the two halves under it */
         for (k = 0; k < 3u; k++) {
             oy = (int32_t)k * 50;
@@ -668,5 +684,11 @@ static void draw_home(const brk_status_t *st, uint32_t keys)
         else
             loop_body(HM_BODY + 4 - oy);
         cv_blit(0, 88u + (uint32_t)oy);
+    }
+    if (ui.page == PG_HOME) {            /* persistent status on PERFORM, independent of the hidden control page */
+        cv_begin(240, 12, C_BLACK);
+        cv_text(5, 0, &FONT_T, "SPLITBREAK", C_GRAY);
+        cv_text(77, 0, &FONT_B, set.split ? "ON" : "OFF", set.split ? C_HI : C_DIM);
+        cv_blit(0, 192);
     }
 }
