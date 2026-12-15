@@ -660,6 +660,12 @@ static void draw_home(const brk_status_t *st, uint32_t keys)
         cv_blit(0, 140);
         return;
     }
+    if (ui.page == PG_HOME) {            /* persistent status on PERFORM, independent of the hidden control page */
+        cv_begin(240, 12, C_BLACK);
+        cv_text(5, 0, &FONT_T, "SPLITBREAK", C_GRAY);
+        cv_text(77, 0, &FONT_B, set.split ? "ON" : "OFF", set.split ? C_HI : C_DIM);
+        cv_blit(0, 192);
+    }
     if (home_full()) {                   /* a split: the parts' row at the top (44), the two halves under it */
         for (k = 0; k < 3u; k++) {
             oy = (int32_t)k * 50;
@@ -684,11 +690,5 @@ static void draw_home(const brk_status_t *st, uint32_t keys)
         else
             loop_body(HM_BODY + 4 - oy);
         cv_blit(0, 88u + (uint32_t)oy);
-    }
-    if (ui.page == PG_HOME) {            /* persistent status on PERFORM, independent of the hidden control page */
-        cv_begin(240, 12, C_BLACK);
-        cv_text(5, 0, &FONT_T, "SPLITBREAK", C_GRAY);
-        cv_text(77, 0, &FONT_B, set.split ? "ON" : "OFF", set.split ? C_HI : C_DIM);
-        cv_blit(0, 192);
     }
 }
