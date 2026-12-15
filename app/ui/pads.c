@@ -243,7 +243,7 @@ static void pad_knob_turn(int pad, int k, int32_t d)
             set.glt_var = (uint8_t)clamp((int32_t)(set.glt_var ? set.glt_var : 1u) + d, 1, 99);
         break;
     case PAD_HALF:                       /* MODE cycles HALF, DOUBLE and STRETCH */
-        if (k == 0) set.half_mode = (uint8_t)(((int32_t)(set.half_mode <= 2u ? set.half_mode : 0u) + (d > 0 ? 1 : -1) + 3) % 3);
+        if (k == 0) { set.half_mode = (uint8_t)(((int32_t)(set.half_mode <= 2u ? set.half_mode : 0u) + (d > 0 ? 1 : -1) + 3) % 3); if (set.half_mode == 2u) brk_stretch_ctx(ch_engine, set.stretch_ratio); }
         else if (stretching() && k == 1) { set.stretch_ratio = brk_clampf(set.stretch_ratio + (float)d * 0.1f, 2.0f, 32.0f); brk_stretch_ctx(ch_engine, set.stretch_ratio); }
         else if (!doubling() && !stretching() && k == 1) p->half_speed = knob_f(p->half_speed, d, 0.05f, 0.25f, 0.75f);
         else if (!doubling() && !stretching() && k == 3) set.half_pitch = (int8_t)clamp((int32_t)set.half_pitch + d, -12, 12);
