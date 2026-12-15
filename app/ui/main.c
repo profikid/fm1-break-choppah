@@ -2022,11 +2022,11 @@ static void help_context(char *t)
 /* While SEL is held, replace the whole display with the current page's combinations and shifted knobs. */
 static void draw_help(void)
 {
-    const char *left[10] = {"+ ALGORITHM", "+ SELECT", "+ PRESETS", "+ REC", "+ ARP", "+ SAVE",
-                            "+ LFO", "+ ENV", "KEY + SEL", "+ PLAY"};
-    const char *right[10] = {"BREAK", "PAGE MENU", "PATTERN", "CLEAR PATTERN", "RANDOM PATTERN",
+    const char *left[11] = {"+ ALGORITHM", "+ SELECT", "+ PRESETS", "+ REC", "+ ARP", "+ SAVE",
+                            "+ LFO", "+ ENV", "KEY + SEL", "+ PLAY", ""};
+    const char *right[11] = {"BREAK", "PAGE MENU", "PATTERN", "CLEAR PATTERN", "RANDOM PATTERN",
                             "UNDO / REDO", "FX OR SEQ ONLY", "PAGE GUIDE", "RESET KEY SETTINGS",
-                             ""};
+                             "", ""};
     char context[48], value[16];
     uint32_t i, band;
     help_context(context);
@@ -2048,10 +2048,7 @@ static void draw_help(void)
         right[1] = "MIXER ITEM";
     else if (home_page())
         right[1] = "HOME PART";
-    if (key_tuned() >= 0) {
-        left[8] = "+ FX";
-        right[8] = "KEY LOOP / SLICE FX";
-    } else if (ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
+    if (ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
         right[0] = "JOG THE RECORD";
     if (ui.page == PG_EDIT) {
         right[0] = "ZOOM TIMELINE";
@@ -2072,7 +2069,11 @@ static void draw_help(void)
     if (set.play_mode == PM_PLAY && ui.page != PG_SEQ)
         right[3] = "SONG MODE ONLY";
     if (key_tuned() >= 0) {
-        /* FX with a held white key changes that key between its loop and slice effect. */
+        left[10] = "FX + KEY";
+        right[10] = "LOOP / SLICE FX";
+    } else if (ui.page == PG_EDIT) {
+        left[10] = "SEL + EDIT";
+        right[10] = "ZOOM OUT";
     } else if (ui.page == PG_FX) {
         left[8] = "+ FX";
         right[8] = "BYPASS SLOT";
@@ -2102,7 +2103,7 @@ static void draw_help(void)
             cv_text(232 - text_w(&FONT_XS, "RELEASE TO RETURN"), 7, &FONT_XS, "RELEASE TO RETURN", C_GRAY);
             cv_rect(8, 42, 224, 1, C_LINE);
         }
-        for (i = 0; i < 10u; i++) {
+        for (i = 0; i < 11u; i++) {
             int32_t y = 45 + (int32_t)i * 15;   /* (no row across two bands) */
             if (!left[i][0])
                 continue;
