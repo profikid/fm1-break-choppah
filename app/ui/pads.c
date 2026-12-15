@@ -141,7 +141,7 @@ static void pad_knob_value(int pad, int k, char *t)
         else if (doubling() && k == 2) text_cat(t, DBL_MODE_NAME[p->dbl_mode % BRK_DBL_MODES]);
         else if (doubling() && k == 3) signed_tenths(p->dbl_pitch, "ST", t);
         else if (!doubling() && !stretching() && k == 1) times_text(p->half_speed, t);
-        else if (!doubling() && !stretching() && k == 2) signed_tenths((float)set.half_pitch, "ST", t);
+        else if (!doubling() && !stretching() && k == 3) signed_tenths((float)set.half_pitch, "ST", t);
         break;
     case PAD_TAPESTOP:
         if (k == 0) {
@@ -246,7 +246,7 @@ static void pad_knob_turn(int pad, int k, int32_t d)
         if (k == 0) set.half_mode = (uint8_t)(((int32_t)(set.half_mode <= 2u ? set.half_mode : 0u) + (d > 0 ? 1 : -1) + 3) % 3);
         else if (stretching() && k == 1) p->dbl_rate = (uint8_t)clamp((int32_t)(p->dbl_rate > 6u ? 6u : p->dbl_rate) + d, 0, 6);
         else if (!doubling() && !stretching() && k == 1) p->half_speed = knob_f(p->half_speed, d, 0.05f, 0.25f, 0.75f);
-        else if (!doubling() && !stretching() && k == 2) set.half_pitch = (int8_t)clamp((int32_t)set.half_pitch + d, -12, 12);
+        else if (!doubling() && !stretching() && k == 3) set.half_pitch = (int8_t)clamp((int32_t)set.half_pitch + d, -12, 12);
         else if (doubling() && k == 1) p->dbl_rate = (uint8_t)clamp((int32_t)(p->dbl_rate % BRK_DBL_RATES) + d, 0, BRK_DBL_RATES - 1);
         else if (doubling() && k == 2) p->dbl_mode = (uint8_t)clamp((int32_t)(p->dbl_mode % BRK_DBL_MODES) + d, 0, BRK_DBL_MODES - 1);
         else if (doubling() && k == 3) p->dbl_pitch = knob_f(p->dbl_pitch, d, 1.0f, -12.0f, 12.0f);
