@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
-# Capture the same EDIT session overview from main and the PR branch for visual review.
-name: EDIT before and after captures
+# Capture the same HALF SPEED > STRETCH pad on main and the PR for visual review.
+name: Stretcher FX pad before and after captures
 
 on:
   pull_request:
@@ -10,7 +10,7 @@ on:
       - "base"
       - "breaks/**"
       - "build.sh"
-      - "tests/edit_capture/**"
+      - "tests/stretcher_capture/**"
       - ".github/workflows/edit-capture.yml"
   workflow_dispatch:
 
@@ -64,18 +64,18 @@ jobs:
         working-directory: after
         run: ./build.sh --web
 
-      - name: Capture identical EDIT screens
+      - name: Capture identical STRETCH pad screens
         run: |
           mkdir -p captures "$RUNNER_TEMP/capture"
           npm --prefix "$RUNNER_TEMP/capture" init -y >/dev/null
           npm --prefix "$RUNNER_TEMP/capture" install --silent puppeteer-core@23
           export PUPPETEER_CORE_PATH="$RUNNER_TEMP/capture/node_modules/puppeteer-core"
-          node after/tests/edit_capture/run.mjs before/app/build/emu captures/edit-before.png
-          node after/tests/edit_capture/run.mjs after/app/build/emu captures/edit-after.png
+          node after/tests/stretcher_capture/run.mjs before/app/build/emu captures/stretcher-before.png
+          node after/tests/stretcher_capture/run.mjs after/app/build/emu captures/stretcher-after.png
 
       - uses: actions/upload-artifact@v4
         with:
-          name: edit-session-before-after
+          name: stretcher-fx-pad-before-after
           path: captures/*.png
           if-no-files-found: error
           retention-days: 30
