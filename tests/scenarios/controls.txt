@@ -156,6 +156,8 @@ tap LFO
 tap LFO
 wait 100
 press SEL
+wait 100
+shot sel_help_edit.png
 tap EDIT
 release SEL
 wait 100
@@ -177,7 +179,11 @@ wait 150
 expect page 10
 shot pg_split.png
 press HOME
+wait 100
+shot home_modifier.png
 tap PLAY
+wait 80
+shot home_play_combo.png
 release HOME
 wait 150
 expect page 10
