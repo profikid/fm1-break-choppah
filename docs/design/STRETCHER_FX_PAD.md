@@ -21,17 +21,10 @@ Improve STRETCH inside HALF SPEED's existing mode selector. This is a refinement
 
 ## Implementation status
 
-- Implemented in this branch: 2.0x–32.0x ratio persisted as an append-only firmware setting, 0.1x encoder increments, tenths display, and live/recorded pad activation.
-- Existing saves without the appended field migrate from their former 2x–8x `dbl_rate` value, preserving the old audible selection.
-- Implemented in this branch: moving waveform with alternating grain-window shading and playhead markers.
-- Still required: firmware build/automated checks, real app screenshot, and physical FM-1 audio validation.
-
-## Implementation status
-
-- Implemented in this branch: 2.0x–32.0x ratio persisted as an append-only firmware setting, 0.1x encoder increments, tenths display, and live/recorded pad activation.
-- Existing saves without the appended field migrate from their former 2x–8x `dbl_rate` value, preserving the old audible selection.
-- Implemented in this branch: moving waveform with alternating grain-window shading and playhead markers.
-- Still required: firmware build/automated checks, real app screenshot, and physical FM-1 audio validation.
+- 2.0x to 32.0x, kept in the settings (`stretch_ratio`, appended), 0.1x a detent. Saves without it take their old 2x to 8x from `dbl_rate`.
+- The firmware only sends the ratio (`settings_apply`); the engine plays it while the pad is held in STRETCH and at no other time. Nothing in the firmware switches the stretch on or off: that was done in five places, and they didn't agree (the pad played DOUBLE's rate, any knob turned it off).
+- `tests/stretch.sh`: the ratio heard is the one on the screen, and slices played leave no hole.
+- Still to do on an FM-1: listen, and read the load (check.html).
 
 ## Integration and acceptance
 

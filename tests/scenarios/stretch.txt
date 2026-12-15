@@ -1,0 +1,85 @@
+# CHOPPAH: HALF SPEED in STRETCH (docs/design/STRETCHER_FX_PAD.md). The ratio on the screen is the one heard, also once
+# a knob has been turned; and slices played on the keys, with the pad held and without, leave no hole (keys.wav,
+# pad_keys.wav: tests/stretch.sh listens for silence).
+#   app/build/host/choppah_host tests/scenarios/stretch.txt app/build/stretch
+wait 2600
+tap PLAY
+wait 800
+# the keys alone
+wav keys.wav
+key w2 down
+wait 300
+key w2 up
+wait 130
+key w6 down
+wait 420
+key w6 up
+wait 90
+key w1 down
+wait 330
+key w1 up
+wait 170
+key w11 down
+wait 400
+key w11 up
+wait 200
+wavstop
+# STRETCH on the pad (HALF, DOUBLE, STRETCH)
+key b5 down
+wait 100
+turn K1 2 60
+wait 100
+turn K2 -60 10
+wait 100
+key b5 up
+wait 500
+# a slice looping, then the pad at 8x, turned up to 32x while it is held
+key w4 down
+wait 700
+key b5 down
+wait 100
+turn K2 60 10
+wait 150
+stretch_from
+wait 400
+expect_stretch 77 83
+turn K2 240 10
+wait 150
+stretch_from
+wait 600
+expect_stretch 305 335
+shot stretch_32x.png
+# let go and pressed again: 32x from the first moment, nothing else touched
+key b5 up
+wait 300
+key b5 down
+wait 150
+stretch_from
+wait 600
+expect_stretch 305 335
+key b5 up
+key w4 up
+wait 800
+# let go: the break at its own speed
+stretch_from
+wait 60
+expect_stretch 9 11
+# slices played while the pad is held
+key b5 down
+wait 300
+wav pad_keys.wav
+key w2 down
+wait 300
+key w2 up
+wait 130
+key w6 down
+wait 420
+key w6 up
+wait 90
+key w1 down
+wait 330
+key w1 up
+wait 200
+wavstop
+key b5 up
+wait 200

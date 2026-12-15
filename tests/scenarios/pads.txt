@@ -96,7 +96,7 @@ shot p_dbl3.png
 turn K2 -1 10
 key b5 up
 wait 250
-# HALF SPEED's third mode: pitch-preserving STRETCH, adjustable from 2x to 8x
+# HALF SPEED's third mode: pitch-preserving STRETCH, adjustable from 2x to 32x
 key b5 down
 wait 100
 turn K1 1 10
