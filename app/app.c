@@ -542,7 +542,7 @@ static void settings_apply(void)
     }
     brk_fx_tempo_ctx(ch_fx, (float)set.tempo_x10 * 0.1f);
     brk_padset_ctx(ch_engine, &set.pads);
-    brk_half_mode_ctx(ch_engine, set.half_mode == 1u);
+    brk_half_mode_ctx(ch_engine, set.half_mode);
     if (set.half_pitch < -12 || set.half_pitch > 12)
         set.half_pitch = 0;
     brk_half_pitch_ctx(ch_engine, set.half_pitch);
