@@ -529,14 +529,14 @@ pattern again to cancel. The active pattern key stays lit, the queued key flashe
 with recordings or a place in a custom chain glow dimly. From 128 to 16 bars, hold SEL and tap white keys to add their patterns to a custom chain in
 order; tap a marked pattern again to remove it. Chain positions appear in the pattern headers.
 
-**Hold a white key and its bars loop**, as much as the key stands for at that zoom: the pattern at 128 bars, then 4, 2
-or 1 bars of it at 64, 32 and 16. The loop comes in where LAUNCH says, or goes round straight away when the playhead is
-already in it; an amber line marks its bars and their keys stay lit. **Keep the key held and turn SELECT to nudge the
-loop** a bar earlier or later in its pattern. Hold another key to move the loop there, or the same key again to let go
-at the loop's edge. Stopped, a held key sets the loop up and PLAY starts on its first bar. K3 LOOP changes the length;
-at 128 bars it is how much of the pattern a held key loops. The break itself keeps running its own two bars under the loop.
+**Hold a white key to nudge**: the part of the session under it loops for as long as you hold it, the break and what you
+recorded. How much depends on the zoom: the pattern at 128 bars, 4, 2 or 1 bars at 64, 32 and 16, and inside a pattern
+half a bar, a beat, down to a 16th. If the playhead is already there it loops straight away; otherwise it comes in where
+LAUNCH says, or sooner for a short part. **Let go and the session plays on in order**, in time with the bar. Keep the key
+held and turn SELECT to take the part before or after. Stopped, hold a key and press PLAY to start on it. At 128 bars K3
+LOOP sets how much of the pattern loops. An amber line marks the part and its keys stay lit.
 
-![EDIT: bars 3 and 4 looping at 32 bars](img/screen-edit-loop.png "EDIT: A LOOP FROM A HELD KEY")
+![EDIT: one bar nudged at 16 bars](img/screen-edit-loop.png "EDIT: A NUDGE, A WHITE KEY HELD")
 
 Zoom levels are **SESSION** (128 bars) > **PATTERN** (the selected slot's configured bars) > **BAR** (its 16ths) > **EVENT** (one recorded event). At those
 closer levels, **FX** and **AUTOMATION** each use one shared event lane: effect-pad events and parameter changes are
@@ -567,7 +567,7 @@ recorded break change takes effect. EDIT zooms in and SEL + EDIT zooms out. **SE
 
 CLEAR TRACK removes the open track's events from the current pattern. CLEAR PATTERN also removes that pattern's
 recording settings; CLEAR SESSION removes recordings from all 16 patterns. SESSION FX changes the whole-chain wet mix
-temporarily and restores the saved mix when you leave EDIT. The SESSION route defaults to ORDER; LINKS follows the
+temporarily and restores the saved mix when you leave EDIT. The SESSION route defaults to ORDER, which plays through all 128 bars one after the other, the blank bars as the plain break (a take that runs over several patterns plays without a gap), and from bar 128 to bar 1; LINKS follows the
 saved NEXT choice for each pattern, and CHAIN follows the custom key order. While playing, SESSION and PATTERN follow
 the playhead until SELECT is turned (the next PLAY follows again). A take's opening state isn't shown or edited.
 

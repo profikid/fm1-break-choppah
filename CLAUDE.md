@@ -28,10 +28,10 @@ SCNE, CHAN, GRUV, EVNT, GROO are read and sent on without them. INFO version 12 
 events (`rc_ev`, `pats`) zoomed into, SESSION > PATTERN > BAR > EVENT (`ed.lvl`); SELECT walks (`ed_walk`), SEL + SELECT
 the lane in focus (`ed.focus`), EDIT / SEL + EDIT zoom (`ed_zoom`), the white keys are the view's sixteen parts at every
 zoom (`ed_key`, `ed_cell`; TE-10: in event edit they add, pick and remove slices; LEDs `ed_lit`; the view turns in pages,
-`ed_view_lo`; SESSION's held: a loop of its bars, `ed_loop_*`, nudged by SELECT, `rp_seek` its first bar; armed or recording they play the slices: `ed_keys`), K1-K4 `ed_turn`. Edits change events in place, then `ed_sort` puts the pattern back
+`ed_view_lo`; held: the nudge, `ed_loop_*`, TE-11, the part under the key round while held, the break too by its steps, `ed_brk_step` in `pat_apply`, `rp_seek` the recording; ORDER plays whole slots, `ed_slot_bars`, TE-12; armed or recording they play the slices: `ed_keys`), K1-K4 `ed_turn`. Edits change events in place, then `ed_sort` puts the pattern back
 in time order (a setting's value slots stay behind it); a down and its up pair by `ed_up`. A take's STATE (its tick-0
 settings) is never shown (`ed_state`). SEQ no longer has TAKE (`SL_SHOTS` is only the lanes' count); its HITS stay
-until SEQ's makeover. Expects: `ed_lvl` .. `ed_on`, `ed_rec`, `rec_dub`, `rec_count`, `rec_punch`, `ed_vel`, `ed_lights`, `ed_place`, `loop_pat` .. `play_bar`. Test: `tests/edit.sh`.
+until SEQ's makeover. Expects: `ed_lvl` .. `ed_on`, `ed_rec`, `rec_dub`, `rec_count`, `rec_punch`, `ed_vel`, `ed_lights`, `ed_place`, `loop_pat` .. `brk_off`. Test: `tests/edit.sh`.
 **Recording** (PRD_TAKE_EDITOR §5, §6.1, 7 Dec 2026): SESSION's first item is REC (`ed.recit`): SOURCE, MODE, LANES,
 COUNT-IN (settings appended `rec_src` .. `rec_count`, outside `rc_musical`). MODE NEW is the take as before
 (`rc_begin`); MERGE / REPLACE overdub what plays (`rc_dub_begin`, `rc.dub`): its events go in under the playhead

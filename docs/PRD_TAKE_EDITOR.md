@@ -24,7 +24,7 @@
 | **SEL + SELECT** | **The lane in focus:** ALL → HITS → PADS → LAYER → MOVES. The focused lane is drawn big, the others shrink to a line (the accordion). It also decides what EVENT walks and what an overdub records |
 | **EDIT** | **Zoom in** to the item SELECT is on (SESSION → PATTERN → BAR → EVENT, then round to SESSION, as a page button again goes to its next part). The breadcrumb under the title shows where you are: `SESSION > P2 > BAR 1 > HIT 4/9` |
 | **SEL + EDIT** | **Zoom out** one level |
-| **White keys** | **A key is a 16th of what the view shows**, its column on the screen right above it (the zoom decides, not the level). 128 bars: P1–P16 (stopped, picked; playing, tap to queue/cancel). 64 / 32 / 16 bars: 4 / 2 / 1 bars a key. **Held, a key loops its bars** at any of these (§4.1). SEL + key adds/removes the key's pattern in the custom chain. Inside a pattern: 8 bars, half a bar a key; 4 bars, a beat; 2 bars, an 8th; 1 bar, a 16th; closer, finer. **SEL NAV**: a key picks the place. **SEL EDIT**, SLICES: an empty place gets a slice (the one used last, a 16th long or the key's part if shorter); a filled one is picked and heard (stopped), and its slice is the next one put in; the picked one pressed again goes. **SEL + key** picks the place without adding or removing. FX PADS / AUTOMATION: picks, and removes the picked one; nothing added. **LEDs**: lit where the open track has something, the place picked dim (blinking on a slice), the playhead flipped. Armed or recording, the keys play the slices |
+| **White keys** | **A key is a 16th of what the view shows**, its column on the screen right above it (the zoom decides, not the level). 128 bars: P1–P16 (stopped, picked; playing, tap to queue/cancel). 64 / 32 / 16 bars: 4 / 2 / 1 bars a key. **Held, a key nudges: its part goes round while it is held**, at every zoom (§4.1). SEL + key adds/removes the key's pattern in the custom chain. Inside a pattern: 8 bars, half a bar a key; 4 bars, a beat; 2 bars, an 8th; 1 bar, a 16th; closer, finer. **SEL NAV**: a key picks the place. **SEL EDIT**, SLICES: an empty place gets a slice (the one used last, a 16th long or the key's part if shorter); a filled one is picked and heard (stopped), and its slice is the next one put in; the picked one pressed again goes. **SEL + key** picks the place without adding or removing. FX PADS / AUTOMATION: picks, and removes the picked one; nothing added. **LEDs**: lit where the open track has something, the place picked dim (blinking on a slice), the playhead flipped. Armed or recording, the keys play the slices |
 | **K1–K4** | With an event selected, show its edit menu: slice/pad, nudge, length, velocity/value; **SEL + K4** deletes or copies. An empty event slot offers ADD HIT |
 | Black keys | The pads, as on every page. EVENT on a pad: SEL + black key swaps the pad |
 | **PLAY** | Plays the session from the start of the item selected (its pattern). **SEL + PLAY loops the selection** (the pattern or the bar), to listen while you edit |
@@ -67,21 +67,23 @@ SESSION is a 128-bar timeline: 16 fixed eight-bar pattern slots. A 1/2/4-bar pat
 | NOW · BEAT · BAR: when a queued pattern starts | ORDER · LINKS · CHAIN | 1 BAR · 2 BARS · 4 BARS · PATTERN | Temporary whole-chain wet mix; restored when leaving EDIT |
 
 **SEL + K3** cycles COPY, CLEAR TRACK, CLEAR PATTERN and CLEAR SESSION; **SEL + K4** runs the displayed tool. While stopped, keys 1–16 select P1–P16.
-While playing, tap another pattern to queue it for the next launch point; tap it again to cancel. Hold a queued key to
-latch that pattern as a loop. Hold the loop key again to leave at its next loop edge.
+While playing, tap another pattern to queue it for the next launch point; tap it again to cancel. **A key held is a nudge** (TE-11, 15 Dec 2026):
+after 0.3 s the part of the session under it goes round for as long as it is held, the break and what is recorded: 128
+bars the pattern (K3's LOOP of it), 64 / 32 / 16 bars 4 / 2 / 1 bars, inside a pattern what a key is there, half a bar,
+a beat, down to a 16th. When the playhead is in it, it goes round at once; else it comes in at LAUNCH's point, or on the
+grid of its own length when that is shorter. **Let go, the session plays on from there, in order** (after a part shorter
+than a bar, on to the next place in the pattern that is in time with the bar). SELECT turned while a key is held takes
+the part before or after. Stopped, PLAY starts on the part held. An amber line marks it, its keys are lit. In SEL EDIT a
+key therefore edits when it is let go, and a nudge edits nothing.
 
-**A key held loops what it stands for at the zoom** (TE-11, 15 Dec 2026): 128 bars the pattern (K3's LOOP of it), 64 / 32 / 16
-bars 4 / 2 / 1 bars of one (a pattern's end cuts it short). It comes in at LAUNCH's point, or goes round at once when the
-playhead is in it; stopped, PLAY starts on its first bar. **SELECT turned while the key is held nudges the loop** a bar
-earlier or later inside its pattern. Held again: from 128 bars it leaves at its edge for the route; a part of a pattern
-plays on from its edge to the pattern's end. Holding another key moves the loop there. K3 takes over the length. The
-loop is an amber line over its bars, its keys lit. At its edge what is held is let go, and the pattern's knob moves
-before its first bar are in force. The break under it keeps its own two bars.
+**ORDER plays forward through all 128 bars** (TE-12): a pattern's slot is played whole, its blank bars the break alone,
+then the next slot; P16 is followed by P1. A pattern whose NEXT is the pattern after it (a take running on) plays its own
+bars and goes straight on, without a gap. LINKS and CHAIN play each pattern's own bars in their order.
 
- The active pattern key is solid,
+The active pattern key is solid,
 the pending key flashes, and recorded or custom-chain patterns glow dimly. Hold SEL and tap keys to build a custom chain
-in tap order; tap a chain member again to remove it. Chain positions appear in pattern headers. ORDER advances through
-P1–P16, LINKS follows each pattern's saved NEXT destination, and CHAIN follows the custom order. The loop length is
+in tap order; tap a chain member again to remove it. Chain positions appear in pattern headers. ORDER goes through
+the bars in order, LINKS follows each pattern's saved NEXT destination, and CHAIN follows the custom order. The loop length is
 set by K3.
 
 ### 4.2 PATTERN — one pattern, its bars
@@ -175,7 +177,8 @@ The requirements below describe a possible future MIDI playback feature. They ar
 | TE-07 | SEQ's TAKE and HITS lanes removed; the Quick Start's MATHCORE steps (10–13) rewritten for the editor | P0 |
 | TE-08 | Host scenarios: record from the panel and from MIDI, overdub MERGE and REPLACE, punch a bar, edit a hit / pad / move, MIDI out compared with what went in; screenshots of every level | P0 |
 | TE-10 | The white keys follow the zoom on every level (§2, 15 Dec 2026): a key a 16th of the view; in SEL EDIT slices added, picked and removed with them; the LEDs show where they are | P0 |
-| TE-11 | SESSION: a white key held loops its bars at every zoom, SELECT nudges the loop a bar while it is held (§4.1, 15 Dec 2026) | P0 |
+| TE-11 | The nudge: a white key held loops the part under it at every zoom while it is held, break and recording; let go, the session plays on in order (§4.1, 15 Dec 2026) | P0 |
+| TE-12 | ORDER goes through every bar of the 128, the blank ones too; a take's linked patterns without a gap (§4.1, 15 Dec 2026) | P0 |
 
 ## 8. Decided (6 Dec 2026)
 
