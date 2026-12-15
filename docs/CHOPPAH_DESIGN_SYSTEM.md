@@ -302,7 +302,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | Held black key / GLITCH (CHROMATIC mode) | MODE | ROOT | SCALE | OCTAVE | Active slice on the other 26 keys; animated scale keyboard; K1 switches to GLITCH |
 | Held black key / HALF | MODE | SPEED | inactive | PITCH | |
 | Held black key / DOUBLE | MODE | RATE | STYLE | PITCH | HALF SPEED in DOUBLE mode |
-| Held black key / STRETCH | MODE | RATE (x2.0–x32.0) | GRAIN (10–80 ms) | TIME (OFF, 1/16–2 BARS) | HALF SPEED in STRETCH mode; GRAIN also sets KEEP LENGTH's |
+| Held black key / STRETCH | MODE | RATE (x2.0–x32.0) | GRAIN (10–80 ms) | TIME (OFF, 1/16–4 BARS) | HALF SPEED in STRETCH mode; GRAIN also sets KEEP LENGTH's |
 | Held black key / TAPE STOP | MODE | STOP | SPIN UP | inactive | MODE selects TAPE / SCRATCH |
 | Held black key / GATE | RATE | LENGTH | inactive | inactive | |
 | Held black key / RANDOM | MODE | AMOUNT | PITCH | mode-dependent | K4 inactive in SHUFFLE, RANGE in DRIFT, TWIST in TWIST |

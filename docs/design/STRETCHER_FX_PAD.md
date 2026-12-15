@@ -7,7 +7,7 @@ Improve STRETCH inside HALF SPEED's existing mode selector. This is a refinement
 ## Interaction
 
 - HALF / DOUBLE / STRETCH stay on K1 MODE.
-- STRETCH: K2 RATE, 2.0x to 32.0x in tenths; K3 GRAIN, 10 to 80 ms (it was GLOBAL > PITCH's K2; KEEP LENGTH uses the same setting); K4 TIME, from the press to the RATE: OFF, 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS.
+- STRETCH: K2 RATE, 2.0x to 32.0x in tenths; K3 GRAIN, 10 to 80 ms (it was GLOBAL > PITCH's K2; KEEP LENGTH uses the same setting); K4 TIME, from the press to the RATE: OFF, 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS, 4 BARS.
 - With a TIME every doubling takes as long as the one before, so the zoom runs at one speed. There, RATE is followed as it is turned.
 - It is slow motion (Laurens, 15 Dec 2026): held, the loop goes by RATE times as slowly and round as ever, the GENERATOR's fills and the drum lanes with it, and a white key's loop too, its whole slice each time. The transport, the patterns, the MIDI clock and a pack's loops keep the tempo; let go, the break and a key's loop are where they would have been. HALF, DOUBLE and STRETCH share the pad and nothing else: no mode hears another's settings.
 
