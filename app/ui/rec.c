@@ -479,9 +479,12 @@ static void rc_key_vel(int s, int down, uint32_t vel)   /* vel: 1..16, 16 full (
 }
 static void rc_pad(int i, int down)
 {
-    brk_pad_ctx(ch_engine, i, down);
+    /* The engine's stretch ratio is shared state: arm it only for this held pad, and clear it on release. */
     if (i == PAD_HALF && down && set.half_mode == 2u)
         brk_stretch_ctx(ch_engine, set.stretch_ratio);
+    brk_pad_ctx(ch_engine, i, down);
+    if (i == PAD_HALF && !down)
+        brk_stretch_ctx(ch_engine, 1.0f);
     /* CHOKE can fire the selected transition-fill one-shot into its gap. It is an ordinary ONE shot,
      * so it plays out independently while the break bus is choked. Record both edges like a played shot. */
     if (i == PAD_TAPESTOP && set.pads.stop_mode == STOP_CHOKE) {
@@ -638,8 +641,8 @@ static void rp_fire(const rc_ev_t *e)
     switch (e->op) {
     case RC_KEY_DN: brk_key_vel_ctx(ch_engine, (int)(a & 15u), 1, 16u - (a >> 4)); rp.keys |= (uint16_t)b; break;
     case RC_KEY_UP: brk_key_ctx(ch_engine, (int)(a & 15u), 0); rp.keys &= (uint16_t)~b; break;
-    case RC_PAD_DN: if (a < NPFX) { brk_pad_ctx(ch_engine, (int)a, 1); if (a == PAD_HALF && set.half_mode == 2u) brk_stretch_ctx(ch_engine, set.stretch_ratio); rp.pads |= (uint16_t)b; } break;
-    case RC_PAD_UP: if (a < NPFX) { brk_pad_ctx(ch_engine, (int)a, 0); rp.pads &= (uint16_t)~b; } break;
+    case RC_PAD_DN: if (a < NPFX) { if (a == PAD_HALF && set.half_mode == 2u) brk_stretch_ctx(ch_engine, set.stretch_ratio); brk_pad_ctx(ch_engine, (int)a, 1); rp.pads |= (uint16_t)b; } break;
+    case RC_PAD_UP: if (a < NPFX) { brk_pad_ctx(ch_engine, (int)a, 0); if (a == PAD_HALF) brk_stretch_ctx(ch_engine, 1.0f); rp.pads &= (uint16_t)~b; } break;
     case RC_SHOT_DN: brk_ly_hit_ctx(ch_engine, a & 15u, 1); rp.shots |= (uint16_t)b; break;
     case RC_SHOT_UP: brk_ly_hit_ctx(ch_engine, a & 15u, 0); rp.shots &= (uint16_t)~b; break;
     case RC_CHROM_DN: { uint32_t sh = a & 15u, k = a >> 4 & 15u; uint8_t note = (uint8_t)((ly_shex[sh].root + k) & 127u); brk_ly_note_ctx(ch_engine, sh, note, 1); rp.chromatic_shot[k] = (uint8_t)sh; rp.chromatic_note[k] = note; rp.chromatic |= (uint16_t)(1u << k); break; }
