@@ -4,7 +4,7 @@
 # walks it level by level (SESSION, PATTERN, BAR, EVENT), edits a hit, adds one, copies a bar, doubles the pattern and
 # copies it into the next empty one; recording on EDIT (record.txt: the REC item, a count-in, MIDI at its velocity,
 # MERGE, REPLACE, a punch); the pages that open EDIT (pages.txt, controls.txt, seq.txt) with it;
-# the white keys at every zoom (edit_keys.txt).
+# the white keys at every zoom (edit_keys.txt), held: SESSION's loops (edit_loop.txt).
 # Needs ./build.sh --host first.
 #   tests/edit.sh
 set -e
@@ -13,7 +13,7 @@ O=app/build/edit
 H=app/build/host/choppah_host
 mkdir -p "$O"
 fail=0
-for s in edit record pages controls seq edit_128 edit_keys; do
+for s in edit record pages controls seq edit_128 edit_keys edit_loop; do
     D="$O/$s"
     mkdir -p "$D"
     if ! "$H" "tests/scenarios/$s.txt" "$D" > "$D/$s.log" 2>&1 || grep -q "^FAIL" "$D/$s.log"; then

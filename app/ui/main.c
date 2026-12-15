@@ -800,7 +800,7 @@ static void draw_guide(void)
         switch (ed.lvl % ED_NLVL) {
         case ED_SESSION:
             a = "Browse sessions, patterns and takes.";
-            b = "SELECT focuses; labeled knobs edit.";
+            b = "Hold a white key: loop. SELECT nudges it.";
             break;
         case ED_PATTERN:
             a = "Arrange the selected pattern.";
@@ -3277,8 +3277,9 @@ int app_expect(const char *what, int *got)
                                     "fx_type", "fx5_mix", "fx6_mix", "bg_trig", "mpage", "rt_row", "rt_at", "rt_wet",
                                     "rt_send", "rt_dj", "x152", "out_db", "x154", "meter_sh",
                                     "midi_present", "midi_invalid", "midi_run", "midi_done", "midi_ev", "midi_recovered",
-                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom", "ed_pat_bars", "usb_host", "usb_rx", "ed_lights", "ed_place", "ed_slice"};
-    int v[180];
+                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom", "ed_pat_bars", "usb_host", "usb_rx", "ed_lights", "ed_place", "ed_slice",
+                                    "loop_pat", "loop_lo", "loop_bars", "play_bar", "ed_queued"};
+    int v[185];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3493,6 +3494,11 @@ int app_expect(const char *what, int *got)
     }
     v[178] = (int)ed_place();
     v[179] = ed.slice;
+    v[180] = ed.loop_pat;                /* SESSION's loop: its pattern (-1 none), first bar, bars; the bar playing */
+    v[181] = ed.loop_lo;
+    v[182] = ed.loop_pat < 0 ? 0 : (int)ed_loop_bars();
+    v[183] = ed_play_at() < 0 ? -1 : ed_play_at() / (int32_t)ED_BAR_T;
+    v[184] = ed.queued;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

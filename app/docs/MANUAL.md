@@ -525,10 +525,18 @@ playing, the playhead runs through them. When you arm REC the white keys play th
 ![EDIT: one bar, a white key a 16th, slices put in with the keys](img/screen-edit-keys.png "EDIT: THE WHITE KEYS")
 
 At 128 bars, while stopped, white keys 1–16 select P1–P16. While playing, tap another pattern to queue its launch; tap that flashing
-pattern again to cancel. Hold a queued pattern to latch it as a loop. Hold the looping pattern again to leave the loop
-at its next edge and continue through the route. The active pattern key stays lit, the queued key flashes, and patterns
+pattern again to cancel. The active pattern key stays lit, the queued key flashes, and patterns
 with recordings or a place in a custom chain glow dimly. From 128 to 16 bars, hold SEL and tap white keys to add their patterns to a custom chain in
 order; tap a marked pattern again to remove it. Chain positions appear in the pattern headers.
+
+**Hold a white key and its bars loop**, as much as the key stands for at that zoom: the pattern at 128 bars, then 4, 2
+or 1 bars of it at 64, 32 and 16. The loop comes in where LAUNCH says, or goes round straight away when the playhead is
+already in it; an amber line marks its bars and their keys stay lit. **Keep the key held and turn SELECT to nudge the
+loop** a bar earlier or later in its pattern. Hold another key to move the loop there, or the same key again to let go
+at the loop's edge. Stopped, a held key sets the loop up and PLAY starts on its first bar. K3 LOOP changes the length;
+at 128 bars it is how much of the pattern a held key loops. The break itself keeps running its own two bars under the loop.
+
+![EDIT: bars 3 and 4 looping at 32 bars](img/screen-edit-loop.png "EDIT: A LOOP FROM A HELD KEY")
 
 Zoom levels are **SESSION** (128 bars) > **PATTERN** (the selected slot's configured bars) > **BAR** (its 16ths) > **EVENT** (one recorded event). At those
 closer levels, **FX** and **AUTOMATION** each use one shared event lane: effect-pad events and parameter changes are
