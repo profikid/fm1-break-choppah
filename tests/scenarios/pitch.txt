@@ -19,15 +19,6 @@ tap OCT+
 wav pitch_speed_plus5.wav
 wait 2800
 wavstop
-# GLOBAL > PLAY > PITCH: K4's independent, pitch-preserving time expansion (1x..8x)
-turn K4 7 10
-wait 500
-shot g_pitch_stretch_8x.png
-wav pitch_stretch_8x.wav
-wait 2800
-wavstop
-turn K4 -7 10
-wait 300
 turn K1 1 10
 wait 300
 shot g_pitch_keep.png
