@@ -865,8 +865,11 @@ static void mq_load(void)                /* boot: the pack's state as saved, che
  * host-ABI upper bounds; init checks the actual target ABI sizes before accepting them. */
 #define CH_ENGINE_CONTEXT_BYTES 6016u
 #define CH_FX_CONTEXT_BYTES 48736u
-static union { uint64_t align; uint8_t bytes[CH_ENGINE_CONTEXT_BYTES]; } ch_engine_storage;
-static union { uint64_t align; uint8_t bytes[CH_FX_CONTEXT_BYTES]; } ch_fx_storage;
+#define CH_CONTEXT_ALIGN 8               /* said outright: PI32V2 aligns a uint64_t to 4, so the union alone left the FX
+                                          * context at 4 mod 8; the SDK refuses that and app_init stops half-way
+                                          * (tools/check_context_alignment.py checks the linked addresses) */
+static union { uint64_t align; uint8_t bytes[CH_ENGINE_CONTEXT_BYTES]; } ch_engine_storage __attribute__((aligned(CH_CONTEXT_ALIGN)));
+static union { uint64_t align; uint8_t bytes[CH_FX_CONTEXT_BYTES]; } ch_fx_storage __attribute__((aligned(CH_CONTEXT_ALIGN)));
 static int16_t pcm_a[CH_PCM_MAX] PLAT_POOL;
 #define CH_DUB_LEN 30720u                /* the dub delay's line: 0.70 s a side, 3/8 down to 97 BPM, 1/2 to 172 */
 static int16_t dub_line[CH_DUB_LEN] PLAT_POOL;
