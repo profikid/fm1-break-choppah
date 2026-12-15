@@ -25,6 +25,7 @@ function tempoMs(tick, map, ppqn) {
 }
 function readTrack(b, start, end, track) {
   const state = { i: start }, events = [], tempos = [], names = [];
+  const discarded = { sysex: 0, system: 0 };
   let tick = 0, running = 0;
   while (state.i < end) {
     tick += vlq(b, state, end);
@@ -48,16 +49,20 @@ function readTrack(b, start, end, track) {
     if (status === 0xF0 || status === 0xF7) {
       const n = vlq(b, state, end);
       if (state.i + n > end) throw new Error("MIDI file: SysEx runs past track");
-      state.i += n; running = 0; continue;
+      state.i += n; discarded.sysex++; running = 0; continue;
     }
-    if (status >= 0xF0) throw new Error("MIDI file: unsupported system message");
+    if (status >= 0xF0) {
+      const n = status === 0xF1 || status === 0xF3 ? 1 : status === 0xF2 ? 2 : 0;
+      if (state.i + n > end) throw new Error("MIDI file: truncated system message");
+      state.i += n; discarded.system++; running = 0; continue;
+    }
     const kind = status & 0xF0, n = kind === 0xC0 || kind === 0xD0 ? 1 : 2;
     if (state.i + n > end) throw new Error("MIDI file: truncated channel message");
     const a = b[state.i++], z = n === 2 ? b[state.i++] : 0;
     if (a > 127 || z > 127) throw new Error("MIDI file: channel data byte exceeds 127");
     events.push({ tick, status, data1: a, data2: z, track, order: events.length });
   }
-  return { events, tempos, names, endTick: tick };
+  return { events, tempos, names, endTick: tick, discarded };
 }
 export function importMidiFile(input, { loop = false } = {}) {
   const b = input instanceof Uint8Array ? input : new Uint8Array(input);
@@ -70,12 +75,13 @@ export function importMidiFile(input, { loop = false } = {}) {
   if (division & 0x8000) throw new Error("SMPTE-timed MIDI files are not supported; convert to PPQN timing");
   if (!division) throw new Error("MIDI file: PPQN division cannot be zero");
   let at = 8 + hlen, events = [], tempos = [{ tick: 0, us: 500000, track: 0 }], names = [], endTick = 0;
+  const discarded = { sysex: 0, system: 0 };
   for (let t = 0; t < ntracks; t++) {
     if (at + 8 > b.length || !ascii(b, at, "MTrk")) throw new Error("MIDI file: missing track " + (t + 1));
     const len = u32(b, at + 4), start = at + 8, end = start + len;
     if (end > b.length) throw new Error("MIDI file: track " + (t + 1) + " is truncated");
     const tr = readTrack(b, start, end, t);
-    events.push(...tr.events); tempos.push(...tr.tempos); names[t] = tr.names[0] || ("Track " + (t + 1));
+    events.push(...tr.events); tempos.push(...tr.tempos); discarded.sysex += tr.discarded.sysex; discarded.system += tr.discarded.system; names[t] = tr.names[0] || "";
     endTick = Math.max(endTick, tr.endTick); at = end;
   }
   if (at !== b.length) throw new Error("MIDI file: trailing data after declared tracks");
@@ -93,9 +99,10 @@ export function importMidiFile(input, { loop = false } = {}) {
   const chunk = makeMidiChunk(cooked, { loop, durationMs, tempoUs: firstTempo });
   const info = readMidiChunk(chunk);
   return { chunk, ...info, format, ppqn: division, trackNames: names, warnings: [
-    "SysEx and non-channel system messages are not included in the device arrangement.",
-    ...(compact.length > 1 ? ["Tempo changes are preserved in note timing; outgoing MIDI Clock still follows CHOPPAH's master tempo in v1."] : [])
-  ] };
+    ...(discarded.sysex ? ["Skipped " + discarded.sysex + " SysEx event(s); SysEx is not sent by the FM-1 arrangement format."] : []),
+    ...(discarded.system ? ["Skipped " + discarded.system + " non-channel system message(s); channel messages only are included."] : []),
+    ...(compact.length > 1 ? ["Tempo changes are preserved in note timing; outgoing MIDI Clock follows CHOPPAH master tempo in v1."] : [])
+  ], discarded };
 }
 function putVlq(n, out) {
   let v = n & 127, a = [];
