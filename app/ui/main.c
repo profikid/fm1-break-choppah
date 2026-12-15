@@ -1562,6 +1562,8 @@ static void leds(void)
         b |= 1u << B_SAVE;               /* undo / redo */
         if (ui.page == PG_FX || ui.page == PG_SEQ)
             b |= 1u << B_LFO;            /* A/B compare */
+        if (key_tuned() >= 0 || ui.page == PG_FX || ui.page == PG_ARP)
+            b |= 1u << B_FX;             /* key slice FX / slot bypass / ARP FX target */
         b |= 1u << B_ENV;                /* contextual page guide */
         b |= 1u << B_PLAY;               /* SONG / PLAY mode */
     }
