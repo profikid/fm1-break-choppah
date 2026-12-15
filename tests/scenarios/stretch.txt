@@ -33,8 +33,42 @@ turn K2 -60 10
 wait 100
 key b5 up
 wait 500
-# a slice looping, then the pad at 8x, turned up to 32x while it is held
+# no key held: the loop itself goes by as slowly as the ratio says
+key b5 down
+wait 100
+stretch_from
+wait 1200
+expect_stretch 18 22
+turn K2 60 5
+wait 100
+stretch_from
+wait 1200
+expect_stretch 74 86
+shot stretch_loop.png
+turn K2 -60 5
+key b5 up
+wait 800
+# a slice looping, then the pad at 2x: it loops on, a repeat every 1/8 (187 ms at 160) turned into 375 ms
+key w9 down
+wait 560
+expect key 9
+expect key_n 2
+key b5 down
+wait 1500
+expect key 9
+expect key_n 6
+shot stretch_key.png
+wait 1500
+expect key 9
+expect key_n 10
+key b5 up
+key w9 up
+wait 500
+# the ratio (at 32x within a tenth or so: far into a loop the voice's place is a float with few bits left for steps
+# that small): a key whose loop is the whole break (LENGTH 16 slices: one voice to measure), then the pad at 8x, turned
+# up to 32x while it is held
 key w4 down
+turn K1 6 20
 wait 700
 key b5 down
 wait 100
@@ -47,22 +81,28 @@ turn K2 240 10
 wait 150
 stretch_from
 wait 600
-expect_stretch 305 335
+expect_stretch 285 365
 shot stretch_32x.png
 # let go and pressed again: 32x from the first moment, nothing else touched
 key b5 up
+key w4 up
 wait 300
+key w4 down
+wait 500
 key b5 down
 wait 150
 stretch_from
 wait 600
-expect_stretch 305 335
+expect_stretch 285 365
 key b5 up
 wait 300
 # TIME a bar (1500 ms at 160): halfway in doublings at half the time, then there
 key b5 down
 turn K4 5 10
 key b5 up
+key w4 up
+wait 300
+key w4 down
 wait 300
 wav time.wav
 key b5 down
@@ -76,7 +116,7 @@ shot stretch_half.png
 wait 800
 stretch_from
 wait 600
-expect_stretch 305 335
+expect_stretch 285 365
 shot stretch_there.png
 # GRAIN, on the same page
 turn K3 10 10
@@ -89,6 +129,8 @@ key b5 down
 turn K3 -10 10
 turn K4 -5 10
 key b5 up
+wait 100
+turn K1 -6 20
 key w4 up
 wait 800
 # let go: the break at its own speed

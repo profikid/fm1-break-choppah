@@ -8,7 +8,8 @@ Improve STRETCH inside HALF SPEED's existing mode selector. This is a refinement
 
 - HALF / DOUBLE / STRETCH stay on K1 MODE.
 - STRETCH: K2 RATE, 2.0x to 32.0x in tenths; K3 GRAIN, 10 to 80 ms (it was GLOBAL > PITCH's K2; KEEP LENGTH uses the same setting); K4 TIME, from the press to the RATE: OFF, 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS.
-- With a TIME every doubling takes as long as the one before, so the zoom runs at one speed. Under 2x on the way the loop keeps its own pace; from there on it is chopped as at the RATE. There, RATE is followed as it is turned.
+- With a TIME every doubling takes as long as the one before, so the zoom runs at one speed. There, RATE is followed as it is turned.
+- It is slow motion (Laurens, 15 Dec 2026): held, the loop goes by RATE times as slowly and round as ever, the GENERATOR's fills and the drum lanes with it, and a white key's loop too, its whole slice each time. The transport, the patterns, the MIDI clock and a pack's loops keep the tempo; let go, the break and a key's loop are where they would have been. HALF, DOUBLE and STRETCH share the pad and nothing else: no mode hears another's settings.
 
 ## Visual treatment: the tunnel
 
@@ -24,7 +25,7 @@ Chosen by Laurens from three playable versions (Pull back, Floor, Tunnel), 15 De
 
 - The settings: `stretch_ratio`, `grain_ms`, `stretch_time` (appended; older saves: OFF). Saves without `stretch_ratio` take their old 2x to 8x from `dbl_rate`.
 - The firmware only sends them (`settings_apply`); the engine plays the stretch while the pad is held in STRETCH and at no other time.
-- `tests/stretch.sh`: the ratio heard is the one on the screen, halfway and at the end of TIME, and slices played leave no hole.
+- `tests/stretch.sh`: the ratio heard is the one on the screen, halfway and at the end of TIME; the loop and a key's loop slowed by it, and in time again once it is let go; and slices played leave no hole.
 - Still to do on an FM-1: listen, the picture's frame rate, and the load (check.html).
 
 ## Integration and acceptance

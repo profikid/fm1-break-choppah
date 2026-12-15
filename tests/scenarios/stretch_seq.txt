@@ -1,0 +1,536 @@
+# CHOPPAH: STRETCH let go leaves the sequence in time. tests/stretch.sh runs this twice, once with the pad's lines (PAD)
+# and once without them, and compares the slice on every step after the pad is let go: none may differ (but for
+# the GENERATOR's fills, which are dice). Held, the break is in slow motion (tests/scenarios/stretch.txt).
+wait 2600
+key b5 down
+turn K1 2 60
+turn K2 -60 10
+turn K2 60 1
+key b5 up
+tap PLAY
+wait 400
+PAD key b5 down
+wait 40
+PAD key b5 up
+# (its next slice: up to an 1/8 on)
+wait 200
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+PAD key b5 down
+wait 180
+PAD key b5 up
+# (its next slice: up to an 1/8 on)
+wait 200
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+PAD key b5 down
+wait 1100
+PAD key b5 up
+# (its next slice: up to an 1/8 on)
+wait 200
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+PAD key b5 down
+wait 2300
+PAD key b5 up
+# (its next slice: up to an 1/8 on)
+wait 200
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+PAD key b5 down
+wait 5200
+PAD key b5 up
+# (its next slice: up to an 1/8 on)
+wait 200
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
+wait 47
+seq_now
