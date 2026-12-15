@@ -368,12 +368,14 @@ every page, covering the waveform while held; the waveform returns when DUB is r
 | R8 · R16 · R32 | Roll from the next 16th | Rate (1/2, 3/8, 1/4, 3/16, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T, 1/64) | Decay: DOWN (each repeat quieter) or UP (a swell up to full) | Pitch a repeat: −12 … +12 semitones in tenths (0.1 a detent, 0.5 when turned quickly), up to three octaves in all | Level of the repeats (5–100 %: low for ghost notes) |
 | REV | Reverse | Speed | | | |
 | GLT | GLITCH: the bar cut into parts on the grid. CHROMATIC: the active slice played by the other 26 keys | Mode: GLITCH or CHROMATIC | GLITCH: grid. CHROMATIC: root | GLITCH: amount. CHROMATIC: scale | GLITCH: pattern. CHROMATIC: octave |
-| HLF | Half speed, or DOUBLE: the loop twice (or three or four times) as fast, on the grid, from the next 16th; let go and it is back in phase | Mode: HALF or DOUBLE | HALF: speed. DOUBLE: rate (x2, x3, x4) | DOUBLE: style, CHOP (the slices cut short, the pitch kept) or SPEED (faster and higher, like a 45 on 33) | HALF or DOUBLE: pitch, −12 … +12 semitones (independent settings) |
+| HLF | HALF, DOUBLE or pitch-preserving STRETCH while held; release returns to normal playback | Mode: HALF · DOUBLE · STRETCH | HALF: speed. DOUBLE: rate (x2, x3, x4). STRETCH: rate (x2 … x8) | DOUBLE: style, CHOP or SPEED | HALF: pitch (−12 … +12). DOUBLE: pitch (−12 … +12) |
 | STP | Tape stop; let go and it spins back up. In SCRATCH mode: the record under your hand (below) | Mode: TAPE (the tape stop) or SCRATCH | Stop time (beats) | Spin-up (16ths) | |
 | GAT | Gate | Rate (1/8, 1/16, 1/32) | Length | | |
 | RND | Random slices, by its MODE (below) | Mode: SHUFFLE, DRIFT or TWIST | Amount (the steps rolled) | Random pitch (0–12 semitones) | DRIFT: range (1–8 slices). TWIST: twist (0–100 %) |
 | FLT | Throws the DJ filter | Target (LP … HP) | Resonance | Speed | |
 | DUB | Throws the break into its own stereo dub delay; the echoes ring on. Its settings, line and tail are its own, whatever the FX chain holds | Preset (12, from CLASSIC DUB; `*` once edited) | Feedback (0–98 %) | Tone | Mix |
+
+**STRETCH.** Set HLF's K1 MODE to STRETCH, then hold HLF. The break expands in time while keeping its original pitch; K2 sets the expansion from 2× to 8×. It is a momentary effect-pad mode, not a GLOBAL setting: let go of HLF and playback returns to normal. The same Half-Speed pad still provides HALF and DOUBLE as its other modes.
 
 **GLITCH.** Hold GLT in GLITCH mode and the one-bar loop is cut into parts on the grid (K2: 1/16, 1/8 or 1/4),
 and each part gets its own treatment: **STUT** repeats its first 1/32, **BUZZ** its first 1/64, **CRSH** crushes it,
