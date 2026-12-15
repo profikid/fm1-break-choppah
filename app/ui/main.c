@@ -1605,6 +1605,14 @@ static void leds(void)
         if (ui.page == PG_ARP) {
             arp_lit(&amid);
             mid = amid;
+            if (ui.help) {                 /* SEL + black key latches an FX pad or restarts a loop */
+                uint32_t x;
+                for (i = 0; i < 11u; i++) {
+                    uint32_t kind = bk_kind(i, &x);
+                    if (kind == BKK_FX || kind == BKK_LOOP)
+                        mid |= 1u << BK[i];
+                }
+            }
         }
         if (slice_mode) {                /* reuse the break's existing Slice Map; no second classifier */
             for (i = 0; i < 16u; i++) {
@@ -2068,7 +2076,10 @@ static void draw_help(void)
     right[9] = set.play_mode == PM_PLAY ? "TO SONG MODE" : "TO PLAY MODE";
     if (set.play_mode == PM_PLAY && ui.page != PG_SEQ)
         right[3] = "SONG MODE ONLY";
-    if (key_tuned() >= 0) {
+    if (ui.page == PG_ARP && (arp_kind == AK_PAD || arp_kind == AK_LOOP)) {
+        left[10] = "SEL + BLACK KEY";
+        right[10] = arp_kind == AK_LOOP ? "RESTART LOOP" : "LATCH FX PAD";
+    } else if (key_tuned() >= 0) {
         left[10] = "FX + KEY";
         right[10] = "LOOP / SLICE FX";
     } else if (ui.page == PG_EDIT) {
