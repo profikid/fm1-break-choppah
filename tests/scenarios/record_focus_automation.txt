@@ -27,6 +27,9 @@ turn K1 1 10
 wait 100
 turn SELECT 1 10
 wait 100
+# SPLIT's second SELECT opens B's settings; the third moves to GENERATOR.
+turn SELECT 1 10
+wait 100
 expect page 1
 turn K1 1 10
 wait 500
