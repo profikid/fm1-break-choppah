@@ -59,3 +59,8 @@ case "$1" in
         fi ;;
 esac
 "$PY" base/tools/build.py app "$@"
+# the SDK contexts' linked addresses (the host aligns a uint64_t to 8, PI32V2 to 4: no host test sees it)
+case "$1" in
+    --host|--web) ;;
+    *) "$PY" tools/check_context_alignment.py app/build/choppah.elf ;;
+esac
