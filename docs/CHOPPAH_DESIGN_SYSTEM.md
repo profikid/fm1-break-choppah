@@ -43,6 +43,8 @@ The FM-1 extension maps the shared instrument language to its physical panel and
 - Keep slice triggering and other performance gestures direct on the FM-1's physical keys.
 - Use the firmware's theme system and hardware colors to express the shared semantic roles described by the Hub-hosted system.
 - Respect the device's audio, memory, CPU and partial-redraw constraints.
+- Every musical voice is sample-derived. The sequencer schedules and transforms sample events; nothing in the firmware is a synthesizer, a synthesized drum voice or a generic MIDI-note instrument.
+- Do not use the removed MATHCORE feature set or its terminology as current identity, navigation, UI language or feature rationale. It stays in `docs/archive/` as history. The Slice Map is sample analysis, not a remnant of it.
 
 ---
 
@@ -403,12 +405,21 @@ Use one disabled-control style across firmware pages: dim the knob labels, value
 
 ### 6.3 Colour
 
-The shared design system defines semantic color roles; the firmware theme maps them to the FM-1 palette. The default firmware theme values are:
-- Dark brown / near-black: `#3F3735`
-- Brick red: `#B44C31`
-- Warm amber: `#F3CD82`
-- Muted green: `#619483`
-- Orange: `#BF5F2D`
+The shared design system defines semantic color roles; the firmware theme maps them to the FM-1 palette. With no pack theme on, the firmware draws these (`theme_apply` in `app/app.c`, and fm1-base's AMBER palette, `APP_PALETTE`). The screen is 16-bit, so it shows the nearest RGB565 value.
+
+| Role | Default | In the code |
+| --- | --- | --- |
+| Ground | `#000000` | `th_bg` |
+| Slice blocks | `#18181E` | `th_block` |
+| Rules, separators | `#222228` | `C_LINE` |
+| Inactive, empty steps, units | `#4A4A52` | `C_DIM` |
+| Labels | `#96969E` | `C_GRAY` |
+| Secondary text | `#E8881E` | `C_AMB` |
+| Values, curves | `#FFB846` | `C_HI` |
+| Lit slice blocks | `#FFB846` | `th_block_hi` |
+| Warning | `#FF6848` | `th_warn` |
+
+The brand palette for artwork and video (`#3F3735`, `#B44C31`, `#F3CD82`, `#619483`, `#BF5F2D`) is not the firmware's theme.
 
 Keep each value assigned to the same semantic role throughout the firmware. Do not hard-code a color where the theme system supplies the role. Pack themes may change the rendered values, but must preserve contrast and the shared meanings for selected/focused, active/sounding, inactive/dimmed, warning/destructive and supporting information.
 

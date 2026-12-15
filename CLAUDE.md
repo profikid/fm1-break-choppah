@@ -1,6 +1,6 @@
 # CHOPPAH: notes for Claude sessions
 
-Firmware for the M-VAVE FM-1 (JieLi AC791N): a hands-on live breakbeat instrument. Product and interaction authority: `docs/CHOPPAH_DESIGN_SYSTEM.md`. Spec: `docs/PRD.md` (feature IDs A-*, B-*,
+Firmware for the M-VAVE FM-1 (JieLi AC791N): a hands-on live breakbeat instrument. FM-1 interaction authority: `docs/CHOPPAH_DESIGN_SYSTEM.md`, which extends the shared brand and interaction system (choppah.app/hub/developers/#design-system, source in choppah-hub `docs/CHOPPAH_DESIGN_SYSTEM.md`). Spec: `docs/PRD.md` (feature IDs A-*, B-*,
 E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes. **Each feature requirement's state lives in
 `docs/STATUS.md`** (HW / HOST / SRC / HUB / OPEN / DEF; the PRDs' status lines point there): change a row there, dated,
 when its state changes. What needs the device is `docs/HARDWARE_CHECK.md` with `app/site/check.html` (the load and the
@@ -44,7 +44,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
 
 ## Hard rules
 
-- **The design system is authoritative** (`docs/CHOPPAH_DESIGN_SYSTEM.md`). Every UI feature and refactor must follow its product identity, page grammar and exact K1–K4 registry. Update the registry and relevant PRD/manual in the same change whenever behaviour changes. Do not invent a universal K1–K4 meaning; mappings are explicit per page, subpage and selected object. No silent no-op controls.
+- **The design system is authoritative** (`docs/CHOPPAH_DESIGN_SYSTEM.md`, on the shared system it extends). Every UI feature and refactor must follow the shared product identity and its page grammar and exact K1–K4 registry. Update the registry and relevant PRD/manual in the same change whenever behaviour changes. Do not invent a universal K1–K4 meaning; mappings are explicit per page, subpage and selected object. No silent no-op controls.
 
 - `app/dsp/` stays platform-free: no `plat_*`, no fm1-base headers, no libc beyond `<stdint.h>`. It must build with
   plain `cc` (tests/engine) and as fm1-base `o2` units.

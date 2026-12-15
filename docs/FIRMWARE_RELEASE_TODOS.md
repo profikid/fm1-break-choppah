@@ -1,7 +1,7 @@
 # CHOPPAH 2.0 — release execution checklist
 
 **Canonical plan:** [RELEASE_2.0.md](RELEASE_2.0.md)  
-**Product/UI authority:** [CHOPPAH_DESIGN_SYSTEM.md](CHOPPAH_DESIGN_SYSTEM.md)  
+**Product/UI authority:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system) and its [FM-1 extension](CHOPPAH_DESIGN_SYSTEM.md)  
 **Implementation evidence:** [STATUS.md](STATUS.md)  
 **Physical acceptance:** [HARDWARE_CHECK.md](HARDWARE_CHECK.md)
 
