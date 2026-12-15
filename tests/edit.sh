@@ -14,7 +14,7 @@ O=app/build/edit
 H=app/build/host/choppah_host
 mkdir -p "$O"
 fail=0
-for s in edit record pages controls seq edit_128 edit_keys edit_loop edit_order play_mode; do
+for s in edit record record_focus_automation pages controls seq edit_128 edit_keys edit_loop edit_order play_mode; do
     D="$O/$s"
     mkdir -p "$D"
     if ! "$H" "tests/scenarios/$s.txt" "$D" > "$D/$s.log" 2>&1 || grep -q "^FAIL" "$D/$s.log"; then

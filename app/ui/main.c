@@ -233,12 +233,33 @@ static void break_turn(int32_t d)
 
 /* SELECT on HOME: d stops along its parts and their items (SPLIT: MAIN, B), top to bottom; the list stops at its
  * ends */
+static uint8_t split_toggle_steps;
+
 static void home_walk(int32_t d)
 {
     int32_t n = d < 0 ? -d : d, dir = d < 0 ? -1 : 1;
     uint32_t s;
     if (n > 16)
         n = 16;
+    if (split_toggle_view) {             /* the hidden page 0: SELECT right returns to PERFORM */
+        if (dir > 0) {
+            split_toggle_view = 0u;
+            split_toggle_steps = 0u;
+            page_say();
+            ui.redraw |= RG_BLOCKS | RG_FOOT;
+        }
+        return;
+    }
+    if (ui.page == PG_HOME && dir < 0 && !sp_part) { /* three SELECT detents left of PERFORM: page 0 */
+        split_toggle_steps = (uint8_t)clamp((int32_t)split_toggle_steps + n, 0, 3);
+        if (split_toggle_steps >= 3u) {
+            split_toggle_view = 1u;
+            app_say("SPLITBREAK", "SELECT TO TOGGLE");
+        }
+        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        return;
+    }
+    split_toggle_steps = 0u;
     while (n--) {
         s = home_sec();
         if (s == 1u && (dir > 0 ? !sp_part : sp_part)) {
@@ -1203,7 +1224,11 @@ static void input(void)
         muted = 0u;
     }
     if (bdn & 1u << B_HOME) {            /* HOME: PERFORM; again, SPLIT, GENERATOR, and LOOP for a pack break */
-        if (home_page()) {
+        if (split_toggle_view) {
+            split_toggle_view = 0u;
+            split_toggle_steps = 0u;
+            ui.redraw |= RG_FOOT | RG_BLOCKS;
+        } else if (home_page()) {
             ui.home_hold = 1u;
             ui.home_combo = 0u;
             if (ui.page == PG_SPLIT && set.split)
@@ -1389,6 +1414,16 @@ static void input(void)
         ui.fx_hold = 0u;
         if (!ui.fx_turned && ui.page == PG_FX)
             fx_next_slot();
+    }
+    if ((bdn & 1u << B_SEL) && split_toggle_view) { /* page 0: SELECT alone toggles Splitbreak, preserving its setup */
+        set.split = (uint8_t)!set.split;
+        if (!set.split)
+            brk_half_ctx(ch_engine, -1);
+        split_phrase_apply();
+        break_ask(set.brk);
+        changed();
+        app_say("SPLITBREAK", set.split ? "ON" : "OFF");
+        ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
     }
     if (bdn & 1u << B_SEL && key_tuned() >= 0) {   /* SEL while a key is held: its loop back to the defaults */
         if (ui.key_layer)
