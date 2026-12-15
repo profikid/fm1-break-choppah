@@ -25,7 +25,8 @@ try {
   await sleep(1200);
 
   // Black key 6 is HALF SPEED. Hold it while changing MODE with K1, then RATE with K2.
-  await page.focus('#controls .hit[aria-label="EDIT"]');
+  const edit = await page.waitForSelector('#controls .hit[aria-label^="EDIT"]', { timeout: 20000 });
+  await edit.focus();
   await page.keyboard.down("6");
   await page.waitForFunction(() => {
     const key = [...document.querySelectorAll("#controls .hit")].find(x => x.getAttribute("aria-label")?.startsWith("Black key 6"));
@@ -33,14 +34,14 @@ try {
   }, { timeout: 10000 });
 
   const k1 = '#controls .hit[aria-label="KNOB 1"]';
-  await page.focus(k1);
+  await (await page.waitForSelector(k1, { timeout: 10000 })).focus();
   await page.keyboard.press("ArrowUp");
   await sleep(100);
   await page.keyboard.press("ArrowUp"); // HALF -> DOUBLE -> STRETCH
   await sleep(150);
 
   const k2 = '#controls .hit[aria-label="KNOB 2"]';
-  await page.focus(k2);
+  await (await page.waitForSelector(k2, { timeout: 10000 })).focus();
   // Turn to the maximum supported value. The old build stops at 8x; the PR reaches 32x.
   for (let i = 0; i < 300; i++) await page.keyboard.press("ArrowUp");
   await sleep(700);
