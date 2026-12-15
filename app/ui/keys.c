@@ -129,6 +129,7 @@ static void key_knob_turn(int key, int k, int32_t d)
     else
         return;
     ui.key_turned = 1u;
+    brk_keyset_ctx(ch_engine, (uint32_t)key, ks); /* publish edits to the live SDK key lane immediately */
     key_knob_value(key, k, t);
     n[0] = 0;
     text_cat(n, KEY_KNOB[k]);
