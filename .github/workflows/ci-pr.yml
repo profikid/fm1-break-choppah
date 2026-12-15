@@ -157,6 +157,7 @@ jobs:
           (cd build/pr_site && zip -qr ../choppah-pr-emulator.zip emu -x 'emu/o2/*' 'emu/web/*' '*.o')
           ls -lh app/build/choppah.fwsc build/choppah-pr-emulator.zip
       - name: Publish firmware and emulator to CHOPPAH Hub
+        continue-on-error: true        # preview hosting is best-effort; build and test remain required
         run: |
           set -euo pipefail
           upload_pr_artifact() {
