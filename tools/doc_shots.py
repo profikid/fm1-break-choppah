@@ -28,6 +28,7 @@ MAP = {
     "pad-roll8": "p_roll8",              # pads.txt
     "pad-stop": "p_stop",                # pads.txt
     "pad-double": "p_dbl",               # pads.txt
+    "pad-stretch": "p_stretch",
     "pad-glitch": "p_glt",               # pads.txt
     "pad-chromatic": "p_chromatic",     # pads.txt
     "pad-scratch": "p_scratch",          # pads.txt

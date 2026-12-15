@@ -58,6 +58,37 @@ stretch_from
 wait 600
 expect_stretch 305 335
 key b5 up
+wait 300
+# TIME a bar (1500 ms at 160): halfway in doublings at half the time, then there
+key b5 down
+turn K4 5 10
+key b5 up
+wait 300
+wav time.wav
+key b5 down
+wait 60
+shot stretch_start.png
+wait 590
+stretch_from
+wait 200
+expect_stretch 50 64
+shot stretch_half.png
+wait 800
+stretch_from
+wait 600
+expect_stretch 305 335
+shot stretch_there.png
+# GRAIN, on the same page
+turn K3 10 10
+wait 400
+shot stretch_grain80.png
+key b5 up
+wavstop
+wait 300
+key b5 down
+turn K3 -10 10
+turn K4 -5 10
+key b5 up
 key w4 up
 wait 800
 # let go: the break at its own speed

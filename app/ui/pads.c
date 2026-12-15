@@ -20,6 +20,7 @@ static const char *const RND_MODE_NAME[BRK_RND_MODES] = {"SHUFFLE", "DRIFT", "TW
 static const char *const RND_K4[BRK_RND_MODES] = {0, "RANGE", "TWIST"};   /* RANDOM's K4, by its MODE */
 static const char *const RND_TWIST_TAG[BRK_RT] = {"-", "REV", "RPT", "X2"};
 static const char *const HALF_MODE_NAME[3] = {"HALF", "DOUBLE", "STRETCH"};
+static const char *const STR_KNOB[4] = {"MODE", "RATE", "GRAIN", "TIME"};   /* HALF SPEED in STRETCH */
 static const char *const DBL_KNOB[4] = {"MODE", "RATE", "STYLE", "PITCH"};   /* HALF SPEED in DOUBLE */
 static const char *const GLT_GRID_NAME[BRK_GLT_GRIDS] = {"1/16", "1/8", "1/4"};
 /* Knob order is slow to fast. Stored IDs keep their old meanings for settings and packs. */
@@ -70,7 +71,7 @@ static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEE
     if (pad == PAD_RANDOM && k == 3)
         return RND_K4[set.rnd_mode % BRK_RND_MODES];
     if (pad == PAD_HALF) {
-        if (stretching()) return k == 0 ? "MODE" : k == 1 ? "RATE" : 0;
+        if (stretching()) return STR_KNOB[k];
         if (doubling()) return DBL_KNOB[k];
     }
     return PAD_KNOB[pad][k];
@@ -137,6 +138,8 @@ static void pad_knob_value(int pad, int k, char *t)
     case PAD_HALF:
         if (k == 0) text_cat(t, HALF_MODE_NAME[set.half_mode <= 2u ? set.half_mode : 0u]);
         else if (stretching() && k == 1) { t[0] = 'x'; tenths_text((int32_t)(set.stretch_ratio * 10.0f + 0.5f), t + 1); }
+        else if (stretching() && k == 2) { int_text(set.grain_ms ? set.grain_ms : 30, t); text_cat(t, " MS"); }
+        else if (stretching()) text_cat(t, STRETCH_TIME_NAME[set.stretch_time % STRETCH_TIMES]);
         else if (doubling() && k == 1) { t[0] = 'x'; int_text((int32_t)(2u + p->dbl_rate % BRK_DBL_RATES), t + 1); }
         else if (doubling() && k == 2) text_cat(t, DBL_MODE_NAME[p->dbl_mode % BRK_DBL_MODES]);
         else if (doubling() && k == 3) signed_tenths(p->dbl_pitch, "ST", t);
@@ -245,6 +248,8 @@ static void pad_knob_turn(int pad, int k, int32_t d)
     case PAD_HALF:                       /* MODE cycles HALF, DOUBLE and STRETCH */
         if (k == 0) set.half_mode = (uint8_t)(((int32_t)(set.half_mode <= 2u ? set.half_mode : 0u) + (d > 0 ? 1 : -1) + 3) % 3);
         else if (stretching() && k == 1) set.stretch_ratio = brk_clampf(set.stretch_ratio + (float)d * 0.1f, 2.0f, 32.0f);
+        else if (stretching() && k == 2) set.grain_ms = (uint8_t)clamp((int32_t)(set.grain_ms ? set.grain_ms : 30u) + d * 5, 10, 80);   /* (KEEP LENGTH's grains too) */
+        else if (stretching()) set.stretch_time = (uint8_t)clamp((int32_t)(set.stretch_time % STRETCH_TIMES) + d, 0, (int32_t)STRETCH_TIMES - 1);
         else if (!doubling() && !stretching() && k == 1) p->half_speed = knob_f(p->half_speed, d, 0.05f, 0.25f, 0.75f);
         else if (!doubling() && !stretching() && k == 3) set.half_pitch = (int8_t)clamp((int32_t)set.half_pitch + d, -12, 12);
         else if (doubling() && k == 1) p->dbl_rate = (uint8_t)clamp((int32_t)(p->dbl_rate % BRK_DBL_RATES) + d, 0, BRK_DBL_RATES - 1);
@@ -812,6 +817,132 @@ static void draw_rnd_reels(const brk_status_t *st, uint32_t held)
 }
 
 /* the held pad's picture: what it does to the break, moving with it, and its settings */
+/* STRETCH's picture (docs/design/STRETCHER_FX_PAD.md): the wave zooming out. In the middle the loop's bar round the
+ * playhead as it was, in its white frame; from there outwards the wave it has become, every doubling of the stretch a
+ * frame round the last. As the ratio sounding (status.stretch) grows the frames sink away down the corridor, and what
+ * is near moves more than what is far. A column v frames out (v: 1 is the white one) shows the loop log2(v) on, so it
+ * is the same picture at every depth. Past the frame the wave is made of its grains, as wide as GRAIN says. */
+#define TN_CY 82                         /* the corridor's middle and half height, in the view's 148 rows */
+#define TN_HH 60.0f
+#define TN_BINS 1024u                    /* the loop's peaks are read that fine, straight from its samples */
+static struct {
+    uint32_t since, at;                  /* the press it belongs to; the last frame */
+    float src, go, x;                    /* the loop's place in the middle (0..1); the grains' drift; the ratio */
+    uint32_t peak;                       /* the loop's loudest, of 24 */
+} tn;
+static uint32_t tn_bin(const brk_break_t *b, uint32_t i)   /* the peak in bin i (round the loop) */
+{
+    uint32_t k = (i % TN_BINS) * b->len / TN_BINS, z = (i % TN_BINS + 1u) * b->len / TN_BINS, pk = 0u;
+    for (; k < z; k += 3u) {
+        int32_t v = b->pcm[k];
+        uint32_t a = (uint32_t)(v < 0 ? -v : v);
+        if (a > pk)
+            pk = a;
+    }
+    return pk;
+}
+static float tn_env(const brk_break_t *b, float at, float w)   /* the loop's peak at `at` (1: once round), w wide */
+{
+    float p, f;
+    uint32_t i, k, n = (uint32_t)(w * (float)TN_BINS), pk = 0u;
+    at -= (float)(int32_t)at;
+    if (at < 0.0f)
+        at += 1.0f;
+    p = at * (float)TN_BINS;
+    i = (uint32_t)p;
+    f = p - (float)i;
+    if (n < 2u)
+        return (float)tn_bin(b, i) * (1.0f - f) + (float)tn_bin(b, i + 1u) * f;
+    for (k = 0; k < 6u; k++) {           /* (a column over many bins: some of them will do) */
+        uint32_t v = tn_bin(b, i + k * n / 6u);
+        pk = v > pk ? v : pk;
+    }
+    return (float)pk;
+}
+static void tunnel_build(const brk_status_t *st, uint32_t now)   /* a frame's columns (tn_h), once for its three bands */
+{
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
+    float x = st->stretch > 1.0f ? st->stretch : 1.0f, lx = brk_log2f_c(x), k = (x - 1.0f) * 0.8f, gl, bars, scale;
+    uint32_t i;
+    if (!b || !b->len || !b->bars) {
+        for (i = 0; i < 240u; i++)
+            tn_h[i] = 0u;
+        return;
+    }
+    if (tn.since != ui.pad_since || !tn.peak) {
+        tn.since = ui.pad_since;
+        tn.at = now;
+        tn.src = st->pos / (float)b->len;
+        tn.go = 0.0f;
+        for (tn.peak = 1u, i = 0; i < 240u; i++)
+            tn.peak = wave_px[i] > tn.peak ? wave_px[i] : tn.peak;
+    }
+    bars = st->slice < 0 ? 0.0f : (float)(now - tn.at > 100u ? 100u : now - tn.at) * (float)set.tempo_x10 * (1.0f / 2400000.0f);
+    tn.at = now;
+    tn.x = x;
+    tn.src += bars / (x * (float)b->bars);   /* the loop goes by as slowly as it sounds, the grains at the tempo */
+    if (tn.src >= 1.0f)
+        tn.src -= (float)(int32_t)tn.src;
+    tn.go += bars * 0.144f;
+    k = (k > 1.0f ? 1.0f : k) * 0.72f;
+    gl = 0.035f + (float)((int32_t)(set.grain_ms ? set.grain_ms : 30u) - 10) * 0.0034f;   /* a grain, in half doublings */
+    scale = TN_HH * 0.92f * 24.0f / (32768.0f * (float)tn.peak);
+    for (i = 0; i < 240u; i++) {
+        float d = (float)i - 119.5f, ad = d < 0.0f ? -d : d, sg = d < 0.0f ? -1.0f : 1.0f, v = ad * x * (1.0f / 120.0f);
+        float l = v * 0.5f, w = x * (1.0f / 240.0f), win = 1.0f, h;
+        if (v >= 1.0f) {
+            float g = sg * tn.go, p, f;
+            int32_t c;
+            l = 0.5f + 0.5f * (brk_log2f_c(ad) + lx - 6.90689f);
+            w = 0.72f / ad;
+            p = (l + g) / gl;
+            c = (int32_t)p;
+            if ((float)c > p)
+                c--;
+            f = p - (float)c;
+            win = 2.0f * f - 1.0f;
+            win = 1.0f - k * win * win;
+            l = ((float)c + f * (x > 8.0f ? 0.12f : 1.0f / x)) * gl - g;   /* (inside a grain the sound hardly moves on) */
+        }
+        h = tn_env(b, tn.src + sg * l / (float)b->bars, w / (float)b->bars) * scale * (v > 1.0f ? ad * (1.0f / 120.0f) : 1.0f / x) * win;
+        tn_h[i] = (uint8_t)(h > TN_HH ? TN_HH : h);
+    }
+}
+static void draw_tunnel(void)            /* in the view's own rows: always the whole area (pad_full) */
+{
+    float x = tn.x < 1.0f ? 1.0f : tn.x;
+    int32_t i, n, raw = pv_raw, in = (int32_t)(120.0f / x);
+    char t[12];
+    pv_raw = 1;
+    if (x > 1.05f)
+        for (i = 0; i < 120 - in; i++) { /* the corridor's four edges */
+            int32_t h = (119 - i) / 2;
+            cv_rect(i, TN_CY - h, 1, 1, C_LINE), cv_rect(i, TN_CY + h, 1, 1, C_LINE);
+            cv_rect(239 - i, TN_CY - h, 1, 1, C_LINE), cv_rect(239 - i, TN_CY + h, 1, 1, C_LINE);
+        }
+    for (n = 0; n < 6; n++) {
+        float v = (float)(1u << n) / x;
+        int32_t w = (int32_t)(120.0f * v + 0.5f), h = (int32_t)(TN_HH * v + 0.5f);
+        if (w < 3 || w >= 120)
+            continue;
+        cv_rect(120 - w, TN_CY - h, 2 * w, 1, !n ? C_WHITE : v > 0.4f ? C_DIM : C_LINE);
+        cv_rect(120 - w, TN_CY + h, 2 * w, 1, !n ? C_WHITE : v > 0.4f ? C_DIM : C_LINE);
+        cv_rect(120 - w, TN_CY - h, 1, 2 * h, !n ? C_WHITE : v > 0.4f ? C_DIM : C_LINE);
+        cv_rect(119 + w, TN_CY - h, 1, 2 * h, !n ? C_WHITE : v > 0.4f ? C_DIM : C_LINE);
+        if (n && w > 34 && w < 118) {
+            t[0] = 'x';
+            int_text(1 << n, t + 1);
+            cv_text(123 - w, TN_CY - h + 2, &FONT_T, t, C_GRAY);
+        }
+    }
+    for (i = 0; i < 240; i++)
+        cv_rect(i, TN_CY - tn_h[i], 1, 2 * tn_h[i] + 1, x > 1.3f && i >= 120 - in && i < 120 + in ? C_WHITE : C_HI);
+    t[0] = 'x';
+    tenths_text((int32_t)(x * 10.0f + 0.5f), t + 1);
+    cv_text(234 - text_w(&FONT_B, t), 0, &FONT_B, t, C_WHITE);
+    pv_raw = raw;
+}
+
 static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t top)
 {
     const brk_padset_t *p = &set.pads;
@@ -882,21 +1013,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
             break;
         }
         if (stretching()) {
-            float ratio = brk_clampf(set.stretch_ratio, 2.0f, 32.0f);
-            uint32_t drift = (held / 12u + (uint32_t)(st->phase * 240.0f)) % 240u;
-            int32_t playhead = (int32_t)((held / 18u + (uint32_t)(st->phase * 240.0f)) % 240u);
-            for (i = 0; i < 240; i++) {
-                uint32_t q = (uint32_t)((float)i * ratio + (float)drift) % 240u;
-                uint32_t grain = ((uint32_t)i + drift) % 120u;
-                uint16_t shade = grain < 60u ? C_HI : C_AMB;
-                wave_draw_col(i, FX_MID, 28, wave_px[q], wave_lo[q], wave_mid[q], wave_hi[q],
-                              24u, grain < 60u);
-                if (i == playhead || i == (playhead + 120) % 240)
-                    cv_rect(i, FX_MID - 31, 1, 62, i == playhead ? C_WHITE : shade);
-            }
-            tenths_text((int32_t)(ratio * 10.0f + 0.5f), t);
-            text_cat(t, "X PITCH LOCK");
-            cv_text(234 - text_w(&FONT_B, t), 0, &FONT_B, t, C_WHITE);
+            draw_tunnel();
             break;
         }
         int32_t off = (int32_t)((float)held * 0.05f * p->half_speed);
@@ -1045,9 +1162,13 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
 
 /* (drawn in bands: the canvas is 60 rows; under the waveform two of FX_BAND, the whole area 50, 50 and 48) */
 static int key_full(void);              /* (mixer.c: no waveform on the screen) */
+static int pad_full(int pad) { return pad == PAD_DUB || (pad == PAD_HALF && stretching()); }   /* these two take the
+                                          * whole area whatever the page, the waveform's rows with it */
 static void draw_fx(int pad, const brk_status_t *st, uint32_t now)
 {
-    int32_t full = key_full() || pad == PAD_DUB, k; /* DUB takes the full view, including over the waveform */
+    int32_t full = key_full() || pad_full(pad), k;
+    if (pad == PAD_HALF && stretching())
+        tunnel_build(st, now);
     pv_num = full ? (148 - PV_TOP) * 256 / (96 - PV_TOP) : 256;   /* (Q8: 431, 128 rows for 76) */
     pv_rs = full ? 358 : 256;            /* (the round things 1.4 times: the wheel keeps clear of its slice) */
     for (k = 0; k < (full ? 3 : 2); k++)

@@ -180,6 +180,9 @@ typedef struct {
     /* (appended 15 Dec 2026: SEL + PLAY, PRD R-10; older saves: SONG, as it always was) */
     uint8_t play_mode;                    /* PM_*: SONG follows the patterns and the session, PLAY the break and your hands alone */
     uint8_t play_rsv[3];
+    /* (appended 15 Dec 2026: STRETCH's TIME; older saves: OFF, at its RATE at once, as it was) */
+    uint8_t stretch_time;                 /* STRETCH_TIME's index: OFF, 1/16 .. 2 BARS */
+    uint8_t stretch_time_rsv[3];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 #define SET_SIZE_MIN offsetof(settings_t, rsv2)   /* the shortest save that loads: CHP7's first size */
@@ -510,6 +513,9 @@ static const float SNAP_SL[SNAPS] = {0.0f, 0.125f, 0.25f, 0.5f, 1.0f, 2.0f, 4.0f
 static const char *const SNAP_NAME[SNAPS] = {"OFF", "1/8 SLICE", "1/4 SLICE", "1/2 SLICE", "1 SLICE", "2 SLICES",
                                              "4 SLICES"};
 static const char *const SNAP_SHORT[SNAPS] = {"OFF", "1/8 SL", "1/4 SL", "1/2 SL", "1 SL", "2 SL", "4 SL"};
+#define STRETCH_TIMES 7u                 /* STRETCH's TIME: from the press to its RATE, in 16ths */
+static const uint8_t STRETCH_TIME[STRETCH_TIMES] = {0u, 1u, 2u, 4u, 8u, 16u, 32u};
+static const char *const STRETCH_TIME_NAME[STRETCH_TIMES] = {"OFF", "1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS"};
 static uint32_t snap_index(void) { return set.snap && set.snap <= SNAPS ? set.snap - 1u : 4u; }
 
 static int8_t slot_pitch;                /* the break playing's own pitch and swing (its pack's), on top of the global ones */
@@ -551,6 +557,9 @@ static void settings_apply(void)
     if (!(set.stretch_ratio >= 2.0f && set.stretch_ratio <= 32.0f))
         set.stretch_ratio = 8.0f;
     brk_stretch_ctx(ch_engine, set.stretch_ratio);   /* (heard only while HALF SPEED is held in STRETCH: the engine's doing) */
+    if (set.stretch_time >= STRETCH_TIMES)
+        set.stretch_time = 0u;
+    brk_stretch_time_ctx(ch_engine, (float)STRETCH_TIME[set.stretch_time]);
     if (set.half_pitch < -12 || set.half_pitch > 12)
         set.half_pitch = 0;
     brk_half_pitch_ctx(ch_engine, set.half_pitch);
@@ -903,6 +912,7 @@ static uint8_t wave_px[240] PLAT_POOL;   /* peak envelope, 0..24 */
 static uint8_t wave_lo[240] PLAT_POOL, wave_mid[240] PLAT_POOL, wave_hi[240] PLAT_POOL; /* frequency bands, 0..24 */
 #define BLK_N 16u                        /* the slicer view's blocks: one per white key */
 #define BLK_W 26u                        /* columns of waveform in a block */
+static uint8_t tn_h[240] PLAT_POOL;     /* STRETCH's tunnel: the wave's height in each column of this frame */
 static uint8_t blk_px[BLK_N][BLK_W] PLAT_POOL;   /* each slice's peak envelope, 0..19 */
 static uint8_t blk_n;                    /* blocks with a slice behind them */
 static volatile uint8_t muted;

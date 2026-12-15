@@ -567,10 +567,7 @@ static void global_value(int i, char *t)
     if (ui.gpage == GP_PITCH) {          /* the pitch: speed or keep length, the grains, the snap */
         if (i == 0)
             text_cat(t, pitch_keeps() ? "KEEP LEN" : "SPEED");
-        else if (i == 1) {
-            int_text(set.grain_ms ? set.grain_ms : 30, t);
-            text_cat(t, " MS");
-        } else if (i == 2)
+        else if (i == 2)
             text_cat(t, SNAP_SHORT[snap_index()]);
         return;
     }
@@ -646,15 +643,12 @@ static void global_turn(int i, int32_t d)
     if (ui.gpage == GP_PITCH) {
         if (i == 0)
             set.pitch_keep = d > 0 ? 1u : 2u;   /* right KEEP LENGTH, left SPEED */
-        else if (i == 1)
-            set.grain_ms = (uint8_t)clamp((int32_t)(set.grain_ms ? set.grain_ms : 30u) + d * 5, 10, 80);
         else if (i == 2)
             set.snap = (uint8_t)(clamp((int32_t)snap_index() + (d > 0 ? 1 : -1), 0, SNAPS - 1) + 1);
         else
             return;
         global_value(i, t);
-        app_say(i == 0 ? "PITCH" : i == 1 ? "GRAIN" : "SNAP",
-                i == 0 && pitch_keeps() ? "KEEP LENGTH" : i == 2 ? SNAP_NAME[snap_index()] : t);
+        app_say(i == 0 ? "PITCH" : "SNAP", i == 2 ? SNAP_NAME[snap_index()] : pitch_keeps() ? "KEEP LENGTH" : t);
         ui.redraw |= RG_BLOCKS;
         changed();
         return;

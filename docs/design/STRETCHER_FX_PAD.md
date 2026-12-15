@@ -6,25 +6,26 @@ Improve STRETCH inside HALF SPEED's existing mode selector. This is a refinement
 
 ## Interaction
 
-- Keep HALF / DOUBLE / STRETCH on the existing MODE control.
-- In STRETCH mode, the RATE control selects a continuous 2.0x–32.0x ratio with tenths displayed.
-- Retain the existing HALF and DOUBLE behavior and their current knob assignments.
-- Preserve the saved meaning of existing STRETCH settings.
+- HALF / DOUBLE / STRETCH stay on K1 MODE.
+- STRETCH: K2 RATE, 2.0x to 32.0x in tenths; K3 GRAIN, 10 to 80 ms (it was GLOBAL > PITCH's K2; KEEP LENGTH uses the same setting); K4 TIME, from the press to the RATE: OFF, 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS.
+- With a TIME every doubling takes as long as the one before, so the zoom runs at one speed. Under 2x on the way the loop keeps its own pace; from there on it is chopped as at the RATE. There, RATE is followed as it is turned.
 
-## Visual treatment
+## Visual treatment: the tunnel
 
-- Replace the coarse/repetitive static stretch indicator with a smooth, legible animation.
-- Show the source waveform, active read/grain windows and a moving playhead.
-- Visually communicate compression/overlap as the ratio increases; interpolate between ratio changes rather than jumping.
-- Keep the animation deterministic, bounded and cheap for the FM-1 display refresh budget.
-- Avoid flicker and avoid adding a new persistent/global setting.
+Chosen by Laurens from three playable versions (Pull back, Floor, Tunnel), 15 Dec 2026. Only the stretched wave, and what shows its size:
+
+- The white frame in the middle holds the break as it was, a bar of it round the playhead. Each frame round it is twice the stretch, X2 to X16, and they sink into the distance as the ratio grows. It shows the ratio heard (`brk_status_t.stretch`), not the one set.
+- The picture is the same at every depth: a column v frames out shows the loop log2(v) on, v times as tall. What is near moves more than what is far.
+- Past the white frame the wave is made of grains, as wide as GRAIN says.
+- The whole area, 148 rows, on every page (`pad_full`, as DUB).
+- `tunnel_build` works the 240 columns out once a frame, from the break's own samples; `draw_tunnel` draws them in the three bands.
 
 ## Implementation status
 
-- 2.0x to 32.0x, kept in the settings (`stretch_ratio`, appended), 0.1x a detent. Saves without it take their old 2x to 8x from `dbl_rate`.
-- The firmware only sends the ratio (`settings_apply`); the engine plays it while the pad is held in STRETCH and at no other time. Nothing in the firmware switches the stretch on or off: that was done in five places, and they didn't agree (the pad played DOUBLE's rate, any knob turned it off).
-- `tests/stretch.sh`: the ratio heard is the one on the screen, and slices played leave no hole.
-- Still to do on an FM-1: listen, and read the load (check.html).
+- The settings: `stretch_ratio`, `grain_ms`, `stretch_time` (appended; older saves: OFF). Saves without `stretch_ratio` take their old 2x to 8x from `dbl_rate`.
+- The firmware only sends them (`settings_apply`); the engine plays the stretch while the pad is held in STRETCH and at no other time.
+- `tests/stretch.sh`: the ratio heard is the one on the screen, halfway and at the end of TIME, and slices played leave no hole.
+- Still to do on an FM-1: listen, the picture's frame rate, and the load (check.html).
 
 ## Integration and acceptance
 
