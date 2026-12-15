@@ -2370,6 +2370,7 @@ static void store_load(void)
         set.brk = 0u;
     if (set.transition_fill >= BRK_LY_SHOTS)
         set.transition_fill = 0xFFu;
+    if (set.half_mode > 2u) { set.half_mode = 0u; set_dirty = 1u; }
     /* A fill that is gone (its pack removed): its id stays in the setting, so the screen says "unavailable" and asks
      * for a new one. Another fill never takes its place. */
     pat_load();
