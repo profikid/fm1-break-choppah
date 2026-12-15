@@ -1041,10 +1041,6 @@ static void glo_pitch(int32_t y)
         text_cat(t, "WHERE YOU PLAY IT");
     }
     cv_text(60, y + 86, &FONT_T, t, sn ? C_WHITE : C_DIM);
-    int_text(set.stretch ? set.stretch : 1, v);
-    text_cat(v, "X");
-    cv_text(170, y + 86, &FONT_T, "STR", C_GRAY);
-    cv_text(190, y + 86, &FONT_T, v, set.stretch > 1u ? C_HI : C_WHITE);
 }
 
 /* PLAY > VOICES: the layer's voices (lit: those it may use), a loop key's hold, and the audio's load they cost */
