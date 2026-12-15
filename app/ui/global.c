@@ -1023,10 +1023,6 @@ static void glo_pitch(int32_t y)
     }
     cv_text(96, y + 38, &FONT_T, pitch_keeps() ? "SAME LENGTH, IN GRAINS" : ratio < 1.0f ? "SHORTER" : ratio > 1.0f
             ? "LONGER" : "AS IT WAS", C_DIM);
-    cv_text(6, y + 91, &FONT_T, "STRETCH", C_GRAY);
-    int_text(set.stretch ? set.stretch : 1, v);
-    text_cat(v, "X");
-    cv_text(58, y + 91, &FONT_T, v, set.stretch > 1u ? C_HI : C_WHITE);
     cv_rect(6, y + 58, 228, 1, C_LINE);
     cv_text(6, y + 64, &FONT_T, "SNAP", C_GRAY);
     for (k = 0; k <= 4u; k++)            /* four slices, and where a key lands in them */
