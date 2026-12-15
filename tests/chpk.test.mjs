@@ -341,3 +341,59 @@ console.log("chpk: all good");
   assert.equal(P.hasPatterns(P.patternsChunk(img.map((v, i) => (i >= 16 && i < 272 && (i - 16) % 16 !== 5 ? 0 : v)).subarray(0, 272).map((v, i) => i === 4 ? 0 : v))), false);
   console.log("chpk: the pack's sound and patterns");
 }
+
+// chpk.js's tables against the SDK the firmware is pinned to (app/sdk): the numbers a pack stores are the SDK's, so an
+// effect or a time added there and not here would be read as another one
+{
+  const sdk = (f) => readFileSync(new URL(`../app/sdk/${f}`, import.meta.url), "utf8");
+  const fxh = sdk("include/choppah/engine/brk_fx.h"), brk = sdk("include/choppah/engine/brk.h");
+  const def = (src, k) => { const m = src.match(new RegExp(`#define ${k} (\\d+)u`)); assert.ok(m, `${k} in the SDK`); return +m[1]; };
+  const types = fxh.match(/enum \{ FXT_EMPTY[^}]*BRK_NFXT \}/)[0].match(/FXT_\w+/g);
+  assert.equal(P.FX_TYPES.length, types.length, "as many effects as the SDK: " + types.join(" "));
+  const at = (n) => types.indexOf(`FXT_${n}`);
+  assert.deepEqual([at("DELAY"), at("EQ"), at("TAPE"), at("MBCOMP"), at("CLIP"), at("BGATE")], ["DELAY", "EQ", "TAPE", "MB COMP", "CLIP", "BAND GATE"].map((n) => P.FX_TYPES.indexOf(n)));
+  assert.equal(P.FX_SLOTS, def(fxh, "BRK_FX_SLOTS"));
+  assert.equal(P.DUB_NOTE_DIVS, def(fxh, "BRK_DLY_DIVS")); assert.equal(P.DUB_MS_COUNT, def(fxh, "BRK_DUB_MS_COUNT"));
+  assert.equal(P.KEY_SLICES.length, def(brk, "BRK_KEY_LENS"));
+  assert.equal(P.MAX_LOOPS, def(brk, "BRK_LY_LOOPS")); assert.equal(P.MAX_SHOTS, def(brk, "BRK_LY_SHOTS"));
+  const top = def(brk, "BRK_ROLL_DIVS") - 1, sl = P.readSlices(P.slicesChunk({ pads: { roll_div: [top, top, top + 5] } }));
+  assert.deepEqual(sl.pads.roll_div, [top, top, top], "every roll rate, and none past the last");
+  /* each DUB time there and back: 26 (1 ms) came back as 25 (800 ms) until 15 Dec 2026 */
+  const inst = (d) => Array.from({ length: P.DUB_INSTANCES }, () => ({ division: d }));
+  for (let d = 0; d < P.DUB_NOTE_DIVS + P.DUB_MS_COUNT; d++) {
+    const b = P.fxChainChunk({ slots: [{ type: 9 }], dubInstances: inst(d) });
+    assert.equal(P.readFxChain(b).dubInstances[0].division, d, `DUB time ${d}`);
+    assert.equal(P.readFxChain(P.fxChainChunk(P.readFxChain(b), b)).dubInstances[0].division, d, `DUB time ${d} after an edit`);
+  }
+  /* TAPE: the SDK bypasses it, so no page offers it and the pads a new pack starts with don't have it */
+  assert.ok(!P.FX_OFFERED.includes(at("TAPE")) && !P.FX_OFFERED.includes(at("MBCOMP")) && P.FX_OFFERED.length === types.length - 2);
+  const T = readFileSync(new URL("../app/app.c", import.meta.url), "utf8").match(/T\[NPFX\] = \{([^}]*)\}/)[1].match(/FXT_\w+/g);
+  assert.deepEqual(P.factoryPads().map((p) => p.type), T.map((t) => types.indexOf(t)), "the factory's pads: the firmware's own");
+  console.log("chpk: the SDK's numbers");
+}
+
+// what this module doesn't know stays in the pack: a chunk, and META's keys (a newer app's); a page's own don't go in
+{
+  const meta = { id: P.uuid(), name: "next", author: "me" }, bank = P.buildBank([brk("AMEN", 40000)]);
+  const a = P.buildPack({ meta: { ...meta, layer: { big: 1 } }, bank }), json = (b) => JSON.parse(new TextDecoder().decode(P.parsePack(b).chunks[0].data));
+  assert.ok(!("layer" in json(a)) && !("more" in json(a)), "a page's own field isn't the pack's");
+  const b = P.buildPack({ meta: { ...meta, more: { requires: ["x"], name: "NO" } }, bank, extra: [{ tag: "NEWC", data: new Uint8Array([1, 2, 3]) }] });
+  const pk = P.parsePack(b);
+  assert.deepEqual(json(b).requires, ["x"]); assert.equal(pk.meta.name, "NEXT"); assert.deepEqual(pk.meta.more, { requires: ["x"] });
+  const c = P.parsePack(P.buildPack({ ...pk, meta: { ...pk.meta, name: "again" }, extra: pk.chunks.filter((x) => x.tag === "NEWC") }));
+  assert.deepEqual([c.meta.name, c.meta.more.requires[0], c.chunks.at(-1).tag], ["AGAIN", "x", "NEWC"], "kept through a change");
+  assert.throws(() => P.buildPack({ meta: { ...meta, more: { x: "y".repeat(P.META_MORE_MAX) } }, bank }), /doesn't know/);
+  console.log("chpk: what it doesn't know is kept");
+}
+
+// the images change where bankProto says, and nowhere between
+{
+  assert.deepEqual([1, 2, 3, 4, 5, 9, 10, 11, 12, 13, 14, 31].map(P.bankProto), [1, 2, 3, 3, 5, 5, 10, 11, 11, 13, 13, 13]);
+  const bs = [brk("AMEN", 40000)], fx = P.fxChainChunk({ slots: [{ type: 9 }] });
+  const midiChunk = P.makeMidiChunk([{ timeMs: 0, status: 0x90, data1: 60, data2: 90 }], { durationMs: 500 });
+  const pk = P.parsePack(P.buildPack({ meta: { id: P.uuid(), name: "all" }, bank: P.buildBank(bs), fxchChunk: fx, slceChunk: P.slicesChunk({}), midiChunk }));
+  const img = (p) => Buffer.from(P.packImages(P.installImages(pk, p))).toString("hex");
+  for (let p = 2; p <= 31; p++) assert.equal(img(p), img(P.bankProto(p)), `INFO ${p} takes ${P.bankProto(p)}'s`);
+  assert.ok(Buffer.from(P.installImages(pk, 11)[0]).includes("MIDI") && !Buffer.from(P.installImages(pk, 10)[0]).includes("MIDI"));
+  console.log("chpk: the INFO versions' images");
+}

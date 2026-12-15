@@ -119,6 +119,9 @@ builder strips browser-only chunks before sending to the FM-1. `.chb` (v1) stays
 | --- | --- | --- | --- |
 | PK-010 | Export / import `.chpk`; import `.chb` as a pack with factory settings | P0 | Round trip byte for byte (`tests/page_pack.sh`) |
 | PK-011 | One parser shared by the builder and the hub's Worker (a JS module) | P1 | The Worker refuses what the builder refuses |
+| PK-012 | chpk.js's numbers are the SDK's: the effects, the DUB's times, the keys' and rolls' rates, the layer's sizes; no page offers an effect the SDK bypasses (`FX_OFFERED`) | P0 | *Done (15 Dec 2026): tests/chpk.test.mjs against app/sdk's headers* |
+| PK-013 | What a file has and this module doesn't know is kept: chunks (`extra`) and META's keys (`meta.more`, at most 16 KB) | P0 | *Done (15 Dec 2026): tests/chpk.test.mjs* |
+| PK-014 | `bankProto`: the INFO versions at which an install changes (2, 3, 5, 10, 11, 13), the one list the hub's routes use | P0 | *Done (15 Dec 2026): tests/chpk.test.mjs (every version's images are its bankProto's)* |
 
 ### 3.5 The pack's sound and patterns (`FXCH`, `SLCE`, `PATN`; 2 Dec 2026, CHOPPAH 1.11)
 

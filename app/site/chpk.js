@@ -189,7 +189,7 @@ export function parsePack(bytes) {
   if (!bank) fail("no BANK chunk");
   let meta;
   try { meta = JSON.parse(dec.decode(metaB)); } catch (e) { fail("META isn't JSON"); }
-  meta = checkMeta(meta);
+  meta = checkMeta(meta && typeof meta === "object" ? { ...meta, more: moreOf(meta) } : meta);
   const { slots } = readBank(bank);
   const thumb = one("THMB");
   if (thumb) {
@@ -288,6 +288,21 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const devName = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9 ._-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 16);
 
+/* META's keys this module knows. The others a file has (a newer app's) are kept as they are in meta.more, and written
+   back beside them, so a save here loses nothing; at most META_MORE_MAX of JSON. Only a file's: a page's own fields on
+   its meta object never end up in the pack */
+const META_KEYS = ["format", "v", "id", "name", "author", "author_full", "created", "updated", "description", "tags", "theme", "themes",
+  "slots", "midi_tracks", "more", "__proto__"];
+export const META_MORE_MAX = 16 * 1024;
+function moreOf(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const e = Object.entries(o).filter(([k]) => !META_KEYS.includes(k));
+  if (!e.length) return null;
+  const x = Object.fromEntries(e), n = enc.encode(JSON.stringify(x)).length;
+  if (n > META_MORE_MAX) throw new Error(`META: ${n} bytes this app doesn't know (at most ${META_MORE_MAX})`);
+  return x;
+}
+
 /* META: checked, trimmed and given its defaults */
 export function checkMeta(m) {
   const fail = (x) => { throw new Error("META: " + x); };
@@ -307,7 +322,7 @@ export function checkMeta(m) {
   delete theme.name;
   const tags = Array.isArray(m.tags) ? [...new Set(m.tags.map((t) => String(t).toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24)).filter(Boolean))].slice(0, 8) : [];
   const now = Math.floor(Date.now() / 1000);
-  const slots = Array.isArray(m.slots) ? m.slots.slice(0, MAX_SLOTS).map(checkSlot) : [];
+  const slots = Array.isArray(m.slots) ? m.slots.slice(0, MAX_SLOTS).map(checkSlot) : [], more = moreOf(m.more);
   return {
     format: "choppah-pack", v: 1, id: m.id.toLowerCase(), name,
     author: devName(m.author), author_full: String(m.author_full || m.author || "").slice(0, 80),
@@ -316,6 +331,7 @@ export function checkMeta(m) {
     description: String(m.description || "").slice(0, 2000), tags, theme, slots,
     ...(Array.isArray(m.midi_tracks) ? { midi_tracks: m.midi_tracks.slice(0, 255).map((x) => String(x || "").replace(/[\0-\x1f]/g, "").slice(0, 64)) } : {}),
     ...(themes && themes.length > 1 ? { themes } : {}),
+    ...(more ? { more } : {}),
   };
 }
 export function checkSlot(s) {
@@ -337,7 +353,8 @@ export function checkSlot(s) {
 export function buildPack(p) {
   const meta = checkMeta({ ...p.meta, updated: p.meta.updated || Math.floor(Date.now() / 1000) });
   readBank(p.bank);
-  const chunks = [{ tag: "META", data: enc.encode(JSON.stringify(meta)) }, { tag: "BANK", data: p.bank }];
+  const { more, ...known } = meta;
+  const chunks = [{ tag: "META", data: enc.encode(JSON.stringify({ ...more, ...known })) }, { tag: "BANK", data: p.bank }];
   if (p.overlay) {
     const h = new Uint8Array(16), hv = new DataView(h.buffer);
     hv.setUint32(0, p.overlay.rate, true); hv.setUint32(4, p.overlay.len, true);
@@ -640,6 +657,9 @@ export function readShotExtChunk(bytes, shotCount) {
 /* the effect pads (PRD_LAYER 3.6): each {type, on, target, p: [3], mix, x: [8]} as the FM-1's brk_fxslot_t and
    brk_fxx_t (app/sdk/include/choppah/engine/brk_fx.h), floats little-endian. FX_TYPES: the FM-1's effect library (MB COMP: not a pad) */
 export const FX_TYPES = ["EMPTY", "FILTER", "CRUNCH", "DRIVE", "PUNCH", "FLANGER", "RING MOD", "TREMOLO", "REVERB", "DELAY", "EQ", "TAPE", "MB COMP", "CLIP", "BAND GATE"];
+/* the effects a page may offer (by number; a chain slot also MB COMP, 12): not TAPE (11), whose number the SDK keeps but
+   always bypasses; a pack that has it still reads */
+export const FX_OFFERED = FX_TYPES.map((_, i) => i).filter((i) => i !== 11 && i !== 12);
 export const PAD_TARGETS = ["mix", "layer", "break"];
 const FX_D = [[0, 0, 0, 1], [0.55, 0.3, 0, 1], [0.57, 0.4, 0.2, 1], [0.35, 0.6, 0.7, 1], [0.5, 0.3, 0.3, 1], [0.4, 0.6, 0.75, 0.5],
   [0.35, 0, 0, 0.5], [0.6, 0.7, 0, 1], [0.6, 0.4, 0.25, 0.3], [2 / 7, 0.5, 0.5, 0.35], [0.5, 0.5, 0.5, 0.5], [0.4, 0.5, 0.15, 1],
@@ -652,11 +672,11 @@ export function padDefaults(type) {
   return { type: t, on: 1, target: "mix", p: FX_D[t].slice(0, 3), mix: FX_D[t][3], x: [...FXX_D[t], 2 / 8, 0.5, 0, 0] };
 }
 /* the FM-1's own pads as they come (app.c settings_defaults): LP BP HP filters, crunch, drive, ring mod, flanger, a
-   gate, tape, a delay, a reverb */
+   gate, an EQ, a delay, a reverb */
 export function factoryPads() {
-  const T = [1, 1, 1, 2, 3, 6, 5, 7, 11, 9, 8];
+  const T = [1, 1, 1, 2, 3, 6, 5, 7, 10, 9, 8];
   const P = [[0.40, 0.55, 0.0, 1.0], [0.62, 0.40, 1.0, 1.0], [0.60, 0.70, 0.5, 1.0], [0.75, 0.60, 0.3, 1.0], [0.60, 0.50, 0.6, 1.0],
-    [0.45, 0.30, 0.0, 1.0], [0.45, 0.80, 0.85, 1.0], [0.60, 1.00, 0.0, 1.0], [0.50, 0.50, 0.70, 1.0], [2 / 7, 0.60, 0.5, 0.8], [0.75, 0.40, 0.25, 0.6]];
+    [0.45, 0.30, 0.0, 1.0], [0.45, 0.80, 0.85, 1.0], [0.60, 1.00, 0.0, 1.0], [0.50, 0.50, 0.50, 1.0], [2 / 7, 0.60, 0.5, 0.8], [0.75, 0.40, 0.25, 0.6]];
   return T.map((t, k) => ({ ...padDefaults(t), p: P[k].slice(0, 3), mix: P[k][3] }));
 }
 export function padsChunk(pads) {
@@ -812,8 +832,8 @@ export function keysReordered(keys, kind, order) {
      FXCH  the FX chain: brk_fx_t (116: 4 slots of 20, wet, dj, the FILTER pad's throw, legacy DUB values), brk_mbc_t
            x 4 (80 each: MB COMP's detail), brk_fxx_t x 4 (36 each: every slot's MORE and MOD pages), then slots 5 and 6
            (settings_t fx_ext, mbc_ext, fxx_ext: 2 x 20, 2 x 80, 2 x 36): 852 bytes. New images append the DUB schema,
-           seven preset IDs, and seven independent 52-byte parameter snapshots (division 0..7: note values; 8..25:
-           stepped 1..80 ms values; 1,224 bytes total).
+           seven preset IDs, and seven independent 52-byte parameter snapshots (division 0..7: note values; 8..26:
+           stepped ms values, 26 the 1 ms; 1,224 bytes total).
      SLCE  the slices: brk_keyset_t x 16 (each white key's loop: len, pitch, start, mode), brk_slicefx_t x 16 (each
            slice's own effect: type, amount, tone, level), brk_padset_t (48: the pads' own settings): 176 bytes
      PATN  the patterns: the recorder's image as GETREC reads it (fm1link.js recordings()): the PAT2 table (272) and
@@ -828,7 +848,10 @@ const DUB_DEFAULT = { division: 2, filterMode: 1, freeze: 0, safe: 1, feedback: 
 const DUB_LEGACY = { ...DUB_DEFAULT, drive: 0, width: 1, input: 0.5, output: 0.5, modRate: 0, modDepth: 0, feedbackPan: 0.5,
   filterMode: 0, duck: 0 };   /* (1.11's delay: no colour it didn't have; app.c dub_slot_from_legacy) */
 const DUB_STEP = Math.fround(1 / 255), F95 = Math.fround(0.95);
-const DUB_NOTE_DIVS = 8, DUB_MS_COUNT = 18, DUB_DIV_CHOICES = DUB_NOTE_DIVS + DUB_MS_COUNT;
+/* the DUB's times as the SDK numbers them (brk_fx.h BRK_DLY_DIVS, BRK_DUB_MS_COUNT; tests/chpk.test.mjs compares): the
+   notes, then the ms steps, the last (26) 1 ms */
+export const DUB_NOTE_DIVS = 8, DUB_MS_COUNT = 19;
+const DUB_DIV_CHOICES = DUB_NOTE_DIVS + DUB_MS_COUNT;
 /* 1.11's feedback was once a left / right pair, the DUB's every echo: 1.11's f is the DUB's root of f on its 1/255
    grid (app.c dub_root), the DUB's fb 1.11's fb^2 */
 const dubRoot = (f) => { const t = Math.fround(clamp(f, 0, 1) * 65025); let v = 0; while (v < 255 && v * v + v < t) v++; return Math.fround(v * DUB_STEP); };
@@ -1055,6 +1078,11 @@ export function noAt(img) {
   }
   return img;
 }
+
+/* the INFO versions at which what an FM-1 is sent changes (installImages); bankProto: the one a version takes, to keep
+   built images by. A version that adds a chunk goes in here, in installImages and nowhere else */
+export const BANK_PROTOS = [13, 11, 10, 5, 3, 2, 1];
+export const bankProto = (proto) => BANK_PROTOS.find((v) => proto >= v) || 0;
 
 /* what an FM-1 is sent for a pack (parsePack's), by the break manager's version INFO tells (proto): 10 (CHOPPAH 1.11)
  * also its sound and patterns (FXCH, SLCE, PATN), with the DUB extension at 13; 7 (CHOPPAH 2.0) the

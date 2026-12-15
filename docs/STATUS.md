@@ -213,7 +213,8 @@ FXCH, SLCE, PATN (2 Dec 2026, CHOPPAH 1.11, INFO 10).
 | --- | --- | --- | --- | --- |
 | PS-101 | P0 | A new pack's chain, slices and patterns become the FM-1's, checked; without them its own stay | HOST | `tests/pack_sound.sh` (as it comes in, after a reboot, PLAY plays the take; a bare pack changes nothing) |
 | PS-102 | P0 | GETSND (15): the sound as the player has it | HOST | `tests/pack_sound.sh`, `tests/fm1link.test.mjs` |
-| PS-103 | P0 | chpk.js and fm1link.js: read, write, check, install to INFO 10 only; take from an FM-1 | HOST | `tests/chpk.test.mjs`, `tests/fm1link.test.mjs` |
+| PS-103 | P0 | chpk.js and fm1link.js: read, write, check, install the legacy `FXCH` to INFO 10-12, the whole to 13; take from an FM-1 | HOST | `tests/chpk.test.mjs`, `tests/fm1link.test.mjs` |
+| PK-012 – PK-014 | P0 | chpk.js held to the SDK's numbers; unknown META keys kept; one list of the INFO versions an install changes at | HOST | `tests/chpk.test.mjs`; 15 Dec 2026 |
 | PS-104 | P1 | The hub: shows them, takes them from the FM-1 into a version, removes them; MCP | HUB | choppah-hub |
 
 ## The Slice Map (was MATHCORE's, PRD_MATHCORE.md, archived)
