@@ -1,0 +1,48 @@
+# EDIT REC in FOCUS mode must retain global sound automation from HOME's SPLIT and GENERATOR pages.
+# SLICES stays the focused performance lane; the global setting moves are still stored for EDIT's AUTOMATION track.
+wait 2600
+tap EDIT
+wait 150
+press SEL
+turn SELECT -1 10
+wait 50
+release SEL
+expect ed_rec 1
+# Normalize REC setup, then select FOCUS rather than ALL.
+turn K3 -10 10
+turn K3 1 10
+wait 50
+tap REC
+wait 50
+tap PLAY
+wait 250
+expect rec_on 1
+# Change split settings and generator settings while the take is recording.
+tap HOME
+wait 100
+turn SELECT 1 10
+wait 100
+expect page 10
+turn K1 1 10
+wait 100
+turn SELECT 1 10
+wait 100
+expect page 1
+turn K1 1 10
+wait 500
+tap REC
+wait 100
+expect rec_on 0
+expect pat_evs > 3
+# The captured setting events belong to EDIT's AUTOMATION lane.
+tap EDIT
+wait 150
+tap EDIT
+wait 80
+tap EDIT
+wait 80
+expect ed_lvl 2
+turn SELECT 1 10
+wait 80
+expect ed_focus 3
+shot rec_focus_global_automation.png
