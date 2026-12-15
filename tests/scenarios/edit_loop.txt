@@ -1,0 +1,156 @@
+# CHOPPAH: SESSION's loops by the white keys (docs/PRD_TAKE_EDITOR.md 4.1, TE-11): a key held loops what it stands for
+# at the zoom: 128 bars the pattern, 64 / 32 / 16 bars 4 / 2 / 1 bars of one. SELECT turned while it is held nudges the
+# loop a bar; held again it lets go at the loop's edge and the pattern plays on. 160 BPM: a bar is 1.5 s.
+# loop_pat / loop_lo / loop_bars: the loop; play_bar: the pattern's bar playing.
+wait 2600
+tap EDIT
+wait 100
+# P1 four bars long, a hit on each bar
+tap EDIT
+wait 50
+turn K1 1 10
+wait 50
+expect ed_pat_bars 4
+turn ALGO 1 10
+wait 50
+tapkey w0
+wait 50
+tapkey w8
+wait 50
+turn ALGO -1 10
+wait 50
+press SEL
+tap EDIT
+release SEL
+wait 50
+expect ed_lvl 0
+# 16 bars: a key a bar. Playing, bar 3 held: round and round bar 3, from the next bar line
+turn ALGO 3 10
+wait 50
+expect ed_zoom 3
+tap PLAY
+wait 300
+expect play_bar 0
+key w2 down
+wait 400
+expect loop_pat -1
+wait 200
+expect loop_pat 0
+expect loop_lo 2
+expect loop_bars 1
+expect ed_queued 0
+key w2 up
+wait 800
+expect play_bar 2
+expect ed_queued -1
+shot el_bar3.png
+leds
+wait 1500
+expect play_bar 2
+wait 1500
+expect play_bar 2
+# nudged while held: a bar later, then two earlier
+key w2 down
+wait 100
+turn SELECT 1 10
+wait 100
+expect loop_lo 3
+expect loop_bars 1
+expect ed_focus 2
+wait 700
+expect loop_pat 0
+key w2 up
+wait 1500
+expect play_bar 3
+key w3 down
+wait 100
+turn SELECT -2 10
+wait 100
+key w3 up
+expect loop_lo 1
+wait 100
+expect play_bar 1
+wait 1500
+expect play_bar 1
+# past the ends it stops at them
+key w1 down
+turn SELECT 9 10
+wait 50
+expect loop_lo 3
+turn SELECT -9 10
+wait 50
+expect loop_lo 0
+key w1 up
+wait 1600
+expect play_bar 0
+# 32 bars: a key two bars; the second key, bars 3-4
+turn ALGO -1 10
+wait 50
+key w1 down
+wait 600
+key w1 up
+expect loop_lo 2
+expect loop_bars 2
+shot el_32.png
+wait 1600
+expect loop_pat 0
+leds
+wait 3000
+expect loop_pat 0
+# held again: let go at the edge, the pattern (and the route) plays on
+key w1 down
+wait 600
+key w1 up
+wait 100
+wait 3000
+expect loop_pat -1
+expect pattern 1
+# an empty key past the pattern's end: said, no loop
+tap PLAY
+wait 200
+expect playing 0
+key w2 down
+wait 600
+key w2 up
+expect loop_pat -1
+# stopped: held, the loop waits for PLAY and starts on its first bar
+key w1 down
+wait 600
+key w1 up
+expect loop_pat 0
+expect loop_lo 2
+tap PLAY
+wait 200
+expect play_bar 2
+expect pattern 0
+wait 3000
+expect play_bar 2
+# K3 takes over from the key's length (2 BARS > 4 BARS, what is left of the pattern)
+turn K3 -1 10
+wait 50
+expect loop_bars 1
+expect loop_pat 0
+tap PLAY
+wait 200
+expect loop_pat -1
+# 128 bars: a pattern, as before
+turn ALGO -2 10
+wait 50
+expect ed_zoom 0
+tap PLAY
+wait 200
+key w0 down
+wait 600
+key w0 up
+expect loop_pat 0
+expect loop_lo 0
+wait 1400
+key w4 down
+wait 50
+expect ed_queued 4
+key w4 up
+wait 1600
+expect pattern 4
+expect loop_pat -1
+tap PLAY
+wait 200

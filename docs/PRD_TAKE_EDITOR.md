@@ -20,11 +20,11 @@
 
 | Control | Job on EDIT |
 | --- | --- |
-| **SELECT** | At overview zoom, **walks the menu items** (REC, P1, P2 … and bars/16ths at their full-item views). Once zoom opens a pattern timeline (or adds detail inside PATTERN/BAR), SELECT selects the next event in the focused track and centers it in view. The footer shows `SEL NAV` or `SEL EDIT`; SEL + SELECT still changes track focus |
+| **SELECT** | At overview zoom, **walks the menu items** (REC, P1, P2 … and bars/16ths at their full-item views). Once zoom opens a pattern timeline (or adds detail inside PATTERN/BAR), SELECT selects the next event in the focused track; the view moves in pages of the zoom's span (15 Dec 2026, it centred the event before), so a white key keeps its column. The footer shows `SEL NAV` or `SEL EDIT`; SEL + SELECT still changes track focus |
 | **SEL + SELECT** | **The lane in focus:** ALL → HITS → PADS → LAYER → MOVES. The focused lane is drawn big, the others shrink to a line (the accordion). It also decides what EVENT walks and what an overdub records |
 | **EDIT** | **Zoom in** to the item SELECT is on (SESSION → PATTERN → BAR → EVENT, then round to SESSION, as a page button again goes to its next part). The breadcrumb under the title shows where you are: `SESSION > P2 > BAR 1 > HIT 4/9` |
 | **SEL + EDIT** | **Zoom out** one level |
-| **White keys** | SESSION: stopped, select P1–P16 (jump to that slot's first bar); playing, tap to queue/cancel a pattern, hold to latch/exit its loop; SEL + key adds/removes a custom-chain pattern. PATTERN bars 1–8, BAR the 16ths (each column right above its key). EVENT on a hit: **a white key swaps the hit's slice** (and plays it) |
+| **White keys** | **A key is a 16th of what the view shows**, its column on the screen right above it (the zoom decides, not the level). 128 bars: P1–P16 (stopped, picked; playing, tap to queue/cancel). 64 / 32 / 16 bars: 4 / 2 / 1 bars a key. **Held, a key loops its bars** at any of these (§4.1). SEL + key adds/removes the key's pattern in the custom chain. Inside a pattern: 8 bars, half a bar a key; 4 bars, a beat; 2 bars, an 8th; 1 bar, a 16th; closer, finer. **SEL NAV**: a key picks the place. **SEL EDIT**, SLICES: an empty place gets a slice (the one used last, a 16th long or the key's part if shorter); a filled one is picked and heard (stopped), and its slice is the next one put in; the picked one pressed again goes. **SEL + key** picks the place without adding or removing. FX PADS / AUTOMATION: picks, and removes the picked one; nothing added. **LEDs**: lit where the open track has something, the place picked dim (blinking on a slice), the playhead flipped. Armed or recording, the keys play the slices |
 | **K1–K4** | With an event selected, show its edit menu: slice/pad, nudge, length, velocity/value; **SEL + K4** deletes or copies. An empty event slot offers ADD HIT |
 | Black keys | The pads, as on every page. EVENT on a pad: SEL + black key swaps the pad |
 | **PLAY** | Plays the session from the start of the item selected (its pattern). **SEL + PLAY loops the selection** (the pattern or the bar), to listen while you edit |
@@ -60,7 +60,7 @@ Waveforms in one colour; only what changes is redrawn (selection, playhead, the 
 
 ### 4.1 SESSION — the whole recording
 
-SESSION is a 128-bar timeline: 16 fixed eight-bar pattern slots. A 1/2/4-bar pattern leaves its unused slot remainder blank; empty slots reserve their position. SELECT walks absolute bars **1–128**, with **REC** (the recording setup, §5.1) immediately before bar 1. White keys still select P1–P16 and jump to each slot's first bar. EDIT on REC opens its settings; on a pattern zooms into it. ALGORITHM zooms the overview from 128 to 64, 32 and 16 bars; the 16-bar level is eight page-aligned windows.
+SESSION is a 128-bar timeline: 16 fixed eight-bar pattern slots. A 1/2/4-bar pattern leaves its unused slot remainder blank; empty slots reserve their position. SELECT walks absolute bars **1–128**, with **REC** (the recording setup, §5.1) immediately before bar 1. White keys select P1–P16 at 128 bars, then 4, 2 and 1 bars a key (§2). EDIT on REC opens its settings; on a pattern zooms into it. ALGORITHM zooms the overview from 128 to 64, 32 and 16 bars; the 16-bar level is eight page-aligned windows.
 
 | K1 LAUNCH | K2 ROUTE | K3 LOOP | K4 FX |
 | --- | --- | --- | --- |
@@ -68,7 +68,17 @@ SESSION is a 128-bar timeline: 16 fixed eight-bar pattern slots. A 1/2/4-bar pat
 
 **SEL + K3** cycles COPY, CLEAR TRACK, CLEAR PATTERN and CLEAR SESSION; **SEL + K4** runs the displayed tool. While stopped, keys 1–16 select P1–P16.
 While playing, tap another pattern to queue it for the next launch point; tap it again to cancel. Hold a queued key to
-latch that pattern as a loop. Hold the loop key again to leave at its next loop edge. The active pattern key is solid,
+latch that pattern as a loop. Hold the loop key again to leave at its next loop edge.
+
+**A key held loops what it stands for at the zoom** (TE-11, 15 Dec 2026): 128 bars the pattern (K3's LOOP of it), 64 / 32 / 16
+bars 4 / 2 / 1 bars of one (a pattern's end cuts it short). It comes in at LAUNCH's point, or goes round at once when the
+playhead is in it; stopped, PLAY starts on its first bar. **SELECT turned while the key is held nudges the loop** a bar
+earlier or later inside its pattern. Held again: from 128 bars it leaves at its edge for the route; a part of a pattern
+plays on from its edge to the pattern's end. Holding another key moves the loop there. K3 takes over the length. The
+loop is an amber line over its bars, its keys lit. At its edge what is held is let go, and the pattern's knob moves
+before its first bar are in force. The break under it keeps its own two bars.
+
+ The active pattern key is solid,
 the pending key flashes, and recorded or custom-chain patterns glow dimly. Hold SEL and tap keys to build a custom chain
 in tap order; tap a chain member again to remove it. Chain positions appear in pattern headers. ORDER advances through
 P1–P16, LINKS follows each pattern's saved NEXT destination, and CHAIN follows the custom order. The loop length is
@@ -96,7 +106,7 @@ SELECT walks to the bar's next event (only in the lane in focus); the overview a
 
 | Event | K1 | K2 | K3 | K4 | SEL + K4 |
 | --- | --- | --- | --- | --- | --- |
-| Hit | SLICE (or a white key) | NUDGE (SEL + K2: snap to the 16th) | LENGTH (held) | VELOCITY | Left: delete · right: copy to the next 16th |
+| Hit | SLICE | NUDGE (SEL + K2: snap to the 16th) | LENGTH (held) | VELOCITY | Left: delete · right: copy to the next 16th |
 | Pad | PAD (or SEL + black key) | NUDGE | LENGTH | — | as hit |
 | Layer | SOUND | NUDGE | LENGTH | VELOCITY | as hit |
 | Move | — | SHIFT | — | VALUE (the whole move up / down) | Left: delete the move in this bar · right: copy to the next bar |
@@ -164,6 +174,8 @@ The requirements below describe a possible future MIDI playback feature. They ar
 | TE-06 | Undo / redo of edits, tools and overdub passes | P1 |
 | TE-07 | SEQ's TAKE and HITS lanes removed; the Quick Start's MATHCORE steps (10–13) rewritten for the editor | P0 |
 | TE-08 | Host scenarios: record from the panel and from MIDI, overdub MERGE and REPLACE, punch a bar, edit a hit / pad / move, MIDI out compared with what went in; screenshots of every level | P0 |
+| TE-10 | The white keys follow the zoom on every level (§2, 15 Dec 2026): a key a 16th of the view; in SEL EDIT slices added, picked and removed with them; the LEDs show where they are | P0 |
+| TE-11 | SESSION: a white key held loops its bars at every zoom, SELECT nudges the loop a bar while it is held (§4.1, 15 Dec 2026) | P0 |
 
 ## 8. Decided (6 Dec 2026)
 
@@ -231,12 +243,12 @@ Flash and RAM come back (the release notes say how much); the editor is paid for
 
 This section supersedes the stacked-lane layout and focus control in §§2–3. EDIT keeps its SESSION → PATTERN → BAR → EVENT zoom levels and three content views in fixed order: FX, SLICES and AUTOMATION. FX and AUTOMATION are event streams, not piano-roll parameter tracks.
 
-At SESSION, show the full **128-bar timeline** by default: 16 fixed pattern slots, each reserving eight session bars. A pattern configured for 1, 2 or 4 bars plays only that duration; the remainder of its eight-bar slot is blank. An empty pattern slot also reserves its position, so later patterns never slide. The overview contains SLICES, FX and AUTOMATION activity rows, omitting any track with no recorded events. FX and AUTOMATION each occupy one shared row; event color and compact labels identify the individual pad or parameter. SELECT walks absolute session bars 1–128 (REC remains immediately before bar 1); white keys retain their pattern-selection job and jump to the selected pattern's slot start. ALGORITHM zooms from 128 to 64, 32 and 16 bars; the 16-bar view is eight page-aligned windows. EDIT zooms into the selected content view. Draw a guide at every bar and a stronger boundary at each pattern slot; do not draw horizontal track gridlines or beat subdivisions in this overview.
+At SESSION, show the full **128-bar timeline** by default: 16 fixed pattern slots, each reserving eight session bars. A pattern configured for 1, 2 or 4 bars plays only that duration; the remainder of its eight-bar slot is blank. An empty pattern slot also reserves its position, so later patterns never slide. The overview contains SLICES, FX and AUTOMATION activity rows, omitting any track with no recorded events. FX and AUTOMATION each occupy one shared row; event color and compact labels identify the individual pad or parameter. SELECT walks absolute session bars 1–128 (REC remains immediately before bar 1); white keys are the view's sixteen parts (§2): the patterns at 128 bars, 4, 2 and 1 bars a key closer in. ALGORITHM zooms from 128 to 64, 32 and 16 bars; the 16-bar view is eight page-aligned windows. EDIT zooms into the selected content view. Draw a guide at every bar and a stronger boundary at each pattern slot; do not draw horizontal track gridlines or beat subdivisions in this overview.
 
 1. **FX** at the top. All effect-pad events share one time lane. Each event is a compact labeled block; overlapping/held events stack only as needed in temporary subrows. No permanent row is reserved for each effect or pad.
 2. **SLICES** in the middle. The time grid follows slice order from bottom to top. It shows Slice Map role labels (KICK, SNARE, HAT, PERC; compact initials when a slice has multiple roles), never slice numbers; an unassigned slice's label stays empty. Labels and row colors follow the active break's Slice Map and refresh when a recorded break change takes effect. In stopped views, slices without events in the visible window fold away so the remaining slice waveforms and event blocks can grow vertically. An empty view keeps all 16 slices available. The playhead moves across time during playback.
 3. **AUTOMATION** at the bottom. Break, tempo, FX, pad, slice, filter, generator, layer and other changes share one time lane. Each event carries a compact parameter-family label and its own color; simultaneous or overlapping events stack in temporary subrows. There are no permanent parameter rows.
 
-The selected content view opens its body and the other headers compress around it. Its grid fills the body; the navigation line carries the absolute session bar at overview zoom and the selected pattern, bar, step and event at closer levels. Pattern headers show P1–P16; the 16-bar zoom also labels each bar and the page. **SEL + SELECT** cycles the open content view. At SESSION overview zoom, SELECT walks bars 1–128; at timeline zoom, SELECT walks events in the focused view and recenters the viewport. K4 defaults to **CLEAR TRACK**. Its tool menu also offers **CLEAR PATTERN** and **CLEAR SESSION**; **SEL + K3** cycles the displayed tool and **SEL + K4** runs it. CLEAR SESSION removes recordings from all 16 patterns. Track clears remove the selected content view's events from the current pattern.
+The selected content view opens its body and the other headers compress around it. Its grid fills the body; the navigation line carries the absolute session bar at overview zoom and the selected pattern, bar, step and event at closer levels. Pattern headers show P1–P16; the 16-bar zoom also labels each bar and the page. **SEL + SELECT** cycles the open content view. At SESSION overview zoom, SELECT walks bars 1–128; at timeline zoom, SELECT walks events in the focused view, the viewport turning to the page the event is on. K4 defaults to **CLEAR TRACK**. Its tool menu also offers **CLEAR PATTERN** and **CLEAR SESSION**; **SEL + K3** cycles the displayed tool and **SEL + K4** runs it. CLEAR SESSION removes recordings from all 16 patterns. Track clears remove the selected content view's events from the current pattern.
 
 **Presentation-only constraint:** the recorder event model, event timestamps, paired note/pad releases, playback ordering, overdub/punch behavior, save format and existing take compatibility remain unchanged.

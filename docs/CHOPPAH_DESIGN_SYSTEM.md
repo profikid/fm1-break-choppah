@@ -170,7 +170,7 @@ When a feature or module is OFF, every knob that controls that feature must be v
 
 ### 3.2 SELECT, ALGORITHM, PRESETS and page buttons
 
-- **SELECT** walks the current page's menu, accordion sections and items. It stops at the ends; it does not wrap unexpectedly. On EDIT, SELECT navigates session items at overview zoom; once the selected pattern timeline is open, it selects the next event in the focused track and recenters the view. The footer identifies `SEL NAV` / `SEL EDIT`.
+- **SELECT** walks the current page's menu, accordion sections and items. It stops at the ends; it does not wrap unexpectedly. On EDIT, SELECT navigates session items at overview zoom; once the selected pattern timeline is open, it selects the next event in the focused track, the view turning to that event's page. The footer identifies `SEL NAV` / `SEL EDIT`.
 - **ALGORITHM** changes to the next / previous break on every page except EDIT, where it zooms the session timeline through SUPERZOOM. SUPERZOOM removes header, tabs and effect pads, leaving the full-screen editor and compact knob labels. Break changes are quantised to the next bar while playing and immediate while stopped; the selected break is identified in the header. While the **SCRATCH effect pad** is held outside EDIT, ALGORITHM temporarily becomes the scratch jog instead.
 - Tempo is set on the dedicated **TAP page**. When the shared header is shown, the current numeric tempo stays visible at its top right, labeled **BPM** or **EXT** when an outside clock owns it.
 - **PRESETS** never changes the break. It retains the page task: FX type / shape, route IN AT, or pattern selection; with SEL held it selects the pattern, except on ARP where it selects the shown effect, loop or shot.
@@ -189,7 +189,7 @@ When a feature or module is OFF, every knob that controls that feature must be v
 
 ### 3.4 White keys and black keys
 
-- White keys are the primary slice-performance surface except in explicitly documented contexts such as SEQ, EDIT navigation or TAP.
+- White keys are the primary slice-performance surface except in explicitly documented contexts such as SEQ, EDIT or TAP. On EDIT the sixteen keys are always the sixteen parts of what the view shows, at every zoom; their LEDs show where the open track has events.
 - Holding a white key may expose that slice's loop controls; FX + held white key exposes its slice effect controls. The display must clearly identify which layer is active.
 - Black keys are performance pads / pack-mapped performance actions. ARP gives them their dedicated page behaviour; pack mappings may supply loops or one-shots.
 - A tap, hold, latch and release are distinct gestures. Their behaviour and visual state must be consistent across pages.
@@ -286,6 +286,8 @@ LINK has no K1–K4 actions. Discovery does not auto-connect; the sender selects
 Purpose: edit what was recorded, at the appropriate level of detail.
 
 Levels: **SESSION → PATTERN → BAR → EVENT**. SELECT walks items; EDIT zooms in/out; SEL + SELECT changes lane focus.
+
+White keys: a key is a 16th of the view, its column on screen (128 bars: P1–P16; one bar: the 16ths). `SEL NAV`: pick the place. `SEL EDIT`: put a slice on an empty place, pick a filled one, remove the picked one by pressing it again (the first press on a slice never removes it); SEL + key only picks. SESSION, 128 to 16 bars: a key held loops its bars; SELECT turned while it is held nudges that loop instead of changing the track.
 
 The knob map is level- and event-specific; see [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md). SESSION K3 is intentionally unassigned in the current firmware. MIDI session playback output remains future scope in that PRD and must not be presented as a working control until implemented and tested. Do not flatten the editor into one universal four-knob map.
 

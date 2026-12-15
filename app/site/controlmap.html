@@ -209,8 +209,8 @@
       { n: "EVENT PAD", k: ["PAD", "NUDGE", "LENGTH", ""], strip: "THE BAR · THE SELECTED PAD EVENT", note: "lane focus: PADS" },
       { n: "EVENT LAYER", k: ["SOUND", "NUDGE", "LENGTH", "VELOCITY"], strip: "THE BAR · THE SELECTED LAYER EVENT", note: "lane focus: LAYER" },
       { n: "EVENT MOVE", k: ["", "SHIFT", "", "VALUE"], strip: "THE BAR · THE SELECTED AUTOMATION EVENT", note: "lane focus: MOVES · K1 and K3 are unassigned" } ],
-      algo: "The level's items · SEL + SELECT: lane focus (ALL, HITS, PADS, LAYER, MOVES)", presets: "Pattern", keys: "slices",
-      notes: [["White keys", "Jump to a pattern, a bar, a 16th; on a hit, its slice"], ["SEL + SELECT", "The lane in focus"], ["EDIT · SEL + EDIT", "Zoom in · zoom out"], ["REC · SEL + REC", "Record · punch the selected bar or pattern"], ["MIDI 48–63", "Recorded at their velocity"], ["MIDI 36 · 38 · 42 · 39", "A kick, snare, hat, perc slice (the Slice Map)"]] },
+      algo: "The level's items · SEL + SELECT: lane focus (ALL, HITS, PADS, LAYER, MOVES)", presets: "Pattern", keys: "view",
+      notes: [["White keys", "The sixteen parts of the view: patterns at 128 bars, 16ths in a bar; in SEL EDIT they add, pick and remove slices"], ["White key held (SESSION)", "Loops its bars: a pattern, 4, 2 or 1 bars by the zoom; turn SELECT to nudge the loop a bar; hold again to let go"], ["SEL + white key", "128–16 bars: the custom chain; closer: go to the place only"], ["SEL + SELECT", "The lane in focus"], ["EDIT · SEL + EDIT", "Zoom in · zoom out"], ["REC · SEL + REC", "Record · punch the selected bar or pattern"], ["MIDI 48–63", "Recorded at their velocity"], ["MIDI 36 · 38 · 42 · 39", "A kick, snare, hat, perc slice (the Slice Map)"]] },
     { id: "lfo", btn: "LFO", name: "MIXER", sub: "Levels, source routing and groove", again: "SELECT walks sections and route rows; LFO cycles sections", subs: [
       { n: "LEVELS", k: ["BREAK", "LOOPS", "SHOTS", ""], strip: "SOURCE LEVELS · MASTER OUT", note: "K1 BREAK, K2 LOOPS, K3 SHOTS; K4 inactive" },
       { n: "ROUTE SOURCE", k: ["LEVEL", "WET", "SEND", "DJ"], strip: "BREAK / LOOPS / SHOTS · SIX-SLOT ROUTE", note: "SELECT picks source; PRESETS sets IN AT; SEL + K1–K4 edits the selected route" },
@@ -267,11 +267,11 @@
     let h = "";
     for (let i = 0; i < 16; i++) {
       const lit = p.keys === "taps" ? true : steps ? (sub >= 2 && i % 4 === 0) : i === 4;
-      h += '<div class="wk' + (lit ? " lit" : "") + '" style="left:calc(' + i + ' * 100% / 16 + 1px)">' + (steps ? i + 1 : "S" + (i + 1)) + "</div>";
+      h += '<div class="wk' + (lit ? " lit" : "") + '" style="left:calc(' + i + ' * 100% / 16 + 1px)">' + (steps || p.keys === "view" ? i + 1 : "S" + (i + 1)) + "</div>";
     }
     [0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 14].forEach((g, j) => { h += '<div class="bk" style="left:calc(' + (g + 1) + ' * 100% / 16 - 100% / 16 * .31)">' + PADS[j] + "</div>"; });
     $("kbd").innerHTML = h;
-    $("keyrole").innerHTML = "<span>White keys: <b>" + (p.keys === "taps" ? "EVERY KEY TAPS THE TEMPO" : steps ? (sub < 2 ? "PICK THE STEP TO EDIT" : "THIS LANE'S 16 STEPS") : "SLICES 1–16 (hold to loop)") +
+    $("keyrole").innerHTML = "<span>White keys: <b>" + (p.keys === "taps" ? "EVERY KEY TAPS THE TEMPO" : p.keys === "view" ? "A 16TH OF THE VIEW EACH" : steps ? (sub < 2 ? "PICK THE STEP TO EDIT" : "THIS LANE'S 16 STEPS") : "SLICES 1–16 (hold to loop)") +
       "</b></span><span>Black keys: <b>" + (p.black === "fx" ? "EFFECTS (held; SEL + key: hold on)" : "PADS (momentary, any page)") + "</b></span>";
     $("notes").innerHTML = p.notes.map(([a, b]) => '<div class="note"><span>' + a + "</span>" + b + "</div>").join("") ||
       '<div class="note"><span>No combinations</span>Only the controls every page shares.</div>';

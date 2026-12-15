@@ -488,7 +488,7 @@ once the view is at one bar or closer. Each waveform uses a bright complementary
 stays distinct from both the fill and the black grid. The playhead stays in view when the active pattern is playing. On every other
 page ALGORITHM keeps its break-selection job.
 
-At SESSION overview zoom, SELECT stays in **SEL NAV** and walks absolute bars 1–128; REC is immediately before bar 1. White keys still select P1–P16 and jump to the start of that pattern's eight-bar slot. Once the view zooms past a full pattern, SELECT changes to **SEL EDIT**: it selects the next event in the focused track and centers that event in the viewport. The same mode applies when zooming deeper inside PATTERN or BAR; zoom back to a full-item view
+At SESSION overview zoom, SELECT stays in **SEL NAV** and walks absolute bars 1–128; REC is immediately before bar 1. Once the view zooms past a full pattern, SELECT changes to **SEL EDIT**: it selects the next event in the focused track, and the view turns to the page that event is on. The same mode applies when zooming deeper inside PATTERN or BAR; zoom back to a full-item view
 to restore navigation. The selected event is highlighted and named in the breadcrumb. K1–K4 show its edit menu
 (slice/pad, nudge, length, velocity/value); SEL + K4 deletes or copies it. Empty focused tracks offer ADD HIT.
 
@@ -496,15 +496,47 @@ to restore navigation. The selected event is highlighted and named in the breadc
 ![EDIT SESSION: zoomed timeline layout reference](img/edit-zoom-4-patterns.png "EDIT: TIMELINE ZOOM")
 ![EDIT SESSION: selected pattern with SEL NAV](img/edit-zoom-pattern.png "EDIT: PATTERN NAVIGATION")
 ![EDIT EVENT: selected waveform with the contextual edit menu](img/edit-zoom-event.png "EDIT: EVENT SELECTED")
-![EDIT EVENT: viewport recentered on the next selected waveform](img/edit-zoom-event-follow.png "EDIT: EVENT FOLLOW")
+![EDIT EVENT: the next selected waveform](img/edit-zoom-event-follow.png "EDIT: EVENT FOLLOW")
 ![EDIT SLICES: close timeline with slice waveforms](img/edit-zoom-waveform.png "EDIT: WAVEFORM DETAIL")
 ![EDIT SUPERZOOM: multiple slice waveforms in the full-screen timeline above compact knob labels](img/edit-zoom-super.png "EDIT: SUPERZOOM")
 
-While stopped, white keys 1–16 select P1–P16. While playing, tap another pattern to queue its launch; tap that flashing
-pattern again to cancel. Hold a queued pattern to latch it as a loop. Hold the looping pattern again to leave the loop
-at its next edge and continue through the route. The active pattern key stays lit, the queued key flashes, and patterns
-with recordings or a place in a custom chain glow dimly. Hold SEL and tap white keys to add them to a custom chain in
+#### The white keys on EDIT
+
+**The sixteen white keys are the sixteen parts of what you see**, each key under its column, so what a key is follows
+the zoom:
+
+| The view | One white key |
+| --- | --- |
+| 128 bars | a pattern, P1–P16 |
+| 64 · 32 · 16 bars | 4 bars · 2 bars · 1 bar |
+| a pattern of 8 · 4 · 2 bars | half a bar · a beat · an 8th |
+| 1 bar (and BAR, EVENT) | a 16th |
+| closer | a 32nd, a 64th ... |
+
+In **SEL NAV** a key picks the place. In **SEL EDIT**, with SLICES open, the keys write the beat: an empty place gets a
+slice, the one you used last; on a place with a slice, the first press picks it (stopped, you hear it, and it becomes
+the slice the next empty place gets), a second press takes it out, and a third puts it back. **SEL + key** goes to a
+place without adding or removing. K1 changes the picked hit's slice. On FX PADS and AUTOMATION the keys pick and remove, but add
+nothing.
+
+The lights show where the slices are: lit, a slice starts there; dim, the place picked (blinking when it has a slice);
+playing, the playhead runs through them. When you arm REC the white keys play the slices again.
+
+![EDIT: one bar, a white key a 16th, slices put in with the keys](img/screen-edit-keys.png "EDIT: THE WHITE KEYS")
+
+At 128 bars, while stopped, white keys 1–16 select P1–P16. While playing, tap another pattern to queue its launch; tap that flashing
+pattern again to cancel. The active pattern key stays lit, the queued key flashes, and patterns
+with recordings or a place in a custom chain glow dimly. From 128 to 16 bars, hold SEL and tap white keys to add their patterns to a custom chain in
 order; tap a marked pattern again to remove it. Chain positions appear in the pattern headers.
+
+**Hold a white key and its bars loop**, as much as the key stands for at that zoom: the pattern at 128 bars, then 4, 2
+or 1 bars of it at 64, 32 and 16. The loop comes in where LAUNCH says, or goes round straight away when the playhead is
+already in it; an amber line marks its bars and their keys stay lit. **Keep the key held and turn SELECT to nudge the
+loop** a bar earlier or later in its pattern. Hold another key to move the loop there, or the same key again to let go
+at the loop's edge. Stopped, a held key sets the loop up and PLAY starts on its first bar. K3 LOOP changes the length;
+at 128 bars it is how much of the pattern a held key loops. The break itself keeps running its own two bars under the loop.
+
+![EDIT: bars 3 and 4 looping at 32 bars](img/screen-edit-loop.png "EDIT: A LOOP FROM A HELD KEY")
 
 Zoom levels are **SESSION** (128 bars) > **PATTERN** (the selected slot's configured bars) > **BAR** (its 16ths) > **EVENT** (one recorded event). At those
 closer levels, **FX** and **AUTOMATION** each use one shared event lane: effect-pad events and parameter changes are
@@ -528,7 +560,7 @@ recorded break change takes effect. EDIT zooms in and SEL + EDIT zooms out. **SE
 | PATTERN | BARS: 1, 2, 4, 8 | NEXT | QUANT | TOOLS: DOUBLE, CLEAR TRACK, CLEAR PATTERN, BAKE QUANT, COPY; **SEL + K4** runs the selected tool |
 | BAR | SHIFT: its events earlier or later | – | **SEL + K3**: clear or copy the bar | – |
 | SESSION, REC item | SOURCE: BOTH, PANEL, MIDI | MODE: NEW, MERGE, REPLACE | LANES: ALL, FOCUS, SLICES, FX PADS, AUTOMATION | COUNT-IN: OFF, 1 BAR, 2 BARS |
-| EVENT, slice hit | SLICE (or a white key) | NUDGE | LENGTH | VELOCITY; **SEL + K4**: delete / copy |
+| EVENT, slice hit | SLICE | NUDGE | LENGTH | VELOCITY; **SEL + K4**: delete / copy |
 | EVENT, FX pad | PAD | NUDGE | LENGTH | **SEL + K4**: delete / copy |
 | EVENT, automation | PARAM | NUDGE | LENGTH when held | VALUE for a setting; **SEL + K4**: delete / copy |
 | EVENT, empty 16th | ADD HIT (the slice used last) | – | – | – |

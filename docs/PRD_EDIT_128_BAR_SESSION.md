@@ -17,7 +17,7 @@ The intended capacity is **16 fixed pattern slots × 8 timeline bars = 128 sessi
 - Every pattern slot reserves eight session bars. A 1/2/4-bar pattern plays only that many bars; its remaining slot area is visibly empty. Empty pattern slots remain empty but keep their reserved position.
 - Preserve ORDER, LINKS and custom CHAIN routing. Linear slot order is an editing coordinate only; it must not rewrite playback routing.
 - The default SESSION view is the full 128-bar overview. ALGORITHM zooms through 64, 32 and 16 bars; the 16-bar level is eight page-aligned windows. Zooming further opens the selected pattern's existing editor.
-- SELECT walks absolute session bars at overview zoom; REC remains immediately before bar 1. White keys retain their pattern-selection job and select the start of that pattern's eight-bar slot.
+- SELECT walks absolute session bars at overview zoom; REC remains immediately before bar 1. White keys are the view's sixteen parts (PRD_TAKE_EDITOR §2, TE-10, 15 Dec 2026): at 128 bars the patterns, then 4, 2 and 1 bars a key.
 - Show the current page, selected pattern, session bar, local bar and moving playhead within the 240×240 display.
 - SELECT navigates the selected pattern/bar at overview zoom. EDIT zooms into the selected pattern, then BAR and EVENT as today. SEL + EDIT zooms out.
 - ALGORITHM zoom remains available for timeline detail; it must not become an alternate pattern selector.

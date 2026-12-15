@@ -1,0 +1,218 @@
+# CHOPPAH: EDIT's white keys follow the zoom (docs/PRD_TAKE_EDITOR.md 2, TE-10): a key is a 16th of what the view shows,
+# its column on the screen. 128 bars: the sixteen patterns; 64, 32, 16 bars: 4, 2, 1 bars a key; in a pattern its beats,
+# 16ths and finer. SEL NAV: a key picks the place; SEL EDIT: an empty place gets a slice, a filled one is picked, pressed
+# again its slice goes. ed_lights: the keys lit or dim, bit 0 the first (where the slices are, and the place picked).
+#   app/build/host/choppah_host tests/scenarios/edit_keys.txt app/build/scenarios
+wait 2600
+tap EDIT
+wait 100
+expect page 4
+# 128 bars: a key a pattern
+expect ed_zoom 0
+tapkey w5
+wait 50
+expect ed_pat 5
+expect ed_session_bar 40
+expect pattern 5
+# 64 bars (bars 1-64 or 65-128): a key four bars
+turn ALGO 1 10
+wait 50
+expect ed_zoom 1
+tapkey w1
+wait 50
+expect ed_pat 0
+expect ed_session_bar 4
+tapkey w15
+wait 50
+expect ed_pat 7
+expect ed_session_bar 60
+shot ek_64.png
+leds
+# 32 bars (33-64): a key two bars
+turn ALGO 1 10
+wait 50
+tapkey w0
+wait 50
+expect ed_session_bar 32
+tapkey w3
+wait 50
+expect ed_session_bar 38
+# 16 bars (33-48): a key a bar
+turn ALGO 1 10
+wait 50
+expect ed_zoom 3
+tapkey w9
+wait 50
+expect ed_session_bar 41
+expect ed_pat 5
+shot ek_16.png
+# back to P1, four bars long
+turn ALGO -3 10
+wait 50
+tapkey w0
+wait 50
+expect pattern 0
+tap EDIT
+wait 50
+expect ed_lvl 1
+turn K1 1 10
+wait 50
+expect ed_pat_bars 4
+# PATTERN (SEL NAV), four bars: a key a beat; it only picks the place
+tapkey w6
+wait 50
+expect ed_bar 1
+expect ed_step 8
+expect ed_n 0
+expect ed_lights 64
+shot ek_pattern_nav.png
+press SEL
+tap EDIT
+release SEL
+wait 50
+# SESSION on one pattern's four bars (SEL NAV), then two bars (SEL EDIT): a key an 8th
+turn ALGO 4 10
+wait 50
+expect ed_zoom 4
+tapkey w0
+wait 50
+expect ed_place 0
+expect ed_n 0
+turn ALGO 1 10
+wait 50
+expect ed_zoom 5
+expect ed_on 0
+# an empty place gets the slice used last; its key lights
+tapkey w0
+wait 50
+expect ed_on 1
+expect ed_n 2
+expect ed_slice 0
+turn K1 4 10
+wait 50
+expect ed_slice 4
+tapkey w2
+wait 50
+tapkey w4
+wait 50
+tapkey w7
+wait 50
+tapkey w14
+wait 50
+expect ed_n 10
+expect ed_place 3360
+expect ed_lights 16533
+leds
+shot ek_2bars_added.png
+# SEL + key: the place alone, nothing put in
+press SEL
+wait 50
+shot ek_sel_help.png
+tapkey w9
+release SEL
+wait 50
+expect ed_n 10
+expect ed_on 0
+expect ed_place 2160
+expect ed_lights 17045
+shot ek_place_only.png
+# a filled one: picked first (nothing lost), pressed again its slice goes, pressed again it is back
+tapkey w7
+wait 50
+expect ed_n 10
+expect ed_on 1
+expect ed_place 1680
+tapkey w7
+wait 50
+expect ed_n 8
+expect ed_on 0
+expect ed_lights 16533
+shot ek_deleted.png
+tapkey w7
+wait 50
+expect ed_n 10
+expect ed_on 1
+# one bar: a key a 16th; the view stays on the place, in pages (bar 1)
+turn ALGO 1 10
+wait 50
+expect ed_zoom 6
+expect ed_lights 16657
+tapkey w3
+wait 50
+expect ed_step 3
+expect ed_n 12
+shot ek_1bar.png
+# half a bar (its first half): a key a 32nd, held as long as its part
+turn ALGO 1 10
+wait 50
+expect ed_lights 321
+tapkey w7
+wait 50
+expect ed_place 420
+expect ed_n 14
+shot ek_half_bar.png
+# closest (one 16th; SUPERZOOM): each key still its own part
+turn ALGO 4 10
+wait 50
+expect ed_place 420
+expect ed_on 1
+expect ed_lights 257
+tapkey w15
+wait 50
+expect ed_place 473
+expect ed_n 16
+shot ek_super.png
+tapkey w15
+wait 50
+expect ed_n 14
+# the other tracks: a key picks, adds nothing
+turn ALGO -5 10
+wait 50
+expect ed_zoom 6
+turn SELECT 1 10
+wait 50
+expect ed_focus 3
+expect ed_on 0
+tapkey w5
+wait 50
+expect ed_n 14
+expect ed_lights 32
+turn SELECT -1 10
+wait 50
+# BAR: a key a 16th (SEL NAV: picked, nothing added)
+turn ALGO -6 10
+wait 50
+tap EDIT
+wait 50
+tap EDIT
+wait 50
+expect ed_lvl 2
+tapkey w10
+wait 50
+expect ed_step 10
+expect ed_n 14
+shot ek_bar.png
+# EVENT: the 16ths too, added and picked there
+tap EDIT
+wait 50
+expect ed_lvl 3
+tapkey w10
+wait 50
+expect ed_on 1
+expect ed_n 16
+# playing: put in and taken out under the playhead, the pattern plays on
+tap PLAY
+wait 700
+tapkey w0
+wait 100
+tapkey w1
+wait 500
+expect playing 1
+shot ek_playing.png
+leds
+tapkey w1
+wait 600
+expect ed_n 16
+tap PLAY
+wait 200
+expect playing 0

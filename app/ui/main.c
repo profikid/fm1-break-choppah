@@ -800,7 +800,7 @@ static void draw_guide(void)
         switch (ed.lvl % ED_NLVL) {
         case ED_SESSION:
             a = "Browse sessions, patterns and takes.";
-            b = "SELECT focuses; labeled knobs edit.";
+            b = "Hold a white key: loop. SELECT nudges it.";
             break;
         case ED_PATTERN:
             a = "Arrange the selected pattern.";
@@ -808,11 +808,11 @@ static void draw_guide(void)
             break;
         case ED_BAR:
             a = "Edit events inside the selected bar.";
-            b = "SELECT picks events; knobs change them.";
+            b = "White keys pick its 16ths.";
             break;
         default:
-            a = "Change this event's timing and data.";
-            b = "K1-K4 edit; SELECT picks another event.";
+            a = "K1-K4 change this event.";
+            b = "White keys add, pick or remove slices.";
             break;
         }
         break;
@@ -1125,7 +1125,7 @@ static void input(void)
                     seq_key(i);
                 continue;
             }
-            if (ed_keys()) {                 /* EDIT: the level's items (recording: the slices, as everywhere) */
+            if (ed_keys()) {                 /* EDIT: the view's sixteen parts (recording: the slices, as everywhere) */
                 if (kdn >> WK[i] & 1u)
                     ed_key(i, 1, !!(btn & 1u << B_SEL));
                 if (kup >> WK[i] & 1u)
@@ -1543,12 +1543,14 @@ static void leds(void)
         b |= 1u << B_REC;
     if (set_dirty)
         b |= 1u << B_SAVE;
-    if (ed_keys()) {                     /* EDIT: the level's items */
-        uint32_t m = ed_lit();
-        for (i = 0; i < 16u; i++)
+    if (ed_keys()) {                     /* EDIT: the view's sixteen parts */
+        uint32_t dm, m = ed_lit(&dm);
+        for (i = 0; i < 16u; i++) {
             if (m >> i & 1u)
                 k |= 1u << WK[i];
-        white_dim |= ed_dim();
+            if (dm >> i & 1u)
+                white_dim |= 1u << WK[i];
+        }
     } else if (!slices_page()) {         /* a lane's page: its steps lit, the step playing flipped */
         uint32_t m = keys_lit(&st);
         for (i = 0; i < 16u; i++)
@@ -2044,10 +2046,10 @@ static void draw_help(void)
     } else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK) {
         left[8] = "SEL";
         right[8] = "CONNECT / APPROVE";
-    } else if (ui.page == PG_EDIT && ed.lvl == ED_SESSION) {
+    } else if (ui.page == PG_EDIT) {
         left[8] = "+ WHITE KEY";
-        right[8] = "ADD / REMOVE CHAIN";
-    } else if (ui.page == PG_EDIT || ui.page == PG_SEQ || ui.page == PG_TAP) {
+        right[8] = ed_overview() ? "ADD / REMOVE CHAIN" : "SELECT PLACE ONLY";
+    } else if (ui.page == PG_SEQ || ui.page == PG_TAP) {
         left[8] = "";
         right[8] = "";
     }
@@ -2345,8 +2347,8 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat(arp_kind == AK_PAD ? " FX SETS PAD TARGET." : " FX OPENS FX PAGE.");
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
             sp_cat(" SELECT CONNECTS OR APPROVES.");
-        else if (ui.page == PG_EDIT && ed.lvl == ED_SESSION)
-            sp_cat(" WHITE KEY ADDS OR REMOVES CHAIN.");
+        else if (ui.page == PG_EDIT)
+            sp_cat(ed_overview() ? " WHITE KEY ADDS OR REMOVES CHAIN." : " WHITE KEY SELECTS PLACE ONLY.");
         else
             sp_cat(" KEY RESET");
         for (i = 0; i < 4u; i++) {
@@ -3275,8 +3277,9 @@ int app_expect(const char *what, int *got)
                                     "fx_type", "fx5_mix", "fx6_mix", "bg_trig", "mpage", "rt_row", "rt_at", "rt_wet",
                                     "rt_send", "rt_dj", "x152", "out_db", "x154", "meter_sh",
                                     "midi_present", "midi_invalid", "midi_run", "midi_done", "midi_ev", "midi_recovered",
-                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom", "ed_pat_bars", "usb_host", "usb_rx"};
-    int v[177];
+                                    "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom", "ed_pat_bars", "usb_host", "usb_rx", "ed_lights", "ed_place", "ed_slice",
+                                    "loop_pat", "loop_lo", "loop_bars", "play_bar", "ed_queued"};
+    int v[185];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3485,6 +3488,17 @@ int app_expect(const char *what, int *got)
     v[174] = (int)pat_bars(ed.pat);
     v[175] = plat_usb_host_state();
     v[176] = (int)usb_midi_rx_count;
+    {                                    /* EDIT's white keys, lit or dim (a blink is one or the other) */
+        uint32_t dm, m = ed_lit(&dm);
+        v[177] = (int)(m | dm);
+    }
+    v[178] = (int)ed_place();
+    v[179] = ed.slice;
+    v[180] = ed.loop_pat;                /* SESSION's loop: its pattern (-1 none), first bar, bars; the bar playing */
+    v[181] = ed.loop_lo;
+    v[182] = ed.loop_pat < 0 ? 0 : (int)ed_loop_bars();
+    v[183] = ed_play_at() < 0 ? -1 : ed_play_at() / (int32_t)ED_BAR_T;
+    v[184] = ed.queued;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];
