@@ -3332,6 +3332,12 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("%s tempo %d.%02d BPM (%s..%s)\n", bad ? "FAIL" : "  ok", (int)(x100 / 100), (int)(x100 % 100), a, b);
         return 1;
     }
+    if (!strcmp(cmd, "seq_now")) {       /* the step and the slice sounding, for a script to compare (tests/stretch.sh) */
+        brk_status_t st;
+        brk_status_ctx(ch_engine, &st);
+        printf("seq %d %d\n", (int)st.steps, (int)st.slice);
+        return 1;
+    }
     if (!strcmp(cmd, "stretch_from") || !strcmp(cmd, "expect_stretch")) {   /* stretch_from, then expect_stretch LO HI
                                           * (tenths): how much longer than at its own speed the break lasted in between */
         static float pos0;

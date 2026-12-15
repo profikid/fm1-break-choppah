@@ -375,11 +375,14 @@ every page, covering the waveform while held; the waveform returns when DUB is r
 | FLT | Throws the DJ filter | Target (LP … HP) | Resonance | Speed | |
 | DUB | Throws the break into its own stereo dub delay; the echoes ring on. Its settings, line and tail are its own, whatever the FX chain holds | Preset (12, from CLASSIC DUB; `*` once edited) | Feedback (0–98 %) | Tone | Mix |
 
-**STRETCH.** Set HLF's K1 MODE to STRETCH, then hold HLF. The break gets longer and longer and keeps its pitch. K2 RATE is
-how much, 2× to 32×. K3 GRAIN is the size of the pieces it is made of, 10 to 80 ms: high rates get a robotic ring, and
-longer grains make it deeper and softer (KEEP LENGTH in GLOBAL > PITCH uses the same grains). K4 TIME is how long it
-takes to get to the RATE: OFF is at once, 1/16 to 2 BARS let the break slip away gradually, every doubling taking as long as
-the one before. All of them can be turned while you hold the pad; let go and the break plays on as it was.
+**STRETCH.** Set HLF's K1 MODE to STRETCH, then hold HLF. The break goes into slow motion and keeps its pitch: at 4×
+the loop takes four times as long, and goes round as ever. A white key held goes on looping its slice, just as slowly,
+and one pressed under the pad comes in as always. K2 RATE is how much, 2× to 32×. K3 GRAIN is the size of the pieces
+it is made of, 10 to 80 ms: high rates get a robotic ring, and longer grains make it deeper and softer (KEEP LENGTH in
+GLOBAL > PITCH uses the same grains). K4 TIME is how long it takes to get to the RATE: OFF is at once, 1/16 to 2 BARS
+let the break slip away gradually, every doubling taking as long as the one before. All of them can be turned while
+you hold the pad; let go and the break is back at its tempo, where it would have been. A pack's loops and the MIDI
+clock keep the tempo all along.
 
 The screen zooms out as the stretch grows. The white frame holds the break as it was, every frame round it is twice the
 stretch (X2, X4, X8 …), and the number at the top is the stretch you hear now.
