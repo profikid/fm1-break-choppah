@@ -125,9 +125,30 @@ shot stretch_grain80.png
 key b5 up
 wavstop
 wait 300
+# TIME's last, 4 BARS (6000 ms at 160): the same, four times as slowly
+key b5 down
+turn K4 9 10
+key b5 up
+wait 800
+key b5 down
+wait 1400
+stretch_from
+wait 200
+expect_stretch 21 27
+wait 1300
+stretch_from
+wait 200
+expect_stretch 52 66
+shot stretch_4bars.png
+wait 3300
+stretch_from
+wait 600
+expect_stretch 285 365
+key b5 up
+wait 300
 key b5 down
 turn K3 -10 10
-turn K4 -5 10
+turn K4 -9 10
 key b5 up
 wait 100
 turn K1 -6 20

@@ -181,7 +181,7 @@ typedef struct {
     uint8_t play_mode;                    /* PM_*: SONG follows the patterns and the session, PLAY the break and your hands alone */
     uint8_t play_rsv[3];
     /* (appended 15 Dec 2026: STRETCH's TIME; older saves: OFF, at its RATE at once, as it was) */
-    uint8_t stretch_time;                 /* STRETCH_TIME's index: OFF, 1/16 .. 2 BARS */
+    uint8_t stretch_time;                 /* STRETCH_TIME's index: OFF, 1/16 .. 4 BARS */
     uint8_t stretch_time_rsv[3];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
@@ -513,9 +513,9 @@ static const float SNAP_SL[SNAPS] = {0.0f, 0.125f, 0.25f, 0.5f, 1.0f, 2.0f, 4.0f
 static const char *const SNAP_NAME[SNAPS] = {"OFF", "1/8 SLICE", "1/4 SLICE", "1/2 SLICE", "1 SLICE", "2 SLICES",
                                              "4 SLICES"};
 static const char *const SNAP_SHORT[SNAPS] = {"OFF", "1/8 SL", "1/4 SL", "1/2 SL", "1 SL", "2 SL", "4 SL"};
-#define STRETCH_TIMES 7u                 /* STRETCH's TIME: from the press to its RATE, in 16ths */
-static const uint8_t STRETCH_TIME[STRETCH_TIMES] = {0u, 1u, 2u, 4u, 8u, 16u, 32u};
-static const char *const STRETCH_TIME_NAME[STRETCH_TIMES] = {"OFF", "1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS"};
+#define STRETCH_TIMES 8u                 /* STRETCH's TIME: from the press to its RATE, in 16ths */
+static const uint8_t STRETCH_TIME[STRETCH_TIMES] = {0u, 1u, 2u, 4u, 8u, 16u, 32u, 64u};
+static const char *const STRETCH_TIME_NAME[STRETCH_TIMES] = {"OFF", "1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS"};
 static uint32_t snap_index(void) { return set.snap && set.snap <= SNAPS ? set.snap - 1u : 4u; }
 
 static int8_t slot_pitch;                /* the break playing's own pitch and swing (its pack's), on top of the global ones */
