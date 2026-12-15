@@ -74,10 +74,22 @@ jobs:
           node after/tests/stretcher_capture/run.mjs after/app/build/emu captures/amen-after.png amen
           node after/tests/stretcher_capture/run.mjs before/app/build/emu captures/think-before.png think
           node after/tests/stretcher_capture/run.mjs after/app/build/emu captures/think-after.png think
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          for name in ("amen", "think"):
+              frames = []
+              for path in sorted(Path(f"captures/{name}-after-frames").glob("frame-*.png")):
+                  image = Image.open(path).convert("RGB").crop((661, 130, 1078, 547)).resize((240, 240), Image.Resampling.LANCZOS)
+                  frames.append(image.quantize(colors=32, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
+              if len(frames) != 8:
+                  raise SystemExit(f"{name}: expected 8 animation frames, got {len(frames)}")
+              frames[0].save(f"captures/stretcher-{name}.gif", save_all=True, append_images=frames[1:], duration=120, loop=0, optimize=True)
+          PY
 
       - uses: actions/upload-artifact@v4
         with:
-          name: stretcher-fx-pad-amen-think-before-after
-          path: captures/*.png
+          name: stretcher-fx-pad-amen-think-before-after-and-animation
+          path: captures
           if-no-files-found: error
           retention-days: 30
