@@ -6,43 +6,51 @@ Make physical LED feedback reinforce the currently available modifier combinatio
 
 ## Source-verified inventory
 
-| Modifier / gesture | Current behaviour found in source/manual | LED treatment | Status / plan |
+| Modifier / gesture | Existing action | Physical LED target | Implementation status |
 |---|---|---|---|
-| Hold SEL | Full-screen page-specific combination list and shifted K1–K4 labels (`draw_help`, `ui.help`) | Light the physical button targets for available SEL actions; preserve play/key/pad indicators | Implemented in this PR for confirmed button targets |
-| SEL + REC | Clear pattern / lane, or EDIT punch | REC LED is foreground-lit while SEL help is active, except in PLAY mode where the action is unavailable | Implemented |
-| SEL + ARP | Random pattern / contextual ARP operation | ARP LED foreground-lit | Implemented |
-| SEL + SAVE | Undo / redo | SAVE LED foreground-lit | Implemented |
-| SEL + LFO | A/B compare on FX and SEQ only | LFO LED foreground-lit only on FX / SEQ | Implemented |
-| SEL + ENV | Page guide | ENV LED foreground-lit | Implemented |
-| SEL + PLAY | SONG / PLAY mode switch | PLAY LED foreground-lit | Implemented |
-| SEL + FX | Slot bypass, open FX page, or held-key slice FX depending on context | FX LED foreground-lit only in those contexts | Implemented |
-| SEL + ALGORITHM | Break change / EDIT timeline zoom | No extra button LED assigned pending verification of the exact physical control mapping; do not guess an enum or light an unrelated control | Follow-up verification |
-| SEL + SELECT | Page menu / contextual item navigation | SELECT is a rotary control, not a confirmed individually addressable button LED | No separate button LED; screen continues to show the action |
-| SEL + PRESETS | Pattern selection or ARP target selection | PRESETS is contextual; its physical LED identity is not confirmed by the current button enum inventory | Follow-up verification |
-| SEL + white key | Reset key settings / contextual key operation | Key LEDs already communicate slice/step state; a full-key overlay risks masking useful performance state. Evaluate a restrained key-layer indication separately | Follow-up design |
-| ENV held | TAP tempo view; ENV + SELECT adjusts whole BPM, ENV + ALGORITHM fine BPM | Candidate for the same discoverability treatment, but only after confirming which encoder/button indicators are independently controllable | Follow-up |
-| HOME held in SPLIT | HOME + ALGORITHM changes the unlatched split half's break | Candidate for a contextual target LED; preserve the split's existing page indication | Follow-up |
-| FX held + white key | Held slice's FX context | Candidate key-layer feedback; avoid flooding all 16 key LEDs | Follow-up |
-| ARP held + black key | ARP-specific pad / loop / shot interaction | Black-key LEDs already indicate assigned/sounding targets; audit whether the held ARP modifier needs a distinct dim/mid layer | Follow-up |
+| Hold SEL | Opens the current page's combination map and shifted K1–K4 labels | SEL plus all applicable button targets | Implemented in PR #246 and this train |
+| SEL + REC | Clear pattern/lane or punch EDIT selection | REC; unavailable in PLAY mode outside SEQ | Implemented with correct PLAY/SEQ gating |
+| SEL + ARP | Randomize the break's slice assignment | ARP | Implemented |
+| SEL + SAVE | Undo / redo | SAVE | Implemented |
+| SEL + LFO | A/B compare; only supported on FX and SEQ | LFO only on FX / SEQ | Implemented |
+| SEL + ENV | Toggle the current page's feature guide | ENV | Implemented |
+| SEL + PLAY | Switch PLAY / SONG mode | PLAY | Implemented |
+| SEL + FX | On FX: bypass slot; ARP: open FX / set pad target; with white key: toggle loop / slice FX | FX only in those contexts | Implemented |
+| SEL + EDIT | Zoom out in EDIT | EDIT only while EDIT is active | Implemented; added to the help map |
+| SEL + white key | Reset the held key's loop or slice-FX settings | Held white key already has its normal slice/loop LED | No separate LED layer; existing key light identifies the target |
+| SEL + ALGORITHM | Break selection; EDIT timeline zoom | ALGORITHM is a rotary encoder, not a button LED | Screen help only; no physical LED exists on the target |
+| SEL + SELECT | Contextual page/menu navigation | SELECT is a rotary encoder | Screen help only |
+| SEL + PRESETS | Pattern / effect / ARP target selection | PRESETS is a rotary encoder | Screen help only |
+| Hold ENV | Temporary BPM view; SELECT adjusts whole BPM and ALGORITHM adjusts tenths | ENV is lit while held; both targets are rotary encoders | Implemented by existing ENV indicator; no target encoder LEDs available |
+| HOME + ALGORITHM on SPLIT | Change the unlatched half's break | HOME modifier is lit by the active HOME page; ALGORITHM is a rotary encoder | Existing HOME indication; no target encoder LED |
+| HOME + PLAY | Return transport to bar one | PLAY target while HOME is held | Implemented in this train |
+| Hold ARP on another page | Temporarily route white/black key performance through ARP | ARP modifier plus mapped black-key targets | Implemented in this train; mapped keys continue to use the normal ARP key-light renderer |
+| FX + white key | Toggle that key between loop and slice-FX control | FX while the key is held | Implemented in this train |
+| FX + SELECT on FX page | Move the focused slot along the chain | FX modifier; SELECT is rotary | Existing FX page indication; no target encoder LED |
+| OCT- + OCT+ | Reset pitch to zero | Both octave buttons are themselves the gesture | No separate target; both controls are physically held |
 
-## Implementation
+## Implementation details
 
-The SEL overlay is composed in the existing `leds()` pass in `app/ui/main.c`, after normal page / transport / REC / SAVE state is collected and before the platform LED write. It foreground-lights only source-confirmed button identifiers whose actions are present in the current help view:
+The LED map is composed in `leds()` in `app/ui/main.c`. It augments the existing button mask and leaves the platform's normal LED composition responsible for PLAY's green transport state, white-key slice/step state, black-key ARP state and dim/mid layers.
 
-- REC except in PLAY mode
-- ARP, SAVE, ENV and PLAY
-- LFO only on FX / SEQ
-- FX only when the held-key / FX / ARP help row describes an FX action
-- SEL itself while the help view is active
+This train adds:
+- context-correct SEL targets, including SEL + EDIT and the PLAY-mode exception for SEL + REC;
+- a separate help row for FX + held white key, without hiding KEY + SEL reset;
+- a live ARP indicator while ARP temporarily acts as a modifier on another page;
+- a live FX indicator for FX + held white key;
+- a PLAY target indicator while HOME is held for HOME + PLAY;
+- scenario screenshots for SEL + EDIT and HOME + PLAY.
 
-The overlay does not write hardware LEDs from the input handler, introduce timers, alter the audio path, or replace key/pad LED state. Existing transport green remains owned by the normal LED renderer.
+No encoder-ring LEDs are exposed through the current platform light API. ALGORITHM, SELECT and PRESETS are rotary controls, so pretending their targets can be illuminated would be misleading. The screen continues to name those actions.
 
-## Follow-up plan
+## Remaining hardware verification
 
-1. Verify the board/platform button map for ALGORITHM and PRESETS rather than infer physical identities from UI labels.
-2. Determine whether SELECT/encoders expose any independent indicator layer; if not, retain screen-only indication for rotary targets.
-3. Prototype modifier-specific target indication for ENV, HOME, FX and ARP. Use the existing normal/dim/mid LED layers and avoid flashing; never obscure slice, step, or pad state unnecessarily.
-4. Add regression coverage for page/context gating (especially LFO only on FX/SEQ and REC disabled in PLAY mode), plus a hardware smoke test on an FM-1.
+- Confirm the target LEDs are visibly distinct at normal stage brightness on an FM-1.
+- Confirm PLAY remains green during transport while HOME + PLAY is held.
+- Confirm the ARP and FX modifier indicators release immediately and restore the normal page LED map.
+- Confirm no LED layer masks slice, step, snare, or ARP key state.
+
+The host scenario suite can verify the underlying gestures and page state, but cannot certify physical LED brightness or the actual panel's visual readability.
 
 ## Acceptance criteria
 
