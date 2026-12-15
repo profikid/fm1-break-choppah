@@ -572,10 +572,6 @@ static void global_value(int i, char *t)
             text_cat(t, " MS");
         } else if (i == 2)
             text_cat(t, SNAP_SHORT[snap_index()]);
-        else if (i == 3) {
-            int_text(set.stretch ? set.stretch : 1, t);
-            text_cat(t, "X");
-        }
         return;
     }
     text_cat(t, i == 0 ? (!set.clk_in ? "OFF" : set.clk_x2 ? "FOLLOW X2" : "FOLLOW") : i == 1 ? (set.clk_out ? "ON" : "OFF")
@@ -654,12 +650,10 @@ static void global_turn(int i, int32_t d)
             set.grain_ms = (uint8_t)clamp((int32_t)(set.grain_ms ? set.grain_ms : 30u) + d * 5, 10, 80);
         else if (i == 2)
             set.snap = (uint8_t)(clamp((int32_t)snap_index() + (d > 0 ? 1 : -1), 0, SNAPS - 1) + 1);
-        else if (i == 3)
-            set.stretch = (uint8_t)clamp((int32_t)(set.stretch ? set.stretch : 1u) + d, 1, 8);
         else
             return;
         global_value(i, t);
-        app_say(i == 0 ? "PITCH" : i == 1 ? "GRAIN" : i == 2 ? "SNAP" : "STRETCH",
+        app_say(i == 0 ? "PITCH" : i == 1 ? "GRAIN" : "SNAP",
                 i == 0 && pitch_keeps() ? "KEEP LENGTH" : i == 2 ? SNAP_NAME[snap_index()] : t);
         ui.redraw |= RG_BLOCKS;
         changed();
