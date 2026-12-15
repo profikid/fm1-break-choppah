@@ -2085,6 +2085,10 @@ static void draw_help(void)
     } else if (ui.page == PG_EDIT) {
         left[10] = "SEL + EDIT";
         right[10] = "ZOOM OUT";
+    }
+    if (key_tuned() >= 0) {
+        left[8] = "+ FX";
+        right[8] = "KEY LOOP / SLICE FX";
     } else if (ui.page == PG_FX) {
         left[8] = "+ FX";
         right[8] = "BYPASS SLOT";
