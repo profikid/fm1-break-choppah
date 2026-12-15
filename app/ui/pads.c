@@ -136,7 +136,7 @@ static void pad_knob_value(int pad, int k, char *t)
         break;
     case PAD_HALF:
         if (k == 0) text_cat(t, HALF_MODE_NAME[set.half_mode <= 2u ? set.half_mode : 0u]);
-        else if (stretching() && k == 1) { t[0] = 'x'; int_text((int32_t)(2u + (p->dbl_rate > 6u ? 6u : p->dbl_rate)), t + 1); }
+        else if (stretching() && k == 1) { t[0] = 'x'; tenths_text((int32_t)(set.stretch_ratio * 10.0f + 0.5f), t + 1); }
         else if (doubling() && k == 1) { t[0] = 'x'; int_text((int32_t)(2u + p->dbl_rate % BRK_DBL_RATES), t + 1); }
         else if (doubling() && k == 2) text_cat(t, DBL_MODE_NAME[p->dbl_mode % BRK_DBL_MODES]);
         else if (doubling() && k == 3) signed_tenths(p->dbl_pitch, "ST", t);
@@ -243,8 +243,8 @@ static void pad_knob_turn(int pad, int k, int32_t d)
             set.glt_var = (uint8_t)clamp((int32_t)(set.glt_var ? set.glt_var : 1u) + d, 1, 99);
         break;
     case PAD_HALF:                       /* MODE cycles HALF, DOUBLE and STRETCH */
-        if (k == 0) set.half_mode = (uint8_t)(((int32_t)(set.half_mode <= 2u ? set.half_mode : 0u) + (d > 0 ? 1 : -1) + 3) % 3);
-        else if (stretching() && k == 1) p->dbl_rate = (uint8_t)clamp((int32_t)(p->dbl_rate > 6u ? 6u : p->dbl_rate) + d, 0, 6);
+        if (k == 0) { set.half_mode = (uint8_t)(((int32_t)(set.half_mode <= 2u ? set.half_mode : 0u) + (d > 0 ? 1 : -1) + 3) % 3); if (set.half_mode == 2u) brk_stretch_ctx(ch_engine, set.stretch_ratio); }
+        else if (stretching() && k == 1) { set.stretch_ratio = brk_clampf(set.stretch_ratio + (float)d * 0.1f, 2.0f, 32.0f); brk_stretch_ctx(ch_engine, set.stretch_ratio); }
         else if (!doubling() && !stretching() && k == 1) p->half_speed = knob_f(p->half_speed, d, 0.05f, 0.25f, 0.75f);
         else if (!doubling() && !stretching() && k == 3) set.half_pitch = (int8_t)clamp((int32_t)set.half_pitch + d, -12, 12);
         else if (doubling() && k == 1) p->dbl_rate = (uint8_t)clamp((int32_t)(p->dbl_rate % BRK_DBL_RATES) + d, 0, BRK_DBL_RATES - 1);
@@ -882,13 +882,19 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
             break;
         }
         if (stretching()) {
-            uint32_t ratio = 2u + (p->dbl_rate > 6u ? 6u : p->dbl_rate);
+            float ratio = brk_clampf(set.stretch_ratio, 2.0f, 32.0f);
+            uint32_t drift = (held / 12u + (uint32_t)(st->phase * 240.0f)) % 240u;
+            int32_t playhead = (int32_t)((held / 18u + (uint32_t)(st->phase * 240.0f)) % 240u);
             for (i = 0; i < 240; i++) {
-                uint32_t q = (uint32_t)(i / ratio) % 240u;
+                uint32_t q = (uint32_t)((float)i * ratio + (float)drift) % 240u;
+                uint32_t grain = ((uint32_t)i + drift) % 120u;
+                uint16_t shade = grain < 60u ? C_HI : C_AMB;
                 wave_draw_col(i, FX_MID, 28, wave_px[q], wave_lo[q], wave_mid[q], wave_hi[q],
-                              24u, (i / (int32_t)ratio) % 2u != 0u);
+                              24u, grain < 60u);
+                if (i == playhead || i == (playhead + 120) % 240)
+                    cv_rect(i, FX_MID - 31, 1, 62, i == playhead ? C_WHITE : shade);
             }
-            int_text((int32_t)ratio, t);
+            tenths_text((int32_t)(ratio * 10.0f + 0.5f), t);
             text_cat(t, "X PITCH LOCK");
             cv_text(234 - text_w(&FONT_B, t), 0, &FONT_B, t, C_WHITE);
             break;
