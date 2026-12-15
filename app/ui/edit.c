@@ -47,10 +47,12 @@ static int ed_event_edit(void)
 {
     return ed.lvl == ED_EVENT || (ed.lvl == ED_SESSION ? ed.zoom > 4u : ed.zoom > 0u);
 }
-static uint32_t ed_focus_mask(void)    /* REC's FOCUS follows the three visible tracks */
+static uint32_t ed_focus_mask(void)    /* REC's FOCUS follows the visible track; sound automation is global */
 {
-    return ed.focus == EF_ALL ? 0x1Eu : ed.focus == EF_SLICES ? 1u << RL_HITS :
-           ed.focus == EF_PADS ? 1u << RL_PADS : (1u << RL_LAYER) | (1u << RL_MOVES);
+    /* Generator and split controls live outside EDIT's three event lanes. Their setting changes still belong to the
+     * take's AUTOMATION lane, regardless of whether SLICES or FX PADS is the focused performance lane. */
+    return ed.focus == EF_ALL ? 0x1Eu : ed.focus == EF_SLICES ? (1u << RL_HITS) | (1u << RL_MOVES) :
+           ed.focus == EF_PADS ? (1u << RL_PADS) | (1u << RL_MOVES) : (1u << RL_LAYER) | (1u << RL_MOVES);
 }
 static uint32_t ed_vel(const rc_ev_t *e) { return (e->op & (uint8_t)~RC_FRESH) == RC_KEY_DN ? 16u - (e->a >> 4) : 16u; }
 
