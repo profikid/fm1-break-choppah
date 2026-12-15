@@ -550,7 +550,7 @@ static void settings_apply(void)
     brk_half_mode_ctx(ch_engine, set.half_mode);
     if (!(set.stretch_ratio >= 2.0f && set.stretch_ratio <= 32.0f))
         set.stretch_ratio = 8.0f;
-    brk_stretch_ctx(ch_engine, 1.0f); /* STRETCH is opt-in while its pad is held. */
+    brk_stretch_ctx(ch_engine, set.stretch_ratio);   /* (heard only while HALF SPEED is held in STRETCH: the engine's doing) */
     if (set.half_pitch < -12 || set.half_pitch > 12)
         set.half_pitch = 0;
     brk_half_pitch_ctx(ch_engine, set.half_pitch);

@@ -3339,6 +3339,24 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("%s tempo %d.%02d BPM (%s..%s)\n", bad ? "FAIL" : "  ok", (int)(x100 / 100), (int)(x100 % 100), a, b);
         return 1;
     }
+    if (!strcmp(cmd, "stretch_from") || !strcmp(cmd, "expect_stretch")) {   /* stretch_from, then expect_stretch LO HI
+                                          * (tenths): how much longer than at its own speed the break lasted in between */
+        static float pos0;
+        static uint32_t t0;
+        const brk_break_t *k = brk_get_break_ctx(ch_engine);
+        brk_status_t st;
+        brk_status_ctx(ch_engine, &st);
+        if (cmd[0] == 'e') {
+            float own = (float)(plat_ms() - t0) * 0.001f * (float)k->rate * brk_get_tempo_ctx(ch_engine) * 100.0f / (float)k->bpm_x100;
+            float x = st.pos > pos0 ? own / (st.pos - pos0) : 0.0f;
+            int bad = x * 10.0f < (float)atoi(a) || x * 10.0f > (float)atoi(b);
+            host_fails += bad ? 1 : 0;
+            printf("%s stretch %.2fx (%s..%s tenths)\n", bad ? "FAIL" : "  ok", (double)x, a, b);
+        }
+        pos0 = st.pos;
+        t0 = plat_ms();
+        return 1;
+    }
     return 0;
 }
 /* the scenarios' checks of the UI's state (expect WHAT VALUE) */
