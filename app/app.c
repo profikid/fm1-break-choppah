@@ -867,7 +867,7 @@ static void mq_load(void)                /* boot: the pack's state as saved, che
 /* ------------------------------------------------------------------- engine --- */
 /* Caller-owned SDK state replaces the legacy SDK singleton storage. These are conservative
  * host-ABI upper bounds; init checks the actual target ABI sizes before accepting them. */
-#define CH_ENGINE_CONTEXT_BYTES 5888u
+#define CH_ENGINE_CONTEXT_BYTES 6016u
 #define CH_FX_CONTEXT_BYTES 48736u
 static union { uint64_t align; uint8_t bytes[CH_ENGINE_CONTEXT_BYTES]; } ch_engine_storage;
 static union { uint64_t align; uint8_t bytes[CH_FX_CONTEXT_BYTES]; } ch_fx_storage;
