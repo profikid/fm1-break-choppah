@@ -43,9 +43,11 @@ for f in $SOURCES; do
     # shellcheck disable=SC2086
     "$CC" $CFLAGS -I"$SDK/include" -c "$SDK/src/engine/$f.c" -o "$OUT/$f.o"
 done
-# The tests' synthesised breaks are test fixtures, not part of the firmware.
+# Run the SDK's canonical context-API regression suite. The old firmware-local copy used
+# removed singleton wrappers; keeping one test source avoids testing a legacy API surface.
+TESTS="$SDK/tests/engine"
 # shellcheck disable=SC2086
-"$CC" $CFLAGS -I"$SDK/include" -Itests/engine -c tests/engine/brk_synth.c -o "$OUT/brk_synth.o"
+"$CC" $CFLAGS -I"$SDK/include" -I"$TESTS" -c "$TESTS/brk_synth.c" -o "$OUT/brk_synth.o"
 # shellcheck disable=SC2086
-"$CC" -std=c99 -O2 -Wall -I"$SDK/include" -Itests/engine tests/engine/test_engine.c "$OUT"/*.o -lm -o "$OUT/test_engine"
+"$CC" -std=c99 -O2 -Wall -I"$SDK/include" -I"$TESTS" "$TESTS/test_engine.c" "$OUT"/*.o -lm -o "$OUT/test_engine"
 "$OUT/test_engine" "$OUT"
