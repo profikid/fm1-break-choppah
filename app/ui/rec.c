@@ -738,7 +738,7 @@ static void rp_begin(uint32_t p, int fresh)   /* pattern p from its start; fresh
         rp_state(p);
     }
 }
-/* the pattern begun from tick t on, not its top (EDIT's loop of some of its bars): the knob moves before it as they
+/* the pattern begun from tick t on, not its top (EDIT's nudges): the knob moves before it as they
  * would be there, the hits before it passed over */
 static void rp_seek(uint32_t p, uint32_t t)
 {
@@ -791,6 +791,7 @@ static void rp_give_back(void)           /* STOP after a playback: your settings
 /* main loop, every pass (app_loop): the pattern's clock, the takes, the events due */
 static void rc_poll(void)
 {
+    static uint32_t seg_at;              /* the pattern's tick at the pass before */
     brk_status_t st;
     int32_t now;
     pat_t *q;
@@ -833,9 +834,8 @@ static void rc_poll(void)
         } else if (ui.rec && set.rec_mode == RM_NEW)
             rc_begin(set.pattern % NPAT);
         else {
-            uint32_t from = ed_session_start(set.pattern);
+            uint32_t from = ed_loop_begin();   /* (a key held on EDIT: its part) */
             rp_begin(set.pattern % NPAT, !(fresh && rp.pre));
-            rp.t0 = 0u - from;           /* (a loop latched while stopped: its first bar) */
             rp_seek(set.pattern, from);
             if (ui.rec)
                 rc_start(1);
@@ -867,12 +867,15 @@ static void rc_poll(void)
             rc.punch = 0u;
         }
     }
+    if (rp.run)
+        ed_loop_poll(now);
+    q = &pats.p[set.pattern % NPAT];
     if (rp.on && (!rc.on || rc.dub))     /* the events due (an overdub: what it records is marked, not played again;
                                           * REPLACE: what it records over taken out) */
         while (rp.i < q->n) {
             rc_ev_t *e = &rc_ev[q->first + rp.i];
-            if ((int32_t)rp.t0 + rc_eff(q, e, 0) > now)
-                break;
+            if ((int32_t)rp.t0 + rc_eff(q, e, 0) > now || e->t >= pat_ticks(set.pattern))
+                break;                   /* (past the bars it plays: kept, not played) */
             if (e->op < RC_SET8 && (e->op & RC_FRESH)) {
                 e->op &= (uint8_t)~RC_FRESH;
                 rp.i++;
@@ -887,18 +890,31 @@ static void rc_poll(void)
             rp.i = (uint16_t)(rp.i + rc_len(e));
         }
     rp_settle();
+    if (now - (int32_t)rp.t0 >= (int32_t)pat_ticks(set.pattern)) {   /* EDIT's ORDER, in the blank bars after it */
+        if (rc.on || ui.rec) {           /* recording: round into the pattern, in step */
+            uint32_t t = (uint32_t)(now - (int32_t)rp.t0);
+            if (t >= 2u * pat_ticks(set.pattern) || seg_at >= pat_ticks(set.pattern)) {
+                rp.t0 += t / pat_ticks(set.pattern) * pat_ticks(set.pattern);
+                rp_release();
+                rp_begin(set.pattern % NPAT, 0);
+                rp_seek(set.pattern, t % pat_ticks(set.pattern));
+            }
+        } else if (rp.on && ed_session_ticks(set.pattern) > pat_ticks(set.pattern)) {
+            rp_release();                /* (what it holds let go; the break alone) */
+            rp.on = 0u;
+        }
+    }
     {
         uint32_t launch;
         if (ed_session_launch_due((uint32_t)now, &launch)) {
-            uint32_t cur = set.pattern % NPAT, from = ed_session_start(launch);
+            uint32_t cur = set.pattern % NPAT;
             rc_unmark(cur);
             rp_release();
             pat_next = -1;
             set.pattern = (uint8_t)launch;
             pat_apply();
-            rp.t0 = (uint32_t)now - from;
-            rp_begin(launch, launch != cur);
-            rp_seek(launch, from);
+            rp.t0 = (uint32_t)now;
+            rp_begin(launch, 1);
             ed_session_launched(launch);
             midi_send3(0xC0u, launch, 0u, MO_PC);
             ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
@@ -906,13 +922,15 @@ static void rc_poll(void)
         }
     }
     {
-        uint32_t segment = pat_ticks(set.pattern), shorter = ed_session_segment_ticks(set.pattern);
-        if (shorter && shorter < segment)
-            segment = shorter;
-        if ((uint32_t)(now - (int32_t)rp.t0) >= segment) {   /* its end: the next pattern or loop segment */
+        uint32_t own = pat_ticks(set.pattern), segment = pat_next >= 0 ? own : ed_session_ticks(set.pattern);
+        if (seg_at >= segment)           /* (in the blank bars, and no longer to play them out: its next round's end) */
+            segment = (seg_at / own + 1u) * own;
+        seg_at = (uint32_t)(now - (int32_t)rp.t0);
+        if (seg_at >= segment && !ed_looping()) {   /* its end: the next pattern or loop segment */
             uint32_t cur = set.pattern % NPAT, nx;
-            int chained, part = segment < pat_ticks(cur);
+            int chained;
             rp.t0 += segment;
+            seg_at = (uint32_t)(now - (int32_t)rp.t0);
             rc_unmark(cur);
             if (rc.on && rc.dub) {       /* an overdub: its held let go at the end; a punch out there */
                 rc_let_go(pat_ticks(cur) - 1u);
@@ -939,13 +957,10 @@ static void rc_poll(void)
             }
             if (pat_next >= 0)
                 nx = (uint32_t)pat_next;
-            else if (ed_session_repeat(cur))
-                nx = cur;
             else if (!ed_session_next(cur, &nx))
                 nx = q->bars && q->next < NPAT ? q->next : cur;
             chained = pat_next < 0;
             pat_next = -1;
-            ed_session_segment_done(cur, nx);
             if (ui.rec && !rc.on && set.rec_mode == RM_NEW && !rc.punch) {   /* REC armed while playing: the take from
                                           * the pattern coming */
                 set.pattern = (uint8_t)nx;
@@ -959,17 +974,9 @@ static void rc_poll(void)
                 midi_send3(0xC0u, nx, 0u, MO_PC);
             set.pattern = (uint8_t)nx;
             pat_apply();
-            if (part)
-                rp_release();            /* (a loop of some of its bars: what is held past the edge let go) */
             rp_begin(nx, !chained && nx != cur);
-            {
-                uint32_t from = ed_session_start(nx);
-                rp.t0 -= from;           /* (the loop's first bar; in step, should it have been nudged mid-bar) */
-                if (from) {
-                    uint32_t t = (uint32_t)(now - (int32_t)rp.t0);
-                    rp_seek(nx, t - from > RC_TPS / 4u ? t : from);
-                }
-            }
+            if (seg_at > RC_TPS / 4u)    /* (a nudge let go near its end: into the next one, in step) */
+                rp_seek(nx, seg_at);
             if (rc.dub) {                /* (an overdub on into it: its moves from the settings it plays with) */
                 rc_fold_all();
                 rc.dub_k = 0u;

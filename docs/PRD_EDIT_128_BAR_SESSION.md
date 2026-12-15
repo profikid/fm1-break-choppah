@@ -9,12 +9,12 @@
 
 Expand EDIT from its current compact 16-pattern overview into a navigable **128-bar session timeline** while retaining the existing FM-1 session editor, recorder, pattern routing and controls.
 
-The intended capacity is **16 fixed pattern slots × 8 timeline bars = 128 session bars**. Each pattern still plays its configured 1, 2, 4 or 8 bars; the unused remainder of its eight-bar slot is blank, and an empty slot still reserves its eight-bar coordinate range. This fixed mapping prevents later patterns from sliding when a pattern is shorter or empty. It is not 128 bars per pattern.
+The intended capacity is **16 fixed pattern slots × 8 timeline bars = 128 session bars**. Each pattern has its configured 1, 2, 4 or 8 bars; the unused remainder of its eight-bar slot is blank (ORDER plays it as the break alone, TE-12), and an empty slot still reserves its eight-bar coordinate range. This fixed mapping prevents later patterns from sliding when a pattern is shorter or empty. It is not 128 bars per pattern.
 
 ## Product behaviour
 
 - SESSION represents one continuous 128-bar address space, with pattern boundaries visible and events positioned at their actual bar within each pattern.
-- Every pattern slot reserves eight session bars. A 1/2/4-bar pattern plays only that many bars; its remaining slot area is visibly empty. Empty pattern slots remain empty but keep their reserved position.
+- Every pattern slot reserves eight session bars. A 1/2/4-bar pattern has events only that far; its remaining slot area is visibly empty. ORDER plays the empty bars too (the break alone; TE-12, 15 Dec 2026), LINKS and CHAIN don't. Empty pattern slots remain empty but keep their reserved position.
 - Preserve ORDER, LINKS and custom CHAIN routing. Linear slot order is an editing coordinate only; it must not rewrite playback routing.
 - The default SESSION view is the full 128-bar overview. ALGORITHM zooms through 64, 32 and 16 bars; the 16-bar level is eight page-aligned windows. Zooming further opens the selected pattern's existing editor.
 - SELECT walks absolute session bars at overview zoom; REC remains immediately before bar 1. White keys are the view's sixteen parts (PRD_TAKE_EDITOR §2, TE-10, 15 Dec 2026): at 128 bars the patterns, then 4, 2 and 1 bars a key.

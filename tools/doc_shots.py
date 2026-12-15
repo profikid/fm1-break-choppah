@@ -64,7 +64,7 @@ MAP = {
     "screen-edit-session": "ed_session_128", # edit.txt
     "screen-edit-event": "ed_event",     # edit.txt
     "screen-edit-keys": "ek_1bar",       # edit_keys.txt
-    "screen-edit-loop": "el_32",         # edit_loop.txt
+    "screen-edit-loop": "el_nudge_bar",         # edit_loop.txt
     "screen-edit-rec": "rec_item",       # record.txt
     "screen-slicefx": "x_key_fx",        # slicefx.txt
     "screen-slicer": "u5_playing",       # ui.txt

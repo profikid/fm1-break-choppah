@@ -29,10 +29,14 @@ static struct {
     uint8_t recit;                       /* SESSION: the REC item framed (its first item, before P1) */
     uint8_t perf_ready, launch, route, route_active, loop_size, fx_amount, fx_applied, zoom;
     int8_t queued, loop_pat, press_pat;
-    int8_t press_key;                    /* SESSION's white key held (-1 none): its pattern press_pat, its bars */
-    uint8_t press_lo, press_n;           /* (n 0: the pattern, as long as K3's LOOP) */
-    uint8_t loop_lo, loop_n;             /* the loop's first bar in its pattern, its bars (0: K3's LOOP) */
-    uint8_t loop_exit, press_long, chain_len, chain[NPAT];
+    int8_t press_key;                    /* the white key held (-1 none), not yet or in a nudge: the part of pattern */
+    uint8_t press_tap;                   /* press_pat under it, press_lo on for press_len ticks; tap: let go soon, it edits */
+    uint8_t loop_in, loop_src, loop_shift;   /* the nudge is going round (0: comes in at loop_at); the break's step at its
+                                          * start; let go, how many steps the break is on from the transport */
+    uint16_t press_lo, press_len, loop_lo, loop_len;   /* the nudge: in ticks of its pattern loop_pat */
+    int16_t loop_ph;                     /* where the pattern's bar lines were on the transport before it */
+    uint32_t loop_at;
+    uint8_t press_long, chain_len, chain[NPAT];
     uint32_t queue_at, press_at;
 } ed = {.lvl = ED_SESSION, .focus = EF_SLICES, .tool = 1u, .ev = -1, .queued = -1, .loop_pat = -1, .press_pat = -1, .press_key = -1};
 static int ed_superzoom(void);
@@ -607,94 +611,242 @@ static void ed_queue_pattern(uint32_t pattern)
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 
-/* --- SESSION's loop: a white key held loops its bars (128 bars: the pattern, K3's LOOP of it; 64, 32, 16: 4, 2, 1 bars
- * of one), held again lets go; SELECT turned while it is held nudges the loop a bar --- */
-static uint32_t ed_loop_bars(void)       /* how many bars the loop is, inside its pattern */
+/* --- the nudge: while a white key is held, the part of the session under it goes round, break and recording (128 bars:
+ * the pattern, K3's LOOP of it; 64, 32, 16: 4, 2, 1 bars; in a pattern its half bar, beat .. 16th); let go, it plays on.
+ * SELECT turned while it is held takes the part before or after --- */
+static int ed_ordered(void)              /* the session goes through its 128 bars in order */
 {
-    static const uint8_t BARS[ED_LOOP_N] = {1u, 2u, 4u, RC_BARS_MAX};
-    uint32_t n = ed.loop_n ? ed.loop_n : BARS[ed.loop_size % ED_LOOP_N], all = pat_bars((uint32_t)ed.loop_pat);
-    if (ed.loop_lo >= all)               /* (the pattern made shorter since) */
-        ed.loop_lo = 0u;
-    return n > all - ed.loop_lo ? all - ed.loop_lo : n;
+    return ed.route_active && !rc.on && !ui.rec &&
+           (ed.route == ED_ROUTE_ORDER || (ed.route == ED_ROUTE_CUSTOM && !ed.chain_len));
 }
+static int ed_overview(void) { return ed.lvl == ED_SESSION && ed.zoom < 4u; }
+static uint32_t ed_slot_bars(uint32_t p) /* how many bars pattern p plays there: ORDER, its whole slot, the blank bars too
+                                          * (the break alone), unless it is linked to the next one (a take runs on
+                                          * from pattern to pattern without a gap); LINKS, CHAIN: its own */
+{
+    const pat_t *q = &pats.p[p %= NPAT];
+    if (!ed_ordered() || (q->bars && q->next == p + 1u && p + 1u < NPAT && pats.p[p + 1u].bars))
+        return pat_bars(p);
+    return RC_BARS_MAX;
+}
+static uint32_t ed_session_ticks(uint32_t p) { return ed_slot_bars(p) * ED_BAR_T; }
 static int32_t ed_play_at(void)          /* the playhead in its pattern, in ticks; -1 stopped */
 {
     brk_status_t st;
     brk_status_ctx(ch_engine, &st);
     return rp.run ? rc_tick(&st) - (int32_t)rp.t0 : -1;
 }
-static void ed_loop_say(void)
+static uint32_t ed_mod(int32_t v, uint32_t n) { v %= (int32_t)n; return (uint32_t)(v < 0 ? v + (int32_t)n : v); }
+static uint32_t ed_step_of(int32_t t, uint32_t n)   /* tick t of the transport: its 16th, round the break's n */
 {
-    char t[20] = "P";
-    uint32_t n = ed_loop_bars();
-    int_text((int32_t)ed.loop_pat + 1, t + 1);
-    text_cat(t, n > 1u ? " BARS " : " BAR ");
-    int_text((int32_t)ed.loop_lo + 1, t + text_len(t));
+    return ed_mod(t + (int32_t)RC_TPS / 2, n * RC_TPS) / RC_TPS;
+}
+static int32_t ed_loop_start(void)       /* the nudge's start on the transport */
+{
+    return !rp.run ? 0 : ed.loop_in ? (int32_t)rp.t0 + (int32_t)ed.loop_lo : (int32_t)ed.loop_at;
+}
+/* what the break plays on its step k (pat_apply): itself, but in a nudge its part of the break round and round, and after
+ * one the break straight on from there (until STOP; with the GENERATOR's COMPLEXITY up the break is its own) */
+static void ed_brk_step(uint32_t k, brk_step_t *s)
+{
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
+    uint32_t n = b ? b->bars * 16u : 0u, src, len = ed.loop_len / RC_TPS, first = 0u, sl;
+    if (!n || !b->nslices || n > PAT_STEPS || rc.on || ui.rec)
+        return;
+    k %= n;
+    src = (k + ed.loop_shift) % n;
+    if (ed.loop_pat >= 0 && len && (!(n % len) || !(len % n))) {
+        uint32_t x = (k + n - ed_step_of(ed_loop_start(), n)) % n;
+        int32_t wait = 0;
+        if (!ed.loop_in && rp.run) {
+            brk_status_t st;
+            brk_status_ctx(ch_engine, &st);
+            wait = clamp((int32_t)ed.loop_at - rc_tick(&st), 0, (int32_t)ED_BAR_T);
+        }
+        if (x + ((uint32_t)wait + RC_TPS - 1u) / RC_TPS < n) {
+            first = !(x % len);          /* (not in yet: the steps before it still the break's) */
+            src = (ed.loop_src + x % len) % n;
+        } else if (!ed.loop_shift)
+            return;
+    } else if (!ed.loop_shift || set.gen.complexity > 0.0f)
+        return;
+    sl = src * b->nslices / n;
+    if (first || !src || (src - 1u) * b->nslices / n != sl)
+        s->slice = (int8_t)sl;
+    else
+        s->on = 0u;                      /* (inside a slice: it sounds on) */
+}
+static void ed_nudge_say(void)
+{
+    char t[24] = "P";
+    uint32_t lo = ed.loop_lo / ED_BAR_T, n = ed.loop_len / ED_BAR_T;
+    if (n) {
+        int_text((int32_t)ed.loop_pat + 1, t + 1);
+        text_cat(t, n > 1u ? " BARS " : " BAR ");
+    } else {
+        t[0] = 0;
+        text_cat(t, "BAR ");
+    }
+    int_text((int32_t)lo + 1, t + text_len(t));
     if (n > 1u) {
         text_cat(t, "-");
-        int_text((int32_t)(ed.loop_lo + n), t + text_len(t));
+        int_text((int32_t)(lo + n), t + text_len(t));
+    } else if (!n) {
+        text_cat(t, " 16TH ");
+        int_text((int32_t)(ed.loop_lo / RC_TPS % 16u) + 1, t + text_len(t));
     }
-    app_say("LOOP", t);
+    app_say("NUDGE", t);
     ui.redraw |= RG_BLOCKS | RG_FOOT;
     foot_dirty = 1u;
 }
-static int ed_loop_is_key(void)          /* the loop on is the one of the key held */
+static void ed_loop_seek(uint32_t t)     /* the playback of the pattern playing, from tick t on */
 {
-    return ed.loop_pat == ed.press_pat && (!ed.press_n || (ed.loop_n == ed.press_n && ed.loop_lo == ed.press_lo));
+    const pat_t *q = &pats.p[set.pattern % NPAT];
+    rp_release();
+    rp.i = 0u;
+    rp.on = (uint8_t)(q->bars && q->n);
+    rp_seek(set.pattern, t);
 }
-static void ed_loop_latch(void)          /* the key held long enough: its loop on, or (on already) let go at its edge */
+static void ed_loop_on(void)             /* the key held: a nudge, its part goes round while it is held */
 {
     uint32_t p = (uint32_t)ed.press_pat;
-    int32_t at;
+    int32_t at = ed_play_at();
     ed.press_long = 1u;
-    if (ed.press_lo >= pat_bars(p)) {
-        app_warn("LOOP", "NOT ON: NO BARS THERE");
+    if (ed.press_lo >= ed_slot_bars(p) * ED_BAR_T) {
+        app_warn("NUDGE", "NOT ON: NO BARS THERE");
         return;
     }
-    if (ed_loop_is_key() && !ed.loop_exit) {
-        ed.loop_exit = (uint8_t)rp.run;
-        if (!rp.run)
-            ed.loop_pat = -1;
-        app_say("LOOP", rp.run ? "EXIT AT EDGE" : "OFF");
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
-        return;
-    }
-    if (!ed_loop_is_key()) {
-        ed.loop_lo = ed.press_lo;
-        ed.loop_n = ed.press_n;
-    }
-    ed.route_active = 1u;
+    ed.loop_lo = ed.press_lo;
+    ed.loop_len = ed.press_len;
+    if (ed.loop_lo + ed.loop_len > ed_slot_bars(p) * ED_BAR_T)
+        ed.loop_len = (uint16_t)(ed_slot_bars(p) * ED_BAR_T - ed.loop_lo);
+    ed.loop_src = (uint8_t)(ed.loop_lo / RC_TPS % PAT_STEPS);
     ed.loop_pat = (int8_t)p;
-    ed.loop_exit = 0u;
-    at = ed_play_at();
-    if (at < 0) {                        /* stopped: PLAY starts it */
+    ed.queued = -1;
+    ed.loop_ph = 0;
+    if (at < 0) {                        /* stopped: PLAY starts on it */
+        ed.loop_in = 1u;
         set.pattern = (uint8_t)p;
-        pat_apply();
         set_dirty = 1u;
-    } else if (p == set.pattern % NPAT && at >= (int32_t)(ed.loop_lo * ED_BAR_T) &&
-               at < (int32_t)((ed.loop_lo + ed_loop_bars()) * ED_BAR_T))
-        ed.queued = -1;                  /* (in it already: it goes round from here) */
-    else if (ed.queued != (int8_t)p)
-        ed_queue_pattern(p);
-    ed_loop_say();
+    } else {
+        ed.loop_ph = (int16_t)ed_mod((int32_t)rp.t0, ED_BAR_T);
+        ed.loop_in = p == set.pattern % NPAT && at >= (int32_t)ed.loop_lo && at < (int32_t)(ed.loop_lo + ed.loop_len);
+        if (ed.loop_in)                  /* (in it already: it goes round from here) */
+            ed.loop_src = (uint8_t)((ed_step_of((int32_t)rp.t0 + (int32_t)ed.loop_lo, PAT_STEPS) + ed.loop_shift) % PAT_STEPS);
+        else {                           /* at LAUNCH's point, or sooner: a short one on the grid of its own length */
+            uint32_t q = ed.launch == ED_LAUNCH_NOW ? RC_TPS : ed.launch == ED_LAUNCH_BEAT ? 4u * RC_TPS : ED_BAR_T;
+            if (q > ed.loop_len)
+                q = ed.loop_len;
+            ed.loop_at = ((uint32_t)(at + (int32_t)rp.t0) / q + 1u) * q;
+        }
+    }
+    pat_apply();
+    ed_nudge_say();
 }
-static int ed_loop_nudge(int32_t d)      /* 0: no SESSION key held */
+static int ed_looping(void) { return ed.loop_pat >= 0 && ed.loop_in && !rc.on && !ui.rec; }
+static void ed_loop_poll(int32_t now)    /* rc_poll, before the events due: a nudge comes in, goes round */
 {
-    if (ui.page != PG_EDIT || ed.lvl != ED_SESSION || ed.zoom > 3u || ed.press_key < 0 ||
-        !(ui.keys & 1u << WK[(uint32_t)ed.press_key]))
+    int32_t t;
+    if (ed.loop_pat < 0 || rc.on || ui.rec)
+        return;
+    if (!ed.loop_in) {
+        uint32_t p = (uint32_t)ed.loop_pat, cur = set.pattern % NPAT;
+        if (now < (int32_t)ed.loop_at)
+            return;
+        rc_unmark(cur);
+        rp_release();
+        if (p != cur) {
+            pat_next = -1;
+            set.pattern = (uint8_t)p;
+            midi_send3(0xC0u, p, 0u, MO_PC);
+        }
+        rp.t0 = ed.loop_at - ed.loop_lo;
+        ed.loop_in = 1u;
+        rp_begin(p, p != cur);
+        ed_loop_seek(ed.loop_lo);
+        pat_apply();
+        ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
+        return;
+    }
+    t = now - (int32_t)rp.t0 - (int32_t)ed.loop_lo;
+    if (t >= (int32_t)ed.loop_len) {
+        rc_unmark(set.pattern % NPAT);
+        rp.t0 += (uint32_t)t / ed.loop_len * ed.loop_len;
+        ed_loop_seek(ed.loop_lo);
+    }
+}
+static uint32_t ed_loop_begin(void)      /* PLAY (or its reset): rp.t0, and the first tick: a key held's part or the top */
+{
+    uint32_t lo = 0u;
+    ed.loop_shift = 0u;
+    if (ed.loop_pat >= 0 && !ui.rec) {
+        ed.loop_in = ed.loop_pat == (int8_t)(set.pattern % NPAT);
+        ed.loop_src = (uint8_t)(ed.loop_lo / RC_TPS % PAT_STEPS);
+        ed.loop_at = ED_BAR_T;
+        ed.loop_ph = 0;
+        if (ed.loop_in)
+            lo = ed.loop_lo;
+    }
+    rp.t0 = 0u - lo;
+    if (ed.loop_pat >= 0)
+        pat_apply();
+    return lo;
+}
+/* the key let go: the session plays on from where it is, in order. Its bar lines come back onto the transport's (a part
+ * shorter than a bar leaves them between beats): on to the next place in the pattern that is in time, under a bar away */
+static void ed_press_end(void)
+{
+    int nudged = ed.press_long && ed.loop_pat >= 0;
+    ed.press_key = -1;
+    ed.press_long = 0u;
+    if (!nudged)
+        return;
+    if (rp.run && !ed.loop_in) {         /* (before it came in: nothing moves; 128 bars: launched, as by a tap) */
+        if (ed_overview() && !ed.zoom && ed.loop_pat != (int8_t)(set.pattern % NPAT)) {
+            ed.queued = ed.loop_pat;
+            ed.queue_at = ed.loop_at;
+        }
+    } else if (rp.run) {
+        brk_status_t st;
+        uint32_t on;
+        brk_status_ctx(ch_engine, &st);
+        ed_loop_poll(rc_tick(&st));
+        on = ed_mod((int32_t)rp.t0 - ed.loop_ph, ED_BAR_T);
+        rp.t0 -= on;
+        ed.loop_shift = (uint8_t)((ed.loop_src + PAT_STEPS - ed_step_of((int32_t)rp.t0 + (int32_t)ed.loop_lo, PAT_STEPS)) % PAT_STEPS);
+        if (on)
+            ed_loop_seek((uint32_t)(rc_tick(&st) - (int32_t)rp.t0));
+    }
+    ed.loop_pat = -1;
+    if (!ed_event_edit())
+        ed.hold = 0u;                    /* (the view with the playhead again) */
+    pat_apply();
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    foot_dirty = 1u;
+}
+static int ed_loop_nudge(int32_t d)      /* SELECT with a key held: the part before, after; 0 no key held */
+{
+    int32_t lo, room;
+    if (ui.page != PG_EDIT || ed.press_key < 0 || !(ui.keys & 1u << WK[(uint32_t)ed.press_key]))
         return 0;
-    if (!ed.press_long && !ed_loop_is_key())
-        ed_loop_latch();                 /* (turned before the hold's time: on at once) */
-    ed.press_long = 1u;
-    if (ed.loop_pat != ed.press_pat)
-        return 1;                        /* (past the pattern's end: said) */
-    ed.loop_exit = 0u;
-    ed.loop_lo = (uint8_t)clamp((int32_t)ed.loop_lo + d, 0, (int32_t)(pat_bars((uint32_t)ed.loop_pat) - ed_loop_bars()));
-    ed_loop_say();
+    if (!ed.press_long)
+        ed_loop_on();                    /* (turned before the hold's time: on at once) */
+    if (ed.loop_pat < 0)
+        return 1;                        /* (no bars there: said) */
+    room = (int32_t)(ed_slot_bars((uint32_t)ed.loop_pat) * ED_BAR_T) - (int32_t)ed.loop_len;
+    lo = clamp((int32_t)ed.loop_lo + d * (int32_t)ed.loop_len, 0, room > 0 ? room : 0);
+    d = lo - (int32_t)ed.loop_lo;
+    ed.loop_lo = (uint16_t)lo;
+    ed.loop_src = (uint8_t)ed_mod((int32_t)ed.loop_src + d / (int32_t)RC_TPS, PAT_STEPS);
+    if (rp.run && ed.loop_in && d) {     /* (in step: the same place in the part) */
+        rp.t0 -= (uint32_t)d;
+        ed_loop_seek((uint32_t)ed_play_at());
+    }
+    pat_apply();
+    ed_nudge_say();
     return 1;
 }
 
-static int ed_overview(void) { return ed.lvl == ED_SESSION && ed.zoom < 4u; }
 static void ed_overview_window(uint32_t *first, uint32_t *count)
 {
     uint32_t anchor = ed.session_bar;
@@ -724,20 +876,35 @@ static int ed_hit_add(void)              /* the slice used last into the place's
     return 1;
 }
 /* A white key is a 16th of what the view shows, its column on the screen: 128 bars, the sixteen patterns (stopped: picked;
- * playing: launched); 64, 32, 16 bars, 4, 2, 1 bars each; held, any of these loops (ed_loop_latch); in a pattern, its
- * beats, 16ths and finer.
+ * playing: launched); 64, 32, 16 bars, 4, 2, 1 bars each; in a pattern, its beats, 16ths and finer. Held, it nudges
+ * (ed_loop_on): so in SEL EDIT a key edits when it is let go.
  * SEL NAV: it picks the place. SEL EDIT: an empty place gets a slice (the one used last), a filled one is picked,
  * pressed again its slice goes; SEL + the key only picks. */
+static void ed_key_place(uint32_t i, int sel);
+static void ed_press(uint32_t i, uint32_t lo, uint32_t len, int tap)
+{
+    ed.press_key = (int8_t)i;
+    ed.press_pat = (int8_t)ed.pat;
+    ed.press_lo = (uint16_t)lo;
+    ed.press_len = (uint16_t)len;
+    ed.press_at = plat_ms();
+    ed.press_long = 0u;
+    ed.press_tap = (uint8_t)tap;
+}
 static void ed_key(uint32_t i, int down, int sel)
 {
     uint32_t a, b;
-    int was;
-    char t[24], n[32];
     if (!down) {
-        if (ed.press_key == (int8_t)i)
-            ed.press_key = -1;
+        if (ed.press_key == (int8_t)i) {
+            int tap = ed.press_tap && !ed.press_long;
+            ed_press_end();
+            if (tap)
+                ed_key_place(i, 0);
+        }
         return;
     }
+    if (ed.press_key >= 0)
+        ed_press_end();                  /* (another key: its part now) */
     if (ed_overview()) {
         ed_overview_window(&a, &b);
         a += i * b / 16u;
@@ -751,12 +918,13 @@ static void ed_key(uint32_t i, int down, int sel)
         ed.hold = 1u;
         ed.ev = -1;
         ed.placed = ed.zoom != 0u;
-        ed.press_key = (int8_t)i;
-        ed.press_pat = (int8_t)ed.pat;
-        ed.press_lo = ed.bar;
-        ed.press_n = (uint8_t)(ed.zoom ? b / 16u : 0u);
-        ed.press_at = plat_ms();
-        ed.press_long = 0u;
+        {
+            static const uint8_t BARS[ED_LOOP_N] = {1u, 2u, 4u, RC_BARS_MAX};
+            uint32_t n = ed.zoom ? b / 16u : BARS[ed.loop_size % ED_LOOP_N];
+            if (!ed.zoom && pats.p[i].bars && n > pat_bars(i))
+                n = pat_bars(i);         /* (the pattern: what is recorded, not the blank after it) */
+            ed_press(i, ed.bar * ED_BAR_T, n * ED_BAR_T, 0);
+        }
         if (ed.zoom) {
             ed_say();
             return;
@@ -768,14 +936,24 @@ static void ed_key(uint32_t i, int down, int sel)
             set_dirty = 1u;
             midi_send3(0xC0u, i, 0u, MO_PC);
             app_say("PATTERN", "SELECTED");
-            ui.redraw |= RG_BLOCKS | RG_FOOT;
-            return;
-        }
-        if (ed.loop_pat != (int8_t)i && i != set.pattern % NPAT)
+        } else if (i != set.pattern % NPAT)
             ed_queue_pattern(i);
         ui.redraw |= RG_BLOCKS | RG_FOOT;
         return;
     }
+    if (!sel) {                          /* (a nudge is whole 16ths, one at the least) */
+        ed_key_cell(i, &a, &b);
+        ed_press(i, a / RC_TPS * RC_TPS, b - a < RC_TPS ? RC_TPS : (b - a) / RC_TPS * RC_TPS, ed_event_edit());
+        if (ed.press_tap)
+            return;
+    }
+    ed_key_place(i, sel);
+}
+static void ed_key_place(uint32_t i, int sel)   /* a key's place in a pattern: picked, a slice put in or taken out */
+{
+    uint32_t a, b;
+    int was;
+    char t[24], n[32];
     ed_key_cell(i, &a, &b);
     was = ed_ev_ok() && ed_at(ed.pat, (uint32_t)ed.ev)->t >= a && ed_at(ed.pat, (uint32_t)ed.ev)->t < b;
     n[0] = 0;
@@ -923,9 +1101,8 @@ static void ed_value(int i, char *t)     /* the knob's value */
             text_cat(t, LAUNCH[ed.launch % ED_LAUNCH_N]);
         else if (i == 1u)
             text_cat(t, ROUTE[ed.route % ED_ROUTE_N]);
-        else if (i == 2u)                /* (a key's own loop on: its length) */
-            text_cat(t, ed.loop_pat < 0 || !ed.loop_n ? LOOP[ed.loop_size % ED_LOOP_N] :
-                        LOOP[ed.loop_n == 4u ? ED_LOOP_FOUR : ed.loop_n - 1u]);
+        else if (i == 2u)
+            text_cat(t, LOOP[ed.loop_size % ED_LOOP_N]);
         else if (i == 3u) {
             int_text(ed.fx_amount, t);
             text_cat(t, "%");
@@ -1192,14 +1369,8 @@ static void ed_turn(int i, int32_t d)
         else if (i == 1) {
             ed.route = ed_cycle(ed.route, ED_ROUTE_N, d);
             ed.route_active = 1u;
-        } else if (i == 2) {             /* (a key's own loop on: K3 takes over from its length) */
-            if (ed.loop_pat >= 0 && ed.loop_n)
-                ed.loop_size = ed.loop_n == 4u ? ED_LOOP_FOUR : (uint8_t)(ed.loop_n - 1u);
-            ed.loop_n = 0u;
+        } else if (i == 2)
             ed.loop_size = ed_cycle(ed.loop_size, ED_LOOP_N, d);
-            if (ed.loop_size == ED_LOOP_PATTERN)
-                ed.loop_lo = 0u;
-        }
         else if (i == 3) {
             ed.fx_amount = (uint8_t)clamp((int32_t)ed.fx_amount + 5 * d, 0, 100);
             brk_fx_set_wet_override_ctx(ch_fx, (float)ed.fx_amount * 0.01f);
@@ -1759,6 +1930,12 @@ static void ed_draw_time_base(const brk_status_t *st, uint32_t p, int32_t body_y
         cv_frame(x0, *grid_y, ed_x_at((int32_t)((ed.bar + 1u) * ED_BAR_T), *lo, *span) - x0, *grid_h, C_WHITE);
     } else if (place >= 0)
         cv_frame(place, *grid_y, place_w > 1 ? place_w + 1 : 2, *grid_h, C_WHITE);
+    if (ed.loop_pat == (int8_t)ed.pat) { /* a nudge: an amber line over its part */
+        int32_t x0 = ed_x_at((int32_t)(ed.loop_lo < *lo ? *lo : ed.loop_lo), *lo, *span), hi = ed.loop_lo + ed.loop_len;
+        int32_t x1 = ed_x_at(hi > (int32_t)(*lo + *span) ? (int32_t)(*lo + *span) : hi, *lo, *span);
+        if (x1 > x0 && ed.loop_lo < *lo + *span)
+            cv_rect(x0, *grid_y, x1 - x0, 3, C_HI);
+    }
 }
 static void ed_draw_playhead(const brk_status_t *st, uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
 {
@@ -2072,12 +2249,12 @@ static void ed_draw_session_overview(const brk_status_t *st)
                               bar_text, ink);
         }
     }
-    if (ed.loop_pat >= 0) {              /* the loop: an amber line over its bars (leaving it: dim) */
-        uint32_t lo = (uint32_t)ed.loop_pat * RC_BARS_MAX + ed.loop_lo, hi = lo + ed_loop_bars();
+    if (ed.loop_pat >= 0) {              /* a nudge: an amber line over its bars */
+        uint32_t lo = (uint32_t)ed.loop_pat * RC_BARS_MAX + ed.loop_lo / ED_BAR_T, hi = lo + (ed.loop_len + ED_BAR_T - 1u) / ED_BAR_T;
         for (i = lo < first ? first : lo; i < hi && i < end; i++) {
             int32_t x, w;
             ed_overview_col(i, first, count, &x, &w);
-            cv_rect(x, body_y, w, 3, ed.loop_exit ? C_DIM : C_HI);
+            cv_rect(x, body_y, w, 3, C_HI);
         }
     }
     if (!shown) {
@@ -2184,21 +2361,6 @@ static void ed_scene(const brk_status_t *st)
         ed_draw_body(st, p, ed.focus);
 }
 
-static uint32_t ed_session_segment_ticks(uint32_t pattern)   /* where pattern's loop ends, 0 no loop on it */
-{
-    if (ed.loop_pat != (int8_t)(pattern % NPAT) || rc.on || ui.rec || (ed.loop_exit && ed.loop_n))
-        return 0u;                       /* (a part of a pattern let go: the pattern plays on from there) */
-    return (ed.loop_lo + ed_loop_bars()) * ED_BAR_T;
-}
-static uint32_t ed_session_start(uint32_t pattern)   /* where pattern starts: its top, or its loop's first bar */
-{
-    return ed.loop_pat == (int8_t)(pattern % NPAT) && !ed.loop_exit && !rc.on && !ui.rec && ed_loop_bars() ?
-           ed.loop_lo * ED_BAR_T : 0u;
-}
-static int ed_session_repeat(uint32_t pattern)
-{
-    return ed.loop_pat == (int8_t)(pattern % NPAT) && !ed.loop_exit && !rc.on && !ui.rec;
-}
 static int ed_session_next(uint32_t current, uint32_t *next)
 {
     const pat_t *q;
@@ -2215,8 +2377,6 @@ static int ed_session_next(uint32_t current, uint32_t *next)
         *next = ed.chain[i < ed.chain_len ? (i + 1u) % ed.chain_len : 0u];
     } else
         *next = (current + 1u) % NPAT;
-    if (ed.loop_exit && ed.loop_pat == (int8_t)current && *next == current)
-        *next = (current + 1u) % NPAT;
     return 1;
 }
 static int ed_session_launch_due(uint32_t now, uint32_t *next)
@@ -2229,26 +2389,19 @@ static int ed_session_launch_due(uint32_t now, uint32_t *next)
 static void ed_session_launched(uint32_t next)
 {
     ed.queued = -1;
-    if (ed.loop_pat >= 0 && ed.loop_pat != (int8_t)next) {
-        ed.loop_pat = -1;
-        ed.loop_exit = 0u;
+    if (ed.loop_shift) {                 /* (the break on the transport again, as a launch has it) */
+        ed.loop_shift = 0u;
+        pat_apply();
     }
     ed.pat = (uint8_t)(next % NPAT);
     ed.hold = 0u;
     ed.ev = -1;
     ed.placed = 0u;
-    ed_goto(ed_session_start(next));
+    ed_goto(0u);
     if (ed_event_edit())
         ed_pick();
     ed.recit = 0u;
     ui.redraw |= RG_BLOCKS | RG_FOOT;
-}
-static void ed_session_segment_done(uint32_t current, uint32_t next)
-{
-    if (ed.loop_pat == (int8_t)(current % NPAT) && (ed.loop_exit || next != current)) {
-        ed.loop_pat = -1;
-        ed.loop_exit = 0u;
-    }
 }
 static void ed_session_stopped(void)
 {
@@ -2259,9 +2412,11 @@ static void ed_session_stopped(void)
         pat_apply();
         set_dirty = 1u;
     }
-    ed.loop_pat = -1;
-    ed.loop_exit = 0u;
-    ed.press_key = -1;
+    if (ed.perf_ready) {
+        ed.loop_pat = ed.press_key = -1;
+        ed.loop_shift = 0u;
+        pat_apply();
+    }
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 
@@ -2289,22 +2444,28 @@ static void draw_edit(const brk_status_t *st)
         cv_blit(0, top[b]);
     }
 }
+static int ed_keys(void) { return ui.page == PG_EDIT && !rc.on && !ui.rec; }   /* the white keys edit (recording:
+                                          * they play, as everywhere) */
 static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow the playhead (SESSION, PATTERN) */
 {
     static uint32_t drawn_at, perf_drawn_at;
     int run = rp.run != 0u;
     uint32_t now = plat_ms();
     int session = ui.page == PG_EDIT && ed.lvl == ED_SESSION && !ed.recit;
+    if (ed.perf_ready && ed.press_key >= 0 && !(ui.keys & 1u << WK[(uint32_t)ed.press_key]))
+        ed_press_end();                  /* (let go on another page, or while recording) */
+    if (ed_keys() && ed.press_key >= 0 && !ed.press_long && now - ed.press_at >= 300u)
+        ed_loop_on();
+    if (ed.loop_shift && set.gen.complexity > 0.0f) {   /* (the GENERATOR turned up: the break is its own again) */
+        ed.loop_shift = 0u;
+        pat_apply();
+    }
     if (session) {
         if (!ed.fx_applied) {
             brk_fx_set_wet_override_ctx(ch_fx, (float)ed.fx_amount * 0.01f);
             ed.fx_applied = 1u;
         }
-        if (ed.press_key >= 0 && !(ui.keys & 1u << WK[(uint32_t)ed.press_key]))
-            ed.press_key = -1;
-        if (ed.press_key >= 0 && !ed.press_long && ed.zoom < 4u && now - ed.press_at >= 500u)
-            ed_loop_latch();
-        if ((ed.queued >= 0 || ed.loop_pat >= 0) && now - perf_drawn_at >= 125u) {
+        if (ed.queued >= 0 && now - perf_drawn_at >= 125u) {
             perf_drawn_at = now;
             ui.redraw |= RG_BLOCKS;
         }
@@ -2312,14 +2473,12 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
         brk_fx_set_wet_override_ctx(ch_fx, -1.0f);
         ed.fx_applied = 0u;
     }
-    if (ed.loop_pat >= 0 && ed.loop_exit && ed.loop_n &&
-        (set.pattern % NPAT != (uint32_t)ed.loop_pat || ed_play_at() >= (int32_t)((ed.loop_lo + ed_loop_bars()) * ED_BAR_T))) {
-        ed.loop_pat = -1;                /* a part of a pattern let go, and past it: the loop is over */
-        ed.loop_exit = 0u;
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
-    }
     if (ui.page != PG_EDIT)
         return;
+    if (ed.loop_pat >= 0 && now - perf_drawn_at >= 60u) {
+        perf_drawn_at = now;
+        ui.redraw |= RG_BLOCKS;
+    }
     if (run && !ed.ran && !ed_event_edit())
         ed.hold = 0u;                    /* (PLAY lets the overview follow; selected events keep the edit view) */
     ed.ran = (uint8_t)run;
@@ -2341,7 +2500,7 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
         if (ed.pat != set.pattern % NPAT || (ed.lvl == ED_PATTERN && bar != ed.bar && bar < pat_bars(ed.pat)) ||
             (ed.lvl == ED_SESSION && rp.run && !ed.hold)) {
             ed.pat = (uint8_t)(set.pattern % NPAT);
-            ed_goto(bar < pat_bars(ed.pat) ? bar * ED_BAR_T : 0u);
+            ed_goto(bar < pat_bars(ed.pat) || (ed_overview() && bar < RC_BARS_MAX) ? bar * ED_BAR_T : 0u);
             ui.redraw |= RG_BLOCKS | RG_FOOT;
         }
     }
@@ -2350,8 +2509,6 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
         ui.redraw |= RG_BLOCKS;           /* the piano-roll playhead moves with playback, about 30 fps */
     }
 }
-static int ed_keys(void) { return ui.page == PG_EDIT && !rc.on && !ui.rec; }   /* the white keys edit (recording:
-                                          * they play, as everywhere) */
 /* the white keys' lights, each its part of the view (ed_key): lit where the open track has something (64-16 bars: the
  * place), the place picked dim, blinking on a slice; the playhead's flipped. 128 bars: the pattern playing lit, a queued
  * one flashing, the recorded and the chained ones dim. -> lit; *dim the dim ones */
@@ -2381,14 +2538,14 @@ static uint32_t ed_lit(uint32_t *dim)
                 d |= 1u << i;
         }
         m = 1u << (ed.session_bar - a) * 16u / n;
-        if (ed.loop_pat >= 0)            /* (the loop's bars lit) */
-            for (i = 0; i < ed_loop_bars(); i++) {
-                uint32_t bar = (uint32_t)ed.loop_pat * RC_BARS_MAX + ed.loop_lo + i;
-                if (bar >= a && bar < a + n)
-                    m |= 1u << (bar - a) * 16u / n;
+        if (ed.loop_pat >= 0)            /* (a nudge's bars lit) */
+            for (i = 0; i < 16u; i++) {
+                int32_t t = (int32_t)((a + i * n / 16u) * ED_BAR_T) - (int32_t)((uint32_t)ed.loop_pat * RC_BARS_MAX * ED_BAR_T + ed.loop_lo);
+                if (t < (int32_t)ed.loop_len && t + (int32_t)(n / 16u * ED_BAR_T) > 0)
+                    m |= 1u << i;
             }
         i = set.pattern % NPAT * RC_BARS_MAX + (uint32_t)now / ED_BAR_T;
-        if (now >= 0 && ed.hold && i >= a && i < a + n)
+        if (now >= 0 && ed.hold && !ed_looping() && i >= a && i < a + n)
             m ^= 1u << (i - a) * 16u / n;
     } else {
         a = ed_view_lo(p, &st);
@@ -2403,7 +2560,11 @@ static uint32_t ed_lit(uint32_t *dim)
             if (flash)
                 m &= ~i;
         }
-        if (set.pattern % NPAT == p && now >= (int32_t)a && now < (int32_t)(a + n)) {
+        if (ed.loop_pat == (int8_t)p)    /* (a nudge's keys lit) */
+            for (i = 0; i < 16u; i++)
+                if (ed_cell_at(i, a, n) >= ed.loop_lo && ed_cell_at(i, a, n) < (uint32_t)ed.loop_lo + ed.loop_len)
+                    m |= 1u << i;
+        if (set.pattern % NPAT == p && now >= (int32_t)a && now < (int32_t)(a + n) && !ed_looping()) {
             i = 1u << ((uint32_t)now - a) * 16u / n;
             m ^= i;
             d &= ~i;

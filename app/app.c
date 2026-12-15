@@ -666,10 +666,12 @@ static void pat_lanes_out(void)          /* the pattern's drum lanes: the engine
     const pat_t *p = &pats.p[set.pattern % NPAT];
     brk_drum_lanes_ctx(ch_engine, p->lane[LANE_KICK], p->lane[LANE_SNARE], p->lane[LANE_HAT]);
 }
-static void pat_apply(void)              /* the pattern playing to the engine: its lanes; the loop follows the break */
+static void ed_brk_step(uint32_t k, brk_step_t *s);   /* (ui/edit.c) */
+static void pat_apply(void)              /* the pattern playing to the engine: its lanes; the loop follows the break (or
+                                          * EDIT's nudge of it) */
 {
     uint32_t k;
-    brk_step_t s;
+    brk_step_t s, e;
     s.slice = BRK_NO_SLICE;
     s.on = 1u;
     s.pitch = 0;
@@ -677,8 +679,11 @@ static void pat_apply(void)              /* the pattern playing to the engine: i
     s.ratchet = 1u;
     s.prob = 100u;
     s.rsv[0] = s.rsv[1] = 0u;
-    for (k = 0; k < PAT_STEPS; k++)
-        brk_step_set_ctx(ch_engine, k, &s);
+    for (k = 0; k < PAT_STEPS; k++) {
+        e = s;
+        ed_brk_step(k, &e);
+        brk_step_set_ctx(ch_engine, k, &e);
+    }
     pat_lanes_out();
 }
 
@@ -2577,13 +2582,13 @@ static void transport(int on, int restart)
 
 int app_ble_at_boot(void) { return !set.ble_off; }
 static void rc_poll(void);               /* (ui/rec.c: the recorder, every pass) */
-static uint32_t ed_session_segment_ticks(uint32_t pattern);
-static uint32_t ed_session_start(uint32_t pattern);
-static int ed_session_repeat(uint32_t pattern);
+static uint32_t ed_session_ticks(uint32_t p);
 static int ed_session_next(uint32_t current, uint32_t *next);
 static int ed_session_launch_due(uint32_t now, uint32_t *next);
 static void ed_session_launched(uint32_t next);
-static void ed_session_segment_done(uint32_t current, uint32_t next);
+static void ed_loop_poll(int32_t now);
+static uint32_t ed_loop_begin(void);
+static int ed_looping(void);
 static void ed_session_stopped(void);
 
 /* main loop, every pass: MIDI in. Clock ticks estimate tempo; every incoming edge disciplines the
