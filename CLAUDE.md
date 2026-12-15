@@ -239,6 +239,12 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   Tests: `tests/recorder.sh` (replay = take, sample for sample; onto a fresh FM-1), `tests/scenarios/recorder.txt`,
   `seq.txt`, `tests/layer_seq.sh`.
 
+- **SONG and PLAY** (docs/PRD.md R-10, 15 Dec 2026): SEL + PLAY, `play_mode_turn` (ui/rec.c), `set.play_mode` (PM_*, not
+  recorded). In PLAY `rc_poll` returns before the patterns' clock: `rp.run` stays 0, so everything that asks it (EDIT's
+  playhead, launches, nudges, SEQ) sees a session that is stopped while the transport runs: ask `rp.run` for the session,
+  `playing_now()` for the transport. `pat_lanes_out` sends no drum lanes. Back to SONG while playing: `rp.join`, the bar
+  line its pattern starts on. Test: `tests/scenarios/play_mode.txt`.
+
 - **A pack's sound and patterns** (docs/PRD_PACKS.md §3.5, 2 Dec 2026, INFO 10): bank 1's `FXCH` (the chain's six slots: `brk_fx_t`,
   `mbc`, `fxx`, then `fx_ext`, `mbc_ext`, `fxx_ext`: 852 B), `SLCE` (`keys`, `slx`, `pads`, 176 B) and `PATN` (GETREC's image) are set by `snd_from_pack`
   (app.c, each checked) when another pack comes in (`pk_take`'s core); GETSND (15, ui/main.c) reads FXCH then SLCE.

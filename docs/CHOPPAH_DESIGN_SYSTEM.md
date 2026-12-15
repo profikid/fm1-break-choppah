@@ -187,6 +187,13 @@ When a feature or module is OFF, every knob that controls that feature must be v
 - SEL + control may expose a secondary operation, but the normal and modified operation must remain unambiguous.
 - Holding SEL must never cause a control to change meaning without immediate visual indication.
 
+### 3.3a PLAY, SONG mode and PLAY mode
+
+- PLAY starts and stops the transport on every page. SEL + PLAY switches between **SONG** (patterns, session, drum lanes and recorder; the default) and **PLAY** (the break and the hands alone). It never starts or stops the transport.
+- The header shows `PLAY` in the pattern's place while PLAY mode is on; in SONG it shows the pattern (`P3`, `P3>` while one waits for its bar or loop end).
+- In PLAY mode nothing is recorded: REC, the punch and the pattern clear say `SONG MODE ONLY`. EDIT and SEQ stay editable; SEQ says its pattern is heard in SONG mode only.
+- The mode can't change while REC is armed or recording.
+
 ### 3.4 White keys and black keys
 
 - White keys are the primary slice-performance surface except in explicitly documented contexts such as SEQ, EDIT or TAP. On EDIT the sixteen keys are always the sixteen parts of what the view shows, at every zoom; their LEDs show where the open track has events.

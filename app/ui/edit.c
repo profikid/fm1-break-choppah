@@ -651,7 +651,7 @@ static void ed_brk_step(uint32_t k, brk_step_t *s)
 {
     const brk_break_t *b = brk_get_break_ctx(ch_engine);
     uint32_t n = b ? b->bars * 16u : 0u, src, len = ed.loop_len / RC_TPS, first = 0u, sl;
-    if (!n || !b->nslices || n > PAT_STEPS || rc.on || ui.rec)
+    if (set.play_mode == PM_PLAY || !n || !b->nslices || n > PAT_STEPS || rc.on || ui.rec)
         return;
     k %= n;
     src = (k + ed.loop_shift) % n;
@@ -712,6 +712,10 @@ static void ed_loop_on(void)             /* the key held: a nudge, its part goes
     uint32_t p = (uint32_t)ed.press_pat;
     int32_t at = ed_play_at();
     ed.press_long = 1u;
+    if (set.play_mode == PM_PLAY) {      /* (it goes round the session: not in PLAY) */
+        app_warn("NUDGE", "SONG MODE ONLY");
+        return;
+    }
     if (ed.press_lo >= ed_slot_bars(p) * ED_BAR_T) {
         app_warn("NUDGE", "NOT ON: NO BARS THERE");
         return;
@@ -775,19 +779,20 @@ static void ed_loop_poll(int32_t now)    /* rc_poll, before the events due: a nu
         ed_loop_seek(ed.loop_lo);
     }
 }
-static uint32_t ed_loop_begin(void)      /* PLAY (or its reset): rp.t0, and the first tick: a key held's part or the top */
+static uint32_t ed_loop_begin(uint32_t base)   /* PLAY (its reset; SONG from bar line base): rp.t0, and the first tick: a
+                                          * key held's part or the top */
 {
     uint32_t lo = 0u;
     ed.loop_shift = 0u;
     if (ed.loop_pat >= 0 && !ui.rec) {
         ed.loop_in = ed.loop_pat == (int8_t)(set.pattern % NPAT);
         ed.loop_src = (uint8_t)(ed.loop_lo / RC_TPS % PAT_STEPS);
-        ed.loop_at = ED_BAR_T;
+        ed.loop_at = base + ED_BAR_T;
         ed.loop_ph = 0;
         if (ed.loop_in)
             lo = ed.loop_lo;
     }
-    rp.t0 = 0u - lo;
+    rp.t0 = base - lo;
     if (ed.loop_pat >= 0)
         pat_apply();
     return lo;

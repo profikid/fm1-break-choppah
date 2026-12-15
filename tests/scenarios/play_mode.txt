@@ -1,0 +1,203 @@
+# CHOPPAH: SEL + PLAY, SONG or PLAY (docs/PRD.md R-10). SONG: the patterns, EDIT's session and the recorder, as ever. PLAY:
+# the break and your hands: no pattern turns, no recording sounds, REC is refused. 160 BPM: a bar is 1.5 s.
+# play_mode 0 SONG, 1 PLAY; song_run: the patterns' clock runs; play_bar: where the pattern is, -1 not playing.
+wait 2600
+expect play_mode 0
+# a take over P1 and P2 (two bars each)
+tap REC
+wait 50
+tap PLAY
+wait 200
+tapkey w3
+wait 3000
+tapkey w5
+wait 900
+tap PLAY
+wait 300
+expect playing 0
+expect pattern 0
+expect rec_on 0
+# PLAY mode, picked stopped: SEL + PLAY starts nothing; the combinations show it
+press SEL
+wait 100
+shot pm_sel_song.png
+tap PLAY
+wait 100
+shot pm_sel_play.png
+release SEL
+expect playing 0
+expect play_mode 1
+wait 2500
+shot pm_home_stopped.png
+# it plays on past P1's end: the same pattern, nothing of the take
+tap PLAY
+wait 300
+expect playing 1
+expect song_run 0
+expect rp_on 0
+expect key -1
+wait 3200
+expect pattern 0
+expect song_run 0
+wait 3200
+expect pattern 0
+shot pm_home.png
+# REC, SEL + REC (a clear) and a punch are refused, the take untouched
+tap REC
+wait 100
+expect rec_on 0
+shot pm_rec.png
+wait 3200
+expect rec_on 0
+expect pat_bars 2
+press SEL
+tap REC
+release SEL
+wait 50
+expect pat_bars 2
+tap EDIT
+wait 50
+press SEL
+tap REC
+release SEL
+wait 50
+expect rec_punch 0
+# EDIT is there to edit; its playhead stands still, its keys launch nothing, a nudge is refused
+wait 2500
+expect play_bar -1
+shot pm_edit.png
+key w1 down
+wait 600
+expect loop_pat -1
+key w1 up
+wait 50
+expect ed_queued -1
+expect pattern 1
+expect playing 1
+tapkey w0
+wait 50
+expect pattern 0
+# a key held plays its slice, as ever
+tap HOME
+wait 50
+key w6 down
+wait 300
+expect key 6
+key w6 up
+wait 200
+# PRESETS picks the pattern for SONG at once, nothing waits
+press SEL
+turn PRESET 1 10
+release SEL
+wait 50
+expect pattern 1
+expect pat_next -1
+press SEL
+turn PRESET -1 10
+release SEL
+wait 50
+expect pattern 0
+# HOME + PLAY: back to bar 1, still PLAY
+press HOME
+tap PLAY
+release HOME
+wait 300
+expect play_mode 1
+expect song_run 0
+expect playing 1
+# SONG while it plays: from the next bar line, the pattern from its top, then on to P2
+wait 400
+press SEL
+tap PLAY
+release SEL
+wait 100
+expect play_mode 0
+expect playing 1
+expect song_run 0
+wait 1500
+expect song_run 1
+expect rp_on 1
+expect pattern 0
+expect play_bar 0
+wait 1500
+expect play_bar 1
+wait 1500
+expect pattern 1
+expect play_bar 0
+# and PLAY again at once, the transport running on
+press SEL
+tap PLAY
+release SEL
+wait 100
+expect play_mode 1
+expect song_run 0
+expect rp_on 0
+expect playing 1
+wait 4000
+expect pattern 1
+# MIDI's PLAY with SEL held is PLAY, not the mode
+press SEL
+wait 50
+midi USB B0 2C 7F
+wait 100
+midi USB B0 2C 00
+release SEL
+wait 100
+expect play_mode 1
+expect playing 0
+# SEQ says its patterns are SONG's
+tap SEQ
+wait 100
+shot pm_seq.png
+# kept by SAVE
+tap SAVE
+wait 300
+reboot
+wait 2600
+expect play_mode 1
+press SEL
+tap PLAY
+release SEL
+wait 50
+expect play_mode 0
+# SONG: REC arms as ever; armed, the mode stays (a take is never cut)
+tap REC
+wait 50
+press SEL
+tap PLAY
+release SEL
+wait 50
+expect play_mode 0
+tap PLAY
+wait 1000
+expect rec_on 1
+press SEL
+tap PLAY
+release SEL
+wait 50
+expect play_mode 0
+expect rec_on 1
+tap PLAY
+wait 300
+expect playing 0
+expect rec_on 0
+# SONG picked while playing, then stopped before its bar line: the next PLAY is SONG from its top
+press SEL
+tap PLAY
+release SEL
+wait 50
+tap PLAY
+wait 400
+press SEL
+tap PLAY
+release SEL
+wait 50
+tap PLAY
+wait 200
+expect playing 0
+tap PLAY
+wait 200
+expect song_run 1
+expect play_bar 0
+tap PLAY
+wait 200

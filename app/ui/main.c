@@ -1174,6 +1174,10 @@ static void input(void)
                     ui.pad_focus = (int8_t)i;
         }
     }
+    if (bdn & 1u << B_PLAY && btn & 1u << B_SEL) {   /* SEL + PLAY: SONG or PLAY (ui/rec.c), the transport as it is */
+        play_mode_turn();
+        bdn &= ~(1u << B_PLAY);
+    }
     if (midi_play_ask) {                 /* PLAY from MIDI (CC 44, MMC play / stop): as the button */
         brk_status_t st;
         brk_status_ctx(ch_engine, &st);
@@ -1190,7 +1194,8 @@ static void input(void)
             ui.home_combo = 1u;          /* (not HOME's next part) */
         } else {
             if (!st.playing) {
-                ed_play_selected();      /* EDIT: play the selected pattern (the REC item keeps the current one) */
+                if (set.play_mode != PM_PLAY)
+                    ed_play_selected();  /* EDIT: play the selected pattern (the REC item keeps the current one) */
                 rc_play_pressed();       /* (a recording's take: its state in place first) */
             }
             transport(!st.playing, 0);
@@ -1318,6 +1323,8 @@ static void input(void)
                                           * a punch on what is framed (ui/edit.c) */
         if (ui.page == PG_EDIT)
             ed_punch();
+        else if (set.play_mode == PM_PLAY && ui.page != PG_SEQ)
+            app_warn("CLEAR", "SONG MODE ONLY");   /* (a pattern that isn't heard: not wiped by a slip on stage) */
         else
             seq_clear(ui.page == PG_SEQ);
     } else if (bdn & 1u << B_REC) {      /* REC: record the keys and MIDI notes into the pattern while playing */
@@ -1987,10 +1994,11 @@ static void help_context(char *t)
 /* While SEL is held, replace the whole display with the current page's combinations and shifted knobs. */
 static void draw_help(void)
 {
-    const char *left[9] = {"+ ALGORITHM", "+ SELECT", "+ PRESETS", "+ REC", "+ ARP", "+ SAVE",
-                           "+ LFO", "+ ENV", "KEY + SEL"};
-    const char *right[9] = {"BREAK", "PAGE MENU", "PATTERN", "CLEAR PATTERN", "RANDOM PATTERN",
-                            "UNDO / REDO", "FX OR SEQ ONLY", "PAGE GUIDE", "RESET KEY SETTINGS"};
+    const char *left[10] = {"+ ALGORITHM", "+ SELECT", "+ PRESETS", "+ REC", "+ ARP", "+ SAVE",
+                            "+ LFO", "+ ENV", "KEY + SEL", "+ PLAY"};
+    const char *right[10] = {"BREAK", "PAGE MENU", "PATTERN", "CLEAR PATTERN", "RANDOM PATTERN",
+                            "UNDO / REDO", "FX OR SEQ ONLY", "PAGE GUIDE", "RESET KEY SETTINGS",
+                             ""};
     char context[48], value[16];
     uint32_t i, band;
     help_context(context);
@@ -2032,6 +2040,9 @@ static void draw_help(void)
         right[2] = "PAD EFFECT";
     if (ui.page == PG_FX || ui.page == PG_SEQ)
         right[6] = "A/B COMPARE";
+    right[9] = set.play_mode == PM_PLAY ? "TO SONG MODE" : "TO PLAY MODE";
+    if (set.play_mode == PM_PLAY && ui.page != PG_SEQ)
+        right[3] = "SONG MODE ONLY";
     if (key_tuned() >= 0) {
         /* FX with a held white key changes that key between its loop and slice effect. */
     } else if (ui.page == PG_FX) {
@@ -2059,13 +2070,12 @@ static void draw_help(void)
         cv_begin(240, 60, C_BLACK);
         if (!band) {
             cv_text(8, 4, &FONT_B, "SEL COMBINATIONS", C_WHITE);
-            cv_text(8, 24, &FONT_T, context, C_HI);
-            cv_text(8, 34, &FONT_XS, "RELEASE SEL TO RETURN", C_GRAY);
+            cv_text(8, 27, &FONT_T, context, C_HI);
+            cv_text(232 - text_w(&FONT_XS, "RELEASE TO RETURN"), 7, &FONT_XS, "RELEASE TO RETURN", C_GRAY);
             cv_rect(8, 42, 224, 1, C_LINE);
         }
-        for (i = 0; i < 9u; i++) {
-            int32_t y = i == 0u ? 45 : i <= 3u ? 63 + ((int32_t)i - 1) * 16 :
-                        i <= 6u ? 123 + ((int32_t)i - 4) * 16 : 183 + ((int32_t)i - 7) * 16;
+        for (i = 0; i < 10u; i++) {
+            int32_t y = 45 + (int32_t)i * 15;   /* (no row across two bands) */
             if (!left[i][0])
                 continue;
             if (y < top || y + 14 > top + 60)
@@ -2075,13 +2085,13 @@ static void draw_help(void)
             cv_text(112, y - top + 2, &FONT_XS, right[i], C_WHITE);
         }
         if (band == 3u) {
-            cv_rect(8, 216 - top, 224, 1, C_LINE);
+            cv_rect(8, 203 - top, 224, 1, C_LINE);
             for (i = 0; i < 4u; i++) {
                 value[0] = 0;
                 const char *name = foot_knob(i, value);
                 int32_t x = 4 + (int32_t)i * 60;
-                cv_text(x + 2, 219 - top, &FONT_XS, name && name[0] ? name : "-", C_HI);
-                cv_text(x + 2, 230 - top, &FONT_XS, value[0] ? value : "-", C_WHITE);
+                cv_text(x + 2, 208 - top, &FONT_XS, name && name[0] ? name : "-", C_HI);
+                cv_text(x + 2, 222 - top, &FONT_XS, value[0] ? value : "-", C_WHITE);
             }
         }
         cv_blit(0, (uint32_t)top);
@@ -2334,9 +2344,10 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         else
             sp_cat("PATTERN");
         sp_cat(". REC ");
-        sp_cat(ui.page == PG_EDIT ? "PUNCHES SELECTION" : ui.page == PG_SEQ ? "CLEARS LANE" :
-               home_page() ? "CLEARS IT" : "CLEARS PATTERN");
-        sp_cat(". ARP RANDOMIZES. SAVE UNDO, REDO. ENV GUIDE.");
+        sp_cat(set.play_mode == PM_PLAY && ui.page != PG_SEQ ? "IS OFF" :
+               ui.page == PG_EDIT ? "PUNCHES SELECTION" : ui.page == PG_SEQ ? "CLEARS LANE" :
+               home_page() ? "CLEARS" : "CLEARS PATTERN");
+        sp_cat(". ARP SHUFFLES. SAVE UNDOES. ENV GUIDE. PLAY: MODE.");
         if (ui.page == PG_FX || ui.page == PG_SEQ)
             sp_cat(" LFO COMPARES A AND B.");
         if (key_tuned() >= 0)
@@ -2363,7 +2374,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
                 sp_cat(t[0] ? t : "-");
             }
         }
-        sp_cat(". RELEASE SEL TO EXIT.");
+        sp_cat(". RELEASE TO EXIT.");
         return;
     }
     if (ui.shown >= 100 && !ui.key_layer && duo_keys(&ss, brk_get_break_ctx(ch_engine))) {   /* the split view: both */
@@ -2411,6 +2422,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         sp_cat(t);
         sp_cat(" BPM. ");
         sp_cat(playing_now() ? "PLAYING" : "STOPPED");
+        sp_cat(set.play_mode == PM_PLAY ? ". PLAY MODE" : ". SONG MODE");
     }
     sp_cat(".");
 }
@@ -2692,7 +2704,7 @@ void app_frame(void)
     /* the header's own state: playing, the break, pattern and REC */
     hdr = (uint32_t)st.playing | (uint32_t)set.brk << 13 | (b ? 1u : 0u) << 20 |
           (uint32_t)set.pattern << 22 | (uint32_t)ui.rec << 26 |
-          (uint32_t)(pat_next >= 0) << 27;
+          (uint32_t)(pat_next >= 0 || rp.join) << 27 | (uint32_t)set.play_mode << 28;
     if (hdr != ui.last_hdr) {
         ui.last_hdr = hdr;
         ui.redraw |= RG_HEAD | (ui.page == PG_TAP ? RG_BLOCKS : 0);
@@ -3278,8 +3290,9 @@ int app_expect(const char *what, int *got)
                                     "rt_send", "rt_dj", "x152", "out_db", "x154", "meter_sh",
                                     "midi_present", "midi_invalid", "midi_run", "midi_done", "midi_ev", "midi_recovered",
                                     "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom", "ed_pat_bars", "usb_host", "usb_rx", "ed_lights", "ed_place", "ed_slice",
-                                    "loop_pat", "loop_lo", "loop_len", "play_bar", "ed_queued", "play_16", "brk_step", "brk_off"};
-    int v[188];
+                                    "loop_pat", "loop_lo", "loop_len", "play_bar", "ed_queued", "play_16", "brk_step", "brk_off",
+                                    "play_mode", "song_run"};
+    int v[190];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3507,6 +3520,8 @@ int app_expect(const char *what, int *got)
         v[186] = bs.slice < 0 || !bb ? -1 : (int)((uint32_t)bs.slice * bb->bars * 16u / bb->nslices);
         v[187] = v[186] < 0 || v[185] < 0 ? -1 : ((v[185] - v[186]) & 31) & ~1;   /* (0: the pattern's own place in the break) */
     }
+    v[188] = set.play_mode;              /* SONG 0, PLAY 1; the patterns' clock runs */
+    v[189] = rp.run;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

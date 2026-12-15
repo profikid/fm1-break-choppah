@@ -153,6 +153,7 @@ FM-1 (`docs/HARDWARE_CHECK.md`).
 | R-07 | P0 | Kept in OBJ_PAT (PAT2) and XDATA0 (A/B, CRC); PAT1's lanes kept | HOST | `tests/scenarios/recorder.txt`, `seq.txt` (SAVE, reboot) |
 | R-08 | P1 | GETREC / PUTREC / RECDONE (INFO 9); snapshots carry them | HOST | `tests/recorder.sh` (onto a fresh FM-1: the same sound), `tests/snapshot.test.mjs` |
 | R-09 | P0 | The RAM budget | SRC | PR #66's device build: image 574,104 B of 581,564; RAM .data+.bss 95,772 of 98,304; pool 328,360 of 344,064 (15.7 KB spare) |
+| R-10 | P0 | SEL + PLAY: SONG (patterns, session, recorder) or PLAY (the break and your hands; no patterns, no REC) | HOST | `tests/scenarios/play_mode.txt` in `tests/edit.sh`; 15 Dec 2026. By hand on a physical FM-1: open |
 
 ## EDIT, the session editor (PRD_TAKE_EDITOR.md)
 
