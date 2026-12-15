@@ -1556,10 +1556,6 @@ static void leds(void)
      * composed by the same renderer. */
     if (ui.help) {
         b |= 1u << B_SEL;
-        b |= 1u << B_ALGO;               /* break / timeline zoom */
-        if (ui.page != PG_TAP)
-            b |= 1u << B_SELECT;         /* page menu / item navigation */
-        b |= 1u << B_PRESET;             /* pattern, or the ARP target */
         if (set.play_mode != PM_PLAY)
             b |= 1u << B_REC;            /* clear / punch (not available in PLAY mode) */
         b |= 1u << B_ARP;                /* random pattern / pad context */
