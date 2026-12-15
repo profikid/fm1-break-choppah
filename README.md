@@ -52,7 +52,8 @@ Useful project documents:
 - [2.0 release plan and release gates](docs/RELEASE_2.0.md)
 - [Implementation status](docs/STATUS.md)
 - [Firmware release checklist](docs/FIRMWARE_RELEASE_TODOS.md)
-- [Product identity and design system](docs/CHOPPAH_DESIGN_SYSTEM.md)
+- [Shared CHOPPAH brand and interaction system](https://choppah.app/hub/developers/#design-system)
+- [FM-1 design-system extension](docs/CHOPPAH_DESIGN_SYSTEM.md)
 
 For day-to-day use, refer to the [online manual](https://choppah.app/manual/) rather than duplicating the control reference here.
 

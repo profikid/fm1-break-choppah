@@ -2,7 +2,8 @@
 
 **Date:** 8 December 2026  
 **Baseline:** `main`, after PR #145 (global ALGORITHM break selection)  
-**Design authority:** [CHOPPAH Design System](../CHOPPAH_DESIGN_SYSTEM.md)  
+**Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system)<br>
+**FM-1 controls:** [FM-1 design-system extension](../CHOPPAH_DESIGN_SYSTEM.md)<br>
 **User manual:** [Firmware manual](../../app/docs/MANUAL.md)
 
 This is a source-backed audit of the actual firmware screens and their input/render paths. It is not a hardware acceptance report. Screen descriptions are based on page renderers, knob-name/value functions, input handlers and the current manual. Visual details requiring a physical display or emulator capture remain verification items.

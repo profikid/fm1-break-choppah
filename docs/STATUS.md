@@ -1,6 +1,6 @@
 # CHOPPAH — status snapshot of the feature PRDs
 
-**Current product/UI authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md). This document tracks implementation evidence or release acceptance; it does not define alternate product behaviour.
+**Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system). **FM-1 controls:** [FM-1 design-system extension](CHOPPAH_DESIGN_SYSTEM.md). This document tracks implementation evidence and acceptance.
 
 **Historical evidence matrix:** baseline snapshot 2026-12-01 with incremental updates through 2026-12-09. It is not a current release checklist and its old build-budget figures are not current measurements. Some rows below refer to superseded MATHCORE / FILL work; those are historical evidence only and must not be interpreted as current product scope.
 

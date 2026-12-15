@@ -165,7 +165,7 @@ Use this copy only after each named feature is confirmed on the release candidat
 
 ## 9. Document ownership
 
-- Product identity, interaction and control rules: [CHOPPAH_DESIGN_SYSTEM.md](CHOPPAH_DESIGN_SYSTEM.md)
+- Product identity and shared interaction rules: [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system); FM-1 control rules: [CHOPPAH_DESIGN_SYSTEM.md](CHOPPAH_DESIGN_SYSTEM.md)
 - Product scope and non-goals: [PRD.md](PRD.md)
 - Implementation evidence / requirement states: [STATUS.md](STATUS.md)
 - Release execution checklist: [FIRMWARE_RELEASE_TODOS.md](FIRMWARE_RELEASE_TODOS.md)

@@ -2,7 +2,7 @@
 
 CHOPPAH is a hands-on live breakbeat instrument for the M-VAVE FM-1. **The break is the instrument.** Load a recorded break, play its sixteen slices, reshape playback with performance controls, sequence sample events and perform through the effects. CHOPPAH is sample-only: it does not synthesize drum, bass or synth voices.
 
-**Product identity and interaction authority:** [CHOPPAH Design System](../../docs/CHOPPAH_DESIGN_SYSTEM.md). This manual explains the player workflow; the design system defines the shared interaction and visual rules.
+**Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system). **FM-1 controls:** [FM-1 design-system extension](../../docs/CHOPPAH_DESIGN_SYSTEM.md). This manual explains the player workflow; they define the interaction and visual rules.
 
 ![CHOPPAH's slicer view while playing](img/screen-slicer.png "The slicer view")
 

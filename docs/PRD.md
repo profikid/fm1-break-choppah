@@ -2,7 +2,8 @@
 
 **Product requirements document** · v2.0 · 21 Nov 2026 · Owner: Laurens (Sylverline)  
 Status: revised product direction · Repository: `profikid/fm1-break-choppah`  
-**Product identity and interaction authority:** [CHOPPAH Design System](CHOPPAH_DESIGN_SYSTEM.md)
+**Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system)<br>
+**FM-1 control and display extension:** [FM-1 design-system extension](CHOPPAH_DESIGN_SYSTEM.md)
 
 **Removed 6 Dec 2026:** MATHCORE (scenes, lanes, chain, macros, groove events; [archived](archive/PRD_MATHCORE.md)):
 Laurens's call, from the firmware, the site, the pack format and the hub. Its Slice Map stays. EDIT becomes the

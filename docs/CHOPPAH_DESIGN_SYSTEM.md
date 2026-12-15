@@ -1,125 +1,50 @@
-# CHOPPAH — Product Identity & Firmware Design System
+# CHOPPAH FM-1 Design System Extension
 
-**Status:** v0.1 · working source of truth  
-**Scope:** firmware identity, interaction model, page architecture, visual language and consistency rules  
-**Applies to:** all firmware pages, controls, tutorials, pack-driven UI and future feature PRDs
+**Status:** FM-1-specific extension of the shared CHOPPAH design system<br>
+**Shared foundation:** [CHOPPAH brand and interaction system](https://choppah.app/hub/developers/#design-system)<br>
+**Scope:** FM-1 controls, firmware page architecture, knob assignments, rendering constraints and as-built behavior<br>
+**Applies to:** FM-1 firmware pages, controls, tutorials, pack-driven UI and firmware feature PRDs
 
-This document consolidates the product direction and the interaction conventions already present in the firmware. It distinguishes **product principles** (normative) from the **as-built control map** (an inventory of current behaviour to audit and keep accurate). It does not silently redesign existing controls.
+The shared design system owns CHOPPAH's product identity, brand voice, semantic visual roles and cross-product interaction contract. This extension applies that foundation to the FM-1's physical controls, firmware architecture and 240 × 240 display. It records current behavior; it does not silently redesign existing controls.
 
 ---
 
 ## 0. Authority and documentation contract
 
-This is the single authority for current product identity, shared interaction rules, visual language and control-map conventions. Documentation must describe the firmware that exists, not an earlier release, an abandoned proposal or an assumed implementation.
+The [shared CHOPPAH design system](https://choppah.app/hub/developers/#design-system) is the authority for cross-product identity, shared interaction meanings and semantic visual roles. This document is the authority for their FM-1-specific application: physical controls, page architecture, knob assignments and hardware rendering limits. Documentation must describe firmware that exists, not an earlier release, an abandoned proposal or an assumed implementation.
 
 The source-verified page-by-page implementation audit is [`docs/audits/FIRMWARE_PAGE_UX_AUDIT_2026-12-08.md`](audits/FIRMWARE_PAGE_UX_AUDIT_2026-12-08.md). It records current behavior, confirmed gaps and implementation priorities; it is an audit record, not a second specification.
 
-- **This design system:** product identity, shared UI grammar, visual/animation rules and the canonical control contract.
-- **`docs/PRD.md`:** current product scope, goals, non-goals and feature requirements.
-- **Feature PRDs:** detailed intent and acceptance criteria for one feature; they must link back to this design system and must not redefine global interaction rules.
+- **Shared CHOPPAH design system:** product identity, brand voice, semantic visual roles and cross-product interaction contract.
+- **This FM-1 extension:** physical control contract, page architecture, as-built knob map and firmware rendering boundaries.
+- **`docs/PRD.md`:** FM-1 product scope, goals, non-goals and feature requirements.
+- **Feature PRDs:** detailed intent and acceptance criteria for one feature; they must follow the shared contract and document the FM-1 adaptation without redefining global interaction meanings.
 - **`app/docs/MANUAL.md`:** user-facing instructions for the current firmware. Its labels, page names, navigation and knob maps must match the shipped implementation.
 - **`docs/STATUS.md`:** implementation state and evidence. A requirement is not "done" because a PRD describes it.
 - **`docs/HARDWARE_CHECK.md` and release checklists:** physical-device acceptance and release gates, not alternate product specifications.
 - **README, release notes, tutorials and video briefs:** user-facing claims must match current scope and implementation. Historical release notes must state their comparison window and explicitly identify features later removed.
 - **`docs/archive/`:** historical specifications only. Archive documents must never be treated as current implementation guidance.
 
-When firmware behaviour changes, update the implementation, this design system's control registry where relevant, the affected PRD/STATUS evidence, and the manual in the same change. Do not leave contradictory knob maps, navigation descriptions, screenshots or feature claims behind. If the implementation and documentation disagree, inspect the current handler and renderer; do not assume either document is correct.
+When firmware behaviour changes, update the implementation, this extension's control registry where relevant, the affected PRD/STATUS evidence, and the manual in the same change. Do not leave contradictory knob maps, navigation descriptions, screenshots or feature claims behind. If implementation and documentation disagree, inspect the current handler and renderer; do not assume either document is correct.
 
 ---
 
-## 1. Product identity
+## 1. Shared product foundation
 
-### 1.1 One-line definition
+The shared design system defines CHOPPAH as a hands-on breakbeat instrument and sets the language, semantic colors, typography, accessibility expectations and interaction contract used across the Hub, FM-1, CHOPPAH Boy and other independent applications. Keep those meanings consistent when documenting or changing FM-1 behavior.
 
-**CHOPPAH is a hands-on live breakbeat instrument for the M-VAVE FM-1.**
+Shared rules include making the current context visible, separating navigation from editing, giving immediate feedback, making risky actions recoverable, identifying unavailable controls and keeping audio timing ahead of decoration. Refer to the Hub-hosted shared system for the full product-wide contract; do not duplicate or redefine it here.
 
-It turns recorded breaks into a playable instrument: load them, slice them, trigger and reshape them, layer sample material, and perform with them in real time.
+## 2. FM-1 adaptation
 
-### 1.2 The central idea
+The FM-1 extension maps the shared instrument language to its physical panel and constrained display. Its exact key, button, knob, modifier and page behavior is defined in the following control contract and as-built registries. Keep these details local to firmware documentation; an independent application defines its own target controls while preserving the shared interaction meanings.
 
-**The break is the instrument.**
-
-CHOPPAH is not a general-purpose groovebox, synthesizer, conventional sampler workstation or miniature DAW. Its character comes from making recorded breakbeats immediately playable and unusually tactile on the FM-1's keys, knobs and buttons.
-
-All musical voices are sample-derived. The sequencer schedules and transforms sample events; it is not a synthesizer or a collection of synthesized drum voices.
-
-### 1.3 Product pillars
-
-1. **PLAY** — a break and its slices are immediately playable from the panel.
-2. **CHOP** — slice boundaries, playback windows, pitch, timing and retriggering are musical performance controls.
-3. **MANIPULATE** — pads, loops, effects, filtering, generator behaviour and layering reshape the break while it plays.
-4. **PERFORM** — recording, patterns, break changes, split performance and external MIDI make ideas usable in a live setup.
-5. **EFFECTS AS PERFORMANCE TOOLS** — effects are gestures for shaping and playing the break, not a separate sound-design product bolted onto it.
-6. **MAKE IT YOURS** — user breaks, packs and saved performance material are first-class, not an afterthought.
-
-A feature belongs when it strengthens one or more of these pillars without compromising immediacy, audio reliability or the FM-1's constraints.
-
-### 1.4 What CHOPPAH is not
-
-- Not a synthesizer, synth sequencer or generic MIDI-note instrument.
-- Not a general groovebox with unrelated instrument engines.
-- Not a DAW UI squeezed onto a 240 × 240 display.
-- Not a menu-driven sample editor where performance is secondary.
-- Not defined by a genre-specific technique or one advanced feature.
-
-Do not use the removed MATHCORE feature set or its terminology as current product identity, navigation, UI language, marketing copy or feature rationale. Historical material may remain in `docs/archive/` for compatibility and project history only. The Slice Map remains a sample-analysis concept and is not a remnant of that product identity.
-
-### 1.5 Product language
-
-Prefer:
-- live break instrument
-- breakbeat performance
-- slices / chopping
-- sample manipulation
-- performance pads
-- loops and one-shots
-- patterns and recording
-- effects chain
-- user breaks and packs
-
-Avoid positioning CHOPPAH as:
-- a synth / synth groovebox
-- a generic sampler workstation
-- a DAW
-
-Use plain musical language. Explain what a control does, not the implementation detail behind it.
-
----
-
-## 2. Experience principles
-
-These are product-level requirements, not suggestions.
-
-### 2.1 Performance comes first
-
-- The default state must be playable without setup or menu navigation.
-- Core actions (play a slice, hold a performance pad, change a break, manipulate playback) must remain direct.
-- Editing and configuration must not obstruct the performance surface unnecessarily.
-- A live gesture must not unexpectedly become a destructive edit.
-
-### 2.2 One instrument, one interaction grammar
-
-- The same physical control has a stable interaction meaning within a page and its current subpage.
-- A control may be contextual, but its context must be explicit, visible and predictable.
-- A context change must be caused by a clear user action (page, section, selected item, modifier or held key), never by an unrelated hidden state.
-- The display must show which item is focused and which controls currently affect it.
-- Navigation controls navigate. Parameter controls change parameters. Do not mix those jobs without an explicit modifier and visible feedback.
-
-### 2.3 Immediate and reversible feedback
-
-- Every successful parameter change must be reflected immediately in the display and, where useful, by audio or LED feedback.
-- The parameter name and current value must be available at the point of interaction.
-- Destructive or global actions require clear confirmation and a safe escape.
-- Prefer undo, A/B or a reversible operation for consequential edits where practical.
-- No silent clamping, ignored input or hidden mode switch. If a control is unavailable, show why or mark it inactive.
-
-### 2.4 No dead controls
-
-A knob assignment that is unavailable because a pack has no loops/shots, a selected effect has no parameter, or a feature is inactive must not look like a live control. Display an unavailable marker / reason and do not silently imply that turning it did something.
-
-### 2.5 Audio integrity outranks decoration
-
-No interaction, animation, screen redraw or convenience feature may compromise deterministic audio, clock stability, sample playback continuity or the device's memory / CPU limits. Visual polish is subordinate to reliable performance.
+- Make the active page, selected object, modifier and current K1–K4 assignments legible on the 240 × 240 display.
+- Keep slice triggering and other performance gestures direct on the FM-1's physical keys.
+- Use the firmware's theme system and hardware colors to express the shared semantic roles described by the Hub-hosted system.
+- Respect the device's audio, memory, CPU and partial-redraw constraints.
+- Every musical voice is sample-derived. The sequencer schedules and transforms sample events; nothing in the firmware is a synthesizer, a synthesized drum voice or a generic MIDI-note instrument.
+- Do not use the removed MATHCORE feature set or its terminology as current identity, navigation, UI language or feature rationale. It stays in `docs/archive/` as history. The Slice Map is sample analysis, not a remnant of it.
 
 ---
 
@@ -461,11 +386,11 @@ The effect name, part name and parameter labels must always identify the current
 
 ---
 
-## 6. Visual language
+## 6. FM-1 visual extension
 
 ### 6.1 Overall feel
 
-CHOPPAH should feel like a compact piece of performance hardware: purposeful, high-contrast, tactile and rhythmically alive. Avoid generic desktop software conventions, dashboard cards and decorative UI that competes with the sound.
+Follow the shared design system's visual roles and interaction feedback. On the FM-1, express them through a compact, flat, high-contrast instrument display; avoid decorative UI that competes with the sound or obscures a physical control's state.
 
 ### 6.2 Visual hierarchy
 
@@ -476,18 +401,27 @@ CHOPPAH should feel like a compact piece of performance hardware: purposeful, hi
 
 A selected object must be visually obvious. A live state must not be confused with a selected state. A disabled state must not look active.
 
-Use one shared disabled-control style across the firmware: greyed knob labels, values and indicators for controls owned by an OFF feature. Preserve the enable/bypass control itself as interactive. Do not communicate disabled state through colour alone.
+Use one disabled-control style across firmware pages: dim the knob labels, values and indicators owned by an OFF feature while leaving its enable/bypass control interactive. Pair color with a visible state cue as required by the shared interaction contract.
 
 ### 6.3 Colour
 
-Use the CHOPPAH palette and theme system consistently. The default brand colours are:
-- Dark brown / near-black: `#3F3735`
-- Brick red: `#B44C31`
-- Warm amber: `#F3CD82`
-- Muted green: `#619483`
-- Orange: `#BF5F2D`
+The shared design system defines semantic color roles; the firmware theme maps them to the FM-1 palette. With no pack theme on, the firmware draws these (`theme_apply` in `app/app.c`, and fm1-base's AMBER palette, `APP_PALETTE`). The screen is 16-bit, so it shows the nearest RGB565 value.
 
-Semantic use must remain stable across pages: selected/focused, active/sounding, inactive/dimmed, warning/destructive and secondary information must not randomly swap meanings. Pack themes may recolour the visual system but must preserve contrast and semantic distinctions.
+| Role | Default | In the code |
+| --- | --- | --- |
+| Ground | `#000000` | `th_bg` |
+| Slice blocks | `#18181E` | `th_block` |
+| Rules, separators | `#222228` | `C_LINE` |
+| Inactive, empty steps, units | `#4A4A52` | `C_DIM` |
+| Labels | `#96969E` | `C_GRAY` |
+| Secondary text | `#E8881E` | `C_AMB` |
+| Values, curves | `#FFB846` | `C_HI` |
+| Lit slice blocks | `#FFB846` | `th_block_hi` |
+| Warning | `#FF6848` | `th_warn` |
+
+The brand palette for artwork and video (`#3F3735`, `#B44C31`, `#F3CD82`, `#619483`, `#BF5F2D`) is not the firmware's theme.
+
+Keep each value assigned to the same semantic role throughout the firmware. Do not hard-code a color where the theme system supplies the role. Pack themes may change the rendered values, but must preserve contrast and the shared meanings for selected/focused, active/sounding, inactive/dimmed, warning/destructive and supporting information.
 
 ### 6.4 Waveforms and slice blocks
 
@@ -497,16 +431,16 @@ Semantic use must remain stable across pages: selected/focused, active/sounding,
 - Slice role markings, when present, describe detected sample content; they do not imply synthesized voices.
 - Split views must preserve each break's identity and make A/B state immediately legible.
 
-### 6.5 Animation philosophy
+### 6.5 FM-1 feedback and motion
 
-The visual system has four defining qualities:
+Keep motion and feedback consistent with the shared interaction contract. On the FM-1:
 
 - **Living waveforms** — waveforms communicate the break's playback, slice structure and movement. They should feel alive because the audio is moving, not because decorative noise is being added.
 - **Reactive meters** — meters respond to real signal / engine state, with clear attack, decay and peak behaviour. They must not be arbitrary animations.
 - **Smooth transitions** — page, section, selection and performance-state changes should feel continuous and intentional. Avoid abrupt visual resets.
 - **Tactile feedback** — keys, pads, knobs and modifiers should have immediate, legible visual feedback that reinforces the physical action and its audible result.
 
-The aesthetic is instrument-like, not a generic gaming UI: **no gaming-neon look, gratuitous glow, random flashing or decorative motion that competes with the break.**
+Do not use random flashing or decorative motion that competes with the break.
 
 ### 6.6 Animation and rendering constraints
 
@@ -529,12 +463,12 @@ The aesthetic is instrument-like, not a generic gaming UI: **no gaming-neon look
 
 ---
 
-## 7. Shared components and implementation boundaries
+## 7. FM-1 components and implementation boundaries
 
 - Common drawing, text, graphics and animation helpers belong in shared UI infrastructure, not copied into page files.
 - Reuse the shared waveform renderer, reactive meter primitives, transition behaviour, slice block renderer, selection treatment, knob foot/labels, accordion pattern and held-key/pad view rules.
 - Effect parameter names/ranges should come from shared effect metadata.
-- Every page owns its state and input handler, but it must conform to this interaction contract.
+- Every page owns its state and input handler, but it must conform to the shared interaction contract and the FM-1 control contract above.
 - Avoid page-specific alternate implementations of a component that already exists.
 - Keep audio engine / DSP code independent from UI presentation and platform APIs, following the repository's existing architecture.
 - Pack-provided content may add objects and labels, but cannot silently redefine global control semantics.
@@ -545,7 +479,7 @@ The aesthetic is instrument-like, not a generic gaming UI: **no gaming-neon look
 
 Every new or materially changed UI feature must include:
 
-1. Product pillar it supports and why it belongs in CHOPPAH.
+1. Shared identity or interaction rule it extends, and why this FM-1 adaptation belongs in CHOPPAH.
 2. Page / section and navigation path.
 3. Exact K1–K4 map, including labels, ranges, steps and inactive controls.
 4. SELECT, PRESETS, page-button and SEL behaviour.
