@@ -126,7 +126,7 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 
 | Control | Does |
 | --- | --- |
-| PLAY | Play / stop. HOME + PLAY: back to bar 1 |
+| PLAY | Play / stop. HOME + PLAY: back to bar 1. **SEL + PLAY: SONG mode or PLAY mode** (§5) |
 | White keys | Slices 1–16. Playing: at the next snap point (GLOBAL: 1 slice, an 8th on the 2-bar breaks, by default; OFF, 1/8 … 4 slices). Stopped: at once. Held: the key loops (below), playing or stopped |
 | ALGORITHM | Next / previous break on every page except EDIT (timeline zoom); while the SCRATCH effect pad is held outside EDIT: jog the record (§4) |
 | ENV | **Tap tempo**, a page of its own (below) |
@@ -438,6 +438,26 @@ The break has one voice, so nothing is laid over it: the hit cuts the loop there
 a hat on the same step), and the loop goes on after it. A break without a hat leaves the loop's own slice on the HAT
 lane's steps. **PRESETS** picks the pattern on SEQ (SEL + PRESETS on most pages); while playing, the next one starts when the one playing
 ends (the header shows "P2>").
+
+### SONG mode and PLAY mode
+
+**SEL + PLAY** switches between the two, on any page, stopped or playing. The music never stops for it.
+
+| Mode | What PLAY plays | REC |
+| --- | --- | --- |
+| **SONG** (the start setting) | The patterns, one after the other: your recordings, EDIT's session in its ROUTE, SEQ's drum lanes | Records |
+| **PLAY** | Only the break and what you play on it. The patterns stay where they are and nothing recorded is heard | Off: it says SONG MODE ONLY |
+
+The header shows **PLAY** where the pattern's number is while PLAY mode is on.
+
+![HOME in PLAY mode: PLAY in the header, where SONG mode shows the pattern](img/screen-play-mode.png "HOME: PLAY MODE")
+
+Switching to PLAY works at once: a recording that was playing stops and your own settings come back, as with STOP.
+Switching to SONG while playing starts the pattern from its top on the next bar. In PLAY mode you can still edit on EDIT
+and SEQ, you hear it in SONG mode; a nudge, a punch and SEL + REC's clear (outside SEQ) need SONG mode too. While REC is
+on, the mode stays: end the recording first. SAVE keeps the mode.
+
+### Recording
 
 **REC** arms the recorder (the header shows REC). Stopped, **PLAY** starts the take; playing, it starts with the next
 pattern. Everything you play goes in, at the moment you played it: every slice key down and up (so a key held loops

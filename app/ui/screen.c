@@ -394,10 +394,15 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
         } else
             cv_rect(8, HD_TOP + 1, 9, 9, C_DIM);
         /* Break, pattern and REC take the space left by the right-aligned tempo. */
-        pat[0] = 'P';
-        int_text((int32_t)set.pattern + 1, pat + 1);
-        if (pat_next >= 0)
-            text_cat(pat, ">");
+        pat[0] = 0;
+        if (set.play_mode == PM_PLAY)    /* (SEL + PLAY: no pattern plays) */
+            text_cat(pat, "PLAY");
+        else {
+            pat[0] = 'P';
+            int_text((int32_t)set.pattern + 1, pat + 1);
+            if (pat_next >= 0 || rp.join)
+                text_cat(pat, ">");
+        }
         tail = 6 + text_w(&FONT_T, pat) + (ui.rec ? 4 + text_w(&FONT_T, "REC") : 0);
         room = tx - 8 - 22 - tail;
         c[0] = 0;
@@ -437,7 +442,7 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
                 x = cv_text(x, 6, &FONT_B, c, brk_next >= 0 || !b->split ? C_AMB : C_WHITE);
             }
         }
-        x = cv_text(x + 6, 9, &FONT_T, pat, pat_next >= 0 ? C_AMB : C_GRAY);
+        x = cv_text(x + 6, 9, &FONT_T, pat, set.play_mode == PM_PLAY ? C_HI : pat_next >= 0 || rp.join ? C_AMB : C_GRAY);
         if (ui.rec)
             cv_text(x + 4, 9, &FONT_T, "REC", C_AMB);
     }

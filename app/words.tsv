@@ -178,6 +178,11 @@ PERC	percussion
 1/64	sixty-fourth
 #ST	# semitones
 x#	times #
+REC SONG MODE ONLY	not recording: play mode is on. Select with play goes to song mode
+PUNCH SONG MODE ONLY	punch not set: play mode is on. Select with play goes to song mode
+NUDGE SONG MODE ONLY	no nudge: play mode is on. Select with play goes to song mode
+CLEAR SONG MODE ONLY	not cleared: play mode is on. Select with play goes to song mode
+MODE END REC FIRST	mode not changed: end the recording first
 STOP FIRST TO LOAD A BREAK	not loaded: stop first, then send the break again
 BREAK NOT LOADED IT DOESN'T CHECK	the break was not loaded: it does not check. Send it again
 BREAK NOT LOADED FLASH OR SIZE	the break was not loaded: the flash failed or it is too big

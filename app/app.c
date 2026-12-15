@@ -177,7 +177,11 @@ typedef struct {
     uint8_t pitch_range;                  /* GLOBAL > SYSTEM: 0..3 selects +/-12, 24, 36 or 48 semitones */
     uint8_t stretch_rsv[3];                /* consume the old struct's tail padding: keep the new field truly append-only */
     float stretch_ratio;                   /* appended: HALF SPEED > STRETCH, pitch-preserving 2.0x..32.0x */
+    /* (appended 15 Dec 2026: SEL + PLAY, PRD R-10; older saves: SONG, as it always was) */
+    uint8_t play_mode;                    /* PM_*: SONG follows the patterns and the session, PLAY the break and your hands alone */
+    uint8_t play_rsv[3];
 } settings_t;
+enum { PM_SONG, PM_PLAY };
 #define SET_SIZE_MIN offsetof(settings_t, rsv2)   /* the shortest save that loads: CHP7's first size */
 _Static_assert(offsetof(settings_t, rsv2) == 524u && offsetof(settings_t, mbc) == 552u,
                "the drums' bytes keep their room: older saves load into the same places");
@@ -661,9 +665,13 @@ static void pat_load(void)               /* the table and its events; 1.9's PAT1
         }
     rc_seq = 0u;
 }
-static void pat_lanes_out(void)          /* the pattern's drum lanes: the engine plays their roles' slices */
+static void pat_lanes_out(void)          /* the pattern's drum lanes: the engine plays their roles' slices (PLAY mode: none) */
 {
     const pat_t *p = &pats.p[set.pattern % NPAT];
+    if (set.play_mode == PM_PLAY) {
+        brk_drum_lanes_ctx(ch_engine, 0u, 0u, 0u);
+        return;
+    }
     brk_drum_lanes_ctx(ch_engine, p->lane[LANE_KICK], p->lane[LANE_SNARE], p->lane[LANE_HAT]);
 }
 static void ed_brk_step(uint32_t k, brk_step_t *s);   /* (ui/edit.c) */
@@ -2385,6 +2393,8 @@ static void store_load(void)
     if (set.transition_fill >= BRK_LY_SHOTS)
         set.transition_fill = 0xFFu;
     if (set.half_mode > 2u) { set.half_mode = 0u; set_dirty = 1u; }
+    if (set.play_mode > PM_PLAY)
+        set.play_mode = PM_SONG;
     /* A fill that is gone (its pack removed): its id stays in the setting, so the screen says "unavailable" and asks
      * for a new one. Another fill never takes its place. */
     pat_load();
@@ -2587,7 +2597,7 @@ static int ed_session_next(uint32_t current, uint32_t *next);
 static int ed_session_launch_due(uint32_t now, uint32_t *next);
 static void ed_session_launched(uint32_t next);
 static void ed_loop_poll(int32_t now);
-static uint32_t ed_loop_begin(void);
+static uint32_t ed_loop_begin(uint32_t base);
 static int ed_looping(void);
 static void ed_session_stopped(void);
 

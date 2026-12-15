@@ -63,6 +63,7 @@ static struct {
     int16_t dq[16 + NPFX + 16];          /* the QUANT's shift of each key's, pad's, shot's last down (its up follows) */
     uint8_t apply, brk;                  /* settings written this pass: apply them; the break or the split changed */
     uint8_t pre;                         /* PLAY put the take's state in place already (rc_play_pressed) */
+    uint32_t join;                       /* SONG picked while playing: the bar line its pattern starts on, 0 none */
 } rp;
 
 static int32_t rc_tick(const brk_status_t *st)   /* the transport's tick, -1 stopped */
@@ -90,7 +91,8 @@ static int rc_musical(uint32_t o)
     static const uint16_t X[][2] = {
         {0u, 4u}, {RC_OFF(clk_in), RC_OFF(midi_to) + 1u}, {RC_OFF(pattern), RC_OFF(click)}, {RC_OFF(rsv), RC_OFF(rsv) + 1u},
         {RC_OFF(midi_ch), RC_OFF(split)}, {RC_OFF(ly_lv), RC_OFF(ly_sv) + 1u}, {RC_OFF(rsv_mc2), RC_OFF(rsv_mc2) + 4u},
-        {RC_OFF(rec_src), RC_OFF(rec_count) + 1u}, {RC_OFF(link_auto), RC_OFF(clk_x2) + 1u}};   /* (REC's item: how you record, not the sound) */
+        {RC_OFF(rec_src), RC_OFF(rec_count) + 1u}, {RC_OFF(link_auto), RC_OFF(clk_x2) + 1u},
+        {RC_OFF(play_mode), RC_OFF(play_rsv) + 3u}};   /* (REC's item: how you record, not the sound) */
     uint32_t k;
     for (k = 0; k < sizeof X / sizeof X[0]; k++)
         if (o >= X[k][0] && o < X[k][1])
@@ -757,7 +759,7 @@ static void rp_seek(uint32_t p, uint32_t t)
  * on is loaded at once (stopped, a break comes in at once; playing, at the bar's end) */
 static void rc_play_pressed(void)
 {
-    if (ui.rec || pat_next >= 0)
+    if (ui.rec || pat_next >= 0 || set.play_mode == PM_PLAY)
         return;
     if (pats.p[set.pattern % NPAT].bars && pats.p[set.pattern % NPAT].n) {
         rp_release();
@@ -788,6 +790,56 @@ static void rp_give_back(void)           /* STOP after a playback: your settings
     rp.take = RC_SELF;
 }
 
+static void rc_leave(void)               /* the patterns stop (STOP, or PLAY mode picked): a take kept, your settings back */
+{
+    rp.run = 0u;
+    rc_end();
+    rc_unmark(set.pattern);
+    rp_give_back();
+    if (rc.back < NPAT) {                /* (a take just recorded: PLAY plays it from its start) */
+        set.pattern = rc.back;
+        pat_next = -1;
+        pat_apply();
+        ui.redraw |= RG_ALL;
+    }
+    rc.back = RC_SELF;
+    ed_session_stopped();
+}
+/* SEL + PLAY: SONG (the patterns, the session and the recorder, as ever) or PLAY (the break and what your hands do:
+ * no pattern turns, no recording sounds, nothing is recorded; docs/PRD.md R-10). Playing, PLAY is there at once and
+ * SONG's pattern starts on the next bar line; the transport never stops. Not while REC is on: a take is never cut */
+static void play_mode_turn(void)
+{
+    brk_status_t st;
+    int32_t now;
+    if (ui.rec || rc.on || rc.count) {
+        app_warn("MODE", "END REC FIRST");
+        return;
+    }
+    brk_status_ctx(ch_engine, &st);
+    now = rc_tick(&st);
+    set.play_mode = set.play_mode == PM_PLAY ? PM_SONG : PM_PLAY;
+    rc.punch = 0u;
+    rp.join = 0u;
+    if (set.play_mode == PM_PLAY) {
+        if (rp.run)
+            rc_leave();
+        if (pat_next >= 0)               /* (a pattern waiting for the loop's end: picked, for SONG) */
+            set.pattern = (uint8_t)pat_next;
+        pat_next = -1;
+        app_say("PLAY MODE", "NO PATTERNS");
+    } else {
+        if (now >= 0)
+            rp.join = ((uint32_t)now / (16u * RC_TPS) + 1u) * 16u * RC_TPS;
+        app_say("SONG MODE", now >= 0 ? "AT THE NEXT BAR" : "PATTERNS");
+    }
+    if (!rp.join)
+        pat_apply();                     /* (its drum lanes: in with SONG, out with PLAY) */
+    set_dirty = 1u;
+    ui.redraw |= RG_ALL;
+    foot_dirty = 1u;
+}
+
 /* main loop, every pass (app_loop): the pattern's clock, the takes, the events due */
 static void rc_poll(void)
 {
@@ -800,26 +852,23 @@ static void rc_poll(void)
     if (now < 0) {                       /* stopped (or not begun) */
         count_click = 0u;
         rc.count = 0u;
-        if (rp.run) {
-            rp.run = 0u;
-            rc_end();
-            rc_unmark(set.pattern);
-            rp_give_back();
-            if (rc.back < NPAT) {        /* (a take just recorded: PLAY plays it from its start) */
-                set.pattern = rc.back;
-                pat_next = -1;
-                pat_apply();
-                ui.redraw |= RG_ALL;
-            }
-            rc.back = RC_SELF;
-            ed_session_stopped();
+        if (rp.join) {                   /* (stopped before SONG's bar line: PLAY starts it) */
+            rp.join = 0u;
+            pat_apply();
         }
+        if (rp.run)
+            rc_leave();
         return;
     }
+    if (set.play_mode == PM_PLAY)        /* PLAY: the break and your hands; the patterns stay where they are */
+        return;
+    if (rp.join && now < (int32_t)rp.join && now + 16 * (int32_t)RC_TPS >= (int32_t)rp.join)
+        return;                          /* (SONG picked while playing: from the next bar line; a reset, from its top) */
     if (!rp.run || now < rp.last - 2 * (int32_t)RC_TPS) {   /* PLAY, or HOME + PLAY's reset: the pattern from its top */
         int fresh = !rp.run;
+        uint32_t base = rp.join && now >= (int32_t)rp.join ? rp.join : 0u;
         rp.run = 1u;
-        rp.t0 = 0u;
+        rp.t0 = base;
         rp.last = now;
         if (rc.on)
             rc_end();
@@ -829,18 +878,23 @@ static void rc_poll(void)
             pat_apply();
         }
         if (ui.rec && set.rec_count) {   /* the count-in: its bars of clicks first, the pattern after them */
-            rp.t0 = (uint32_t)set.rec_count * 16u * RC_TPS;
+            rp.t0 = base + (uint32_t)set.rec_count * 16u * RC_TPS;
             rc.count = 1u;
         } else if (ui.rec && set.rec_mode == RM_NEW)
             rc_begin(set.pattern % NPAT);
         else {
-            uint32_t from = ed_loop_begin();   /* (a key held on EDIT: its part) */
+            uint32_t from = ed_loop_begin(base);   /* (a key held on EDIT: its part) */
             rp_begin(set.pattern % NPAT, !(fresh && rp.pre));
             rp_seek(set.pattern, from);
             if (ui.rec)
                 rc_start(1);
         }
         rp.pre = 0u;
+        if (rp.join) {                   /* (its drum lanes with it) */
+            rp.join = 0u;
+            pat_apply();
+            ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
+        }
     }
     rp.last = now;
     if (rc.count) {                      /* counting in: the clicks, then the take (or the overdub) */
@@ -1031,6 +1085,10 @@ static void rc_midi_moves(int after)
 /* REC: armed (stopped: PLAY starts the take; playing: the next pattern does), or the take ended */
 static void rc_rec_button(void)
 {
+    if (set.play_mode == PM_PLAY) {
+        app_warn("REC", "SONG MODE ONLY");
+        return;
+    }
     if (rc.on || rc.count) {
         rc.punch = 0u;
         if (rc.count) {
@@ -1056,6 +1114,10 @@ static void rc_rec_button(void)
  * its start, out at its end (REC's MODE: MERGE adds, else it replaces) */
 static void rc_punch(uint32_t p, uint32_t lo, uint32_t hi)
 {
+    if (set.play_mode == PM_PLAY) {
+        app_warn("PUNCH", "SONG MODE ONLY");
+        return;
+    }
     if (rc.on)
         rc_end();
     if (rc.punch && rc.punch_p == p && rc.punch_lo == lo) {
@@ -1372,6 +1434,8 @@ static void draw_seq(const brk_status_t *st)
         cv_text(234 - text_w(&FONT_XS, "REC"), 0, &FONT_XS, "REC", rc.on ? th_warn : C_AMB);
     else if (rp.on)
         cv_text(234 - text_w(&FONT_XS, "PLAYS"), 0, &FONT_XS, "PLAYS", C_HI);
+    else if (set.play_mode == PM_PLAY)   /* (the pattern isn't heard: it can still be edited) */
+        cv_text(234 - text_w(&FONT_XS, "SONG MODE ONLY"), 0, &FONT_XS, "SONG MODE ONLY", C_AMB);
     if (ui.seq_lane < SL_KICK)           /* HITS */
         for (i = 0; i < 16u; i++) {
             uint32_t k = seq_abs(i), m = 0u, j;

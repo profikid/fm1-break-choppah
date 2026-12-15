@@ -63,6 +63,7 @@ MAP = {
     "screen-seq": "q_hat",               # seq.txt
     "screen-edit-session": "ed_session_128", # edit.txt
     "screen-edit-event": "ed_event",     # edit.txt
+    "screen-play-mode": "pm_home",       # play_mode.txt
     "screen-edit-keys": "ek_1bar",       # edit_keys.txt
     "screen-edit-loop": "el_nudge_bar",         # edit_loop.txt
     "screen-edit-rec": "rec_item",       # record.txt

@@ -279,15 +279,16 @@ static void lane_knob(int i, int32_t d)
 }
 static void pattern_go(int32_t want)      /* pattern want (playing: at the loop's end); a program change out */
 {
+    int wait = playing_now() && set.play_mode != PM_PLAY;   /* (PLAY mode: picked at once, for SONG) */
     midi_send3(0xC0u, (uint32_t)want, 0u, MO_PC);
-    if (playing_now())
+    if (wait)
         pat_next = (int8_t)want;         /* (rc_poll turns to it at the end of the one playing) */
     else {
         set.pattern = (uint8_t)want;
         pat_apply();
         set_dirty = 1u;
     }
-    say_int(playing_now() ? "NEXT PATTERN" : "PATTERN", want + 1, "");
+    say_int(wait ? "NEXT PATTERN" : "PATTERN", want + 1, "");
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
 }
 static void pattern_pick(int32_t d)      /* PRESETS: the next or previous pattern */
@@ -309,7 +310,7 @@ static void draw_lanes(const brk_status_t *st, uint32_t sel)
         t[1] = 0;
         cv_text(2, y, &FONT_XS, t, l == sel ? C_HI : C_DIM);
         for (i = 0; i < 16u; i++) {
-            int on = m >> i & 1u, now = st->playing && st->bar16 == (int8_t)i;
+            int on = m >> i & 1u, now = st->playing && set.play_mode != PM_PLAY && st->bar16 == (int8_t)i;
             int32_t x = 14 + (int32_t)i * 14;
             uint16_t c = now ? C_WHITE : on ? (l == sel ? C_BLOCK_HI : C_AMB) : (i & 3u) ? C_BLOCK : C_LINE;
             cv_rect(x, y + 1, 12, 10, c);
