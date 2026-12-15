@@ -2,6 +2,7 @@
 // Capture the actual HALF SPEED > STRETCH pad from an emulator build.
 // Usage: node run.mjs <emulator-directory> <output.png>
 import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -60,6 +61,14 @@ try {
 
   const device = await page.$("#device");
   await device.screenshot({ path: output });
+  if (output.includes("-after")) {
+    const framesDir = output.replace(/\.png$/, "-frames");
+    mkdirSync(framesDir, { recursive: true });
+    for (let frame = 0; frame < 8; frame++) {
+      await sleep(120);
+      await device.screenshot({ path: `${framesDir}/frame-${String(frame).padStart(2, "0")}.png` });
+    }
+  }
   console.log(JSON.stringify({ output, break: breakName.toUpperCase(), screen: "HALF SPEED / STRETCH", rate: "maximum supported by build" }));
   await page.keyboard.up("6");
 } finally {
