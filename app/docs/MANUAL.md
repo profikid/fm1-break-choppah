@@ -903,6 +903,7 @@ key lands on (the snap) and what that is in this break.
 | K1 PITCH | KEEP LENGTH (the default) · SPEED | KEEP LENGTH changes the pitch only: each slice keeps its length (a granular pitch shift), so a key pitched +7 still fills its loop. SPEED is the classic repitch: up plays faster and shorter, down slower and longer (K1 left) |
 | K2 GRAIN | 10 … 80 ms | KEEP LENGTH's grains: shorter keeps hits tight, longer sounds smoother on held sounds |
 | K3 SNAP | OFF · 1/8 · 1/4 · 1/2 · 1 (the default) · 2 · 4 slices | Where a white key pressed while playing lands: at once (OFF), or at the next point of a grid that many slices apart, counted from the top of the pattern. The panel says what it is in this break (on the 2-bar breaks 1 slice = 1/8, 1/2 slice = 1/16, 2 slices = 1/4). Stopped, keys always play at once |
+| K4 STRETCH | 1× (off) … 8× | Expands playback duration while preserving source pitch. 1× bypasses Stretch; higher values create increasingly smeared/granular textures. Stretch is independent of KEEP LENGTH/SPEED and takes priority over pitch shifting while active. |
 
 It covers every pitch in semitones: OCT, a key's pitch, the roll's pitch a repeat, DOUBLE's pitch, steps. The
 tempo's own repitch, HALF, REVERSE's speed, DOUBLE's SPEED, the tape stop and SCRATCH stay speed effects.
