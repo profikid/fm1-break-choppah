@@ -653,8 +653,8 @@ static void global_turn(int i, int32_t d)
         else
             return;
         global_value(i, t);
-        app_say(i == 0 ? "PITCH" : i == 1 ? "GRAIN" : "SNAP", i == 0 && pitch_keeps() ? "KEEP LENGTH"
-                : i == 2 ? SNAP_NAME[snap_index()] : t);
+        app_say(i == 0 ? "PITCH" : i == 1 ? "GRAIN" : "SNAP",
+                i == 0 && pitch_keeps() ? "KEEP LENGTH" : i == 2 ? SNAP_NAME[snap_index()] : t);
         ui.redraw |= RG_BLOCKS;
         changed();
         return;
@@ -997,7 +997,7 @@ static void glo_pitch(int32_t y)
     float slice_ms = 150000.0f * sps / (float)(set.tempo_x10 ? set.tempo_x10 : APP_DEFAULT_TEMPO_X10);
     int32_t w = (int32_t)(120.0f * ratio + 0.5f), x, g;
     uint32_t sn = snap_index(), k;
-    char t[16], v[12];
+    char t[24], v[12];
     t[0] = 0;
     if (set.pitch > 0)
         text_cat(t, "+");

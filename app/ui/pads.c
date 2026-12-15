@@ -19,7 +19,7 @@ static const char *const STOP_MODE_NAME[BRK_STOP_MODES] = {"TAPE", "SCRATCH", "C
 static const char *const RND_MODE_NAME[BRK_RND_MODES] = {"SHUFFLE", "DRIFT", "TWIST"};
 static const char *const RND_K4[BRK_RND_MODES] = {0, "RANGE", "TWIST"};   /* RANDOM's K4, by its MODE */
 static const char *const RND_TWIST_TAG[BRK_RT] = {"-", "REV", "RPT", "X2"};
-static const char *const HALF_MODE_NAME[2] = {"HALF", "DOUBLE"};
+static const char *const HALF_MODE_NAME[3] = {"HALF", "DOUBLE", "STRETCH"};
 static const char *const DBL_KNOB[4] = {"MODE", "RATE", "STYLE", "PITCH"};   /* HALF SPEED in DOUBLE */
 static const char *const GLT_GRID_NAME[BRK_GLT_GRIDS] = {"1/16", "1/8", "1/4"};
 /* Knob order is slow to fast. Stored IDs keep their old meanings for settings and packs. */
@@ -60,6 +60,7 @@ static int glt_chromatic_pitch(uint32_t key)
 static const char *const GLT_KIND_TAG[BRK_GK] = {"", "STUT", "BUZZ", "CRSH", "DOWN", "UP", "REV"};
 static int scratching(void) { return set.pads.stop_mode == STOP_SCRATCH; }   /* TAPE STOP is the record */
 static int doubling(void) { return set.half_mode == 1u; }                    /* HALF SPEED is DOUBLE */
+static int stretching(void) { return set.half_mode == 2u; }                   /* HALF SPEED is STRETCH */
 static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEED's: by its MODE) */
 {
     if (pad < 0 || pad >= BRK_NPADS || k < 0 || k > 3)
@@ -68,7 +69,11 @@ static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEE
         return k == 1 ? "ROOT" : k == 2 ? "SCALE" : "OCTAVE";
     if (pad == PAD_RANDOM && k == 3)
         return RND_K4[set.rnd_mode % BRK_RND_MODES];
-    return pad == PAD_HALF && doubling() ? DBL_KNOB[k] : PAD_KNOB[pad][k];
+    if (pad == PAD_HALF) {
+        if (stretching()) return k == 0 ? "MODE" : k == 1 ? "RATE" : 0;
+        if (doubling()) return DBL_KNOB[k];
+    }
+    return PAD_KNOB[pad][k];
 }
 
 /* -1..1 as the DJ filter's frequency: "LP 340HZ" / "HP 1.2K" */
@@ -130,12 +135,13 @@ static void pad_knob_value(int pad, int k, char *t)
         else int_text((int32_t)(set.glt_var ? set.glt_var : 1u), t);
         break;
     case PAD_HALF:
-        if (k == 0) text_cat(t, HALF_MODE_NAME[doubling()]);
-        else if (!doubling() && k == 1) times_text(p->half_speed, t);
-        else if (!doubling()) signed_tenths((float)set.half_pitch, "ST", t);
-        else if (k == 1) { t[0] = 'x'; int_text((int32_t)(2u + p->dbl_rate % BRK_DBL_RATES), t + 1); }
-        else if (k == 2) text_cat(t, DBL_MODE_NAME[p->dbl_mode % BRK_DBL_MODES]);
-        else signed_tenths(p->dbl_pitch, "ST", t);
+        if (k == 0) text_cat(t, HALF_MODE_NAME[set.half_mode <= 2u ? set.half_mode : 0u]);
+        else if (stretching() && k == 1) { t[0] = 'x'; int_text((int32_t)(2u + (p->dbl_rate > 6u ? 6u : p->dbl_rate)), t + 1); }
+        else if (doubling() && k == 1) { t[0] = 'x'; int_text((int32_t)(2u + p->dbl_rate % BRK_DBL_RATES), t + 1); }
+        else if (doubling() && k == 2) text_cat(t, DBL_MODE_NAME[p->dbl_mode % BRK_DBL_MODES]);
+        else if (doubling() && k == 3) signed_tenths(p->dbl_pitch, "ST", t);
+        else if (!doubling() && !stretching() && k == 1) times_text(p->half_speed, t);
+        else if (!doubling() && !stretching() && k == 3) signed_tenths((float)set.half_pitch, "ST", t);
         break;
     case PAD_TAPESTOP:
         if (k == 0) {
@@ -236,13 +242,14 @@ static void pad_knob_turn(int pad, int k, int32_t d)
         else
             set.glt_var = (uint8_t)clamp((int32_t)(set.glt_var ? set.glt_var : 1u) + d, 1, 99);
         break;
-    case PAD_HALF:                       /* (MODE: the next press is the new mode's) */
-        if (k == 0) set.half_mode = d > 0 ? 1u : 0u;
-        else if (!doubling() && k == 1) p->half_speed = knob_f(p->half_speed, d, 0.05f, 0.25f, 0.75f);
-        else if (!doubling()) set.half_pitch = (int8_t)clamp((int32_t)set.half_pitch + d, -12, 12);
-        else if (k == 1) p->dbl_rate = (uint8_t)clamp((int32_t)(p->dbl_rate % BRK_DBL_RATES) + d, 0, BRK_DBL_RATES - 1);
-        else if (k == 2) p->dbl_mode = (uint8_t)clamp((int32_t)(p->dbl_mode % BRK_DBL_MODES) + d, 0, BRK_DBL_MODES - 1);
-        else p->dbl_pitch = knob_f(p->dbl_pitch, d, 1.0f, -12.0f, 12.0f);
+    case PAD_HALF:                       /* MODE cycles HALF, DOUBLE and STRETCH */
+        if (k == 0) set.half_mode = (uint8_t)(((int32_t)(set.half_mode <= 2u ? set.half_mode : 0u) + (d > 0 ? 1 : -1) + 3) % 3);
+        else if (stretching() && k == 1) p->dbl_rate = (uint8_t)clamp((int32_t)(p->dbl_rate > 6u ? 6u : p->dbl_rate) + d, 0, 6);
+        else if (!doubling() && !stretching() && k == 1) p->half_speed = knob_f(p->half_speed, d, 0.05f, 0.25f, 0.75f);
+        else if (!doubling() && !stretching() && k == 3) set.half_pitch = (int8_t)clamp((int32_t)set.half_pitch + d, -12, 12);
+        else if (doubling() && k == 1) p->dbl_rate = (uint8_t)clamp((int32_t)(p->dbl_rate % BRK_DBL_RATES) + d, 0, BRK_DBL_RATES - 1);
+        else if (doubling() && k == 2) p->dbl_mode = (uint8_t)clamp((int32_t)(p->dbl_mode % BRK_DBL_MODES) + d, 0, BRK_DBL_MODES - 1);
+        else if (doubling() && k == 3) p->dbl_pitch = knob_f(p->dbl_pitch, d, 1.0f, -12.0f, 12.0f);
         break;
     case PAD_TAPESTOP:                   /* (MODE: the next press is the new mode's) */
         if (k == 0) p->stop_mode = (uint8_t)clamp((int32_t)(p->stop_mode % BRK_STOP_MODES) + d, 0, BRK_STOP_MODES - 1);
@@ -816,7 +823,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
     cv_oy = -top;                        /* (this band's rows of the picture) */
     t[0] = 0;
     text_cat(t, pad == PAD_TAPESTOP && scratching() ? "SCRATCH" : pad == PAD_HALF && doubling() ? "DOUBLE"
-                : pad == PAD_GLITCH && set.glt_mode ? "CHROMATIC" : PAD_TITLE[pad]);
+                : pad == PAD_HALF && stretching() ? "STRETCH" : pad == PAD_GLITCH && set.glt_mode ? "CHROMATIC" : PAD_TITLE[pad]);
     if (pad <= PAD_ROLL32) {
         text_cat(t, " ");
         text_cat(t, BRK_ROLL_DIV_NAME[p->roll_div[pad] % BRK_ROLL_DIVS]);
@@ -869,9 +876,21 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
         else
             draw_glitch(st);
         break;
-    case PAD_HALF: {                     /* HALF SPEED: the break stretched, crawling */
+    case PAD_HALF: {                     /* HALF SPEED: HALF, DOUBLE or pitch-preserving STRETCH */
         if (doubling()) {
             draw_double(st, held);
+            break;
+        }
+        if (stretching()) {
+            uint32_t ratio = 2u + (p->dbl_rate > 6u ? 6u : p->dbl_rate);
+            for (i = 0; i < 240; i++) {
+                uint32_t q = (uint32_t)(i / ratio) % 240u;
+                wave_draw_col(i, FX_MID, 28, wave_px[q], wave_lo[q], wave_mid[q], wave_hi[q],
+                              24u, (i / (int32_t)ratio) % 2u != 0u);
+            }
+            int_text((int32_t)ratio, t);
+            text_cat(t, "X PITCH LOCK");
+            cv_text(234 - text_w(&FONT_B, t), 0, &FONT_B, t, C_WHITE);
             break;
         }
         int32_t off = (int32_t)((float)held * 0.05f * p->half_speed);

@@ -540,7 +540,7 @@ static void settings_apply(void)
     }
     brk_fx_tempo_ctx(ch_fx, (float)set.tempo_x10 * 0.1f);
     brk_padset_ctx(ch_engine, &set.pads);
-    brk_half_mode_ctx(ch_engine, set.half_mode == 1u);
+    brk_half_mode_ctx(ch_engine, set.half_mode);
     if (set.half_pitch < -12 || set.half_pitch > 12)
         set.half_pitch = 0;
     brk_half_pitch_ctx(ch_engine, set.half_pitch);
@@ -863,7 +863,7 @@ static void mq_load(void)                /* boot: the pack's state as saved, che
 /* ------------------------------------------------------------------- engine --- */
 /* Caller-owned SDK state replaces the legacy SDK singleton storage. These are conservative
  * host-ABI upper bounds; init checks the actual target ABI sizes before accepting them. */
-#define CH_ENGINE_CONTEXT_BYTES 5888u
+#define CH_ENGINE_CONTEXT_BYTES 6016u
 #define CH_FX_CONTEXT_BYTES 48736u
 static union { uint64_t align; uint8_t bytes[CH_ENGINE_CONTEXT_BYTES]; } ch_engine_storage;
 static union { uint64_t align; uint8_t bytes[CH_FX_CONTEXT_BYTES]; } ch_fx_storage;
@@ -2368,6 +2368,7 @@ static void store_load(void)
         set.brk = 0u;
     if (set.transition_fill >= BRK_LY_SHOTS)
         set.transition_fill = 0xFFu;
+    if (set.half_mode > 2u) { set.half_mode = 0u; set_dirty = 1u; }
     /* A fill that is gone (its pack removed): its id stays in the setting, so the screen says "unavailable" and asks
      * for a new one. Another fill never takes its place. */
     pat_load();
