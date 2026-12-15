@@ -1550,6 +1550,23 @@ static void leds(void)
         b |= 1u << B_REC;
     if (set_dirty)
         b |= 1u << B_SAVE;
+    /* SEL's help screen is also a hardware control map: foreground-light every
+     * button whose shifted action is available in this page/context. Keep this
+     * overlay in the normal LED pass so transport, key and pad indicators remain
+     * composed by the same renderer. */
+    if (ui.help) {
+        b |= 1u << B_SEL;
+        if (set.play_mode != PM_PLAY)
+            b |= 1u << B_REC;            /* clear / punch (not available in PLAY mode) */
+        b |= 1u << B_ARP;                /* random pattern / pad context */
+        b |= 1u << B_SAVE;               /* undo / redo */
+        if (ui.page == PG_FX || ui.page == PG_SEQ)
+            b |= 1u << B_LFO;            /* A/B compare */
+        if (key_tuned() >= 0 || ui.page == PG_FX || ui.page == PG_ARP)
+            b |= 1u << B_FX;             /* key slice FX / slot bypass / ARP FX target */
+        b |= 1u << B_ENV;                /* contextual page guide */
+        b |= 1u << B_PLAY;               /* SONG / PLAY mode */
+    }
     if (ed_keys()) {                     /* EDIT: the view's sixteen parts */
         uint32_t dm, m = ed_lit(&dm);
         for (i = 0; i < 16u; i++) {
