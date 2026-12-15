@@ -132,6 +132,7 @@ jobs:
   publish:
     name: Publish PR build to Hub
     needs: [build, browser-pack]
+    continue-on-error: true           # preview hosting is best-effort; build and test remain required
     if: success()
     runs-on: ubuntu-latest
     permissions:
