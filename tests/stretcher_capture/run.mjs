@@ -6,8 +6,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const puppeteer = require(process.env.PUPPETEER_CORE_PATH || "puppeteer-core");
-const [emuDir, output] = process.argv.slice(2);
-if (!emuDir || !output) throw new Error("usage: node run.mjs <emulator-directory> <output.png>");
+const [emuDir, output, breakName = "amen"] = process.argv.slice(2);
+if (!emuDir || !output) throw new Error("usage: node run.mjs <emulator-directory> <output.png> [amen|think]");
 const port = Number(process.env.CAPTURE_PORT || 8765);
 const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", emuDir],
   { stdio: "ignore" });
@@ -23,6 +23,18 @@ try {
   await page.click("#go");
   await page.waitForFunction(() => document.getElementById("start").hidden, { timeout: 30000 });
   await sleep(1200);
+
+  // AMEN is the default bank break. THINK is the next-but-one via the global ALGORITHM selector.
+  if (breakName.toLowerCase() === "think") {
+    const algorithm = await page.waitForSelector('#controls .hit[aria-label="ALGORITHM"]', { timeout: 10000 });
+    await algorithm.focus();
+    await page.keyboard.press("ArrowUp");
+    await sleep(100);
+    await page.keyboard.press("ArrowUp");
+    await sleep(500);
+  } else if (breakName.toLowerCase() !== "amen") {
+    throw new Error(`unsupported capture break: ${breakName}`);
+  }
 
   // Black key 6 is HALF SPEED. Hold it while changing MODE with K1, then RATE with K2.
   const edit = await page.waitForSelector('#controls .hit[aria-label^="EDIT"]', { timeout: 20000 });
@@ -48,7 +60,7 @@ try {
 
   const device = await page.$("#device");
   await device.screenshot({ path: output });
-  console.log(JSON.stringify({ output, screen: "HALF SPEED / STRETCH", rate: "maximum supported by build" }));
+  console.log(JSON.stringify({ output, break: breakName.toUpperCase(), screen: "HALF SPEED / STRETCH", rate: "maximum supported by build" }));
   await page.keyboard.up("6");
 } finally {
   if (browser) await browser.close();
