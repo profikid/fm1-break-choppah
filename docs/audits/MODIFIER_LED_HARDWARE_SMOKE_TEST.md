@@ -13,10 +13,11 @@ Run this on a physical FM-1 after installing the PR build. Host screenshots vali
 
 ## Live modifiers
 
-1. On a non-ARP page, hold ARP. Confirm ARP is lit and the black-key mapping continues to show the active loop / shot / effect targets. Release and confirm ARP returns to its normal page state.
-2. Hold a white slice key, then hold FX. Confirm FX is lit while the key's loop / slice-FX layer is active. Release FX and confirm its modifier indication clears without changing the slice light.
-3. On HOME / SPLIT, hold HOME. Confirm PLAY is lit as the HOME + PLAY target. Press PLAY; confirm the transport returns to bar one and PLAY retains its normal green transport colour when running. Release HOME and confirm the normal page / transport LEDs return.
-4. Hold ENV. Confirm ENV remains lit during the temporary BPM view. SELECT and ALGORITHM are encoders; no encoder LED should be expected or fabricated.
+1. On ARP, hold SEL. Confirm available FX-pad and loop black keys glow in the mid layer; shot keys do not. Confirm the help row describes the shown key's latch / restart action.
+2. On a non-ARP page, hold ARP. Confirm ARP is lit and the black-key mapping continues to show the active loop / shot / effect targets. Release and confirm ARP returns to its normal page state.
+3. Hold a white slice key, then hold FX. Confirm FX is lit while the key's loop / slice-FX layer is active. Release FX and confirm its modifier indication clears without changing the slice light.
+4. On HOME / SPLIT, hold HOME. Confirm PLAY is lit as the HOME + PLAY target. Press PLAY; confirm the transport returns to bar one and PLAY retains its normal green transport colour when running. Release HOME and confirm the normal page / transport LEDs return.
+5. Hold ENV. Confirm ENV remains lit during the temporary BPM view. SELECT and ALGORITHM are encoders; no encoder LED should be expected or fabricated.
 
 ## Regression checks
 
