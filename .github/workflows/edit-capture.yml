@@ -70,12 +70,14 @@ jobs:
           npm --prefix "$RUNNER_TEMP/capture" init -y >/dev/null
           npm --prefix "$RUNNER_TEMP/capture" install --silent puppeteer-core@23
           export PUPPETEER_CORE_PATH="$RUNNER_TEMP/capture/node_modules/puppeteer-core"
-          node after/tests/stretcher_capture/run.mjs before/app/build/emu captures/stretcher-before.png
-          node after/tests/stretcher_capture/run.mjs after/app/build/emu captures/stretcher-after.png
+          node after/tests/stretcher_capture/run.mjs before/app/build/emu captures/amen-before.png amen
+          node after/tests/stretcher_capture/run.mjs after/app/build/emu captures/amen-after.png amen
+          node after/tests/stretcher_capture/run.mjs before/app/build/emu captures/think-before.png think
+          node after/tests/stretcher_capture/run.mjs after/app/build/emu captures/think-after.png think
 
       - uses: actions/upload-artifact@v4
         with:
-          name: stretcher-fx-pad-before-after
+          name: stretcher-fx-pad-amen-think-before-after
           path: captures/*.png
           if-no-files-found: error
           retention-days: 30
