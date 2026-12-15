@@ -2191,7 +2191,7 @@ static const char *foot_knob(uint32_t i, char *t)
                                               {"TEMPO", "FINE", "HALF / X2", "CLICK"},
                                               {"P1", "P2", "P3", "MIX"},
                                               {"MODE", "BREAK B", "BAR A", "BAR B"}};
-    static const char *const KN_PITCH[4] = {"PITCH", "GRAIN", "SNAP", ""};
+    static const char *const KN_PITCH[4] = {"PITCH", "", "SNAP", ""}   /* (the grains: STRETCH's GRAIN) */;
     static const char *const KN_SYS[4] = {"PITCH RANGE", "", "", "RESET ALL"};
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
     static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
@@ -2534,6 +2534,8 @@ static void speak(uint32_t now)
     ann_tick(now);
 }
 
+static int shown_full;                  /* the pad's picture on the screen takes the waveform's rows too (pad_full) */
+
 void app_ui_init(void)
 {
     lcd_fill(0, 0, 240, 240, C_BLACK);
@@ -2549,6 +2551,7 @@ void app_ui_init(void)
     active_key_sample = -1;
     chrom_was = chrom_count = 0u;
     ui.shown = -1;
+    shown_full = 0;
     ui.redraw = RG_HEAD;
 }
 
@@ -2741,20 +2744,22 @@ void app_frame(void)
             want = (int16_t)(100 + kt);
         else if (ui.pad_focus >= 0)
             want = ui.pad_focus;
-        if (want != ui.shown) {
+        if (want != ui.shown || (want >= 0 && want < 100 && pad_full(want) != shown_full)) {   /* (HALF SPEED's MODE
+                                          * turned while it is held: STRETCH's view is bigger) */
             int was_home_roller = ui.page == PG_HOME && ui.shown >= PAD_ROLL8 && ui.shown <= PAD_ROLL32;
             int will_home_roller = ui.page == PG_HOME && want >= PAD_ROLL8 && want <= PAD_ROLL32;
-            int was_wave_dub = ui.shown == PAD_DUB && ui.page != PG_TAP && ui.page != PG_ARP && !nowave();
-            int will_wave_dub = want == PAD_DUB && ui.page != PG_TAP && ui.page != PG_ARP && !nowave();
+            int was_wave_dub = shown_full && ui.page != PG_TAP && ui.page != PG_ARP && !nowave();
+            int will_full = want >= 0 && want < 100 && pad_full(want), will_wave_dub = will_full && ui.page != PG_TAP && ui.page != PG_ARP && !nowave();
             if (want == -2 || ui.shown == -2) {
                 lcd_fill(0, 0, 240, 240, C_BLACK);
                 ui.redraw |= RG_ALL;
-            } else if ((want >= 0) != (ui.shown >= 0) || want < -1 || ui.shown < -1) {
+            } else if ((want >= 0) != (ui.shown >= 0) || want < -1 || ui.shown < -1 || will_full != shown_full) {
                 lcd_fill(0, key_full() ? 44 : 86, 240, key_full() ? 148 : 106, C_BLACK);   /* (no waveform: all of it) */
                 if (ui.guide)
                     ui.guide_redraw = 1u;    /* the held-view clear also wipes the static tutorial panel */
             }
             ui.shown = want;
+            shown_full = will_full;
             ui.redraw |= RG_FOOT | (want != -1 ? RG_FX : RG_BLOCKS);
             if (ui.env_hold)
                 ui.redraw |= RG_BLOCKS;
@@ -2767,7 +2772,7 @@ void app_frame(void)
     if (ui.shown != -1) {                /* the animation runs at about 30 frames a second (the held view stays) */
         if (ui.shown == PAD_TAPESTOP)
             ui.reel += 0.06f * st.tape;
-        if (ui.shown >= 0 && !ui.env_hold && now - ui.fx_drawn >= (ui.shown == PAD_DUB ? 16u : 33u))
+        if (ui.shown >= 0 && !ui.env_hold && now - ui.fx_drawn >= (shown_full ? 16u : 33u))
             ui.redraw |= RG_FX;
         if (!ui.env_hold)
             ui.redraw &= ~(uint8_t)RG_BLOCKS;
@@ -2802,7 +2807,7 @@ void app_frame(void)
     /* The guide replaces the header and tabs while staying over the live page. */
     if (!ui.redraw && !ui.guide_redraw)
         return;
-    if (!ui.env_hold && ui.shown != PAD_DUB && (ui.redraw & RG_WAVE) && ui.page != PG_TAP && ui.page != PG_ARP && !nowave()) {
+    if (!ui.env_hold && !shown_full && (ui.redraw & RG_WAVE) && ui.page != PG_TAP && ui.page != PG_ARP && !nowave()) {
         uint32_t orange = 0u;
         if (ui.page == PG_HOME && set.click && st.playing && wave_click_active && now - wave_click_at < 180u)
             orange = 72u * (180u - (now - wave_click_at)) / 180u;

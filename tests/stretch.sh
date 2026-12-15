@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 O=app/build/stretch
 mkdir -p "$O"
 app/build/host/choppah_host tests/scenarios/stretch.txt "$O" > "$O/run.log" 2>&1 || { grep -a "FAIL" "$O/run.log" || tail -40 "$O/run.log"; exit 1; }
-python3 - "$O/keys.wav" "$O/pad_keys.wav" <<'P'
+python3 - "$O/keys.wav" "$O/pad_keys.wav" "$O/time.wav" <<'P'
 import sys, wave, array
 bad = 0
 for f in sys.argv[1:]:
@@ -25,4 +25,4 @@ for f in sys.argv[1:]:
     bad |= worst > 20
 sys.exit(bad)
 P
-echo "stretch: the ratio asked for is the ratio heard (8x, 32x, off when let go); no holes between slices"
+echo "stretch: the ratio asked for is the ratio heard (8x, 32x, on the way with TIME, off when let go); no holes between slices"

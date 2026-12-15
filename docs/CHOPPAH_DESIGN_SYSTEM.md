@@ -206,7 +206,7 @@ Accordion: **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTE
 | MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO |
 | CHANNEL | MIDI CHANNEL | NOTES OUT | CC OUT | PROGRAM CHANGE OUT |
 | LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
-| PITCH | PITCH MODE (KEEP LENGTH / SPEED) | GRAIN | SNAP | inactive |
+| PITCH | PITCH MODE (KEEP LENGTH / SPEED) | inactive | SNAP | inactive |
 | VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive |
 | SYSTEM | inactive | inactive | inactive | RESET ALL confirmation |
 | PACK | ACTIVE | THEME | AUTO | Changes with the selected pack item |
@@ -279,7 +279,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | GLOBAL / MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO | CLOCK IN: OFF / FOLLOW / FOLLOW X2 (M-008) |
 | GLOBAL / CHANNEL | MIDI CHANNEL | NOTES OUT | CC OUT | PROGRAM CHANGE OUT | |
 | GLOBAL / LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
-| GLOBAL / PITCH | PITCH MODE | GRAIN | SNAP | inactive | |
+| GLOBAL / PITCH | PITCH MODE | inactive | SNAP | inactive | GRAIN is the STRETCH pad's |
 | GLOBAL / VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive | |
 | GLOBAL / SYSTEM | inactive | inactive | inactive | RESET ALL | K4 requires two-turn confirmation |
 | GLOBAL / PACK | ACTIVE | THEME | AUTO | Item-specific settings in the selected pack section |
@@ -302,7 +302,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | Held black key / GLITCH (CHROMATIC mode) | MODE | ROOT | SCALE | OCTAVE | Active slice on the other 26 keys; animated scale keyboard; K1 switches to GLITCH |
 | Held black key / HALF | MODE | SPEED | inactive | PITCH | |
 | Held black key / DOUBLE | MODE | RATE | STYLE | PITCH | HALF SPEED in DOUBLE mode |
-| Held black key / STRETCH | MODE | RATE (x2.0–x32.0) | — | — | HALF SPEED in STRETCH mode |
+| Held black key / STRETCH | MODE | RATE (x2.0–x32.0) | GRAIN (10–80 ms) | TIME (OFF, 1/16–2 BARS) | HALF SPEED in STRETCH mode; GRAIN also sets KEEP LENGTH's |
 | Held black key / TAPE STOP | MODE | STOP | SPIN UP | inactive | MODE selects TAPE / SCRATCH |
 | Held black key / GATE | RATE | LENGTH | inactive | inactive | |
 | Held black key / RANDOM | MODE | AMOUNT | PITCH | mode-dependent | K4 inactive in SHUFFLE, RANGE in DRIFT, TWIST in TWIST |

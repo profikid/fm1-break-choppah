@@ -368,14 +368,23 @@ every page, covering the waveform while held; the waveform returns when DUB is r
 | R8 · R16 · R32 | Roll from the next 16th | Rate (1/2, 3/8, 1/4, 3/16, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T, 1/64) | Decay: DOWN (each repeat quieter) or UP (a swell up to full) | Pitch a repeat: −12 … +12 semitones in tenths (0.1 a detent, 0.5 when turned quickly), up to three octaves in all | Level of the repeats (5–100 %: low for ghost notes) |
 | REV | Reverse | Speed | | | |
 | GLT | GLITCH: the bar cut into parts on the grid. CHROMATIC: the active slice played by the other 26 keys | Mode: GLITCH or CHROMATIC | GLITCH: grid. CHROMATIC: root | GLITCH: amount. CHROMATIC: scale | GLITCH: pattern. CHROMATIC: octave |
-| HLF | HALF, DOUBLE or pitch-preserving STRETCH while held; release returns to normal playback | Mode: HALF · DOUBLE · STRETCH | HALF: speed. DOUBLE: rate (x2, x3, x4). STRETCH: rate (x2 … x32) | DOUBLE: style, CHOP or SPEED | HALF: pitch (−12 … +12). DOUBLE: pitch (−12 … +12) |
+| HLF | HALF, DOUBLE or pitch-preserving STRETCH while held; release returns to normal playback | Mode: HALF · DOUBLE · STRETCH | HALF: speed. DOUBLE: rate (x2, x3, x4). STRETCH: rate (x2 … x32) | DOUBLE: style, CHOP or SPEED. STRETCH: grain (10 … 80 ms) | HALF: pitch (−12 … +12). DOUBLE: pitch (−12 … +12). STRETCH: time (OFF, 1/16 … 2 BARS) |
 | STP | Tape stop; let go and it spins back up. In SCRATCH mode: the record under your hand (below) | Mode: TAPE (the tape stop) or SCRATCH | Stop time (beats) | Spin-up (16ths) | |
 | GAT | Gate | Rate (1/8, 1/16, 1/32) | Length | | |
 | RND | Random slices, by its MODE (below) | Mode: SHUFFLE, DRIFT or TWIST | Amount (the steps rolled) | Random pitch (0–12 semitones) | DRIFT: range (1–8 slices). TWIST: twist (0–100 %) |
 | FLT | Throws the DJ filter | Target (LP … HP) | Resonance | Speed | |
 | DUB | Throws the break into its own stereo dub delay; the echoes ring on. Its settings, line and tail are its own, whatever the FX chain holds | Preset (12, from CLASSIC DUB; `*` once edited) | Feedback (0–98 %) | Tone | Mix |
 
-**STRETCH.** Set HLF's K1 MODE to STRETCH, then hold HLF. The break expands in time while keeping its original pitch; K2 sets the expansion from 2× to 32×, also while you hold it. High up, the stretch gets a robotic ring of its own: longer grains (GLOBAL > PITCH, GRAIN) make it deeper and softer. It is a momentary effect-pad mode, not a GLOBAL setting: let go of HLF and playback returns to normal. The same Half-Speed pad still provides HALF and DOUBLE as its other modes.
+**STRETCH.** Set HLF's K1 MODE to STRETCH, then hold HLF. The break gets longer and longer and keeps its pitch. K2 RATE is
+how much, 2× to 32×. K3 GRAIN is the size of the pieces it is made of, 10 to 80 ms: high rates get a robotic ring, and
+longer grains make it deeper and softer (KEEP LENGTH in GLOBAL > PITCH uses the same grains). K4 TIME is how long it
+takes to get to the RATE: OFF is at once, 1/16 to 2 BARS let the break slip away gradually, every doubling taking as long as
+the one before. All of them can be turned while you hold the pad; let go and the break plays on as it was.
+
+The screen zooms out as the stretch grows. The white frame holds the break as it was, every frame round it is twice the
+stretch (X2, X4, X8 …), and the number at the top is the stretch you hear now.
+
+![STRETCH held: the break in its white frame, sinking away as the wave stretches](img/pad-stretch.png "STRETCH held")
 
 **GLITCH.** Hold GLT in GLITCH mode and the one-bar loop is cut into parts on the grid (K2: 1/16, 1/8 or 1/4),
 and each part gets its own treatment: **STUT** repeats its first 1/32, **BUZZ** its first 1/64, **CRSH** crushes it,
@@ -954,8 +963,7 @@ key lands on (the snap) and what that is in this break.
 
 | Knob | Sets | |
 | --- | --- | --- |
-| K1 PITCH | KEEP LENGTH (the default) · SPEED | KEEP LENGTH changes the pitch only: each slice keeps its length (a granular pitch shift), so a key pitched +7 still fills its loop. SPEED is the classic repitch: up plays faster and shorter, down slower and longer (K1 left) |
-| K2 GRAIN | 10 … 80 ms | KEEP LENGTH's grains: shorter keeps hits tight, longer sounds smoother on held sounds |
+| K1 PITCH | KEEP LENGTH (the default) · SPEED | KEEP LENGTH changes the pitch only: each slice keeps its length (a granular pitch shift, its grains the STRETCH pad's GRAIN), so a key pitched +7 still fills its loop. SPEED is the classic repitch: up plays faster and shorter, down slower and longer (K1 left) |
 | K3 SNAP | OFF · 1/8 · 1/4 · 1/2 · 1 (the default) · 2 · 4 slices | Where a white key pressed while playing lands: at once (OFF), or at the next point of a grid that many slices apart, counted from the top of the pattern. The panel says what it is in this break (on the 2-bar breaks 1 slice = 1/8, 1/2 slice = 1/16, 2 slices = 1/4). Stopped, keys always play at once |
 
 It covers every pitch in semitones: OCT, a key's pitch, the roll's pitch a repeat, DOUBLE's pitch, steps. The
