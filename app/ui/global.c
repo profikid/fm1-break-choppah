@@ -700,7 +700,7 @@ static void midi_time_text(uint32_t ms, char *out)
  *   CONNECT  MIDI (the ports, the clock in and out), CHANNEL (the channel, what goes out, the map), LINK (another
  *            CHOPPAH over Bluetooth)
  *   PLAY     PITCH (speed or keep length, the grain, the snap), VOICES (the layer's voices, a loop key's hold)
- *   SYSTEM   RESET ALL, the version, this FM-1's name
+ *   SYSTEM   RESET ALL, the version, this FM-1's name, the bars it has played
  *   PACK     the pack pages and settings (full-screen accordion)
  * SELECT walks the parts in that order (stopping at the ends); GLO again opens the next section. The open part's
  * body is a live picture of it (ports lit as MIDI passes, the clock's beat, the link); the foot carries the settings,
@@ -1075,29 +1075,33 @@ static void pitch_range_text(char *t)
     int_text((int32_t)pitch_range_limit(), t);
     text_cat(t, " ST");
 }
-/* SYSTEM: version, device identity, global pitch range and RESET ALL (lit while it waits for K4 again). */
+/* SYSTEM: version, device identity, the bars it has played (R-11: counting as you watch), global pitch range and RESET
+ * ALL (lit while it waits for K4 again). */
 static void glo_system(int32_t y)
 {
     int armed = ui.reset_t && plat_ms() - ui.reset_t < 3000u;
     char t[24];
     version_text(t);
-    cv_text(6, y + 8, &FONT_T, "VERSION", C_GRAY);
-    cv_text(234 - text_w(&FONT_T, t), y + 8, &FONT_T, t, C_WHITE);
+    cv_text(6, y + 4, &FONT_T, "VERSION", C_GRAY);
+    cv_text(234 - text_w(&FONT_T, t), y + 4, &FONT_T, t, C_WHITE);
     if (link_id() <= 0xFFFFu) {
         link_hex(link_id(), t);
-        cv_text(6, y + 26, &FONT_T, "BLUETOOTH NAME", C_GRAY);
-        cv_text(234 - text_w(&FONT_T, t), y + 26, &FONT_T, t, C_WHITE);
+        cv_text(6, y + 19, &FONT_T, "BLUETOOTH NAME", C_GRAY);
+        cv_text(234 - text_w(&FONT_T, t), y + 19, &FONT_T, t, C_WHITE);
     }
-    cv_text(6, y + 42, &FONT_T, "PITCH RANGE", C_GRAY);
+    cv_text(6, y + 34, &FONT_T, "BARS PLAYED", C_GRAY);
+    int_text((int32_t)bars.n, t);
+    cv_text(234 - text_w(&FONT_T, t), y + 34, &FONT_T, t, C_WHITE);
+    cv_text(6, y + 49, &FONT_T, "PITCH RANGE", C_GRAY);
     pitch_range_text(t);
-    cv_text(234 - text_w(&FONT_T, t), y + 42, &FONT_T, t, C_WHITE);
-    cv_rect(6, y + 56, 228, 1, C_LINE);
+    cv_text(234 - text_w(&FONT_T, t), y + 49, &FONT_T, t, C_WHITE);
+    cv_rect(6, y + 64, 228, 1, C_LINE);
     if (armed)
-        cv_rect(6, y + 64, 228, 26, C_HI);
+        cv_rect(6, y + 69, 228, 31, C_HI);
     else
-        cv_frame(6, y + 64, 228, 26, C_LINE);
-    cv_text(14, y + 67, &FONT_T, armed ? "TURN K4 AGAIN" : "RESET ALL", armed ? C_BLACK : C_WHITE);
-    cv_text(14, y + 80, &FONT_T, "EVERY SETTING AND PATTERN", armed ? C_BLACK : C_DIM);
+        cv_frame(6, y + 69, 228, 31, C_LINE);
+    cv_text(14, y + 72, &FONT_T, armed ? "TURN K4 AGAIN" : "RESET ALL", armed ? C_BLACK : C_WHITE);
+    cv_text(14, y + 85, &FONT_T, "EVERY SETTING AND PATTERN", armed ? C_BLACK : C_DIM);
 }
 
 static void glo_view(const brk_status_t *st)

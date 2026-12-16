@@ -968,7 +968,7 @@ sections keep their folded summaries and live views. PACK uses the full content 
 | --- | --- | --- |
 | **CONNECT** | MIDI · CHANNEL · LINK | The ports and the clock, the MIDI channel and what goes out (with the whole [MIDI map](#midi-map)), [another CHOPPAH over Bluetooth](#link). Folded, its line lights USB, BT and TRS as MIDI passes, and says LINKED or FOLLOWING |
 | **PLAY** | PITCH · VOICES | Keep length or speed, the grain and the snap; the pack's layer voices. Folded: the pitch mode and the pitch now |
-| **SYSTEM** | | RESET ALL, the version, this FM-1's Bluetooth name. Folded: the version |
+| **SYSTEM** | | RESET ALL, the version, this FM-1's Bluetooth name, the bars it has played. Folded: the version |
 | **PACK** | pack sections and items | The pack's pages and settings; SELECT walks items and SEL + SELECT changes the selected item's part |
 
 **SELECT** walks every part in that order (MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM, PACK) and stops at the ends;
@@ -1049,7 +1049,7 @@ load now, since every voice costs some (if the header says OVERLOAD, use fewer).
 | K3 HOLD | 100 … 600 ms (250 the default) | A loop key held longer than this plays while held; a shorter press latches it |
 
 **SYSTEM** (GLO three times): the firmware's version and this FM-1's Bluetooth name (FM-1 XXXX, as another CHOPPAH's
-LINK lists it).
+LINK lists it), and BARS PLAYED: every bar this FM-1 has played in its life (§12), counting on while it plays.
 
 | Knob | Sets | |
 | --- | --- | --- |
@@ -1300,7 +1300,7 @@ The page guide only explains the current screen; it does not change the pattern.
 one saved: new settings start at their defaults. (Version 0.32 changed the layout: what 0.31 and older saved starts
 over at the defaults once; Bluetooth pairings stay.) GLOBAL's RESET ALL clears it all on purpose (§7).
 
-**The bars you have played.** The FM-1 counts every whole bar it plays, in one total for its life. Connect it to
+**The bars you have played.** The FM-1 counts every whole bar it plays, in one total for its life: GLOBAL > SYSTEM shows it. Connect it to
 [choppah.app](https://choppah.app/hub/fm1s) and the total is logged there, under My FM1s. It keeps itself, 3 seconds after
 the sound has stopped: press PLAY to stop before you switch off, or the bars since the last stop are lost. RESET ALL, a
 restored snapshot and a new version leave it as it is.

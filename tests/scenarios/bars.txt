@@ -105,6 +105,9 @@ tap GLO
 tap GLO
 tap GLO
 wait 200
+# (SYSTEM shows the total: BARS PLAYED 9)
+expect gpage 4
+shot bars_system.png
 turn K4 1 10
 turn K4 1 10
 wait 300

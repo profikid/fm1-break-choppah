@@ -2557,6 +2557,11 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat(t[0] ? t : "-");
         }
     }
+    if (ui.page == PG_GLOBAL && ui.gpage == GP_SYS && ui.shown < 0) {   /* (R-11: no knob has it) */
+        sp_cat(". BARS PLAYED ");
+        int_text((int32_t)bars.n, t);
+        sp_cat(t);
+    }
     if (all) {                           /* WHERE: the break, the pattern, the tempo, playing or not */
         const brk_break_t *b = brk_get_break_ctx(ch_engine);
         sp_cat(". ");

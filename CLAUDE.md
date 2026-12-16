@@ -264,7 +264,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
 - **The bars played** (docs/PRD.md R-11, 16 Dec 2026): `bars` (app.c, in the pool), one total for the FM-1's life, in
   `OBJ_BARS`, outside the settings, RESET ALL and the backup. `bars_count` (from `rc_poll`, before PLAY mode returns) takes
   the engine's 16ths and skips jumps; `bars_keep` (`app_frame`) writes it 3 s after the last sound, never while playing.
-  SysEx 10 {'B'}; fm1link.js `bars`; the hub's My FM1s. Test: `tests/scenarios/bars.txt` (expects `bars`, `bars_saved`).
+  Shown on GLOBAL > SYSTEM (`glo_system`); SysEx 10 {'B'}; fm1link.js `bars`; the hub's My FM1s. Test: `tests/scenarios/bars.txt` (expects `bars`, `bars_saved`).
 
 - **A pack's sound and patterns** (docs/PRD_PACKS.md §3.5, 2 Dec 2026, INFO 10): bank 1's `FXCH` (the chain's six slots: `brk_fx_t`,
   `mbc`, `fxx`, then `fx_ext`, `mbc_ext`, `fxx_ext`: 852 B), `SLCE` (`keys`, `slx`, `pads`, 176 B) and `PATN` (GETREC's image) are set by `snd_from_pack`
