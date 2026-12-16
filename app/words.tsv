@@ -19,10 +19,8 @@ GLO CHANNEL	global, channel part
 LFO LEVELS	mixer, levels
 LFO GROOVE	mixer, groove
 SEQ	sequencer
-SEQ #-#	sequencer, steps # to #
-SEQ KICK	sequencer, kick lane
-SEQ SNARE	sequencer, snare lane
-SEQ HAT	sequencer, hat lane
+SHOTS / LOOPS	one shots and loops
+SHOT/LOOP	one shots and loops
 STEPS #-#	steps # to #
 ENV TAP TEMPO	tap tempo page
 ARP PAD #	effect pad #

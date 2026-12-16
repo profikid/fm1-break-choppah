@@ -102,8 +102,8 @@ The following are the current project constraints and must be revalidated agains
 | Black keys 1–11 | Momentary or latched sample-performance actions / FX |
 | PLAY | Start / stop transport |
 | REC | Record sample-trigger gestures into the event loop; overdub |
-| SEQ | Sample-event pattern editor |
-| EDIT | Break selection, waveform, slice markers, trimming and slice mapping |
+| SEQ | The session editor: every pattern's slices, FX pads, the pack's one-shots and loops, automation ([PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md)); EDIT's until 16 Dec 2026 |
+| EDIT | Nothing for now (16 Dec 2026); the press says so |
 | ARP | Performance FX / sample manipulation pad page; not a synth arpeggiator. Proposed: also plays the pack's layer, loops on black keys 1–4 and one-shots on the white keys ([PRD_LAYER.md](PRD_LAYER.md)) |
 | FX | Sample bus effect chain |
 | ENV | Slice amplitude envelope / gate / transient shaping; no synthesized envelopes |
@@ -112,8 +112,8 @@ The following are the current project constraints and must be revalidated agains
 | SEL | Shift / alternate page / latch modifier |
 | OCT− / OCT+ | Sample pitch or playback speed down/up, to GLOBAL > SYSTEM's PITCH RANGE (±12, 24, 36 or 48 semitones) |
 | SAVE | Save current sample pattern and performance settings |
-| SELECT encoder | Walk the page's menu and items (HOME: its parts, SPLIT's B; ARP: black keys; GLO > PACK: pack sections and items); on EDIT, navigate overview items, then select events and recenter at timeline zoom (the footer identifies NAV/EDIT) (H-007) |
-| ALGORITHM encoder | EDIT: zoom the session timeline from overview into bar and 16th detail, then SUPERZOOM the editor above the compact knob labels; elsewhere, next / previous break; while the SCRATCH effect pad is held outside EDIT, jog the record |
+| SELECT encoder | Walk the page's menu and items (HOME: its parts, SPLIT's B; ARP: black keys; GLO > PACK: pack sections and items); on SEQ, navigate overview items, then select events and recenter at timeline zoom (the footer identifies NAV/EDIT) (H-007) |
+| ALGORITHM encoder | SEQ: zoom the session timeline from overview into bar and 16th detail, then SUPERZOOM the editor above the compact knob labels; elsewhere, next / previous break; while the SCRATCH effect pad is held outside SEQ, jog the record |
 | PRESETS encoder | FX effect, MIXER IN AT, or pattern selection; SEL + PRESETS selects the pattern except ARP's shown effect / loop / shot |
 | K1–K4 | Contextual sample, rhythm and FX parameters |
 | MASTER | Master output level |
@@ -418,7 +418,7 @@ picks the slot it gets on at and rides to the end. The flash had 48 B left: BREA
 
 | ID | Requirement | Priority | Notes |
 | --- | --- | --- | --- |
-| A-50 | **Three sources on buses of their own** (four until 6 Dec 2026: FILLS went with the fills): BREAK (the loop, the slices, the drum lanes), LOOPS (the pack's loops, the overlay), SHOTS (its one-shots) | P1 | `brk_overlay_out`, `brk_shots_out` (brk.c); `brk_fx_sources` |
+| A-50 | **Three sources on buses of their own** (four until 6 Dec 2026: FILLS went with the fills): BREAK (the loop, the slices), LOOPS (the pack's loops, the overlay), SHOTS (its one-shots) | P1 | `brk_overlay_out`, `brk_shots_out` (brk.c); `brk_fx_sources` |
 | A-51 | **IN AT:** each source goes into the chain at a slot (1–6) and through every slot after it | P1 | `brk_fx_route`, sorted by slot once a block in `fx_samples` |
 | A-52 | **WET:** a source's share through the chain; the rest goes around and joins after slot 6 (0 %: AROUND). The chain's FX (MASTER K1, HOME K3) sets the chain against everything that went in. Replaces GROOVE's OVL ROUTE (a save from before: LOOPS and SHOTS at 100 % or 0 %) | P1 | settings `rt_wet` |
 | A-53 | **SEND:** each source thrown into the chain's DELAY and REVERB (the DUB delay without a DELAY slot), beside the slices' own throws | P1 | `app_render` |
@@ -441,11 +441,11 @@ pattern; the timing is kept as played, a QUANT applied afterwards as it plays; S
 | R-03 | **Pattern to pattern:** REC arms; PLAY starts the take (playing: the next pattern does); at a pattern's end the take runs on into the next (to pattern 16); REC or STOP ends it, its last pattern leading back to its first; STOP after a take goes back to its first pattern | P0 | `rc_begin`, `rc_open`, `rc_end` |
 | R-04 | **Exact:** a take's first pattern begins with its STATE (each sound byte that isn't the factory's, the loops on, the half latched, the effect keys latched); playing a take puts it in place (from any of its patterns: the STATE and every setting the patterns before it changed), every round; your own settings come back at STOP, and SAVE saves yours, not the take's | P0 | `rp_state`, `rp_give_back`, `rc_yours` |
 | R-05 | **QUANT:** 0–100 % of the way to the 16th for every hit (a key, a pad, a shot down; its release moves with it), as it plays: the times stay | P1 | `rc_eff` |
-| R-06 | **SEQ edits it:** HITS (a bar's 16ths: the slice of each key hit; K1 the slice or a new hit, K2 NUDGE, K3 QUANT, K4 away) and the KICK, SNARE and HAT role lanes; there is no TAKE lane in the current SEQ page. SEL + REC clears the hits, a lane or the pattern; stopped, what you pick or turn is heard (issue #109: the hit's slice at its velocity, a drum step put on its role's slice; never recorded) | P1 | `seq_turn`, `draw_seq`, `seq_hear_hit`, `seq_hear_drum` |
+| R-06 | **SEQ edits it** (16 Dec 2026): the session editor ([PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md)) is SEQ's page. SEQ's own (HITS, the KICK, SNARE and HAT role lanes) is gone; lanes saved before are kept in the file and not played. SEL + REC on any other page clears the pattern | P1 | `tests/scenarios/seq.txt` |
 | R-07 | **Kept:** the table in OBJ_PAT (magic PAT2: a pattern's events, bars, next, take, QUANT, lanes; 1.9's PAT1 keeps its lanes), the events (1,916 at most, all patterns) in XDATA0 as an A/B pair of copies (0xF00..0xFFF of each sector kept erased), checked by CRC against the table; SAVE writes them | P0 | `pat_load`, `rc_load`, `rc_save`, `rc_store` |
 | R-08 | **Over USB** (INFO version 9): GETREC (12) reads the image (the table, then the events), PUTREC (13) writes it and RECDONE (14) checks and saves it (stopped only); a snapshot carries it (`RECS`), a pack can (PRD_PACKS) | P1 | `fm1link.js` `recordings`, `putRecordings`; `snapshot.js` |
 | R-09 | **Room:** RAM `rc_ev` 7,664 B and `rc_shadow` (a settings_t) in the pool; `.data+.bss`: the table shrinks from 2,180 B to 272 | P0 | the build's lines |
-| R-10 | **SONG and PLAY** (15 Dec 2026): **SEL + PLAY** picks what PLAY runs, on every page, stopped or playing (the transport never stops for it). **SONG** (the default, as before): the patterns turn, EDIT's session (its ROUTE, launches and nudges), SEQ's drum lanes and the recorder. **PLAY**: the break and what your hands do, nothing else: the pattern stays where it is, no recording and no drum lane sounds, EDIT's playhead stands still (its edits still work), REC, the punch and SEL + REC's clear outside SEQ are refused (SONG MODE ONLY), PRESETS picks SONG's pattern at once. To PLAY at once, your own settings back as at STOP; to SONG from the next bar line, its pattern from the top. Refused while REC is on (END REC FIRST). The header shows PLAY in the pattern's place. Saved with the settings (`play_mode`, appended; not recorded). MIDI's PLAY never changes it | P0 | `tests/scenarios/play_mode.txt`: every line above; PLAY's audio with a take and drum lanes in P1 the same as on an FM-1 with none (to a sample's last bit) |
+| R-10 | **SONG and PLAY** (15 Dec 2026): **SEL + PLAY** picks what PLAY runs, on every page, stopped or playing (the transport never stops for it). **SONG** (the default, as before): the patterns turn, SEQ's session (its ROUTE, launches and nudges) and the recorder. **PLAY**: the break and what your hands do, nothing else: the pattern stays where it is, no recording and no drum lane sounds, EDIT's playhead stands still (its edits still work), REC, the punch and SEL + REC's clear outside SEQ are refused (SONG MODE ONLY), PRESETS picks SONG's pattern at once. To PLAY at once, your own settings back as at STOP; to SONG from the next bar line, its pattern from the top. Refused while REC is on (END REC FIRST). The header shows PLAY in the pattern's place. Saved with the settings (`play_mode`, appended; not recorded). MIDI's PLAY never changes it | P0 | `tests/scenarios/play_mode.txt`: every line above; PLAY's audio with a take and drum lanes in P1 the same as on an FM-1 with none (to a sample's last bit) |
 | R-11 | **The bars played** (16 Dec 2026): the FM-1 counts every bar it plays, SONG or PLAY, its own clock or one it follows, in one total for its life (u32). A bar counts as its last 16th begins: a STOP on the bar line has it, a bar broken off doesn't, and a jump of the clock (a song position, HOME + PLAY's reset) adds none. The total is the FM-1's, not a setting: SAVE, RESET ALL and a snapshot's restore leave it. Kept in OBJ_BARS (0xD6000, where MATHCORE's scenes were) 3 s after the sound has stopped, never while it plays (a write stalls the sound): **bars played since the last stop are lost if the power goes while it plays**. Over USB or Bluetooth MIDI: SysEx 10 {'B'} -> {1, 0, 0, 0, total u32}, any time (an older CHOPPAH answers STATUS). choppah.app logs it with each connection and shows it under My FM1s. On the FM-1: GLOBAL > SYSTEM, BARS PLAYED, counting as it plays; the screen reader says it with the section | P1 | `bars_count`, `bars_load` (app.c), `bars_keep` (ui/main.c), `glo_system` (ui/global.c); `fm1link.js` `bars`; `tests/scenarios/bars.txt` |
 
 Known limits: a take that changes the break comes round with the break it ended on for its first bar (a break comes
@@ -592,16 +592,7 @@ Existing code may be retained temporarily to keep builds working during refactor
 
 ### 12.1 SEQ page
 
-SEQ edits sample-event lanes only.
-
-- Lane selector.
-- Event grid with variable lane length.
-- Current lane length, ratio, phase and subdivision.
-- Event slice assignment / slice rule.
-- Probability, velocity, ratchet and event locks.
-- Lane mute / solo.
-- Visual indication of master beat and lane cycle.
-- A clear distinction between bar position and lane cycle position.
+The session editor: [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md). Its tracks are FX PADS, SLICES, SHOTS / LOOPS and AUTOMATION.
 
 ### 12.2 Rhythm editor
 

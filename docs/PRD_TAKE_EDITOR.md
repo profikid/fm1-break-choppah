@@ -5,6 +5,10 @@
 **Spec v5** · 14 Dec 2026 · Status: the recorder and editor are built; the shared-event presentation is specified in §12. See docs/STATUS.md for requirement state.
 (v1's five-tab design was replaced by v3. v4 introduced the three-track accordion; v5 changes FX and automation to shared event lanes and gives the slice view more room.)
 
+> **16 Dec 2026 (Laurens): the editor is on the SEQ button.** SEQ's own page (HITS, KICK, SNARE, HAT) is removed, its
+> drum lanes with it: lanes saved before are silent. EDIT is empty for now. The pack's one-shots and overlay loops left
+> AUTOMATION for a track of their own, SHOTS / LOOPS (§3.3, TE-17). Where §1 and §8 on say EDIT, they mean this editor.
+
 ## 1. What changes
 
 - **MATHCORE is removed completely**: firmware, site, pack format, hub and its MCP (§9).
@@ -13,29 +17,29 @@
   and edit there. Record, overdub and punch in from the same page.
 - **MIDI in records, MIDI out plays back:** a session can be played in from a DAW or controller, and a session playing
   back sends its notes and knob moves out.
-- **SEQ loses its TAKE and HITS lanes** (they live here now). SEQ keeps the drum lanes until its makeover.
+- **SEQ loses its TAKE and HITS lanes** (they live here now). SEQ kept the drum lanes until 16 Dec 2026, when the editor took its place.
 - Built on the recorder's own events (`rc_ev`, `pats`, docs/PRD.md 8.4): every take recorded so far opens in it.
 
-## 2. Navigation: SELECT walks, EDIT zooms
+## 2. Navigation: SELECT walks, SEQ zooms
 
-| Control | Job on EDIT |
+| Control | Job on SEQ |
 | --- | --- |
 | **SELECT** | At overview zoom, **walks the menu items** (REC, P1, P2 … and bars/16ths at their full-item views). Once zoom opens a pattern timeline (or adds detail inside PATTERN/BAR), SELECT selects the next event in the focused track; the view moves in pages of the zoom's span (15 Dec 2026, it centred the event before), so a white key keeps its column. The footer shows `SEL NAV` or `SEL EDIT`; SEL + SELECT still changes track focus |
-| **SEL + SELECT** | **The lane in focus:** ALL → HITS → PADS → LAYER → MOVES. The focused lane is drawn big, the others shrink to a line (the accordion). It also decides what EVENT walks and what an overdub records |
-| **EDIT** | **Zoom in** to the item SELECT is on (SESSION → PATTERN → BAR → EVENT, then round to SESSION, as a page button again goes to its next part). The breadcrumb under the title shows where you are: `SESSION > P2 > BAR 1 > HIT 4/9` |
-| **SEL + EDIT** | **Zoom out** one level |
+| **SEL + SELECT** | **The lane in focus:** ALL (overview) → FX PADS → SLICES → SHOTS / LOOPS → AUTOMATION. The focused lane is drawn big, the others shrink to a line (the accordion). It also decides what EVENT walks and what an overdub records |
+| **SEQ** | **Zoom in** to the item SELECT is on (SESSION → PATTERN → BAR → EVENT, then round to SESSION, as a page button again goes to its next part). The breadcrumb under the title shows where you are: `SESSION > P2 > BAR 1 > HIT 4/9` |
+| **SEL + SEQ** | **Zoom out** one level |
 | **White keys** | **A key is a 16th of what the view shows**, its column on the screen right above it (the zoom decides, not the level). 128 bars: P1–P16 (stopped, picked; playing, tap to queue/cancel). 64 / 32 / 16 bars: 4 / 2 / 1 bars a key. **Held, a key nudges: its part goes round while it is held**, at every zoom (§4.1). SEL + key adds/removes the key's pattern in the custom chain. Inside a pattern: 8 bars, half a bar a key; 4 bars, a beat; 2 bars, an 8th; 1 bar, a 16th; closer, finer. **SEL NAV**: a key picks the place. **SEL EDIT**, SLICES: an empty place gets a slice (the one used last, a 16th long or the key's part if shorter); a filled one is picked and heard (stopped), and its slice is the next one put in; the picked one pressed again goes. **SEL + key** picks the place without adding or removing. FX PADS / AUTOMATION: picks, and removes the picked one; nothing added. **LEDs**: lit where the open track has something, the place picked dim (blinking on a slice), the playhead flipped. Armed or recording, the keys play the slices |
 | **K1–K4** | With an event selected, show its edit menu: slice/pad, nudge, length, velocity/value; **SEL + K4** deletes or copies. An empty event slot offers ADD HIT |
-| Black keys | The pads, as on every page. EVENT on a pad: SEL + black key swaps the pad |
+| Black keys | The pads, as on every page; with SHOTS / LOOPS open, ARP's keys (the pack's key map): a loop or shot pressed is the one the white keys put in. EVENT on a pad: SEL + black key swaps the pad |
 | **PLAY** | Plays the session from the start of the item selected (its pattern), in SONG mode. **SEL + PLAY**: SONG or PLAY mode (docs/PRD.md R-10, 15 Dec 2026): in PLAY the session isn't heard, only the break and your hands. A white key held loops a part to listen while you edit (TE-11) |
-| **REC** | Arms / ends recording (§5). Playing back on EDIT, REC starts an **overdub** |
+| **REC** | Arms / ends recording (§5). Playing back on SEQ, REC starts an **overdub** |
 | **SEL + REC** | **Punch** the selection: the bar or pattern selected records the next time playback passes it, in and out by itself |
-| ALGORITHM | Horizontal timeline zoom on EDIT: 16 → 8 → 4 → 2 patterns, selected-pattern detail, then bars through 16ths and a final SUPERZOOM with the header and effect-pad strip removed; elsewhere, next / previous break (quantised while playing) |
+| ALGORITHM | Horizontal timeline zoom on SEQ: 16 → 8 → 4 → 2 patterns, selected-pattern detail, then bars through 16ths and a final SUPERZOOM with the header and effect-pad strip removed; elsewhere, next / previous break (quantised while playing) |
 | PRESETS / SEL + PRESETS | Which pattern or take to open |
 | SAVE / SEL + SAVE | Save / undo–redo (an edit, a tool, an overdub pass) |
 | SEL held | Full-screen combinations for the current page and its shifted knob assignments; release to return |
 
-**In short:** SELECT navigates the overview, then selects events and recenters at timeline zoom; SEL + SELECT changes track focus, EDIT in, SEL + EDIT out, knobs edit the selected event.
+**In short:** SELECT navigates the overview, then selects events and recenters at timeline zoom; SEL + SELECT changes track focus, SEQ in, SEL + SEQ out, knobs edit the selected event.
 
 **Follow:** while playing at overview zoom, the view follows the playhead. In event-edit mode, SELECT moves the event
 cursor and recenters the view on the selection; zooming back to overview restores normal navigation.
@@ -46,7 +50,7 @@ The same screen at every zoom level; only the time scale and the knobs change.
 
 | Rows | What |
 | --- | --- |
-| 0–21 | **EDIT**, right: the state (`PLAYS`, `STOPPED`, `REC`, red `OVERDUB PADS`, `MIDI IN` while notes come in) |
+| 0–21 | **SEQ**, right: the state (`PLAYS`, `STOPPED`, `REC`, red `OVERDUB PADS`, `MIDI IN` while notes come in) |
 | 24–41 | **Breadcrumb**: `SESSION > P2 > BAR 1 > HIT 4/9`, the level you're on amber |
 | 44–58 | **Overview strip**: the whole session (its patterns, a tick per event), the selection framed white, the playhead red, a red underline over what is recording or punched |
 | 62–164 | **The lanes**, stacked: H (hits: blocks with their slice number and waveform), P (pads: bars with names), L (layer: shots, loops, notes), M (moves: the knob lines). ALL: four equal rows. A lane in focus: big, the other three a thin line each |
@@ -59,8 +63,8 @@ Waveforms in one colour; only what changes is redrawn (selection, playhead, the 
 ### 3.1 HIGHWAY: the whole session as a road (TE-14)
 
 Laurens's pick of three playable designs (Skyline, Highway, Record), 16 Dec 2026: the ALL view he missed, zoom only.
-It is the page **left of SESSION**: EDIT opens on SESSION as before; ALGORITHM turned left of 128 bars (a fast spin stops
-at 128 first) or SEL + EDIT opens it, ALGORITHM right or EDIT goes back.
+It is the page **left of SESSION**: SEQ opens on SESSION as before; ALGORITHM turned left of 128 bars (a fast spin stops
+at 128 first) or SEL + SEQ opens it, ALGORITHM right or SEQ goes back.
 
 - **The whole screen**, no header, tabs, pads or knobs. What a control did shows at the bottom while its message lasts.
 - **Sixteen lanes**, a slice each: a hit is its waveform in its role's colour, as long as it was held, as wide as its velocity.
@@ -77,7 +81,7 @@ at 128 first) or SEL + EDIT opens it, ALGORITHM right or EDIT goes back.
 ### 3.2 CHOPPERS: a game for one or two on that road (TE-16)
 
 Laurens, 16 Dec 2026: "a 1/2 player game for the knobs, a player gets 2 knobs", "you should be able to bang each other of
-the road". The page **left of HIGHWAY**: ALGORITHM left once more (or SEL + EDIT), ALGORITHM right or EDIT goes back.
+the road". The page **left of HIGHWAY**: ALGORITHM left once more (or SEL + SEQ), ALGORITHM right or SEQ goes back.
 
 - **Two knobs a rider**: K1 / K3 STEER (a detent, a lane), K2 / K4 GAS (up the road: at the slices first, up to 4x, seen
   later; it runs down by itself). K1, K2 are player 1; the first turn of K3 or K4 puts player 2 in, halfway a ride too.
@@ -104,15 +108,32 @@ the road". The page **left of HIGHWAY**: ALGORITHM left once more (or SEL + EDIT
 - The white keys play the slices, the black keys the pads (a third hand); the keys' lights are the riders' lanes.
 - Built in `app/ui/chopper.c` on HIGHWAY's road; a byte a 32nd of a bar, eight bars round, keeps what was caught.
 
+### 3.3 SHOTS / LOOPS: the pack's sounds as a track (TE-17)
+
+SELECT's stop between SLICES and AUTOMATION. A row for each loop (L1–L4) and one-shot (S1–S16) the pattern uses, and for
+the one a key puts in next; nothing used yet: all the pack has.
+
+- **Putting in** (SEL EDIT): a white key puts the sound picked on an empty place, picks a filled one, takes the picked one
+  out. The sound is picked by its black key or K1 on an empty place; K1 puts nothing in on this track.
+- **A loop is one block**, an on and an off (`RC_LOOP`, its byte marked `RC_PLACED`): as long as its bars (its window,
+  if it has one), to the pattern's end or the next block of the same loop at the most. Its off shows only when it has
+  no on before it (a tap recorded). LENGTH moves by beats, copy goes after the block, BAR's copy leaves out a loop
+  longer than the bar.
+- **Playing**: a placed loop comes in at once, in phase, and is on only as long as its block. Its off waits a few
+  ticks, so a block that follows, or the pattern's next round, runs on without a gap. Launching another pattern, a
+  nudge and STOP end it; a nudge begun inside a block has it on. A loop tapped while recording plays as before.
+- **Groups stay**: loops of one GROUP cut each other (LY-004), whatever the blocks show.
+- **Recording**: FOCUS records this track (and moves) when it is open; LANES has SHOT/LOOP beside AUTOMATION.
+
 ## 4. The levels and their knobs
 
 ### 4.1 SESSION — the whole recording
 
-SESSION is a 128-bar timeline: 16 fixed eight-bar pattern slots. A 1/2/4-bar pattern leaves its unused slot remainder blank; empty slots reserve their position. SELECT walks absolute bars **1–128**, with **REC** (the recording setup, §5.1) immediately before bar 1. White keys select P1–P16 at 128 bars, then 4, 2 and 1 bars a key (§2). EDIT on REC opens its settings; on a pattern zooms into it. ALGORITHM zooms the overview from 128 to 64, 32 and 16 bars; the 16-bar level is eight page-aligned windows.
+SESSION is a 128-bar timeline: 16 fixed eight-bar pattern slots. A 1/2/4-bar pattern leaves its unused slot remainder blank; empty slots reserve their position. SELECT walks absolute bars **1–128**, with **REC** (the recording setup, §5.1) immediately before bar 1. White keys select P1–P16 at 128 bars, then 4, 2 and 1 bars a key (§2). SEQ on REC opens its settings; on a pattern zooms into it. ALGORITHM zooms the overview from 128 to 64, 32 and 16 bars; the 16-bar level is eight page-aligned windows.
 
 | K1 LAUNCH | K2 ROUTE | K3 LOOP | K4 FX |
 | --- | --- | --- | --- |
-| NOW · BEAT · BAR: when a queued pattern starts | ORDER · LINKS · CHAIN | 1 BAR · 2 BARS · 4 BARS · PATTERN | Temporary whole-chain wet mix; restored when leaving EDIT |
+| NOW · BEAT · BAR: when a queued pattern starts | ORDER · LINKS · CHAIN | 1 BAR · 2 BARS · 4 BARS · PATTERN | Temporary whole-chain wet mix; restored when leaving SEQ |
 
 **SEL + K3** cycles COPY, CLEAR TRACK, CLEAR PATTERN and CLEAR SESSION; **SEL + K4** runs the displayed tool. While stopped, keys 1–16 select P1–P16.
 While playing, tap another pattern to queue it for the next launch point; tap it again to cancel. **A key held is a nudge** (TE-11, 15 Dec 2026):
@@ -146,7 +167,7 @@ set by K3.
 | --- | --- | --- | --- |
 | Every event of the lane in focus (ALL: all) earlier / later, 1/12 of a 16th a detent | The bar's own swing on its hits (off = as played) | Left: clear the bar (lane in focus). Right: copy it to the next bar | What SEL + REC punches: BAR · PATTERN |
 
-The 16th SELECT is on is framed; the info line says what's there (`16TH 7 · 3 EVENTS`). EDIT zooms into its first event.
+The 16th SELECT is on is framed; the info line says what's there (`16TH 7 · 3 EVENTS`). SEQ zooms into its first event.
 
 ### 4.4 EVENT — one thing that was played
 
@@ -161,7 +182,7 @@ SELECT walks to the bar's next event (only in the lane in focus); the overview a
 | Layer | SOUND | NUDGE | LENGTH | VELOCITY | as hit |
 | Move | — | SHIFT | — | VALUE (the whole move up / down) | Left: delete the move in this bar · right: copy to the next bar |
 
-An empty 16th (BAR, then EDIT): K1 **adds** a hit there (the slice used last), SEL + black key adds a pad.
+An empty 16th (BAR, then SEQ): K1 **adds** a hit there (the slice used last), SEL + black key adds a pad.
 Stopped, landing on a hit plays it.
 
 ### 4.5 Clearing: the view, asked first (TE-15)
@@ -175,7 +196,7 @@ Stopped, landing on a hit plays it.
 - **Only events go.** Bars, NEXT, QUANT, the drum lanes and a take's STATE stay (CLR TRACK used to take the STATE from AUTOMATION
   and ALL: no more). Events past a shortened pattern's end aren't shown, so the view's clear leaves them.
 - **SEL + K4's CLR TRACK / CLR PAT / CLR SESSION and BAR's SEL + K3 left** use the same step (a detent within 250 ms of the last is the same turn).
-- **Undo: SEL + SAVE** on EDIT, again: redo. No copy is kept: the events taken out wait at the end of `rc_ev`, in the room they
+- **Undo: SEL + SAVE** on SEQ, again: redo. No copy is kept: the events taken out wait at the end of `rc_ev`, in the room they
   freed (`rc_bin`, app.c), and go back in by their times. CLR PAT and CLR SESSION also keep the patterns' table entries there,
   4 slots each; without room the question says NO UNDO. It ends when that room is written over or (for the redo) the
   recordings changed (a CRC each), when a pattern it took from begins anew (`rc_bin_drop`), another recording is loaded, or at power-off.
@@ -233,20 +254,21 @@ The requirements below describe a possible future MIDI playback feature. They ar
 
 | ID | Requirement | P |
 | --- | --- | --- |
-| TE-01 | MATHCORE's EDIT UI out; EDIT opens on SESSION, the pattern playing selected | P0 |
+| TE-01 | MATHCORE's SEQ UI out; SEQ opens on SESSION, the pattern playing selected | P0 |
 | TE-02 | The controls of §2 on every level, SELECT walking items and stopping at the ends | P0 |
 | TE-03 | The single view of §3: overview, breadcrumb, stacked lanes with focus, info line, detail box; partial redraws | P0 |
 | TE-04 | The knobs of §4; events kept in time order, each down with its up | P0 |
 | TE-05 | MOVES named from the settings' offsets (a name table) | P1 |
 | TE-06 | Undo / redo of edits, tools and overdub passes | P1 |
-| TE-07 | SEQ's TAKE and HITS lanes removed; the Quick Start's MATHCORE steps (10–13) rewritten for the editor | P0 |
+| TE-07 | SEQ's TAKE, HITS and (16 Dec 2026) drum lanes removed, the editor on SEQ; the Quick Start's MATHCORE steps (10–13) rewritten for the editor | P0 |
 | TE-08 | Host scenarios: record from the panel and from MIDI, overdub MERGE and REPLACE, punch a bar, edit a hit / pad / move, MIDI out compared with what went in; screenshots of every level | P0 |
 | TE-10 | The white keys follow the zoom on every level (§2, 15 Dec 2026): a key a 16th of the view; in SEL EDIT slices added, picked and removed with them; the LEDs show where they are | P0 |
 | TE-11 | The nudge: a white key held loops the part under it at every zoom while it is held, break and recording; let go, the session plays on in order (§4.1, 15 Dec 2026) | P0 |
 | TE-12 | ORDER goes through every bar of the 128, the blank ones too; a take's linked patterns without a gap (§4.1, 15 Dec 2026) | P0 |
-| TE-14 | **HIGHWAY**, the page left of SESSION (§3.1, 16 Dec 2026): everything recorded as a road over the whole screen, no header, no foot; zoom only; kick, snare and the pads move it; EDIT still opens on SESSION | P1 |
+| TE-14 | **HIGHWAY**, the page left of SESSION (§3.1, 16 Dec 2026): everything recorded as a road over the whole screen, no header, no foot; zoom only; kick, snare and the pads move it; SEQ still opens on SESSION | P1 |
 | TE-15 | **CLEAR VIEW** (§4.5, 16 Dec 2026): SEL + LFO asks, in red, to clear what the view shows of the track in focus; again does it; SEL let go keeps it. The CLR tools and BAR's clear ask the same way. SEL + SAVE undoes and redoes it | P1 |
 | TE-16 | **CHOPPERS**, the page left of HIGHWAY (§3.2, 16 Dec 2026): a game for one or two, two knobs a rider; what is caught is heard, the FX pads are gates, a rider can be banged off the road | P2 |
+| TE-17 | **SHOTS / LOOPS** (§3.3, 16 Dec 2026): the pack's one-shots and overlay loops as a track: put in with the white keys, picked by their black keys or K1, changed, copied, cleared and undone like slices; a loop one block, seamless from round to round, off when its pattern is left | P0 |
 
 ## 8. Decided (6 Dec 2026)
 

@@ -38,7 +38,7 @@ try {
   }
 
   // Black key 6 is HALF SPEED. Hold it while changing MODE with K1, then RATE with K2.
-  const edit = await page.waitForSelector('#controls .hit[aria-label^="EDIT"]', { timeout: 20000 });
+  const edit = await page.waitForSelector('#controls .hit[aria-label^="SEQ"]', { timeout: 20000 });
   await edit.focus();
   await page.keyboard.down("6");
   await page.waitForFunction(() => {

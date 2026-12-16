@@ -242,7 +242,7 @@ break loads its pads, as it loads its theme and its per-break settings (PRD_PACK
 | ID | Requirement | Pri | Acceptance |
 | --- | --- | --- | --- |
 | LY-040 | The looper (REC) records shot hits and loop taps like slice hits, and plays them back | P1 | |
-| LY-041 | A **SHOTS lane** in SEQ: a step holds a shot (1–16) or none; its hits quantised to the step | P1 | |
+| LY-041 | One-shots on the pattern's grid: SEQ's **SHOTS / LOOPS** track (PRD_TAKE_EDITOR TE-17, 16 Dec 2026; a SHOTS lane on SEQ's old page before) | P1 | `tests/seq_layer.sh` |
 | LY-042 | Loop launches in a pattern: a pattern may latch loops at its start (pattern settings) | P2 | |
 | LY-043 | ~~Removed shot role~~ (feature removed from scope) | – | |
 
@@ -366,4 +366,4 @@ factory pads for new packs; `pads_from` in the MCP). The library is an overview 
 - Reversed shots or loops (they need RAM; both stream forward from flash).
 - More than 4 loops or 16 shots in a pack.
 - Synthesised sounds (CHOPPAH stays sample-only).
-- A page of its own for the layer (D1: it is ARP's).
+- A page of its own for the layer (D1: it is ARP's). Since 16 Dec 2026 its loops and one-shots are also a track of SEQ's, SHOTS / LOOPS (PRD_TAKE_EDITOR TE-17).

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Capture the same EDIT session screen from two emulator builds for PR review.
+// Capture the same SEQ session screen from two emulator builds for PR review.
 // Usage: node run.mjs <emulator-directory> <output.png>
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -23,14 +23,14 @@ try {
   await page.click("#go");
   await page.waitForFunction(() => document.getElementById("start").hidden, { timeout: 30000 });
   await sleep(1800);
-  const edit = await page.waitForSelector('#controls .hit[aria-label="EDIT"]', { timeout: 20000 });
+  const edit = await page.waitForSelector('#controls .hit[aria-label="SEQ"]', { timeout: 20000 });
   await edit.focus();
   await page.keyboard.press("Enter");
   await sleep(1500);
   const device = await page.$("#device");
   await device.screenshot({ path: output });
   const status = await page.$eval("#status", el => el.textContent);
-  console.log(JSON.stringify({ output, status, screen: "EDIT session overview" }));
+  console.log(JSON.stringify({ output, status, screen: "SEQ session overview" }));
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");

@@ -2031,7 +2031,7 @@ static void help_context(char *t)
     static const char *const PAGE_TITLE[NPAGES] = {"HOME", "HOME", "FX", "GLOBAL", "SEQUENCER", "MIXER",
                                                     "", "HOME", "TAP TEMPO", "ARP", "HOME"};
     t[0] = 0;
-    text_cat(t, PAGE_TITLE[ui.page % NPAGES]);
+    text_cat(t, ui.page == PG_SEQ && ed.road ? ed_road_name() : PAGE_TITLE[ui.page % NPAGES]);
     if (ui.page == PG_SPLIT && sp_b()) {
         text_cat(t, ", SPLIT B");
     } else if (home_page()) {
@@ -2054,9 +2054,9 @@ static void help_context(char *t)
     } else if (ui.page == PG_MIX) {
         text_cat(t, ", ");
         text_cat(t, ui.mpage == 1u ? "ROUTE" : ui.mpage == 2u ? "GROOVE" : "LEVELS");
-    } else if (ui.page == PG_SEQ) {
+    } else if (ui.page == PG_SEQ && !ed.road) {
         text_cat(t, ", ");
-        text_cat(t, ed.road ? ed_road_name() : ed.lvl == ED_SESSION ? "SESSION" : ed.lvl == ED_PATTERN ? "PATTERN" :
+        text_cat(t, ed.lvl == ED_SESSION ? "SESSION" : ed.lvl == ED_PATTERN ? "PATTERN" :
                     ed.lvl == ED_BAR ? "BAR" : "EVENT");
     } else if (ui.page == PG_ARP) {
         text_cat(t, arp_kind == AK_PAD ? ", PAD" : arp_kind == AK_LOOP ? ", LOOP" :

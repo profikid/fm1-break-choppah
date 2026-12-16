@@ -51,9 +51,9 @@ The slicer view, top to bottom:
   first word), the pattern (P1–P16; "P2>" while P2 waits for the loop's end), and REC while recording. Tempo has
   its own TAP page; it is not repeated in the shared header.
 - **Tabs:** the button you pressed (as printed on the panel), then the page's parts as tabs, the one you are on lit:
-  the button again (or SELECT) goes to the next. On EDIT and FX the part edited shows at the right, "< SUB FX >".
+  the button again (or SELECT) goes to the next. On SEQ and FX the part edited shows at the right, "< SUB FX >".
   Opening a page, or turning to another part, says the same in the header for a moment: the button, then the part
-  ("GLO PITCH", "EDIT KICK SUB FX", "FX SLOT 2 TREMOLO", "SEQ HAT"). The tabs sit right under the header on every
+  ("GLO PITCH", "SEQ SESSION", "FX SLOT 2 TREMOLO"). The tabs sit right under the header on every
   page, tap tempo's too.
 - **The break:** its waveform, the slice markers, the slice sounding lit, the playhead.
 - **HOME's parts, under the waveform**: a slim row of PERFORM, SPLIT and GEN, with LOOP added only while a pack break
@@ -68,23 +68,22 @@ The slicer view, top to bottom:
 
 **Shared control rules.** Every page has four physical knobs, K1–K4, and their assignments are contextual. Read the labels on screen; never assume a knob keeps the same meaning on another page or tab. When a context has more than four meaningful parameters, its primary tab and **MORE** tab are shown together and remain visible; selecting MORE changes the K1–K4 bank, and returning restores the primary bank. The labels and values always describe the active bank. The shared footer greys both the label and value for explicit OFF, NONE, bypassed and unavailable states. Bypassed FX settings remain adjustable; OFF styling is not an automatic lock. Body-level indicators should follow the same distinction without dimming unrelated controls. The enable/bypass control remains available. A greyed control is not the same as a selected control or a parameter set to zero.
 
-**The rules.** **ALGORITHM changes the break** on every page except EDIT, where it zooms the timeline; while the
-SCRATCH effect pad is held outside EDIT, it becomes the record's jog wheel. Tempo is set on the dedicated **TAP page**;
+**The rules.** **ALGORITHM changes the break** on every page except SEQ, where it zooms the timeline; while the
+SCRATCH effect pad is held outside SEQ, it becomes the record's jog wheel. Tempo is set on the dedicated **TAP page**;
 its current value stays visible at the header's top right, labeled BPM or EXT when an outside clock owns it.
-**SELECT is the page's menu**: it picks what you edit on the page (an FX slot, a SEQ lane,
+**SELECT is the page's menu**: it picks what you edit on the page (an FX slot, a SEQ track,
 GLOBAL's part, HOME's parts, ARP's black keys). **PRESETS never changes the break**: it picks the FX effect,
 the MIXER route's IN AT, or a pattern on the other pages; with SEL held it keeps the pattern action, except on
 ARP where it selects the shown effect, loop or shot.
-It no longer changes the break. **SEQ is where the pattern is sequenced**
-(the break's steps and the kick, snare and hat lanes), **EDIT is your recordings** (the session editor: §5); the white keys play slices everywhere but SEQ, EDIT and ENV (tap tempo). **SEL +
+It no longer changes the break. **SEQ is the sequencer**: your recordings, the slices, the pack's one-shots and
+overlay loops, on one timeline (§5). **EDIT has nothing on it for now** and says so. The white keys play slices everywhere but SEQ and ENV (tap tempo). **SEL +
 PRESETS is the pattern on every page** but ARP (the shown key's effect, loop or shot). A page's button pressed again is its next part. **Hold SEL** to show the current page's combinations full screen with its shifted knob names and values; release SEL to return. **SEL + ENV** opens a feature guide
 for the current page. It stays open as you navigate, describes each page and section, and closes in place when you press
-SEL + ENV again. The guide is also advertised on the power-on screen. On SEQ or FX,
-**SEL + LFO** stores the current pattern or master FX slot as A; make a change, then press SEL + LFO again
+SEL + ENV again. The guide is also advertised on the power-on screen. On FX,
+**SEL + LFO** stores the master FX slot as A; make a change, then press SEL + LFO again
 to swap between the stored A and the current B. The screen reader announces “A ACTIVE” or “B ACTIVE”.
-Choosing a different pattern or FX slot stores a new A. Undoing an edit or moving FX slots invalidates the comparison; store A again to compare. The snapshot is temporary (RAM only) and is not saved by SAVE. **SEL + SAVE** swaps the last
-supported edit back and forth (undo/redo): pattern steps and lanes, and a master
-FX slot's settings. The control map (§11) shows all of it at once.
+Choosing a different FX slot stores a new A. Undoing an edit or moving FX slots invalidates the comparison; store A again to compare. The snapshot is temporary (RAM only) and is not saved by SAVE. **SEL + SAVE** swaps the last
+supported edit back and forth (undo/redo): a master FX slot's settings, and on SEQ the last clear. The control map (§11) shows all of it at once.
 
 ### The demo
 
@@ -128,11 +127,11 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 | --- | --- |
 | PLAY | Play / stop. HOME + PLAY: back to bar 1. **SEL + PLAY: SONG mode or PLAY mode** (§5) |
 | White keys | Slices 1–16. Playing: at the next snap point (GLOBAL: 1 slice, an 8th on the 2-bar breaks, by default; OFF, 1/8 … 4 slices). Stopped: at once. Held: the key loops (below), playing or stopped |
-| ALGORITHM | Next / previous break on every page except EDIT (timeline zoom); while the SCRATCH effect pad is held outside EDIT: jog the record (§4) |
+| ALGORITHM | Next / previous break on every page except SEQ (timeline zoom); while the SCRATCH effect pad is held outside SEQ: jog the record (§4) |
 | ENV | **Tap tempo**, a page of its own (below) |
 | SEL (held) | Full-screen combinations for the current page and its shifted knob assignments; release SEL to return |
 | SEL + PRESETS | The pattern; on ARP, the shown pad's effect or loop / shot selection instead |
-| SEL + SAVE | **Undo** the last pattern wipe (SEL + ARP, SEL + REC, a drum lane's FILL, CLR / 4X4 or COPY); on EDIT the last clear (§5); again: redo |
+| SEL + SAVE | **Undo** the last change to a master FX slot; on SEQ the last clear (§5); again: redo |
 | OCT− / OCT+ | Pitch in semitones (hold to go faster), as far as GLOBAL > SYSTEM's PITCH RANGE. Both: back to 0 |
 | PRESETS | Its existing page-specific selection job; it no longer changes the break. SEL + PRESETS retains the pattern / object-selection actions |
 | SEQ · REC | The sequencer; REC arms the recorder: everything played goes into the pattern, the take running on from pattern to pattern (§5). SEL + REC: clear the pattern |
@@ -200,8 +199,8 @@ more than breaks, and CHOPPAH 1.7 plays all of it:
   else of the pads touches it. Under a built-in break it is quiet.
 - **Its sound and its patterns** (1.11): the FX chain (every slot with its MORE and MOD pages, MB COMP's bands, the
   chain's wet, the DJ filter, the FILTER and DUB pads), the slices' set-up (each white key's loop and each slice's own
-  effect, as a key held and FX set them) with the HOME pads' own settings, and the 16 patterns: the recorder's takes
-  and the drum lanes. When the pack comes in they are yours to play, change and SAVE; a pack without them leaves your
+  effect, as a key held and FX set them) with the HOME pads' own settings, and the 16 patterns, the recorder's
+  takes. When the pack comes in they are yours to play, change and SAVE; a pack without them leaves your
   own as they were. **Installing a pack that carries patterns replaces yours**: keep them first in a snapshot on the
   hub, or in a pack of your own (the hub's **Take sound and patterns from the FM-1**).
 
@@ -443,13 +442,12 @@ and the fader.
 
 ## 5. Patterns and the sequencer
 
-CHOPPAH holds **16 patterns**. Each is a **recording**: everything you play over it, as you played it. A pattern
-also has three drum lanes of 16 steps (kick, snare, hat) that repeat every bar. A drum lane's hit puts a slice of the
-break in the loop's place on that step: the first one the [Slice Map](#slice-map) heard as a kick, a snare or a hat.
-The break has one voice, so nothing is laid over it: the hit cuts the loop there (a snare wins over a kick, a kick over
-a hat on the same step), and the loop goes on after it. A break without a hat leaves the loop's own slice on the HAT
-lane's steps. **PRESETS** picks the pattern on SEQ (SEL + PRESETS on most pages); while playing, the next one starts when the one playing
-ends (the header shows "P2>").
+CHOPPAH holds **16 patterns**. Each is a **recording**: everything you play over the break, as you played it, and what
+you put in by hand on **SEQ**. **PRESETS** picks the pattern (SEL + PRESETS on most pages); while playing, the next one
+starts when the one playing ends (the header shows "P2>").
+
+Until December 2026 a pattern also had three drum lanes (KICK, SNARE, HAT) on a page of their own. They are gone: drum
+lanes in a pattern or a pack you saved before are silent. Put the same slices in on SEQ's SLICES track instead.
 
 ### SONG mode and PLAY mode
 
@@ -457,7 +455,7 @@ ends (the header shows "P2>").
 
 | Mode | What PLAY plays | REC |
 | --- | --- | --- |
-| **SONG** (the start setting) | The patterns, one after the other: your recordings, EDIT's session in its ROUTE, SEQ's drum lanes | Records |
+| **SONG** (the start setting) | The patterns, one after the other: your recordings, SEQ's session in its ROUTE | Records |
 | **PLAY** | Only the break and what you play on it. The patterns stay where they are and nothing recorded is heard | Off: it says SONG MODE ONLY |
 
 The header shows **PLAY** where the pattern's number is while PLAY mode is on.
@@ -465,8 +463,8 @@ The header shows **PLAY** where the pattern's number is while PLAY mode is on.
 ![HOME in PLAY mode: PLAY in the header, where SONG mode shows the pattern](img/screen-play-mode.png "HOME: PLAY MODE")
 
 Switching to PLAY works at once: a recording that was playing stops and your own settings come back, as with STOP.
-Switching to SONG while playing starts the pattern from its top on the next bar. In PLAY mode you can still edit on EDIT
-and SEQ, you hear it in SONG mode; a nudge, a punch and SEL + REC's clear (outside SEQ) need SONG mode too. While REC is
+Switching to SONG while playing starts the pattern from its top on the next bar. In PLAY mode you can still edit on SEQ,
+you hear it in SONG mode; a nudge, a punch and SEL + REC's clear need SONG mode too. While REC is
 on, the mode stays: end the recording first. SAVE keeps the mode.
 
 ### Recording
@@ -476,43 +474,25 @@ pattern. Everything you play goes in, at the moment you played it: every slice k
 and a key pressed again reloops exactly as you did it), the pads, SCRATCH's hand, ARP's shots, its loops tapped or held
 on and off, its effect keys held or latched, the split's half latched, MIDI notes, and
 every knob you turn that is the sound (the gate, the DJ filter, the FX chain, a pad's or a key's settings, the tempo,
-the break itself). A pattern is two bars (the break's length; EDIT's BARS changes it); when it ends, **the take runs
+the break itself). A pattern is two bars (the break's length; SEQ's BARS changes it); when it ends, **the take runs
 on into the next pattern**, so a long take fills pattern 1, 2, 3 ... **REC** again (or STOP) ends it, and the take's
 last pattern leads back to its first, so **PLAY** plays the whole take round. A take also keeps how CHOPPAH was set
 when it began (the break, the FX, the pads, the filter ...), so it plays back as it was played whatever you changed
 since; STOP gives you your own settings back. A take records over the patterns it runs into.
 
 What you hear back is what you played: each event lands on the same audio block (5.8 ms) it landed on when you played
-it, the finest the FM-1 has. **QUANT** (SEQ K3, EDIT) moves the hits that much of the way to the nearest 16th as they play;
+it, the finest the FM-1 has. **QUANT** (SEQ, on PATTERN: K3) moves the hits that much of the way to the nearest 16th as they play;
 the recording keeps your timing, so turning it back gives it back. 16 patterns share room for about 1,900 events
 (a key is two, a knob turn a few a second while it moves); SAVE keeps them all.
 
-**SEQ** opens the sequencer. **SELECT** (or **SEQ again**) picks what the white keys edit:
+**SEL + REC** on any page but SEQ clears the whole pattern (on SEQ it is a punch). SEL + ARP shuffles the loop's slices
+for now (record it to keep it). SAVE keeps all 16 patterns.
 
-![SEQ: pattern 1, a bar's 16ths, the hits recorded on them (the slice played), one picked; the kick, snare and hat lanes below](img/screen-seq.png "The SEQ page")
+### SEQ: the session roll
 
-| Lane | White keys | K1 | K2 | K3 | K4 |
-| --- | --- | --- | --- | --- | --- |
-| HITS 1-16, HITS 17-32 | Pick a 16th of the bar (outlined) | SLICE: the hit's slice; turned left past 1 it goes; on an empty 16th, a new hit (a 16th long) | NUDGE: the hit (and its release) earlier or later, a twelfth of a 16th a detent | QUANT: 0–100 % (the pattern's) | Left: the hit away |
-| KICK, SNARE, HAT | That lane's 16 steps, on and off | FILL: 0–16 hits spread evenly from the downbeat (Euclidean) | ROTATE: the lane a step later (right) or earlier | Left CLEAR, right four on the floor | COPY the previous pattern's lane |
+**SEQ** opens on **SESSION**, a full 128-bar overview made from 16 fixed eight-bar pattern slots. Compact **SL**, **FX**, **SHOT** and **AUTO** rows show activity; empty tracks are hidden. Shorter patterns leave the unused part of their slot blank, and empty slots keep their place. Bar guides divide the timeline, with stronger pattern boundaries and no horizontal track gridlines. The navigation line shows the selected **BAR n / 128**.
 
-HITS shows a bar's 16ths, each the slice of the key hit recorded on it, marks under it for the rest played there
-(a pad red-orange, the layer white, a knob grey), the 16th playing lit. The lower strip shows all three drum lanes.
-
-**You hear what you edit** while the FM-1 is stopped: picking a 16th plays its hit (its slice, at its velocity), K1
-SLICE and K2 NUDGE play the hit as it is now, and a drum step put on plays its role's slice (the Slice Map's kick,
-snare or hat). An empty 16th or a step taken off stays quiet; while playing, the pattern is the sound. Hearing a hit
-records nothing.
-
-**SEL + REC** clears: on SEQ's HITS the key hits (the rest of the recording stays), on a drum lane that lane, on any
-other page the whole pattern. **SEL + SAVE undoes** a drum lane's edits (FILL, CLR / 4X4, COPY, a step); press it
-again to redo. SEL + ARP shuffles the loop's slices for now (record it to keep it). SAVE keeps all 16 patterns.
-
-### EDIT: the session roll
-
-**EDIT** opens on **SESSION**, a full 128-bar overview made from 16 fixed eight-bar pattern slots. Compact **SL**, **FX** and **AUTO** rows show activity; empty tracks are hidden. Shorter patterns leave the unused part of their slot blank, and empty slots keep their place. Bar guides divide the timeline, with stronger pattern boundaries and no horizontal track gridlines. The navigation line shows the selected **BAR n / 128**.
-
-On EDIT, **ALGORITHM zooms the horizontal timeline**: the session overview narrows from 128 to 64, 32 and 16 bars. The 16-bar level is eight page-aligned windows; the page number is shown beside the zoom label. Further zoom opens the selected pattern and continues from its full configured length down through bars, beats and 16ths. One final detent
+On SEQ, **ALGORITHM zooms the horizontal timeline**: the session overview narrows from 128 to 64, 32 and 16 bars. The 16-bar level is eight page-aligned windows; the page number is shown beside the zoom label. Further zoom opens the selected pattern and continues from its full configured length down through bars, beats and 16ths. One final detent
 opens **SUPERZOOM**, which removes the page header, tabs, effect pads and their padding; the editor fills the display
 above a compact K1–K4 label strip. The selected lane header adds `EDIT` so event-edit mode stays visible there.
 The ruler labels bars at the visible scale, and slice events show their waveforms
@@ -524,17 +504,17 @@ At SESSION overview zoom, SELECT stays in **SEL NAV** and walks absolute bars 1�
 to restore navigation. The selected event is highlighted and named in the breadcrumb. K1–K4 show its edit menu
 (slice/pad, nudge, length, velocity/value); SEL + K4 deletes or copies it. Empty focused tracks offer ADD HIT.
 
-![EDIT SESSION: overview layout reference](img/edit-zoom-overview.png "EDIT: SESSION OVERVIEW")
-![EDIT SESSION: zoomed timeline layout reference](img/edit-zoom-4-patterns.png "EDIT: TIMELINE ZOOM")
-![EDIT SESSION: selected pattern with SEL NAV](img/edit-zoom-pattern.png "EDIT: PATTERN NAVIGATION")
-![EDIT EVENT: selected waveform with the contextual edit menu](img/edit-zoom-event.png "EDIT: EVENT SELECTED")
-![EDIT EVENT: the next selected waveform](img/edit-zoom-event-follow.png "EDIT: EVENT FOLLOW")
-![EDIT SLICES: close timeline with slice waveforms](img/edit-zoom-waveform.png "EDIT: WAVEFORM DETAIL")
-![EDIT SUPERZOOM: multiple slice waveforms in the full-screen timeline above compact knob labels](img/edit-zoom-super.png "EDIT: SUPERZOOM")
+![SEQ SESSION: overview layout reference](img/edit-zoom-overview.png "SEQ: SESSION OVERVIEW")
+![SEQ SESSION: zoomed timeline layout reference](img/edit-zoom-4-patterns.png "SEQ: TIMELINE ZOOM")
+![SEQ SESSION: selected pattern with SEL NAV](img/edit-zoom-pattern.png "SEQ: PATTERN NAVIGATION")
+![SEQ EVENT: selected waveform with the contextual edit menu](img/edit-zoom-event.png "SEQ: EVENT SELECTED")
+![SEQ EVENT: the next selected waveform](img/edit-zoom-event-follow.png "SEQ: EVENT FOLLOW")
+![SEQ SLICES: close timeline with slice waveforms](img/edit-zoom-waveform.png "SEQ: WAVEFORM DETAIL")
+![SEQ SUPERZOOM: multiple slice waveforms in the full-screen timeline above compact knob labels](img/edit-zoom-super.png "SEQ: SUPERZOOM")
 
 #### HIGHWAY: the whole session as a road
 
-Turn **ALGORITHM left past 128 bars** (or press **SEL + EDIT** on SESSION) and the page to the left of SESSION opens:
+Turn **ALGORITHM left past 128 bars** (or press **SEL + SEQ** on SESSION) and the page to the left of SESSION opens:
 everything you recorded on one full-screen road, coming at you. There is nothing to edit here, only to watch and play.
 
 - **The sixteen lanes** are the slices, each hit its waveform in its colour (kick amber, snare blue, hat green, the rest
@@ -548,10 +528,10 @@ everything you recorded on one full-screen road, coming at you. There is nothing
 | --- | --- |
 | SELECT | Zoom, from 128 bars (seen from above) to 1, 1/2 and 1/4 of a bar: the closer, the faster it comes at you |
 | SEL + SELECT | Move by bars, while stopped |
-| ALGORITHM right, or EDIT | Back to SESSION |
+| ALGORITHM right, or SEQ | Back to SESSION |
 | White keys, K1–K4, PRESETS, PLAY, REC | As on SESSION at 128 bars; what you turn shows at the bottom for a moment |
 
-![EDIT HIGHWAY: the session as a road, the slices in their lanes, an FX pad's gate ahead](img/screen-edit-highway.png "EDIT: HIGHWAY")
+![SEQ HIGHWAY: the session as a road, the slices in their lanes, an FX pad's gate ahead](img/screen-edit-highway.png "SEQ: HIGHWAY")
 
 #### CHOPPERS: a game for one or two
 
@@ -591,14 +571,14 @@ tells you the rules, a card at a time.
 | SELECT | On the title the lives; on a ride how far you see: 4 bars, 2, 1, 1/2 or 1/4: the less, the faster |
 | PRESETS | Alone, or against the machine (it rides player 2 until someone turns K3 or K4) |
 | White keys, black keys | The slices and the pads, for a third hand; the lights show the riders' lanes |
-| ALGORITHM right, or EDIT | Back to HIGHWAY |
+| ALGORITHM right, or SEQ | Back to HIGHWAY |
 
 Your recording stays as it is, and REC does nothing here. Leave the page and the ride is over; the session plays on.
 
-![CHOPPERS: the title, the goal in words, the lives and the riders](img/screen-choppers-title.png "EDIT: CHOPPERS, the title")
-![CHOPPERS: two bikes on the road of slices, a gate ahead](img/screen-choppers.png "EDIT: CHOPPERS")
+![CHOPPERS: the title, the goal in words, the lives and the riders](img/screen-choppers-title.png "SEQ: CHOPPERS, the title")
+![CHOPPERS: two bikes on the road of slices, a gate ahead](img/screen-choppers.png "SEQ: CHOPPERS")
 
-#### The white keys on EDIT
+#### The white keys on SEQ
 
 **The sixteen white keys are the sixteen parts of what you see**, each key under its column, so what a key is follows
 the zoom:
@@ -611,7 +591,7 @@ the zoom:
 | 1 bar (and BAR, EVENT) | a 16th |
 | closer | a 32nd, a 64th ... |
 
-In **SEL NAV** a key picks the place. In **SEL EDIT**, with SLICES open, the keys write the beat: an empty place gets a
+In **SEL NAV** a key picks the place. In **SEL EDIT**, with SLICES open (SHOTS / LOOPS: below), the keys write the beat: an empty place gets a
 slice, the one you used last; on a place with a slice, the first press picks it (stopped, you hear it, and it becomes
 the slice the next empty place gets), a second press takes it out, and a third puts it back. **SEL + key** goes to a
 place without adding or removing. K1 changes the picked hit's slice. On FX PADS and AUTOMATION the keys pick and remove, but add
@@ -620,7 +600,7 @@ nothing.
 The lights show where the slices are: lit, a slice starts there; dim, the place picked (blinking when it has a slice);
 playing, the playhead runs through them. When you arm REC the white keys play the slices again.
 
-![EDIT: one bar, a white key a 16th, slices put in with the keys](img/screen-edit-keys.png "EDIT: THE WHITE KEYS")
+![SEQ: one bar, a white key a 16th, slices put in with the keys](img/screen-edit-keys.png "SEQ: THE WHITE KEYS")
 
 At 128 bars, while stopped, white keys 1–16 select P1–P16. While playing, tap another pattern to queue its launch; tap that flashing
 pattern again to cancel. The active pattern key stays lit, the queued key flashes, and patterns
@@ -634,52 +614,75 @@ LAUNCH says, or sooner for a short part. **Let go and the session plays on in or
 held and turn SELECT to take the part before or after. Stopped, hold a key and press PLAY to start on it. At 128 bars K3
 LOOP sets how much of the pattern loops. An amber line marks the part and its keys stay lit.
 
-![EDIT: one bar nudged at 16 bars](img/screen-edit-loop.png "EDIT: A NUDGE, A WHITE KEY HELD")
+![SEQ: one bar nudged at 16 bars](img/screen-edit-loop.png "SEQ: A NUDGE, A WHITE KEY HELD")
 
 Zoom levels are **SESSION** (128 bars) > **PATTERN** (the selected slot's configured bars) > **BAR** (its 16ths) > **EVENT** (one recorded event). At those
-closer levels, **FX** and **AUTOMATION** each use one shared event lane: effect-pad events and parameter changes are
+closer levels, **FX PADS** and **AUTOMATION** each use one shared event lane: effect-pad events and parameter changes are
 compact labeled blocks placed by time, with overlapping events stacked only as needed. No permanent row is reserved
 for each effect or automation parameter. **SLICES** keeps its slice rows from bottom to top; while stopped, slices
 without hits in the visible window fold away so the remaining waveform rows can grow taller. An empty view keeps all
 16 slices available. The grids show beat guides without horizontal track gridlines. The open view uses the full track
-body; the other two headers compress.
+body; the other three headers compress.
 
 Slice labels use the Slice Map's KICK, SNARE, HAT or PERC roles instead of numbers; multiple roles get compact K/S/H/P
 tags, and unassigned slices stay blank. Labels and colors follow the active break's Slice Map, refreshing when a
-recorded break change takes effect. EDIT zooms in and SEL + EDIT zooms out. **SEL + SELECT** chooses the open track.
+recorded break change takes effect. SEQ zooms in and SEL + SEQ zooms out. **SELECT** chooses the open track: FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION.
 
-![EDIT SESSION: compact 128-bar overview layout reference](img/edit-roll-overview.png "EDIT: SESSION OVERVIEW")
-![EDIT SESSION: queued P5 launch while P1 plays](img/edit-roll-launch.png "EDIT: QUEUED PATTERN LAUNCH")
-![EDIT SLICES: Slice Map labels and role-colored rows](img/edit-roll-slices.png "EDIT: SLICES")
+![SEQ SESSION: compact 128-bar overview layout reference](img/edit-roll-overview.png "SEQ: SESSION OVERVIEW")
+![SEQ SESSION: queued P5 launch while P1 plays](img/edit-roll-launch.png "SEQ: QUEUED PATTERN LAUNCH")
+![SEQ SLICES: Slice Map labels and role-colored rows](img/edit-roll-slices.png "SEQ: SLICES")
 
 | Level | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
 | SESSION | LAUNCH: NOW, BEAT, BAR | ROUTE: ORDER, LINKS, CHAIN | LOOP: 1 BAR, 2 BARS, 4 BARS, PATTERN | FX: temporary master wet mix; **SEL + K3** picks COPY / CLEAR TRACK / CLEAR PATTERN / CLEAR SESSION, **SEL + K4** runs it |
 | PATTERN | BARS: 1, 2, 4, 8 | NEXT | QUANT | TOOLS: DOUBLE, CLEAR TRACK, CLEAR PATTERN, BAKE QUANT, COPY; **SEL + K4** runs the selected tool |
 | BAR | SHIFT: its events earlier or later | – | **SEL + K3**: clear or copy the bar | – |
-| SESSION, REC item | SOURCE: BOTH, PANEL, MIDI | MODE: NEW, MERGE, REPLACE | LANES: ALL, FOCUS, SLICES, FX PADS, AUTOMATION | COUNT-IN: OFF, 1 BAR, 2 BARS |
+| SESSION, REC item | SOURCE: BOTH, PANEL, MIDI | MODE: NEW, MERGE, REPLACE | LANES: ALL, FOCUS, SLICES, FX PADS, AUTOMATION, SHOT/LOOP | COUNT-IN: OFF, 1 BAR, 2 BARS |
 | EVENT, slice hit | SLICE | NUDGE | LENGTH | VELOCITY; **SEL + K4**: delete / copy |
 | EVENT, FX pad | PAD | NUDGE | LENGTH | **SEL + K4**: delete / copy |
-| EVENT, automation | PARAM | NUDGE | LENGTH when held | VALUE for a setting; **SEL + K4**: delete / copy |
-| EVENT, empty 16th | ADD HIT (the slice used last) | – | – | – |
+| EVENT, one-shot | SOUND: another of the pack's | NUDGE | LENGTH | **SEL + K4**: delete / copy |
+| EVENT, overlay loop | SOUND | NUDGE | LENGTH, a beat a detent | **SEL + K4**: delete / copy (after itself) |
+| EVENT, automation | PARAM | NUDGE | – | VALUE for a setting; **SEL + K4**: delete / copy |
+| EVENT, empty place | ADD HIT (the slice used last); on SHOTS / LOOPS, SOUND: what a white key puts there | – | – | – |
+
+#### SHOTS / LOOPS: the pack's one-shots and overlays
+
+Turn **SELECT** one to the right of SLICES and the pack's own sounds are on the timeline: its overlay loops (L1–L4) and
+its one-shots (S1–S16), a row for each one the pattern uses. With nothing in it yet you see all the pack has.
+
+![SEQ, SHOTS / LOOPS: an overlay loop over the pattern, two one-shots above it](img/screen-seq-shots.png "SEQ: SHOTS / LOOPS")
+
+- **Pick a sound:** its **black key** plays it and picks it, or turn **K1 SOUND** on an empty place. The black keys are
+  ARP's here, with the pack's key map, so the strip shows L1, S1 and so on; the other black keys are ARP's effects. Its
+  name is white in the list.
+- **Put it in:** zoom in to **SEL EDIT** and press a **white key**. A one-shot goes in on that place. An overlay loop goes
+  in as one block as long as it is, up to the pattern's end; the white key again takes it out.
+- **Change it:** K1 another sound, K2 nudge, K3 length, SEL + K4 delete or copy, the same as a slice. A loop's length
+  moves a beat at a time.
+- **Record it:** the black keys you play on this track while REC is on go in as you played them.
+
+A block is as long as its key is held. The thin line after a one-shot is how long it sounds. An overlay starts and ends
+where its block does: blocks that touch run on without a gap, also when the pattern goes round, and launching another
+pattern stops it. Overlays of the same GROUP (ARP, MORE K3) take turns, so only one of them sounds at once; give them
+different groups, and raise LOOPS on GLO > VOICES, to hear two. Without a pack that has sounds the track says so.
 
 **Clearing what you see: hold SEL, press LFO, press LFO again.** The first press asks: the part that goes turns red, with
 how many events it is. The second clears it. Let go of SEL, or touch anything else, and everything stays. What goes is
 what the view shows, so the zoom sets how much: 128 bars down to half a bar and closer. Which track goes is the one in focus; turn
-SELECT to change it. From 128 to 16 bars the tracks include **ALL**: slices, FX pads and automation together. While it
+SELECT to change it. From 128 to 16 bars the tracks include **ALL**: every track together. While it
 plays the view stands still until you let go of SEL, so you clear what you were asked about. A hit that starts in the
-view goes whole; one that only rings into it stays. Pattern lengths, links, drums and a take's opening state stay too.
+view goes whole; one that only rings into it stays. Pattern lengths, links and a take's opening state stay too.
 
-**SEL + SAVE brings it back**, and pressed again clears it again. It works on EDIT until you record or edit over the room the cleared
+**SEL + SAVE brings it back**, and pressed again clears it again. It works on SEQ until you record or edit over the room the cleared
 events left, start a pattern anew, or switch off.
 
-![EDIT: SEL + LFO asks before it clears what the view shows](img/screen-edit-clear.png "EDIT: CLEAR THE VIEW?")
+![SEQ: SEL + LFO asks before it clears what the view shows](img/screen-edit-clear.png "SEQ: CLEAR THE VIEW?")
 
 The CLEAR tools ask the same way: **SEL + K4** shows the part in red, the next turn does it (a quick spin counts as one
 turn), and SEL + SAVE undoes it. CLR TRACK removes the open track's events from the whole current pattern. CLR PAT removes
-everything in the pattern with its length, link and drums; CLR SESSION does that for all 16 patterns. If the recording is too
+everything in the pattern with its length and link; CLR SESSION does that for all 16 patterns. If the recording is too
 full to undo one of those two, the question says **NO UNDO**. On BAR, SEL + K3 to the left asks for the bar. SESSION FX changes the whole-chain wet mix
-temporarily and restores the saved mix when you leave EDIT. The SESSION route defaults to ORDER, which plays through all 128 bars one after the other, the blank bars as the plain break (a take that runs over several patterns plays without a gap), and from bar 128 to bar 1; LINKS follows the
+temporarily and restores the saved mix when you leave SEQ. The SESSION route defaults to ORDER, which plays through all 128 bars one after the other, the blank bars as the plain break (a take that runs over several patterns plays without a gap), and from bar 128 to bar 1; LINKS follows the
 saved NEXT choice for each pattern, and CHAIN follows the custom key order. While playing, SESSION and PATTERN follow
 the playhead until SELECT is turned (the next PLAY follows again). A take's opening state isn't shown or edited.
 
@@ -702,7 +705,7 @@ MIDI notes 48–63 record as the slices **at their velocity** (a hit's block is 
 changes it), 64–74 as the black keys, the CCs and program changes as moves, on GLO's MIDI channel. The panel's keys
 are full. MIDI out of a session playing back is the next step (docs/PRD_TAKE_EDITOR.md).
 
-![EDIT: the REC item, a new take with a bar's count-in](img/screen-edit-rec.png "EDIT: REC")
+![SEQ: the REC item, a new take with a bar's count-in](img/screen-edit-rec.png "SEQ: REC")
 
 ### ARP: effects on the black keys
 
@@ -1081,7 +1084,7 @@ program changes, each lit while it goes out.
 | Knob | Sets | |
 | --- | --- | --- |
 | K1 CHANNEL | OMNI (the default) · 1 … 16 | OMNI listens to every channel and sends on channel 1. A channel listens to that one only (notes, CC and program changes; the clock has no channel) and sends on it |
-| K2 NOTES OUT | OFF · ON | The panel's keys go out as notes: a white key as its slice's note (48–63; on SEQ and tap tempo, where the white keys edit steps or tap, they don't), a black key as its pad's (64–74), velocity 100 |
+| K2 NOTES OUT | OFF · ON | The panel's keys go out as notes: a white key as its slice's note (48–63; on SEQ and tap tempo, where the white keys edit or tap, they don't), a black key as its pad's (64–74), velocity 100 |
 | K3 CC OUT | OFF · ON | K1–K4 go out as CC 20–23; a chain slot's knob on the FX page as its own CC (24–39, 102–109, below) instead |
 | K4 PC OUT | OFF · ON | A pattern change goes out as program change 0–15, a break change as 16–31 |
 
@@ -1119,7 +1122,7 @@ is C4.
 
 A slice note plays at its velocity (127 full, 64 about a quarter as loud: the level squared); velocity 0 is a note
 off. Recording, slice notes go into the take at their velocity, pad and drum notes as the keys and pads are, break
-notes as a change of break (EDIT's REC item says whether MIDI, the panel or both are recorded).
+notes as a change of break (SEQ's REC item says whether MIDI, the panel or both are recorded).
 
 **CC in and out:**
 
@@ -1208,8 +1211,7 @@ slice loud in the low band is a **KICK** (K), loud in the middle a **SNARE** (S)
 the same break always gives the same map. The letters sit at the top of each slice block on HOME (and wherever the
 slice blocks show).
 
-The map is what the drum lanes play (SEQ's KICK, SNARE and HAT put the first slice heard as one in the loop's place),
-what MIDI's drum notes play (36 a kick, 38 a snare, 42 a hat, 39 a perc slice), what the split's ROLES mode swaps
+The map colours SEQ's SLICES track, and is what MIDI's drum notes play (36 a kick, 38 a snare, 42 a hat, 39 a perc slice), what the split's ROLES mode swaps
 and what BAND GATE's SLICE trigger listens to. 
 
 ## 9. The mixer
@@ -1282,16 +1284,14 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | GLOBAL / PITCH | Pitch mode | Grain | Snap | Inactive |
 | GLOBAL / VOICES | Loop voices | Shot voices | Loop hold | Inactive |
 | GLOBAL / SYSTEM | Pitch range | Inactive | Inactive | Reset all |
-| EDIT / SESSION REC | Source | Mode | Lanes | Count-in |
-| EDIT / SESSION | Launch | Route | Loop | FX wet; SEL+K3: tool, SEL+K4: run |
-| EDIT / PATTERN | Bars | Next | Quant | Tools |
-| EDIT / BAR | Shift | Swing | Delete / copy | Punch |
-| EDIT / EVENT HIT | Slice | Nudge | Length | Velocity |
-| EDIT / EVENT PAD | Pad | Nudge | Length | Inactive |
-| EDIT / EVENT LAYER | Sound | Nudge | Length | Velocity |
-| EDIT / EVENT MOVE | — | Shift | — | Value |
-| SEQ / HITS | Slice | Nudge | Quant | Delete |
-| SEQ / KICK, SNARE, HAT | Fill | Rotate | Lane clear / 4×4 | Copy |
+| SEQ / SESSION REC | Source | Mode | Lanes | Count-in |
+| SEQ / SESSION | Launch | Route | Loop | FX wet; SEL+K3: tool, SEL+K4: run |
+| SEQ / PATTERN | Bars | Next | Quant | Tools |
+| SEQ / BAR | Shift | Swing | Delete / copy | Punch |
+| SEQ / EVENT HIT | Slice | Nudge | Length | Velocity |
+| SEQ / EVENT PAD | Pad | Nudge | Length | Inactive |
+| SEQ / EVENT SHOT, LOOP | Sound | Nudge | Length | SEL: delete / copy |
+| SEQ / EVENT MOVE | — | Shift | — | Value |
 | TAP | Tempo | Fine | Half / double | Click level |
 
 MIDI session playback output is future scope in the [session editor PRD](../../docs/PRD_TAKE_EDITOR.md), not a current control or supported behavior.
@@ -1308,8 +1308,7 @@ owns K1–K4. Here, in short: §2 has the rules, §10 every page's knobs.
 SAVE keeps the tempo, pitch, swing, generator, the FX chain, the break chosen, each key's loop, the mixer, the
 GLOBAL settings, all 16 patterns and each pack's own LOOP settings, layer and keys; SAVE is lit when something changed.
 Undo/redo is a single, temporary edit snapshot: a burst of related changes is grouped for 1.5 seconds, and SEL + SAVE
-swaps between the before and after states. It covers pattern steps/lanes and one
-master FX slot (including its effect and detail settings). EDIT's last clear has an undo of its own (§5). A/B comparison stores one temporary snapshot of the current pattern or master FX slot;
+swaps between the before and after states. It covers one master FX slot (including its effect and detail settings). SEQ's last clear has an undo of its own (§5). A/B comparison stores one temporary snapshot of the master FX slot;
 switching to another target replaces it. These snapshots are lost at power-off and are deliberately separate from SAVE.
 The page guide only explains the current screen; it does not change the pattern. A new version keeps what an older
 one saved: new settings start at their defaults. (Version 0.32 changed the layout: what 0.31 and older saved starts

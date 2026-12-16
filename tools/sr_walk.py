@@ -41,8 +41,8 @@ for knobs in [(1, 2, 3, 4), (1, 2, 3, 4), (), (1, 2, 3), (1, 2, 3), ()]:
     here(knobs, 20)
     c("turn SELECT 1 10")
 c("tap HOME")
-# EDIT: the session editor, each level (SESSION, PATTERN, BAR, EVENT: EDIT zooms in), its lanes (SEL + SELECT)
-c("tap EDIT")
+# SEQ: the session editor, each level (SESSION, PATTERN, BAR, EVENT: SEQ zooms in), its lanes (SEL + SELECT)
+c("tap SEQ")
 c("turn ALGO -1 10")                     # HIGHWAY, left of SESSION, and back
 here(steps=4)
 c("turn SELECT 1 10", "turn SELECT -1 10", "wait 400")
@@ -58,21 +58,17 @@ for _ in range(3):
     c("turn SELECT 1 10")
     here(steps=4)
 for _ in range(3):
-    c("tap EDIT")
+    c("tap SEQ")
     here(steps=4)
     c("press SEL", "turn SELECT 1 10", "release SEL")
     here(steps=4)
-c("tap EDIT")
+c("tap SEQ")
+c("tap EDIT")                            # (nothing on it: it says so)
 # LFO (the mixer): LEVELS, GROOVE
 c("tap LFO")
 for _ in range(2):
     here()
     c("tap LFO")
-# SEQ: its lanes
-c("tap SEQ")
-for _ in range(5):
-    here(steps=16)
-    c("tap SEQ")
 # ENV: tap tempo
 c("tap HOME", "wait 100", "tap ENV")
 here((1, 2, 4), 20)

@@ -151,14 +151,16 @@ FM-1 (`docs/HARDWARE_CHECK.md`).
 | R-03 | P0 | Pattern to pattern; REC / STOP end it; it plays round | HOST | `tests/scenarios/recorder.txt` (pattern 1 into 2, NEXT back to 1) |
 | R-04 | P0 | A take's STATE; your settings back at STOP; SAVE saves yours | HOST | `tests/recorder.sh` (the filter moved before the replay: the take still sounds as played) |
 | R-05 | P1 | QUANT as it plays | SRC | `rc_eff`; `tests/scenarios/seq.txt` sets it |
-| R-06 | P1 | SEQ: HITS, the lanes; SEL + REC (TAKE moved to EDIT's session editor, 7 Dec 2026); stopped, the hit picked or turned and a drum step put on are heard (issue #109, 7 Dec 2026) | HOST | `tests/scenarios/seq.txt`, `ux_edit_safety.txt` (the lanes' A/B and undo), `seq_hear.txt` (the auditions, never recorded) |
-| R-07 | P0 | Kept in OBJ_PAT (PAT2) and XDATA0 (A/B, CRC); PAT1's lanes kept | HOST | `tests/scenarios/recorder.txt`, `seq.txt` (SAVE, reboot) |
+| R-06 | P1 | The patterns edited on SEQ: the session editor (PRD_TAKE_EDITOR); SEL + REC off SEQ clears the pattern. SEQ's HITS and drum lanes removed, lanes saved before silent (16 Dec 2026) | HOST | `tests/scenarios/seq.txt`, `tests/edit.sh` |
+| R-07 | P0 | Kept in OBJ_PAT (PAT2) and XDATA0 (A/B, CRC); the drum lanes' bytes kept, not played (16 Dec 2026) | HOST | `tests/scenarios/recorder.txt`, `seq.txt` (SAVE, reboot) |
 | R-08 | P1 | GETREC / PUTREC / RECDONE (INFO 9); snapshots carry them | HOST | `tests/recorder.sh` (onto a fresh FM-1: the same sound), `tests/snapshot.test.mjs` |
 | R-09 | P0 | The RAM budget | SRC | PR #66's device build: image 574,104 B of 581,564; RAM .data+.bss 95,772 of 98,304; pool 328,360 of 344,064 (15.7 KB spare) |
 | R-10 | P0 | SEL + PLAY: SONG (patterns, session, recorder) or PLAY (the break and your hands; no patterns, no REC) | HOST | `tests/scenarios/play_mode.txt` in `tests/edit.sh`; 15 Dec 2026. By hand on a physical FM-1: open |
 | R-11 | P1 | The bars this FM-1 has played, one total for its life; on GLOBAL > SYSTEM, read over SysEx, logged by the hub under My FM1s | HOST | `tests/scenarios/bars.txt`, `tests/fm1link.test.mjs`; 16 Dec 2026. By hand on a physical FM-1: open (the write 3 s after a stop makes no sound; the total kept over a power-off) |
 
-## EDIT, the session editor (PRD_TAKE_EDITOR.md)
+## SEQ, the session editor (PRD_TAKE_EDITOR.md)
+
+On the SEQ button since 16 Dec 2026, EDIT's until then (EDIT is empty); rows dated before say EDIT.
 
 7 Dec 2026, build step 3 of §11 (the editor on the recorder's own events). Recording from the page, overdub, punch,
 MIDI in and out, velocity and packs carrying sessions are the next steps.
@@ -171,7 +173,7 @@ MIDI in and out, velocity and packs carrying sessions are the next steps.
 | TE-04 | P0 | The knobs of §4, events kept in time order, each down with its up | HOST | `edit.txt` (slice, nudge, length, copy, delete, add, bar copy, DOUBLE, COPY); `ed_sort`; a hit's VELOCITY (`record.txt`, 7 Dec 2026); PUNCH is SEL + REC on the bar or pattern framed. Not yet: BAR's SWING, SESSION's MIDI OUT, NEW STATE, THIN MOVES |
 | TE-05 | P1 | MOVES named from the settings' offsets | OPEN | a move shows its offset (`MOVE @412`) |
 | TE-06 | P1 | Undo / redo of edits, tools and overdub passes | OPEN | the clears have theirs (TE-15, 16 Dec 2026); single edits, COPY, DOUBLE, BAKE QUANT and overdub passes not yet |
-| TE-07 | P0 | SEQ's TAKE (done) and HITS lanes removed; the Quick Start rewritten for the editor | OPEN | TAKE is EDIT's; SEQ's HITS stay until SEQ's makeover |
+| TE-07 | P0 | SEQ's TAKE, HITS and drum lanes removed, the editor on SEQ; the Quick Start rewritten for the editor | HOST | `tests/scenarios/seq.txt`, `pages.txt`, `ux_quick_start.txt`; 16 Dec 2026 |
 | TE-08 | P0 | Host scenarios for every level, recording, overdub, punch, MIDI | HOST | the levels and the edits: `edit.txt`; recording, count-in, MIDI in with velocity, SOURCE, MERGE, REPLACE, punch: `record.txt` (7 Dec 2026). Not yet: MIDI out compared with what went in (step 5) |
 | TE-09 | P0 | 128-bar SESSION coordinates: 16 fixed eight-bar slots, full overview, eight 16-bar pages, bar navigation and playhead | HOST | CI run 575: engine tests and UX recovery passed; `tests/edit.sh` exercises bars 1/9/128, all eight page boundaries and REC navigation. Physical FM-1 review remains open |
 | TE-10 | P0 | The white keys follow the zoom: a key a 16th of the view (128 bars: a pattern; 64-16: 4, 2, 1 bars; in a pattern its beats, 16ths and finer); SEL EDIT adds, picks and removes slices; LEDs where they are; the view in pages | HOST | `tests/scenarios/edit_keys.txt` in `tests/edit.sh` (every zoom, stopped and playing), reader audit 0 errors; 15 Dec 2026. The LEDs on a physical FM-1: open |
@@ -180,6 +182,7 @@ MIDI in and out, velocity and packs carrying sessions are the next steps.
 | TE-14 | P1 | HIGHWAY, left of SESSION: the whole session as a road, full screen, zoom only | HOST | `edit_highway.txt` in `tests/edit.sh`; 16 Dec 2026. To check on an FM-1: the frame rate, and the audio load with a full session |
 | TE-15 | P1 | CLEAR VIEW: SEL + LFO asks and clears what the view shows; the CLR tools ask too; SEL + SAVE undo / redo | HOST | `edit_clear.txt` (every zoom, each track and ALL, 3000 random clears against a plain list, undone and redone), `edit_clear_tools.txt` (the tools, playing, recording, a reboot) in `tests/edit.sh`; 16 Dec 2026. To check on an FM-1: the red on the panel, the 250 ms by feel |
 | TE-16 | P2 | CHOPPERS, left of HIGHWAY: a game for one or two riders, two knobs each; lives (SELECT), levels, the goal and the rules on the title | HOST | `chopper.txt` in `tests/edit.sh`; 16 Dec 2026. To check on an FM-1: the frame rate with two bikes, the feel of a lane a detent, the audio load |
+| TE-17 | P0 | SHOTS / LOOPS: the pack's one-shots and overlay loops a track of SEQ's, put in, changed, cleared and undone like slices; a loop seamless from round to round, off when its pattern is left | HOST | `tests/seq_layer.sh`; 16 Dec 2026. To check on an FM-1: a loop's seam by ear, the black keys while it plays |
 | TE-10 | P0 | Remove THE WORM from built-in firmware bank; migrate saved break indices and recorded break moves | OPEN | `breaks/breaks.txt`, settings reserved-byte schema marker, `rc_break_schema_migrate`; pending legacy-save regression and device build |
 | RE-01 | P0 | New take: REC arms, PLAY or MIDI Start begins it after the count-in (EDIT's REC item: SOURCE, MODE, LANES, COUNT-IN; settings `rec_src` .. `rec_count`) | HOST | `tests/scenarios/record.txt`; 7 Dec 2026 |
 | RE-02 | P0 | Overdub: MERGE adds, REPLACE takes out the armed lanes' events in the stretch recorded (a release of what plays kept); the STATE never changed; the playback's own moves not recorded (`rc_base`) | HOST | `record.txt` (MERGE from the panel, REPLACE of HITS); 7 Dec 2026 |
@@ -331,8 +334,8 @@ no-pop check on the device; LY-053 (the render's cost on the device) is open. HO
 | LY-039 | P1 | GETSET / PUTSET carry the pads, so Pull edits (PE-003) takes the FM-1's pad edits … | HOST | GETSET reads `mq_t` to its end, PUTSET writes the layer (checked, `ly_sane`); chpk.js `layerFromSet` / `layerToSet` / `applyLayer`, fm1link.js `layer` / `putLayer`; `tests/fm1link.test.mjs` (1.7: none; 1.9: round trip, into a pack), `tests/layer_controls.sh`; the hub builder's Pull edits: HUB, 1 Dec 2026 |
 | LY-03A | P2 | With loops in the pack (black keys 1–4 are L1–L4), the pack's pads 1–4 are kept, … | DEF | superseded by the key map: a key plays its pad or what the map puts there |
 | LY-040 | P1 | The looper (REC) records shot hits and loop taps like slice hits, and plays them back | HOST | a step's layer event (`pat_t.st[k][3]` → `brk_step_t.rsv[0]`, BRK_EV_*; `ly_step` plays it); REC writes a shot hit at the step it lands on (its quantise's point; a step still to come plays it there, so never twice) and a loop tap's on or off at its point (`rec_layer`, seq.c); held loops aren't recorded; `tests/layer_seq.sh`, 1 Dec 2026 |
-| LY-041 | P1 | A SHOTS lane in SEQ: a step holds a shot (1–16) or none; its hits quantised to the step | HOST | SEQ's sixth lane SHOTS: K1 PUT (S1–S16, L1–L4 ON, L1–L4 OFF), K2 HALF, K3 left CLEAR, K4 COPY; a white key puts it on the step or takes it off; one event a step; a GATE or LOOP shot plays a step long; SEL + REC clears the lane; `tests/layer_seq.sh` (the pattern's shots each pass, SAVE and a reboot), 1 Dec 2026 |
-| LY-042 | P2 | Loop launches in a pattern: a pattern may latch loops at its start (pattern settings) | HOST | as LY-041's events: LOOP n ON (its group's others off) or OFF on any step, step 1 its start; a pattern without them leaves the loops as they are; `tests/layer_seq.sh`, 1 Dec 2026 |
+| LY-041 | P1 | One-shots on the pattern's grid | HOST | SEQ's SHOTS / LOOPS track (PRD_TAKE_EDITOR TE-17, `tests/seq_layer.sh`), in place of the SHOTS lane SEQ had in 1.x; 16 Dec 2026 |
+| LY-042 | P2 | Loop launches in a pattern | HOST | a block on SEQ's SHOTS / LOOPS track, from any place (TE-17); a pattern without one leaves the loops as they are; 16 Dec 2026 |
 | LY-043 | P2 | MATHCORE lanes may pick shots (a SHOT role beside K S H P) | DEF | MATHCORE removed 6 Dec 2026 |
 | LY-050 | P0 | brk_overlay grows to 2 loop voices reading the pack's loop table; each keeps its own … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-051 | P0 | In-phase entry | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
@@ -365,5 +368,5 @@ The 2.0 fills (FILL-001 to FILL-021, and PRD_MATHCORE_TRANSITIONS) are **removed
 work out): HOME's FILLS part, the built-in fills (`fills/`), the bridge on a break change, the fill voice, the MIXER's
 FILLS fader and ROUTE's FILLS line, the pack's FILL chunk (chpk.js drops it from an older pack), the builder's fills
 and the hub's Fills box. Their settings bytes are reserved (`rsv_fill_id`, `rsv_fills`, `rsv_fill_level`). Kept: the
-black keys' FILL kind (a MATHCORE scene once; with MATHCORE, out since: the key's pad), a CUT shot as a break fill, the GENERATOR's FILL and SEQ's lane FILL.
+black keys' FILL kind (a MATHCORE scene once; with MATHCORE, out since: the key's pad), a CUT shot as a break fill, the GENERATOR's FILL (SEQ's lane FILL went with the lanes, 16 Dec 2026).
 

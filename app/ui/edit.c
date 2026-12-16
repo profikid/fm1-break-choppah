@@ -1017,7 +1017,7 @@ static int ed_hit_add(void)              /* the slice (SHOTS / LOOPS: the sound)
     ed_cell(ed_place(), &a, &b);
     b = b - a < RC_TPS ? b - a : RC_TPS;
     if (ed.focus == EF_LAYER && !ed_snd_ok()) {
-        app_warn(ED_LANE[EF_LAYER], "NONE IN THE PACK");
+        app_warn("NOT ADDED", "PACK HAS NO SOUNDS");
         return 0;
     }
     r = ed.focus == EF_LAYER ? ed_snd_put(ed.pat, a, b) : ed_add(ed.pat, RC_KEY_DN, ed.slice, a, b);
@@ -2826,7 +2826,7 @@ static void ed_draw_rec_card(int32_t y, int32_t h)
         cv_text(X[i] + 4, y + Y[i] + 2, &FONT_XS, ED_REC_K[i], C_DIM);
         cv_text(X[i] + 4, y + Y[i] + 13, &FONT_T, value, C_WHITE);
     }
-    cv_text(8, y + h - 10, &FONT_XS, set.rec_mode == RM_NEW ? "REC, THEN PLAY OR MIDI START" : "REC OVERDUBS WHILE PLAYING", C_GRAY);
+    cv_text(8, y + h - 14, &FONT_XS, set.rec_mode == RM_NEW ? "REC, THEN PLAY OR MIDI START" : "REC OVERDUBS WHILE PLAYING", C_GRAY);
 }
 static void ed_draw_body(const brk_status_t *st, uint32_t p, uint32_t track)
 {

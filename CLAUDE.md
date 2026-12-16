@@ -15,7 +15,7 @@ A page file sees what the files before it define. `app/sdk/src/engine/*.c` are t
 **MATHCORE is gone** (removed 6 Dec 2026, Laurens's call: "gone and gone"; its docs in `docs/archive/`): no scenes,
 lanes, chain, macros or groove events anywhere, firmware, site, pack format or hub. What stays is **the Slice Map**:
 heard when a break loads (`roles_hear`, brk.c; `roles_begin` / `roles_feed` / `roles_end` in a stream), shown as K S H P
-on the slice blocks, played by SEQ's drum lanes (`drum_slice`: the role's slice in the loop's place), MIDI's drum notes
+on the slice blocks, played by MIDI's drum notes
 (`brk_role_hit`), the split's ROLES mode and BAND GATE's SLICE trigger (`brk_role_events`). Every hit is a slice on the
 break's own voice (`chop_hit`). Nothing is synthesised: the kick and snare/hat engines are gone (their settings bytes
 reserved). Kept for old saves and files: OBJ_MQ's first 84 bytes (MATHCORE's chain, `rsv_mc0`, `tag`: the pack's
@@ -25,14 +25,14 @@ read as the key's pad),
 GETSET's first 1604 bytes (zeros), STATUS's 44-byte layout (MATHCORE's bytes zeros; the load at 38..43). A pack's
 SCNE, CHAN, GRUV, EVNT, GROO are read and sent on without them. INFO version 12 says so.
 
-**EDIT is the session editor** (docs/PRD_TAKE_EDITOR.md, 7 Dec 2026, `app/ui/edit.c`, `PG_EDIT`, page 4): the recorder's
+**SEQ is the session editor** (docs/PRD_TAKE_EDITOR.md, 7 Dec 2026, on the SEQ button since 16 Dec 2026, Laurens's call; `app/ui/edit.c`, `PG_SEQ`, page 4; EDIT has nothing on it, page 6 is free): the recorder's
 events (`rc_ev`, `pats`) zoomed into, SESSION > PATTERN > BAR > EVENT (`ed.lvl`); SELECT walks (`ed_walk`), SEL + SELECT
-the lane in focus (`ed.focus`), EDIT / SEL + EDIT zoom (`ed_zoom`), the white keys are the view's sixteen parts at every
+the lane in focus (`ed.focus`), SEQ / SEL + SEQ zoom (`ed_zoom`), the white keys are the view's sixteen parts at every
 zoom (`ed_key`, `ed_cell`; TE-10: in event edit they add, pick and remove slices; LEDs `ed_lit`; the view turns in pages,
 `ed_view_lo`; held: the nudge, `ed_loop_*`, TE-11, the part under the key round while held, the break too by its steps, `ed_brk_step` in `pat_apply`, `rp_seek` the recording; ORDER plays whole slots, `ed_slot_bars`, TE-12; armed or recording they play the slices: `ed_keys`), K1-K4 `ed_turn`. Edits change events in place, then `ed_sort` puts the pattern back
 in time order (a setting's value slots stay behind it); a down and its up pair by `ed_up`. A take's STATE (its tick-0
 settings) is never shown (`ed_state`). **HIGHWAY** (TE-14, 16 Dec 2026, `app/ui/highway.c`, `ed.road`, `hw_on()`): the page left of
-SESSION (ALGORITHM left of 128 bars, SEL + EDIT), the session as a road over the whole screen; `app_frame` draws it alone
+SESSION (ALGORITHM left of 128 bars, SEL + SEQ), the session as a road over the whole screen; `app_frame` draws it alone
 (`hw_draw`), in four bands that each read the events again. A new pad or pad mode: give it its turn in `hw_pads` / `hw_bend`.
 Test: `edit_highway.txt` (`road_session`: a full session, made up). **CHOPPERS** (TE-16, 16 Dec 2026, `app/ui/chopper.c`,
 `ed.road` 2, `gm_on()`): a game on that road, the page left of it. `hw_events` hands every slice and gate to `hw_item`, which
@@ -42,14 +42,18 @@ Riders are at least 0.11 bar ahead of what sounds, so a catch is known in time. 
 **Clearing** (TE-15, 16 Dec 2026): SEL + LFO (`ed_clear_view`), the CLR
 tools and BAR's K3 all go through `ed_ask` (asked in red, the same control again does it: `ed_wipe`; SEL let go: `ed_ask_off`); the events wait at the end of
 `rc_ev` (`rc_bin`) for SEL + SAVE (`ed_undo`). Code that starts a pattern anew or loads other recordings ends that undo (`rc_bin_drop`, `rc_bin.on = 0`).
-Tests: `edit_clear.txt`, `edit_clear_tools.txt` (`rec_keep`, `expect_rec same|other`, `clear_fuzz N`, `rec_room N`). SEQ no longer has TAKE (`SL_SHOTS` is only the lanes' count); its HITS stay
-until SEQ's makeover. Expects: `ed_lvl` .. `ed_on`, `ed_rec`, `rec_dub`, `rec_count`, `rec_punch`, `ed_vel`, `ed_lights`, `ed_place`, `loop_pat` .. `brk_off`. Test: `tests/edit.sh`.
+Tests: `edit_clear.txt`, `edit_clear_tools.txt` (`rec_keep`, `expect_rec same|other`, `clear_fuzz N`, `rec_room N`). SEQ's old page (HITS, the KICK, SNARE and HAT lanes) is gone: the lanes'
+bytes stay in `pat_t.rsv`, never played; the SDK's `brk_drum_lanes` isn't called. Expects: `ed_lvl` .. `ed_on`, `ed_rec`, `rec_dub`, `rec_count`, `rec_punch`, `ed_vel`, `ed_lights`, `ed_place`, `loop_pat` .. `brk_off`. Test: `tests/edit.sh`.
+**SHOTS / LOOPS** (TE-17, 16 Dec 2026, `EF_LAYER`): the pack's sounds as a track, `ed_snd` 0..3 its loops, 4..19 its shots (`ed.sound` goes in
+next; `ed_layer_on()`: the black keys are ARP's there, `arp_here`). A loop put in is an RC_LOOP on and off, both marked `RC_PLACED`: one block (`ed_up`
+pairs them, `ed_tail` hides the off), played by `rp_loop_off` / `rp_loops_go` (rec.c): the off waits a few passes so the
+next round runs on. Test: `tests/seq_layer.sh` (`ly_offs`: the offs the playback sent).
 **Recording** (PRD_TAKE_EDITOR §5, §6.1, 7 Dec 2026): SESSION's first item is REC (`ed.recit`): SOURCE, MODE, LANES,
 COUNT-IN (settings appended `rec_src` .. `rec_count`, outside `rc_musical`). MODE NEW is the take as before
 (`rc_begin`); MERGE / REPLACE overdub what plays (`rc_dub_begin`, `rc.dub`): its events go in under the playhead
 (`rc_dub_at`; ahead of it marked `RC_FRESH` so the playback doesn't play them twice, `rc_unmark` at a pattern's end
 and STOP), REPLACE takes out the armed lanes' events as the playback passes them (`rc_replacing`), its moves diffed
-against `rc_fold` (a byte each settings word, in the pool: a changed word goes in whole, RC_SET32), which the playback's own moves follow. SEL + REC on EDIT: a punch
+against `rc_fold` (a byte each settings word, in the pool: a changed word goes in whole, RC_SET32), which the playback's own moves follow. SEL + REC on SEQ: a punch
 (`rc_punch`, `ed_punch`). The count-in: `rp.t0` that many bars on, `count_click` the metronome. SOURCE: `rc_from_midi`
 (app_loop's channel messages, `pad_by_midi`), moves around MIDI's CCs by `rc_midi_moves`. A hit's velocity: a key
 down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`, squared). Test: `record.txt`.
@@ -103,7 +107,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   16 Dec 2026: 496 B left, then `font_trim` (fm1.toml: each glyph stored as its lit box, the same pixels) gave 11.5 KB back.
   Code of ours that reads a font's bitmaps itself (`cv_textn`, the big text) must read that format; fm1-base's `cv_text` does.
   CI's image is up to ~100 B bigger than a local one (its version label).
-  With CHOPPERS (~11 KB with its lives and rules): image 581,012 B with the bar counter, ~550 B left. `font_pack` would give ~3 KB more for slower text.
+  With CHOPPERS (~11 KB with its lives and rules): image 581,012 B with the bar counter, ~550 B left; with SEQ's old page out and SHOTS / LOOPS in, image 579,796 B (~1.7 KB left). `font_pack` would give ~3 KB more for slower text.
   Block-rate engine code is `BRK_COLD` (built for size) and calls the shared maths (`brk_exp2f_c` and the like,
   brk_math.c; the UI too) instead of an inline copy; the FX chain's per-sample loop (`fx_samples`) is `BRK_RAM`:
   .ram_text on the FM-1 (fast, packed in flash), so nothing it reaches may be a call (`BRK_INL` in brk_fx.c forces
@@ -256,9 +260,9 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   `seq.txt`, `tests/layer_seq.sh`.
 
 - **SONG and PLAY** (docs/PRD.md R-10, 15 Dec 2026): SEL + PLAY, `play_mode_turn` (ui/rec.c), `set.play_mode` (PM_*, not
-  recorded). In PLAY `rc_poll` returns before the patterns' clock: `rp.run` stays 0, so everything that asks it (EDIT's
-  playhead, launches, nudges, SEQ) sees a session that is stopped while the transport runs: ask `rp.run` for the session,
-  `playing_now()` for the transport. `pat_lanes_out` sends no drum lanes. Back to SONG while playing: `rp.join`, the bar
+  recorded). In PLAY `rc_poll` returns before the patterns' clock: `rp.run` stays 0, so everything that asks it (SEQ's
+  playhead, launches, nudges) sees a session that is stopped while the transport runs: ask `rp.run` for the session,
+  `playing_now()` for the transport. Back to SONG while playing: `rp.join`, the bar
   line its pattern starts on. Test: `tests/scenarios/play_mode.txt`.
 
 - **The bars played** (docs/PRD.md R-11, 16 Dec 2026): `bars` (app.c, in the pool), one total for the FM-1's life, in
