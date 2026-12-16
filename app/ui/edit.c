@@ -2554,8 +2554,8 @@ static void ed_draw_layer(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint3
     if (ed_snd_ok())
         has |= 1u << ed.sound;
     if (!has) {
-        cv_text(ED_GRID_X + 8, gy + gh / 2 - 14, &FONT_T, "NO SHOTS OR LOOPS", C_GRAY);
-        cv_text(ED_GRID_X + 8, gy + gh / 2 + 2, &FONT_T, "PACKS: CHOPPAH.APP", C_DIM);
+        cv_text(ED_GRID_X + 32, gy + gh / 2 - 14, &FONT_T, "NO SHOTS OR LOOPS", C_GRAY);
+        cv_text(ED_GRID_X + 32, gy + gh / 2 + 2, &FONT_T, "PACKS: CHOPPAH.APP", C_DIM);
         return;
     }
     for (rows = 0u, s = 0u; s < ED_SNDS; s++)
