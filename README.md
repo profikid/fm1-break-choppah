@@ -14,7 +14,7 @@ The 2.0 direction brings together:
 
 - **Deeper break performance** — detailed slice loops, live rearrangement, performance pads and split-break workflows.
 - **Layered samples** — perform loops and one-shots alongside the main break.
-- **Patterns and performances** — build patterns, record takes and shape them in the EDIT session workflow.
+- **Patterns and performances** — build patterns, record takes and shape them on SEQ, the session editor, with the pack's one-shots and loops on their own track.
 - **Sound shaping** — a six-slot master effects chain, per-slice and pad effects, mixing and source routing.
 - **Packs and connectivity** — portable sound setups, snapshots, USB and Bluetooth MIDI workflows.
 

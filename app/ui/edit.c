@@ -1,20 +1,20 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* CHOPPAH: EDIT, the 128-bar session overview and zoomed session editor (docs/PRD_TAKE_EDITOR.md). SESSION lays out
+/* CHOPPAH: SEQ, the 128-bar session overview and zoomed session editor (docs/PRD_TAKE_EDITOR.md). SESSION lays out
  * sixteen fixed eight-bar pattern slots across compact SLICES, FX PADS and AUTOMATION rows; closer levels open tracks.
  * SELECT navigates the overview, then edits events at timeline zoom; SEL + SELECT opens a track (the accordion),
- * EDIT zooms in, SEL + EDIT out,
+ * SEQ zooms in, SEL + SEQ out,
  * the white keys are the window's sixteen parts, whatever the zoom (ed_key: 128 bars, a pattern each; a bar, its 16ths),
  * K1-K4 edit what is framed (SEL + K4: the clear/copy tools), SEL + LFO twice clears the view (ed_ask, ed_wipe).
  * It edits the recorder's own events (ui/rec.c: rc_ev, pats), in place, then puts them back in time order (ed_sort).
  * (Part of app.c's unity: included after ui/rec.c.) */
 
 enum { ED_SESSION, ED_PATTERN, ED_BAR, ED_EVENT, ED_NLVL };
-enum { EF_ALL, EF_PADS, EF_SLICES, EF_AUTO, EF_N };
+enum { EF_ALL, EF_PADS, EF_SLICES, EF_LAYER, EF_AUTO, EF_N };
 enum { ED_LAUNCH_NOW, ED_LAUNCH_BEAT, ED_LAUNCH_BAR, ED_LAUNCH_N };
 enum { ED_ROUTE_ORDER, ED_ROUTE_LINKS, ED_ROUTE_CUSTOM, ED_ROUTE_N };
 enum { ED_LOOP_ONE, ED_LOOP_TWO, ED_LOOP_FOUR, ED_LOOP_PATTERN, ED_LOOP_N };
 static const char *const ED_LVL[ED_NLVL] = {"SESSION", "PATTERN", "BAR", "EVENT"};
-static const char *const ED_LANE[EF_N] = {"ALL", "FX PADS", "SLICES", "AUTOMATION"};
+static const char *const ED_LANE[EF_N] = {"ALL", "FX PADS", "SLICES", "SHOTS / LOOPS", "AUTOMATION"};
 static struct {
     uint8_t lvl, pat, bar, step;         /* the level, and what is framed at each */
     uint8_t sub;                         /* the place's ticks into its 16th (bar, step, sub: ed_place) */
@@ -24,7 +24,7 @@ static struct {
     uint8_t tool;                        /* K4 TOOLS' pick */
     uint8_t hold;                        /* SELECT walked: the view stays there while playing (the next PLAY lets go) */
     uint8_t ran;                         /* (the transport ran when last looked) */
-    uint8_t slice;                       /* the slice a new hit gets: the one used last */
+    uint8_t slice, sound;                /* what a new hit gets: the slice, the pack's sound (ed_snd) used last */
     int16_t ev;                          /* EVENT: the event's index in its pattern, -1 an empty 16th */
     uint8_t recit;                       /* SESSION: the REC item framed (its first item, before P1) */
     uint8_t perf_ready, launch, route, route_active, loop_size, fx_amount, fx_applied, zoom;
@@ -58,10 +58,11 @@ static int ed_event_edit(void)
 }
 static uint32_t ed_focus_mask(void)    /* REC's FOCUS follows the visible track; sound automation is global */
 {
-    /* Generator and split controls live outside EDIT's three event lanes. Their setting changes still belong to the
-     * take's AUTOMATION lane, regardless of whether SLICES or FX PADS is the focused performance lane. */
+    /* Generator and split controls live outside SEQ's event lanes. Their setting changes still belong to the
+     * take's AUTOMATION lane, whichever performance lane is the focused one. */
     return ed.focus == EF_ALL ? 0x1Eu : ed.focus == EF_SLICES ? (1u << RL_HITS) | (1u << RL_MOVES) :
-           ed.focus == EF_PADS ? (1u << RL_PADS) | (1u << RL_MOVES) : (1u << RL_LAYER) | (1u << RL_MOVES);
+           ed.focus == EF_PADS ? (1u << RL_PADS) | (1u << RL_MOVES) :
+           ed.focus == EF_LAYER ? (1u << RL_LAYER) | (1u << RL_MOVES) : 1u << RL_MOVES;
 }
 static uint32_t ed_vel(const rc_ev_t *e) { return (e->op & (uint8_t)~RC_FRESH) == RC_KEY_DN ? 16u - (e->a >> 4) : 16u; }
 
@@ -105,7 +106,7 @@ static uint32_t ed_lane(const rc_ev_t *e)
     switch (e->op & (uint8_t)~RC_FRESH) {
     case RC_PAD_DN: case RC_PAD_UP: case RC_PFX: return EF_PADS;
     case RC_KEY_DN: case RC_KEY_UP: return EF_SLICES;
-    case RC_SHOT_DN: case RC_SHOT_UP: case RC_CHROM_DN: case RC_CHROM_UP: case RC_LOOP:
+    case RC_SHOT_DN: case RC_SHOT_UP: case RC_CHROM_DN: case RC_CHROM_UP: case RC_LOOP: return EF_LAYER;
     case RC_HALF: case RC_JOG: case RC_ROLE: return EF_AUTO;
     default: return e->op >= RC_SET8 ? EF_AUTO : 0u;
     }
@@ -113,8 +114,9 @@ static uint32_t ed_lane(const rc_ev_t *e)
 static int ed_state(uint32_t p, const rc_ev_t *e)   /* part of a take's STATE (how the FM-1 was set): not shown */
 {
     return (pats.p[p].flags & PF_TAKE) && !e->t && (e->op >= RC_SET8 || e->op == RC_PFX || e->op == RC_HALF ||
-                                                   e->op == RC_LOOP);
+                                                   (e->op == RC_LOOP && !(e->a & RC_PLACED)));
 }
+static int ed_is_loop(const rc_ev_t *e) { return (e->op & (uint8_t)~RC_FRESH) == RC_LOOP; }   /* (a: the loop, | 4 on) */
 static int ed_shown(uint32_t p, const rc_ev_t *e)   /* in the lane in focus, and not the STATE */
 {
     uint32_t l = ed_lane(e);
@@ -123,11 +125,22 @@ static int ed_shown(uint32_t p, const rc_ev_t *e)   /* in the lane in focus, and
 static int ed_is_up(const rc_ev_t *e)
 {
     uint32_t op = e->op & (uint8_t)~RC_FRESH;
-    return op == RC_KEY_UP || op == RC_PAD_UP || op == RC_SHOT_UP || op == RC_CHROM_UP;
+    return op == RC_KEY_UP || op == RC_PAD_UP || op == RC_SHOT_UP || op == RC_CHROM_UP || (op == RC_LOOP && !(e->a & 4u));
+}
+static int ed_tail(uint32_t p, const rc_ev_t *e)   /* the end of an action shown as its start: an up, a loop's off after
+                                          * its on (an off alone is an action) */
+{
+    const rc_ev_t *o = e;
+    if (!ed_is_up(e) || !ed_is_loop(e))
+        return ed_is_up(e);
+    while (o > ed_at(p, 0u))
+        if (ed_is_loop(--o) && !((o->a ^ e->a) & 3u))
+            return (o->a & 4u) && !ed_state(p, o);
+    return 0;
 }
 static int ed_selectable(uint32_t p, const rc_ev_t *e) /* one editable action, never the release half of a held action */
 {
-    return ed_shown(p, e) && !ed_is_up(e);
+    return ed_shown(p, e) && !ed_tail(p, e);
 }
 static int ed_held(uint32_t op)
 {
@@ -137,20 +150,20 @@ static int ed_held(uint32_t op)
 static uint32_t ed_k(const rc_ev_t *e)   /* what pairs a down with its up: the key, the pad, the shot, the note */
 {
     uint32_t op = e->op & (uint8_t)~RC_FRESH;
-    return op == RC_CHROM_DN || op == RC_CHROM_UP ? e->a >> 4 & 15u : op == RC_PAD_DN || op == RC_PAD_UP ? e->a
-                                                                                                         : e->a & 15u;
+    return op == RC_CHROM_DN || op == RC_CHROM_UP ? e->a >> 4 & 15u : op == RC_PAD_DN || op == RC_PAD_UP ? e->a :
+           op == RC_LOOP ? e->a & 3u : e->a & 15u;
 }
 static int ed_up(uint32_t p, uint32_t i) /* the up that goes with the down at i, -1 none */
 {
     const rc_ev_t *d = ed_at(p, i);
     uint32_t k, n = pats.p[p].n;
-    if (!ed_held(d->op))
+    if (!ed_held(d->op) && !(ed_is_loop(d) && d->a & 4u))
         return -1;
     for (k = i + 1u; k < n; k += rc_len(ed_at(p, k))) {
         const rc_ev_t *e = ed_at(p, k);
         uint32_t op = e->op & (uint8_t)~RC_FRESH;
         uint32_t dop = d->op & (uint8_t)~RC_FRESH;
-        if (op == dop + 1u && ed_k(e) == ed_k(d))
+        if ((dop == RC_LOOP ? op == dop && !(e->a & 4u) : op == dop + 1u) && ed_k(e) == ed_k(d))
             return (int)k;
         if (op == dop && ed_k(e) == ed_k(d))
             break;
@@ -242,8 +255,8 @@ static int ed_copy(uint32_t p, uint32_t i, int32_t dt)
     }
     return 1;
 }
-/* a new event (a hit, a pad) at tick t, held len ticks but for a 12th of them (let go before the next may start); one
- * of the same still held there ends at t */
+/* a new event (a hit, a pad, a shot) at tick t, held len ticks but for a 12th of them (let go before the next may start),
+ * a loop all but the last; one of the same still held there ends at t */
 static int ed_add(uint32_t p, uint32_t op, uint32_t a, uint32_t t, uint32_t len)
 {
     rc_ev_t d, u;
@@ -259,7 +272,10 @@ static int ed_add(uint32_t p, uint32_t op, uint32_t a, uint32_t t, uint32_t len)
     d.op = (uint8_t)op;
     d.a = (uint8_t)a;
     u = d;
-    u.op = (uint8_t)(op + 1u);
+    if (op == RC_LOOP)
+        u.a &= (uint8_t)~4u;
+    else
+        u.op = (uint8_t)(op + 1u);
     for (i = 0; i < q->n && ed_at(p, i)->t < t; i += rc_len(ed_at(p, i))) {
         int k = (ed_at(p, i)->op & (uint8_t)~RC_FRESH) == op && ed_k(ed_at(p, i)) == ed_k(&d) ? ed_up(p, i) : -1;
         if (k >= 0 && ed_at(p, (uint32_t)k)->t > t) {
@@ -272,7 +288,7 @@ static int ed_add(uint32_t p, uint32_t op, uint32_t a, uint32_t t, uint32_t len)
             break;
         }
     }
-    u.t = (uint16_t)clamp((int32_t)(t + len - (len < 12u ? 1u : len / 12u)), (int32_t)t, ed_lim(p));
+    u.t = (uint16_t)clamp((int32_t)(t + len - (len < 12u || op == RC_LOOP ? 1u : len / 12u)), (int32_t)t, ed_lim(p));
     (void)ed_ins(p, rc_slot_for(p, d.t), d);
     (void)ed_ins(p, rc_slot_for(p, u.t), u);
     return ed_find(p, &d);
@@ -395,7 +411,7 @@ static const struct { uint16_t at, n; uint8_t name, row; } ED_SETTING[] = {
     ED_SET(split_rsv, ES_SPLIT, EA_OTHER),
     ED_SETS(split, split_rsv, ES_SPLIT, EA_BREAK),
     ED_SETS(rt_at, rsv_fill_level, ES_ROUTE, EA_OTHER),
-    ED_SETS(ly_lv, ly_hold, ES_LAYER, EA_OTHER),
+    ED_SETS(ly_lv, ly_hold, ES_LAYER, EA_LAYER),
     ED_SET(fx_ext, ES_PARAM, EA_FX),
     ED_SET(mbc, ES_PARAM, EA_FX),
     ED_SET(mbc_ext, ES_PARAM, EA_FX),
@@ -410,6 +426,46 @@ static uint32_t ed_setting(uint32_t o)   /* the table's entry for byte o */
         i++;
     return i;
 }
+/* the pack's sounds, as SHOTS / LOOPS has them: its loops L1-L4 (0..3), then its shots S1-S16 */
+#define ED_SNDS (BRK_LY_LOOPS + BRK_LY_SHOTS)
+static uint32_t ed_snd(const rc_ev_t *e) { return ed_is_loop(e) ? e->a & 3u : BRK_LY_LOOPS + (e->a & 15u); }
+static const char *ed_snd_label(uint32_t s) { return s < BRK_LY_LOOPS ? lyL[s].name : lyS[s - BRK_LY_LOOPS].name; }
+static int ed_snd_has(uint32_t s) { return s < BRK_LY_LOOPS ? lyL[s].d != 0 : s < ED_SNDS && lyS[s - BRK_LY_LOOPS].d != 0; }
+static void ed_snd_name(uint32_t s, char *t)   /* "L1 BASS", "S3 BOMBACLO" */
+{
+    uint32_t n = text_len(t);
+    t[n] = s < BRK_LY_LOOPS ? 'L' : 'S';
+    int_text((int32_t)(s < BRK_LY_LOOPS ? s : s - BRK_LY_LOOPS) + 1, t + n + 1u);
+    text_cat(t, " ");
+    text_cat(t, ed_snd_label(s));
+}
+static uint32_t ed_snd_step(uint32_t s, int32_t d)   /* d sounds on from s, those the pack has, stopping at the ends */
+{
+    int32_t dir = d < 0 ? -1 : 1, k = (int32_t)s;
+    while (d && k + dir >= 0 && k + dir < (int32_t)ED_SNDS) {
+        k += dir;
+        if (ed_snd_has((uint32_t)k)) {
+            s = (uint32_t)k;
+            d -= dir;
+        }
+    }
+    return s;
+}
+static int ed_snd_ok(void)               /* ed.sound one the pack has (else its first); 0: it has none */
+{
+    if (!ed_snd_has(ed.sound))
+        ed.sound = (uint8_t)ed_snd_step(0u, ed_snd_has(0u) ? 0 : 1);
+    return ed_snd_has(ed.sound);
+}
+static int ed_layer_on(void)             /* SHOTS / LOOPS the track in focus, with something in the pack to play there */
+{
+    return ui.page == PG_SEQ && ed.focus == EF_LAYER && ed.road == 0u && (ly_nl || ly_ns);
+}
+static void ed_key_sound(uint32_t k, uint32_t x)   /* a black key pressed there: the sound the white keys put in next */
+{
+    if (ed_layer_on() && (k == BKK_LOOP || k == BKK_SHOT))
+        ed.sound = (uint8_t)(k == BKK_LOOP ? x : BRK_LY_LOOPS + x);
+}
 static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in words: "HIT 5", "PAD R8", "BREAK AMEN" */
 {
     uint32_t op = e->op & (uint8_t)~RC_FRESH;
@@ -418,9 +474,12 @@ static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in word
     case RC_KEY_DN: text_cat(t, "HIT "); int_text((int32_t)(e->a & 15u) + 1, t + 4); break;
     case RC_PAD_DN: text_cat(t, "PAD "); text_cat(t, e->a < BRK_NPADS ? PAD_NAME[e->a] : "?"); break;
     case RC_PFX: text_cat(t, "KEY FX "); int_text((int32_t)(e->a & 15u) + 1, t + 7); break;
-    case RC_SHOT_DN: text_cat(t, "LAYER SHOT "); int_text((int32_t)(e->a & 15u) + 1, t + 11); break;
+    case RC_SHOT_DN: ed_snd_name(ed_snd(e), t); break;
     case RC_CHROM_DN: text_cat(t, "NOTE S"); int_text((int32_t)(e->a & 15u) + 1, t + 6); break;
-    case RC_LOOP: text_cat(t, "LOOP L"); int_text((int32_t)(e->a & 3u) + 1, t + 6); text_cat(t, e->a & 4u ? " ON" : " OFF");
+    case RC_LOOP:
+        ed_snd_name(ed_snd(e), t);
+        if (!(e->a & 4u))
+            text_cat(t, " OFF");
         break;
     case RC_HALF: text_cat(t, "HALF "); int_text((int32_t)e->a, t + 5); break;
     case RC_JOG: text_cat(t, "SCRATCH"); break;
@@ -447,7 +506,7 @@ static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in word
 }
 
 /* --- the controls --- */
-static void ed_open(void)                /* EDIT from another page: SESSION, the pattern playing framed */
+static void ed_open(void)                /* SEQ from another page: SESSION, the pattern playing framed */
 {
     if (!ed.perf_ready) {
         ed.launch = ED_LAUNCH_BAR;
@@ -467,8 +526,8 @@ static void ed_open(void)                /* EDIT from another page: SESSION, the
     ed.placed = 0u;
     ed.ev = -1;
     ed.hold = 0u;
-    ed.tool = 1u;                        /* CLEAR TRACK is ready on K4 when EDIT opens */
-    ui.page = PG_EDIT;
+    ed.tool = 1u;                        /* CLEAR TRACK is ready on K4 when SEQ opens */
+    ui.page = PG_SEQ;
 }
 static void ed_say(void)                 /* where you are, said */
 {
@@ -501,7 +560,7 @@ static void ed_say(void)                 /* where you are, said */
     ui.redraw |= RG_BLOCKS | RG_FOOT;
     foot_dirty = 1u;
 }
-static void ed_rec_setup(void)             /* REC held: open EDIT directly on its recording setup card */
+static void ed_rec_setup(void)             /* REC held: open SEQ directly on its recording setup card */
 {
     ed_open();
     ed.recit = 1u;
@@ -519,7 +578,7 @@ static void ed_road(int32_t to)          /* left of SESSION's 128 bars: 1 HIGHWA
         ed.road_zoom = 6u;
     if (to)
         hw_enter();
-    app_say("EDIT", to ? ed_road_name() : "SESSION");
+    app_say("SEQ", to ? ed_road_name() : "SESSION");
     ui.msg_until = 0u;                   /* (said, not shown: HIGHWAY has nothing over its picture) */
     ui.redraw |= RG_ALL;
 }
@@ -528,11 +587,11 @@ static void ed_into_event(void)          /* BAR > EVENT: the 16th's first event,
     uint32_t t = ((uint32_t)ed.bar * 16u + ed.step) * RC_TPS;
     ed.ev = (int16_t)ed_first_in(ed.pat, t, t + RC_TPS);
 }
-static void ed_zoom(int out)             /* EDIT: in (from EVENT round to SESSION); SEL + EDIT: out */
+static void ed_zoom(int out)             /* SEQ: in (from EVENT round to SESSION); SEL + SEQ: out */
 {
     uint8_t was = ed.lvl;
     int was_event_edit = ed_event_edit();
-    if (ed.road || (out && ed.lvl == ED_SESSION && !ed.zoom && !ed.recit)) {   /* one further out: HIGHWAY; EDIT: back */
+    if (ed.road || (out && ed.lvl == ED_SESSION && !ed.zoom && !ed.recit)) {   /* one further out: HIGHWAY; SEQ: back */
         ed_road(ed.road + (out ? 1 : -1));
         return;
     }
@@ -597,9 +656,9 @@ static void ed_walk(int32_t d)           /* SEL + SELECT: session bar, pattern, 
         ed_goto(((uint32_t)ed.bar * 16u + (uint32_t)clamp((int32_t)ed.step + d, 0, 15)) * RC_TPS);
     ed_say();
 }
-static void ed_play_selected(void)       /* PLAY from EDIT starts the pattern SELECT is on, not the last one played */
+static void ed_play_selected(void)       /* PLAY from SEQ starts the pattern SELECT is on, not the last one played */
 {
-    if (ui.page != PG_EDIT || ed.recit || ed.pat >= NPAT || set.pattern % NPAT == ed.pat)
+    if (ui.page != PG_SEQ || ed.recit || ed.pat >= NPAT || set.pattern % NPAT == ed.pat)
         return;
     set.pattern = ed.pat;
     pat_apply();
@@ -900,7 +959,7 @@ static void ed_press_end(void)
 static int ed_loop_nudge(int32_t d)      /* SELECT with a key held: the part before, after; 0 no key held */
 {
     int32_t lo, room;
-    if (ui.page != PG_EDIT || ed.press_key < 0 || !(ui.keys & 1u << WK[(uint32_t)ed.press_key]))
+    if (ui.page != PG_SEQ || ed.press_key < 0 || !(ui.keys & 1u << WK[(uint32_t)ed.press_key]))
         return 0;
     if (!ed.press_long)
         ed_loop_on();                    /* (turned before the hold's time: on at once) */
@@ -928,19 +987,42 @@ static void ed_overview_window(uint32_t *first, uint32_t *count)
 }
 static void ed_hear(const rc_ev_t *e)    /* stopped: the hit picked or put in sounds (never recorded) */
 {
-    if ((e->op & (uint8_t)~RC_FRESH) != RC_KEY_DN || playing_now())
+    uint32_t op = e->op & (uint8_t)~RC_FRESH;
+    if (op == RC_SHOT_DN && !playing_now()) {
+        brk_ly_hit_ctx(ch_engine, e->a & 15u, 1);
+        brk_ly_hit_ctx(ch_engine, e->a & 15u, 0);
+    }
+    if (op != RC_KEY_DN || playing_now())
         return;
     brk_key_vel_ctx(ch_engine, (int)(e->a & 15u), 1, ed_vel(e));
     brk_key_ctx(ch_engine, (int)(e->a & 15u), 0);
 }
-static int ed_hit_add(void)              /* the slice used last into the place's part of the view: 0 no room */
+static int ed_snd_put(uint32_t p, uint32_t t, uint32_t len)   /* ed.sound at tick t: a shot len ticks, a loop its bars, to
+                                          * the pattern's end or the next of it at the most */
+{
+    uint32_t i, s = ed.sound;
+    if (s >= BRK_LY_LOOPS)
+        return ed_add(p, RC_SHOT_DN, s - BRK_LY_LOOPS, t, len);
+    len = (mq.lset[s].wbars ? mq.lset[s].wbars : lyL[s].bars) * ED_BAR_T;
+    for (i = 0; i < pats.p[p].n; i++)
+        if (ed_is_loop(ed_at(p, i)) && (ed_at(p, i)->a & 7u) == (s | 4u) && ed_at(p, i)->t > t && ed_at(p, i)->t - t < len)
+            len = ed_at(p, i)->t - t;
+    return ed_add(p, RC_LOOP, s | 4u | RC_PLACED, t, len);
+}
+static int ed_hit_add(void)              /* the slice (SHOTS / LOOPS: the sound) used last into the place's part of the
+                                          * view: 0 no room */
 {
     uint32_t a, b;
     int r;
     ed_cell(ed_place(), &a, &b);
-    r = ed_add(ed.pat, RC_KEY_DN, ed.slice, a, b - a < RC_TPS ? b - a : RC_TPS);
+    b = b - a < RC_TPS ? b - a : RC_TPS;
+    if (ed.focus == EF_LAYER && !ed_snd_ok()) {
+        app_warn("NOT ADDED", "PACK HAS NO SOUNDS");
+        return 0;
+    }
+    r = ed.focus == EF_LAYER ? ed_snd_put(ed.pat, a, b) : ed_add(ed.pat, RC_KEY_DN, ed.slice, a, b);
     if (r < 0) {
-        app_warn("EDIT", "RECORDING FULL");
+        app_warn("SEQ", "RECORDING FULL");
         return 0;
     }
     ed_on(r);
@@ -1045,7 +1127,7 @@ static void ed_key_place(uint32_t i, int sel)   /* a key's place in a pattern: p
     }
     if (!was)
         ed.ev = (int16_t)ed_first_in(ed.pat, a, b);
-    if (ed.ev < 0 && !sel && ed_event_edit() && ed.focus == EF_SLICES) {
+    if (ed.ev < 0 && !sel && ed_event_edit() && (ed.focus == EF_SLICES || ed.focus == EF_LAYER)) {
         if (ed_hit_add()) {
             ed_name(ed.pat, n, ed_at(ed.pat, (uint32_t)ed.ev));
             app_say(n, "ADDED");
@@ -1057,6 +1139,8 @@ static void ed_key_place(uint32_t i, int sel)   /* a key's place in a pattern: p
         ed_name(ed.pat, n, e);
         if ((e->op & (uint8_t)~RC_FRESH) == RC_KEY_DN)
             ed.slice = (uint8_t)(e->a & 15u);
+        if (ed_lane(e) == EF_LAYER)
+            ed.sound = (uint8_t)ed_snd(e);
         ed_hear(e);
     } else
         text_cat(n, "EMPTY");
@@ -1091,7 +1175,7 @@ static void ed_rec_value(int i, char *t)
         else if (set.rec_lanes == RL_FOCUS + RL_PADS)
             text_cat(t, "FX PADS");
         else
-            text_cat(t, "AUTOMATION");
+            text_cat(t, set.rec_lanes == RL_FOCUS + RL_LAYER ? "AUTOMATION" : "SHOT/LOOP");
     }
     else
         text_cat(t, ED_COUNT[set.rec_count % 3u]);
@@ -1103,8 +1187,8 @@ static void ed_rec_turn(int i, int32_t d)
         set.rec_src = (uint8_t)clamp((int32_t)set.rec_src + d, 0, RS_N - 1);
     else if (i == 1)
         set.rec_mode = (uint8_t)clamp((int32_t)set.rec_mode + d, 0, RM_N - 1);
-    else if (i == 2)                     /* ALL, FOCUS, SLICES, FX PADS, AUTOMATION */
-        set.rec_lanes = (uint8_t)clamp((int32_t)set.rec_lanes + d, 0, (int32_t)(RL_FOCUS + RL_LAYER));
+    else if (i == 2)                     /* ALL, FOCUS, SLICES, FX PADS, AUTOMATION, SHOT/LOOP */
+        set.rec_lanes = (uint8_t)clamp((int32_t)set.rec_lanes + d, 0, (int32_t)(RL_FOCUS + RL_MOVES));
     else
         set.rec_count = (uint8_t)clamp((int32_t)set.rec_count + d, 0, 2);
     set_dirty = 1u;
@@ -1122,16 +1206,19 @@ static const char *ed_knob(uint32_t i)   /* the knob's name */
         return ED_REC_K[i & 3u];
     if (ed_event_edit()) {
         if (!ed_ev_ok())
-            return i == 0u ? "ADD HIT" : "";
+            return i ? "" : ed.focus == EF_LAYER ? "SOUND" : "ADD HIT";
         {
             const rc_ev_t *e = ed_at(ed.pat, (uint32_t)ed.ev);
             uint32_t l = ed_lane(e);
             uint32_t op = e->op & (uint8_t)~RC_FRESH;
             static const char *const KE[EF_N][4] = { {"", "", "", ""}, {"PAD", "NUDGE", "LENGTH", ""},
                                                      {"SLICE", "NUDGE", "LENGTH", ""},
+                                                     {"SOUND", "NUDGE", "LENGTH", ""},
                                                      {"PARAM", "NUDGE", "LENGTH", ""} };
-            if (i == 2u && !ed_held(op))
+            if (i == 2u && !ed_held(op) && ed_up(ed.pat, (uint32_t)ed.ev) < 0)
                 return "";
+            if (!i && op == RC_CHROM_DN)
+                return "NOTE";
             if (i == 3u) {
                 if (sel)
                     return "DEL/COPY";
@@ -1139,6 +1226,8 @@ static const char *ed_knob(uint32_t i)   /* the knob's name */
                     return "VELOCITY";
                 if (l == EF_AUTO && op >= RC_SET8 && op < RC_SET32)
                     return "VALUE";
+                if (l == EF_LAYER)
+                    return "DEL/COPY";
                 return "";
             }
             return KE[l][i & 3u];
@@ -1210,10 +1299,14 @@ static void ed_value(int i, char *t)     /* the knob's value */
         return;
     }
     if (!ed_ev_ok()) {
-        if (i == 0)
+        if (i)
+            return;
+        if (ed.focus == EF_LAYER)
+            text_cat(t, ed_snd_ok() ? ed_snd_label(ed.sound) : "NONE");
+        else {
             text_cat(t, "SLICE ");
-        if (i == 0)
             int_text((int32_t)ed.slice + 1, t + 6);
+        }
         return;
     }
     {
@@ -1225,10 +1318,14 @@ static void ed_value(int i, char *t)     /* the knob's value */
                 text_cat(t, e->a < BRK_NPADS ? PAD_NAME[e->a] : "?");
             else if (op == RC_KEY_DN)
                 int_text((int32_t)(e->a & 15u) + 1, t);
-            else if (op == RC_SHOT_DN || op == RC_CHROM_DN || op == RC_PFX) {
-                t[0] = op == RC_PFX ? 'K' : 'S';
+            else if (op == RC_PFX) {
+                t[0] = 'K';
                 int_text((int32_t)(e->a & 15u) + 1, t + 1);
-            } else
+            } else if (op == RC_CHROM_DN)
+                int_text((int32_t)(e->a >> 4) + 1, t);
+            else if (ed_lane(e) == EF_LAYER)
+                text_cat(t, ed_snd_label(ed_snd(e)));
+            else
                 ed_name(ed.pat, t, e);
         } else if (i == 1) {             /* how far off its 16th (a 16th is 100 %) */
             int32_t x = ((int32_t)e->t - (int32_t)((e->t + RC_TPS / 2u) / RC_TPS * RC_TPS)) * 100 / (int32_t)RC_TPS;
@@ -1236,6 +1333,9 @@ static void ed_value(int i, char *t)     /* the knob's value */
                 text_cat(t, "+");
             int_text(x, t + text_len(t));
             text_cat(t, "%");
+        } else if (i == 2 && u >= 0 && op == RC_LOOP) {   /* (a loop: in beats) */
+            int_text(((int32_t)ed_at(ed.pat, (uint32_t)u)->t - (int32_t)e->t + 2 * (int32_t)RC_TPS) / (4 * (int32_t)RC_TPS), t);
+            text_cat(t, " BEATS");
         } else if (i == 2 && u >= 0) {   /* held: in 16ths */
             tenths_text(((int32_t)ed_at(ed.pat, (uint32_t)u)->t - (int32_t)e->t) * 10 / (int32_t)RC_TPS, t);
             text_cat(t, " 16TH");
@@ -1258,7 +1358,7 @@ static const char *const ED_AGAIN[3] = {"LFO AGAIN", "K3 AGAIN", "K4 AGAIN"};
 static int ed_recording(void)            /* a recording is on: nothing is edited, and it says so */
 {
     if (rc.on)
-        app_warn("EDIT", "RECORDING: EDIT AFTER");
+        app_warn("SEQ", "RECORDING: EDIT AFTER");
     return rc.on;
 }
 static int ed_asked(uint32_t p, const rc_ev_t *e)   /* goes with the clear asked (an up of the view: with its down) */
@@ -1266,7 +1366,7 @@ static int ed_asked(uint32_t p, const rc_ev_t *e)   /* goes with the clear asked
     uint32_t t = p * ED_SLOT_T + e->t;
     if (t < ed.ask.lo || t >= ed.ask.hi)
         return 0;
-    return ed.ask.kind >= EQ_PAT || (ed_shown(p, e) && (ed.ask.kind == EQ_TRACK || (!ed_is_up(e) && e->t < pat_ticks(p))));
+    return ed.ask.kind >= EQ_PAT || (ed_shown(p, e) && (ed.ask.kind == EQ_TRACK || (!ed_tail(p, e) && e->t < pat_ticks(p))));
 }
 static void rc_flip(uint32_t a, uint32_t b)   /* the slots [a, b) the other way round */
 {
@@ -1401,7 +1501,7 @@ static void ed_wipe(void)                /* the clear asked, done: its events in
     }
     ed_done(1u);
 }
-static int ed_undo(void)                 /* SEL + SAVE on EDIT: what was cleared back, again: away; 0 nothing of EDIT's */
+static int ed_undo(void)                 /* SEL + SAVE on SEQ: what was cleared back, again: away; 0 nothing of SEQ's */
 {
     uint32_t p, i, k, w = RC_SLOTS - rc_bin.total;
     if (!rc_bin.on)
@@ -1463,7 +1563,7 @@ static void ed_ask(uint32_t kind, uint32_t lo, uint32_t hi, uint32_t by)   /* a 
     ed.ask = (ed_ask_t){lo, hi, 0u, (uint8_t)kind, ed.focus};
     for (p = 0; p < NPAT; p++)
         for (i = 0; i < pats.p[p].n; i += rc_len(ed_at(p, i)))
-            ed.ask.n += ed_asked(p, ed_at(p, i)) && !ed_is_up(ed_at(p, i)) && !ed_state(p, ed_at(p, i));
+            ed.ask.n += ed_asked(p, ed_at(p, i)) && !ed_tail(p, ed_at(p, i)) && !ed_state(p, ed_at(p, i));
     if (!ed.ask.n && kind < EQ_PAT) {
         ed_ask_off();
         app_say("CLEAR", "NOTHING HERE");
@@ -1641,7 +1741,9 @@ static void ed_bar_tool(int32_t d)       /* SEL + K3 on BAR: left clears the bar
         rc_ev_t *e = ed_at(p, i);
         if (e->t >= b0 + ED_BAR_T)
             break;
-        if (e->t < b0 || !ed_shown(p, e)) {
+        int u = ed_is_loop(e) ? ed_up(p, i) : -1;
+        if (e->t < b0 || !ed_shown(p, e) || (ed_is_loop(e) && ed_tail(p, e)) ||
+            (u >= 0 && ed_at(p, (uint32_t)u)->t >= e->t + ED_BAR_T)) {   /* (a loop longer than the bar is there already) */
             i += rc_len(e);
             continue;
         }
@@ -1742,6 +1844,14 @@ static void ed_turn(int i, int32_t d)
         } else
             return;
         set_dirty = 1u;
+    } else if (!ed_ev_ok() && ed.focus == EF_LAYER) {   /* SHOTS / LOOPS: K1 picks what a white key puts there */
+        rc_ev_t e = {0u, RC_SHOT_DN, 0u};
+        if (i || !ed_snd_ok())
+            return;
+        ed.sound = (uint8_t)ed_snd_step(ed.sound, d);
+        e.a = (uint8_t)(ed.sound - BRK_LY_LOOPS);
+        if (ed.sound >= BRK_LY_LOOPS)
+            ed_hear(&e);
     } else if (!ed_ev_ok()) {            /* an empty 16th: K1 adds a hit there (the slice used last) */
         if (i || d < 0 || !ed_hit_add())
             return;
@@ -1768,6 +1878,28 @@ static void ed_turn(int i, int32_t d)
             }
             r = ed_find(p, e);
             rc_dirty = 1u;
+        } else if (i == 0 && op == RC_CHROM_DN) {   /* NOTE: the key it was played on */
+            e->a = (uint8_t)((e->a & 15u) | (uint32_t)clamp((int32_t)(e->a >> 4) + d, 0, 15) << 4);
+            if (u >= 0)
+                ed_at(p, (uint32_t)u)->a = e->a;
+            rc_dirty = 1u;
+        } else if (i == 0 && l == EF_LAYER) {   /* SOUND: another of the pack's; a shot to a loop or back: put in anew */
+            uint32_t s = ed_snd_step(ed_snd(e), d), t0 = e->t;
+            if (s == ed_snd(e))
+                return;
+            ed.sound = (uint8_t)s;
+            if ((s < BRK_LY_LOOPS) != (op == RC_LOOP)) {
+                ed_drop(p, (uint32_t)ed.ev);
+                r = ed_snd_put(p, t0, RC_TPS);
+            } else {
+                uint32_t m = op == RC_LOOP ? 3u : 15u;
+                e->a = (uint8_t)((e->a & ~m) | ((op == RC_LOOP ? s : s - BRK_LY_LOOPS) & m));
+                if (u >= 0)
+                    ed_at(p, (uint32_t)u)->a = (uint8_t)((ed_at(p, (uint32_t)u)->a & ~m) | (e->a & m));
+            }
+            if (r >= 0)
+                ed_hear(ed_at(p, (uint32_t)r));
+            rc_dirty = 1u;
         } else if (i == 1) {             /* NUDGE (SHIFT): a 12th of a 16th a detent; SEL: onto the 16th */
             int32_t dt = d * (int32_t)(RC_TPS / 12u);
             if (sel)
@@ -1775,6 +1907,12 @@ static void ed_turn(int i, int32_t d)
             r = ed_shift(p, (uint32_t)ed.ev, dt, -1);
         } else if (i == 2 && u >= 0) {   /* LENGTH: a 12th of a 16th a detent */
             int32_t l = (int32_t)ed_at(p, (uint32_t)u)->t - (int32_t)e->t + d * (int32_t)(RC_TPS / 12u);
+            if (op == RC_LOOP) {         /* (a loop: a beat) */
+                const int32_t bt = 4 * (int32_t)RC_TPS;
+                l = ((l - d * (int32_t)(RC_TPS / 12u) + bt / 2) / bt + d) * bt - 1;
+                if (l < bt - 1)
+                    l = bt - 1;
+            }
             r = ed_shift(p, (uint32_t)ed.ev, 0, clamp(l, 1, (int32_t)ED_BAR_T * 8));
         } else if (i == 3 && op == RC_KEY_DN && !sel) {   /* VELOCITY: a 16th of full a detent */
             uint32_t v = (uint32_t)clamp((int32_t)ed_vel(e) + d, 1, 16);
@@ -1802,7 +1940,8 @@ static void ed_turn(int i, int32_t d)
                 }
                 r = ed.ev;
                 app_say("EVENT", "DELETED");
-            } else if (!ed_copy(p, (uint32_t)ed.ev, (int32_t)RC_TPS))
+            } else if (!ed_copy(p, (uint32_t)ed.ev, op == RC_LOOP && u >= 0 ? (int32_t)((ed_at(p, (uint32_t)u)->t - e->t) / RC_TPS + 1u) *
+                                                     (int32_t)RC_TPS : (int32_t)RC_TPS))   /* (a loop: after itself) */
                 app_warn("COPY", "NO ROOM");
             else
                 app_say("EVENT", "COPIED");
@@ -1820,19 +1959,19 @@ static void ed_turn(int i, int32_t d)
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 
-/* --- the zoomed three-track roll; SUPER uses the header and tab row too. --- */
+/* --- the zoomed roll, its four tracks; SUPER uses the header and tab row too. --- */
 #define ED_TRACK_TOP (ed_superzoom() ? 0 : 44)
 #define ED_TRACK_BOTTOM (ed_superzoom() ? 212 : 190)
-#define ED_TRACK_HEAD_OPEN 11
+#define ED_TRACK_HEAD_OPEN 15
 #define ED_TRACK_HEAD_CLOSED 7
-#define ED_TRACK_BODY (ED_TRACK_BOTTOM - ED_TRACK_TOP - ED_TRACK_HEAD_OPEN - 2 * ED_TRACK_HEAD_CLOSED)
+#define ED_TRACK_BODY (ED_TRACK_BOTTOM - ED_TRACK_TOP - ED_TRACK_HEAD_OPEN - (EF_N - 2) * ED_TRACK_HEAD_CLOSED)
 #define ED_GRID_X 34
 #define ED_GRID_W 200
 #define ED_OV_X 20
 #define ED_OV_W 214
 #define ED_OV_HEAD 14
 #define ED_OV_GAP 4
-static const char *const ED_OV_LANE[EF_N] = {"ALL", "FX", "SL", "AUTO"};
+static const char *const ED_OV_LANE[EF_N] = {"ALL", "FX", "SL", "SHOT", "AUTO"};
 static const char *const ED_AUTO_NAME[EA_N] = {"BREAK", "TEMPO", "FX", "FX PADS", "SLICES", "FILTER", "GEN", "LAYER", "OTHER"};
 
 /* 3x5 labels keep all 16 piano-roll rows legible in the FM-1's 240-pixel screen. */
@@ -1863,7 +2002,7 @@ static void ed_micro_text(int32_t x, int32_t y, const char *s, uint16_t c)
     }
 }
 
-/* EDIT track identity uses the five fixed CHOPPAH accents. Keep these independent of pack themes so roles and
+/* SEQ track identity uses the five fixed CHOPPAH accents. Keep these independent of pack themes so roles and
  * automation lanes stay recognizable from one break to the next. */
 static uint16_t ed_row_color(uint32_t row)
 {
@@ -1891,6 +2030,7 @@ static uint16_t ed_auto_color(uint32_t row)
     static const uint8_t HUE[EA_N] = {0u, 2u, 1u, 3u, 4u, 0u, 2u, 1u, 3u};
     return ed_row_color(HUE[row % EA_N]);
 }
+static uint16_t ed_snd_color(uint32_t s) { return ed_row_color(s < BRK_LY_LOOPS ? 2u * s : s + 1u); }
 static uint32_t ed_slice_roles(uint32_t slice) { return roles_now[slice] & ((1u << N_ROLES) - 1u); }
 static uint16_t ed_role_color(uint32_t role)
 {
@@ -2094,31 +2234,33 @@ static uint32_t ed_auto_row(const rc_ev_t *e)
 static void ed_track_summary(uint32_t p, uint32_t track, char *t)   /* its events, then how many slices, or the first two
                                           * pads or kinds of move (" +": more) */
 {
-    uint32_t i, n = 0u, has = 0u, k, shown = 0u;
+    uint32_t i, n = 0u, has = 0u, k, shown = 0u, count = track == EF_SLICES || track == EF_LAYER;   /* (how many, not which) */
     const pat_t *q = &pats.p[p];
     t[0] = 0;
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
         const rc_ev_t *e = ed_at(p, i);
         uint32_t lane = ed_lane(e), op = e->op & (uint8_t)~RC_FRESH;
-        if (ed_state(p, e) || lane != track)
+        if (ed_state(p, e) || lane != track || (track == EF_LAYER && ed_tail(p, e)))
             continue;
         n++;
         if (track == EF_AUTO)
             has |= 1u << ed_auto_row(e);
+        else if (track == EF_LAYER)
+            has |= 1u << ed_snd(e);
         else if (op == RC_KEY_DN || op == RC_PAD_DN || op == RC_PFX)   /* (a track's own only: lane) */
             has |= 1u << (e->a & 15u);
     }
     int_text((int32_t)n, t);
     text_cat(t, track == EF_AUTO ? " CHANGES" : " EVENTS");
-    for (k = 0; k < (track == EF_SLICES ? 16u : NPFX); k++)
-        if (has >> k & 1u && ++shown <= 2u && track != EF_SLICES) {
+    for (k = 0; k < (count ? ED_SNDS : NPFX); k++)
+        if (has >> k & 1u && ++shown <= 2u && !count) {
             text_cat(t, shown == 1u || track == EF_AUTO ? " / " : " ");
             text_cat(t, track == EF_AUTO ? ED_AUTO_NAME[k] : PAD_NAME[k]);
         }
-    if (track == EF_SLICES) {
+    if (count) {
         text_cat(t, " / ");
         int_text((int32_t)shown, t + text_len(t));
-        text_cat(t, " SLICES");
+        text_cat(t, track == EF_SLICES ? " SLICES" : " SOUNDS");
     } else if (!shown)
         text_cat(t, track == EF_AUTO ? " / NO MOVES" : " / NO PADS");
     else if (shown > 2u)
@@ -2128,7 +2270,7 @@ static void ed_draw_header(uint32_t p, uint32_t track)
 {
     int32_t y, body, h = ed_track_head(track);
     char t[48];
-    char lane[20];
+    char lane[24];
     const char *label = ED_LANE[track];
     ed_track_geo(track, &y, &body);
     ed_track_summary(p, track, t);
@@ -2191,7 +2333,7 @@ static void ed_draw_time_base(const brk_status_t *st, uint32_t p, int32_t body_y
         int_text((int32_t)first_bar + 1, label + 4);
         ed_micro_text(ED_GRID_X + 2, body_y + 1, label, C_GRAY);
     }
-    if (ed.lvl == ED_PATTERN && !ed.zoom) {   /* SELECT's bar, EDIT's way in */
+    if (ed.lvl == ED_PATTERN && !ed.zoom) {   /* SELECT's bar, SEQ's way in */
         int32_t x0 = ed_x_at((int32_t)(ed.bar * ED_BAR_T), *lo, *span);
         cv_frame(x0, *grid_y, ed_x_at((int32_t)((ed.bar + 1u) * ED_BAR_T), *lo, *span) - x0, *grid_h, C_WHITE);
     } else if (place >= 0 && !ed.ask.kind)
@@ -2354,16 +2496,12 @@ static void ed_draw_auto(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
      * concurrent changes stack only as much as the current time window requires. */
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
         const rc_ev_t *e = ed_at(p, i);
-        uint32_t op = e->op & (uint8_t)~RC_FRESH, kind = ed_auto_row(e), end_tick, row;
+        uint32_t kind = ed_auto_row(e), end_tick, row;
         int32_t x0, x1, yy, rh;
-        int u;
         uint16_t color;
-        if (ed_state(p, e) || ed_lane(e) != EF_AUTO || op == RC_SHOT_UP || op == RC_CHROM_UP)
+        if (ed_state(p, e) || ed_lane(e) != EF_AUTO)
             continue;
-        u = ed_held(op) ? ed_up(p, i) : -1;
-        end_tick = u >= 0 ? ed_at(p, (uint32_t)u)->t : (uint32_t)e->t + RC_TPS / 4u;
-        if (end_tick <= e->t)
-            end_tick = (uint32_t)e->t + 1u;
+        end_tick = (uint32_t)e->t + RC_TPS / 4u;
         if ((uint32_t)e->t >= lo + span || end_tick <= lo)
             continue;
         for (row = 0; row < 5u && row_end[row] > e->t; row++)
@@ -2392,6 +2530,84 @@ static void ed_draw_auto(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
             cv_rect(x0 + 1, yy + 1, 1, rh > 3 ? rh - 2 : 1, C_BLACK);
     }
 }
+static uint32_t ed_rank(uint32_t m, uint32_t s)   /* how many of m's bits are under bit s */
+{
+    uint32_t n = 0u;
+    for (m &= (1u << s) - 1u; m; m &= m - 1u)
+        n++;
+    return n;
+}
+/* SHOTS / LOOPS: a row for each of the pack's sounds in the pattern, and for the one a key puts in next (nothing in it
+ * yet: all the pack has). A block is as long as its key is held, a loop's as it is on, its bars marked; a shot's thin line
+ * is how long it sounds */
+static void ed_draw_layer(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
+{
+    uint32_t i, s, has = 0u, rows = 0u;
+    int32_t y, h;
+    const pat_t *q = &pats.p[p];
+    for (i = 0; i < q->n; i += rc_len(ed_at(p, i)))
+        if (ed_lane(ed_at(p, i)) == EF_LAYER && !ed_state(p, ed_at(p, i)))
+            has |= 1u << ed_snd(ed_at(p, i));
+    for (s = 0; !has && s < ED_SNDS; s++)
+        rows |= (uint32_t)ed_snd_has(s) << s;
+    has |= rows;
+    if (ed_snd_ok())
+        has |= 1u << ed.sound;
+    if (!has) {
+        cv_text(ED_GRID_X + 32, gy + gh / 2 - 14, &FONT_T, "NO SHOTS OR LOOPS", C_GRAY);
+        cv_text(ED_GRID_X + 32, gy + gh / 2 + 2, &FONT_T, "PACKS: CHOPPAH.APP", C_DIM);
+        return;
+    }
+    for (rows = 0u, s = 0u; s < ED_SNDS; s++)
+        rows += has >> s & 1u;
+    for (s = 0; s < ED_SNDS; s++)
+        if (has >> s & 1u) {
+            char t[16] = "";
+            const char *nm = ed_snd_label(s);
+            ed_row_geo(gy, gh, rows - 1u - ed_rank(has, s), rows, &y, &h);
+            if (!nm[0])
+                ed_snd_name(s, t);
+            else
+                text_cat(t, nm);
+            t[7] = 0;
+            ed_micro_text(4, y + (h - 5) / 2, t, s == ed.sound ? C_WHITE : ed_row_ink(ed_snd_color(s)));
+        }
+    for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
+        const rc_ev_t *e = ed_at(p, i);
+        uint32_t end, b;
+        int32_t x0, x1, x2;
+        uint16_t c;
+        int u, sel = ed_event_edit() && (int32_t)i == ed.ev;
+        if (ed_lane(e) != EF_LAYER || ed_state(p, e) || ed_tail(p, e))
+            continue;
+        s = ed_snd(e);
+        u = ed_up(p, i);
+        end = u >= 0 ? ed_at(p, (uint32_t)u)->t + 1u : ed_is_loop(e) && e->a & 4u ? pat_ticks(p) : e->t + RC_TPS / 4u;
+        b = end;
+        if (s >= BRK_LY_LOOPS && lyS[s - BRK_LY_LOOPS].d)   /* (the ms it sounds, in ticks) */
+            b = e->t + lyS[s - BRK_LY_LOOPS].len * 10u / (lyS[s - BRK_LY_LOOPS].rate / 100u) * set.tempo_x10 / 1250u;
+        if (e->t >= lo + span || (end <= lo && b <= lo))
+            continue;
+        x0 = clamp(ed_x_at(e->t, lo, span), ED_GRID_X, ED_GRID_X + ED_GRID_W);
+        x1 = clamp(ed_x_at((int32_t)end, lo, span), x0 + 2, ED_GRID_X + ED_GRID_W);
+        x2 = clamp(ed_x_at((int32_t)b, lo, span), x1, ED_GRID_X + ED_GRID_W);
+        ed_row_geo(gy, gh, rows - 1u - ed_rank(has, s), rows, &y, &h);
+        c = sel && !ed_is_loop(e) ? C_WHITE : ed_snd_color(s);   /* (a loop picked: a white frame, it is wide) */
+        cv_rect(x1, y + h / 2, x2 - x1, 1, c);
+        if (end <= lo)
+            continue;
+        cv_rect(x0, y + 1, x1 - x0, h > 2 ? h - 1 : 1, c);
+        for (b = (e->t / ED_BAR_T + 1u) * ED_BAR_T; b < end; b += ED_BAR_T)
+            if (b > lo && b < lo + span)
+                cv_rect(ed_x_at((int32_t)b, lo, span), y + 1, 1, h - 1, rgb_mix(c, C_BLACK, 128u));
+        if (h >= FONT_XS.h + 1 && x1 - x0 >= text_w(&FONT_XS, ed_snd_label(s)) + 6)
+            cv_text(x0 + 3, y + (h - FONT_XS.h) / 2 + 1, &FONT_XS, ed_snd_label(s), C_BLACK);
+        if (sel && ed_is_loop(e) && h > 4) {
+            cv_frame(x0, y + 1, x1 - x0, h - 1, C_WHITE);
+            cv_frame(x0 + 1, y + 2, x1 - x0 - 2, h - 3, C_WHITE);
+        }
+    }
+}
 static int ed_overview_event(uint32_t p, const rc_ev_t *e, uint32_t *track, uint32_t *subrow, uint16_t *color)
 {
     uint32_t op = e->op & (uint8_t)~RC_FRESH, lane = ed_lane(e);
@@ -2407,7 +2623,11 @@ static int ed_overview_event(uint32_t p, const rc_ev_t *e, uint32_t *track, uint
         *track = lane;
         *subrow = 0u;                /* all FX pads share one overview event lane */
         *color = ed_pad_color(pad);
-    } else if (lane == EF_AUTO && op != RC_SHOT_UP && op != RC_CHROM_UP) {
+    } else if (lane == EF_LAYER && !ed_tail(p, e)) {
+        *track = lane;
+        *subrow = 0u;
+        *color = ed_snd_color(ed_snd(e));
+    } else if (lane == EF_AUTO) {
         *track = lane;
         *subrow = 0u;                /* automation parameters are labels, not permanent sub-lanes */
         *color = ed_auto_color(ed_auto_row(e));
@@ -2433,9 +2653,9 @@ static uint32_t ed_chain_rank(uint32_t pattern)
 }
 static void ed_draw_session_overview(const brk_status_t *st)
 {
-    static const uint8_t ORDER[3] = {EF_SLICES, EF_PADS, EF_AUTO};
-    uint8_t visible[EF_N] = {0u, 0u, 0u, 0u}, row_slot[EF_N] = {0u, 0u, 0u, 0u};
-    int32_t row_y[EF_N] = {0, 0, 0, 0}, row_h[EF_N] = {0, 0, 0, 0};
+    static const uint8_t ORDER[EF_N - 1] = {EF_SLICES, EF_PADS, EF_LAYER, EF_AUTO};
+    uint8_t visible[EF_N] = {0u}, row_slot[EF_N] = {0u};
+    int32_t row_y[EF_N] = {0}, row_h[EF_N] = {0};
     uint32_t p, i, track, subrow, shown = 0u, k, first, count, end, p0, p1;
     int32_t body_y = ED_TRACK_TOP + ED_OV_HEAD, body_h = ED_TRACK_BOTTOM - body_y;
     ed_overview_window(&first, &count);
@@ -2456,7 +2676,7 @@ static void ed_draw_session_overview(const brk_status_t *st)
                 visible[track] = 1u;
         }
     }
-    for (k = 0; k < 3u; k++)
+    for (k = 0; k < EF_N - 1u; k++)
         if (visible[ORDER[k]])
             row_slot[ORDER[k]] = (uint8_t)shown++;
 
@@ -2528,7 +2748,7 @@ static void ed_draw_session_overview(const brk_status_t *st)
     } else {
         int32_t gap = shown > 1u ? ED_OV_GAP : 0;
         int32_t rows_h = body_h - (int32_t)(shown - 1u) * gap;
-        for (k = 0; k < 3u; k++) {
+        for (k = 0; k < EF_N - 1u; k++) {
             const char *name;
             uint16_t color;
             uint32_t lane = ORDER[k];
@@ -2554,7 +2774,7 @@ static void ed_draw_session_overview(const brk_status_t *st)
                 uint32_t tick = p * RC_BARS_MAX * ED_BAR_T + ed_at(p, i)->t;
                 uint32_t bar = tick / ED_BAR_T;
                 uint16_t color;
-                int32_t px, py, ih;
+                int32_t px, py, ih, iw;
                 uint32_t rows;
                 if (ed_at(p, i)->t >= pat_ticks(p) || bar < first || bar >= end ||
                     !ed_overview_event(p, ed_at(p, i), &track, &subrow, &color) || !visible[track])
@@ -2568,7 +2788,14 @@ static void ed_draw_session_overview(const brk_status_t *st)
                                           (count * ED_BAR_T));
                 if (px >= ED_OV_X + ED_OV_W)
                     px = ED_OV_X + ED_OV_W - 1;
-                cv_rect(px, py, 2, 2, ed.ask.kind && ed_asked(p, ed_at(p, i)) ? C_WHITE : color);
+                iw = 2;
+                if (track == EF_LAYER && ed_is_loop(ed_at(p, i))) {   /* (a loop: as long as it is on) */
+                    int u = ed_up(p, i);
+                    if (u >= 0)
+                        iw = clamp((int32_t)((uint32_t)(ed_at(p, (uint32_t)u)->t - ed_at(p, i)->t) * (uint32_t)ED_OV_W /
+                                             (count * ED_BAR_T)), 2, ED_OV_X + ED_OV_W - px);
+                }
+                cv_rect(px, py, iw, 2, ed.ask.kind && ed_asked(p, ed_at(p, i)) ? C_WHITE : color);
             }
         }
     }
@@ -2599,7 +2826,7 @@ static void ed_draw_rec_card(int32_t y, int32_t h)
         cv_text(X[i] + 4, y + Y[i] + 2, &FONT_XS, ED_REC_K[i], C_DIM);
         cv_text(X[i] + 4, y + Y[i] + 13, &FONT_T, value, C_WHITE);
     }
-    cv_text(8, y + h - 10, &FONT_XS, set.rec_mode == RM_NEW ? "REC, THEN PLAY OR MIDI START" : "REC OVERDUBS WHILE PLAYING", C_GRAY);
+    cv_text(8, y + h - 14, &FONT_XS, set.rec_mode == RM_NEW ? "REC, THEN PLAY OR MIDI START" : "REC OVERDUBS WHILE PLAYING", C_GRAY);
 }
 static void ed_draw_body(const brk_status_t *st, uint32_t p, uint32_t track)
 {
@@ -2613,6 +2840,8 @@ static void ed_draw_body(const brk_status_t *st, uint32_t p, uint32_t track)
         ed_draw_pads(p, gy, gh, lo, span);
     else if (track == EF_SLICES)
         ed_draw_slices(p, gy, gh, lo, span);
+    else if (track == EF_LAYER)
+        ed_draw_layer(p, gy, gh, lo, span);
     else
         ed_draw_auto(p, gy, gh, lo, span);
     if (!(ed.lvl == ED_SESSION && ed.recit))
@@ -2719,14 +2948,14 @@ static void draw_edit(const brk_status_t *st)
         cv_blit(0, top[b]);
     }
 }
-static int ed_keys(void) { return ui.page == PG_EDIT && !rc.on && !ui.rec && ed.road < 2u; }   /* the white keys edit (recording:
+static int ed_keys(void) { return ui.page == PG_SEQ && !rc.on && !ui.rec && ed.road < 2u; }   /* the white keys edit (recording:
                                           * they play, as everywhere) */
-static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow the playhead (SESSION, PATTERN) */
+static void ed_frame(const brk_status_t *st)   /* every frame on SEQ: follow the playhead (SESSION, PATTERN) */
 {
     static uint32_t drawn_at, perf_drawn_at;
     int run = rp.run != 0u;
     uint32_t now = plat_ms();
-    int session = ui.page == PG_EDIT && ed.lvl == ED_SESSION && !ed.recit;
+    int session = ui.page == PG_SEQ && ed.lvl == ED_SESSION && !ed.recit;
     if (ed.perf_ready && ed.press_key >= 0 && !(ui.keys & 1u << WK[(uint32_t)ed.press_key]))
         ed_press_end();                  /* (let go on another page, or while recording) */
     if (ed_keys() && ed.press_key >= 0 && !ed.press_long && now - ed.press_at >= 300u)
@@ -2748,7 +2977,7 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
         brk_fx_set_wet_override_ctx(ch_fx, -1.0f);
         ed.fx_applied = 0u;
     }
-    if (ui.page != PG_EDIT) {
+    if (ui.page != PG_SEQ) {
         if (ed_asking())
             ed_ask_off();                /* (another page came up by itself) */
         return;
@@ -2851,7 +3080,7 @@ static uint32_t ed_lit(uint32_t *dim)
     *dim = d & ~m;
     return m;
 }
-/* SEL + REC on EDIT: a punch on what is framed (SESSION: the pattern; else the bar), or off (ui/rec.c rc_punch) */
+/* SEL + REC on SEQ: a punch on what is framed (SESSION: the pattern; else the bar), or off (ui/rec.c rc_punch) */
 static void ed_punch(void)
 {
     uint32_t p = ed.pat;

@@ -28,9 +28,11 @@ static uint8_t rc_fold[RC_WORDS] PLAT_POOL;   /* an overdub: each settings word'
                                           * the RAM went to Bluetooth's central (linking two CHOPPAHs) */
 enum { RS_BOTH, RS_PANEL, RS_MIDI, RS_N };            /* REC's SOURCE (set.rec_src) */
 enum { RM_NEW, RM_MERGE, RM_REPLACE, RM_N };          /* REC's MODE (set.rec_mode) */
-enum { RL_NONE, RL_HITS, RL_PADS, RL_LAYER, RL_MOVES }; /* the lanes (EDIT's EF_*: ui/edit.c holds them equal) */
+enum { RL_NONE, RL_HITS, RL_PADS, RL_LAYER, RL_MOVES }; /* the lanes */
 #define RL_ALL 0u                        /* set.rec_lanes: every lane, */
-#define RL_FOCUS 1u                      /* EDIT's lane in focus, or RL_FOCUS + RL_HITS .. RL_MOVES: that one */
+#define RL_FOCUS 1u                      /* SEQ's lane in focus, or RL_FOCUS + RL_HITS .. RL_MOVES: that one */
+#define RC_PLACED 0x20u                  /* in a loop's on or off (RC_LOOP's a): put in on SEQ, not a tap recorded. It is
+                                          * on from its on to its off and no longer, whatever pattern comes next */
 #define RC_FRESH 0x40u                   /* an overdub's event put in ahead of the playback: not played this pass
                                           * (the playback clears it as it passes) */
 static struct {
@@ -43,7 +45,7 @@ static struct {
     uint8_t dub;                         /* rc.on is an overdub (MERGE, REPLACE) into what plays, not a new take */
     uint8_t lanes;                       /* bit RL_*: the lanes recorded */
     uint8_t count;                       /* the count-in is counting (the take or the overdub begins at rp.t0) */
-    uint8_t punch;                       /* a punch armed (SEL + REC on EDIT): pattern punch_p, its ticks [lo, hi) */
+    uint8_t punch;                       /* a punch armed (SEL + REC on SEQ): pattern punch_p, its ticks [lo, hi) */
     uint8_t punch_p;
     uint16_t punch_lo, punch_hi;
     uint16_t dub_k;                      /* an overdub: where its last event went (a setting's value slots follow) */
@@ -56,6 +58,9 @@ static struct {
     uint8_t aside;                       /* the user's settings are in rc_shadow (back at STOP) */
     uint8_t take;                        /* the take whose STATE is in force (its first pattern), RC_SELF none */
     uint32_t t0;                         /* the pattern's start, in ticks of the transport */
+    uint8_t loops, loff, loff_n;         /* bit a loop: on by the playback (RC_PLACED), its off waiting since loff_at, and
+                                          * loff_n passes */
+    int32_t loff_at;
     int32_t last;                        /* the transport's tick when last looked */
     uint16_t i;                          /* the next event (of the pattern's) */
     uint16_t keys, pads, shots, chromatic; /* held by the playback */
@@ -165,7 +170,7 @@ static void rc_remove(uint32_t p, uint32_t at, uint32_t n)   /* n events from in
 static void rc_end(void);
 static uint32_t rc_slot_for(uint32_t p, uint32_t t);
 static uint32_t rc_len(const rc_ev_t *e);
-static uint32_t ed_focus_mask(void);     /* (ui/edit.c: the lanes EDIT has in focus, bits RL_*) */
+static uint32_t ed_focus_mask(void);     /* (ui/edit.c: the lanes SEQ has in focus, bits RL_*) */
 static uint32_t rc_lane_of(uint32_t op)  /* the lane an event records into (an up: its down's) */
 {
     switch (op) {
@@ -183,9 +188,9 @@ static uint32_t rc_lanes_now(void)       /* REC's LANES, as bits RL_* */
         return 0x1Eu;
     if (l == RL_FOCUS)
         return ed_focus_mask();
-    if (l == RL_FOCUS + RL_LAYER)    /* the editor's AUTOMATION track combines layer and setting moves */
-        return (1u << RL_LAYER) | (1u << RL_MOVES);
-    return 1u << (l - RL_FOCUS);     /* 5 remains readable as the legacy MOVES-only recording choice */
+    if (l >= RL_FOCUS + RL_LAYER)        /* (AUTOMATION kept its number, 4, when SHOTS / LOOPS left it: 5) */
+        l = RL_FOCUS + RL_LAYER + RL_FOCUS + RL_MOVES - l;
+    return 1u << (l - RL_FOCUS);
 }
 static int rc_src_ok(void)               /* REC's SOURCE takes what is played now (the panel's, or MIDI's) */
 {
@@ -443,7 +448,8 @@ static int rc_replacing(uint32_t p, const rc_ev_t *e)
     uint32_t op = e->op, a = e->a;
     if (!rc.on || !rc.dub || !(rc.lanes >> 7) || !(rc.lanes >> rc_lane_of(op) & 1u))
         return 0;
-    if ((pats.p[p].flags & PF_TAKE) && !e->t && (op >= RC_SET8 || op == RC_PFX || op == RC_HALF || op == RC_LOOP))
+    if ((pats.p[p].flags & PF_TAKE) && !e->t && (op >= RC_SET8 || op == RC_PFX || op == RC_HALF ||
+                                                    (op == RC_LOOP && !(a & RC_PLACED))))
         return 0;
     switch (op) {
     case RC_KEY_UP: return !(rp.keys >> (a & 15u) & 1u);
@@ -514,6 +520,32 @@ static void rc_jog(int32_t d) { brk_jog_ctx(ch_engine, d); rc_put(RC_JOG, (uint3
 static void rc_role(uint32_t r) { brk_role_hit_ctx(ch_engine, r); rc_put(RC_ROLE, r); }
 
 /* --- playing back --- */
+/* the loops put in on SEQ (RC_PLACED): an off waits a few ticks, then three passes (the pattern turns on one, its first
+ * events play on the next), so that the same loop on again right after it (its next
+ * block, the pattern's next round) runs on without a gap */
+static void rp_loop_off(uint32_t m)
+{
+    rp.loops &= (uint8_t)~m;
+    rp.loff |= (uint8_t)m;
+    rp.loff_at = rp.last;
+    rp.loff_n = 0u;
+}
+static void rp_loops_go(void) { if (rp.loops) rp_loop_off(rp.loops); }
+#ifdef PLAT_HOST
+static int rp_offs;                      /* (how many there were: expect ly_offs, a loop's seam has none) */
+#endif
+static void rp_loops_off(void)           /* the offs waiting, done */
+{
+    uint32_t i;
+    for (i = 0; i < BRK_LY_LOOPS; i++)
+        if (rp.loff >> i & 1u) {
+            brk_ly_want_ctx(ch_engine, i, 0, LYQ_NOW);
+#ifdef PLAT_HOST
+            rp_offs++;
+#endif
+        }
+    rp.loff = 0u;
+}
 static void rp_release(void)             /* what the playback holds, let go */
 {
     uint32_t i;
@@ -529,6 +561,7 @@ static void rp_release(void)             /* what the playback holds, let go */
         if (rp.pads >> i & 1u)
             brk_pad_ctx(ch_engine, (int)i, 0);
     rp.keys = rp.pads = rp.shots = rp.chromatic = 0u;
+    rp_loops_go();
 }
 static int rc_hit_slot(uint32_t op, uint32_t a)   /* the QUANT's slot of a hit (down or up), -1 not a hit */
 {
@@ -647,7 +680,18 @@ static void rp_fire(const rc_ev_t *e)
     case RC_SHOT_UP: brk_ly_hit_ctx(ch_engine, a & 15u, 0); rp.shots &= (uint16_t)~b; break;
     case RC_CHROM_DN: { uint32_t sh = a & 15u, k = a >> 4 & 15u; uint8_t note = (uint8_t)((ly_shex[sh].root + k) & 127u); brk_ly_note_ctx(ch_engine, sh, note, 1); rp.chromatic_shot[k] = (uint8_t)sh; rp.chromatic_note[k] = note; rp.chromatic |= (uint16_t)(1u << k); break; }
     case RC_CHROM_UP: { uint32_t k = a >> 4 & 15u; if (rp.chromatic & (uint16_t)(1u << k)) brk_ly_note_ctx(ch_engine, rp.chromatic_shot[k], rp.chromatic_note[k], 0); rp.chromatic &= (uint16_t)~(1u << k); break; }
-    case RC_LOOP: brk_ly_want_ctx(ch_engine, a & 3u, (int)(a >> 2 & 1u), a >> 3 & 3u); break;
+    case RC_LOOP:
+        b = 1u << (a & 3u);
+        if (a & RC_PLACED && !(a & 4u)) {
+            rp_loop_off(b);
+            break;
+        }
+        if (a & RC_PLACED)
+            rp.loops |= (uint8_t)b;
+        if (a & 4u)
+            rp.loff &= (uint8_t)~b;
+        brk_ly_want_ctx(ch_engine, a & 3u, (int)(a >> 2 & 1u), a >> 3 & 3u);
+        break;
     case RC_HALF: brk_half_ctx(ch_engine, (int)a - 1); break;
     case RC_JOG: brk_jog_ctx(ch_engine, (int8_t)a); break;
     case RC_MC1: case RC_MC2: break;     /* (MATHCORE's launches until 6 Dec 2026: old takes play on without them) */
@@ -743,8 +787,8 @@ static void rp_begin(uint32_t p, int fresh)   /* pattern p from its start; fresh
         rp_state(p);
     }
 }
-/* the pattern begun from tick t on, not its top (EDIT's nudges): the knob moves before it as they
- * would be there, the hits before it passed over */
+/* the pattern begun from tick t on, not its top (SEQ's nudges): the knob moves and the loops put in
+ * before it as they would be there, the hits before it passed over */
 static void rp_seek(uint32_t p, uint32_t t)
 {
     const pat_t *q = &pats.p[p % NPAT];
@@ -752,7 +796,7 @@ static void rp_seek(uint32_t p, uint32_t t)
         return;
     while (rp.i < q->n && rc_ev[q->first + rp.i].t < t) {
         const rc_ev_t *e = &rc_ev[q->first + rp.i];
-        if (e->op >= RC_SET8)
+        if (e->op >= RC_SET8 || (e->op == RC_LOOP && e->a & RC_PLACED))
             rp_fire(e);
         rp.i = (uint16_t)(rp.i + rc_len(e));
     }
@@ -799,6 +843,7 @@ static void rc_leave(void)               /* the patterns stop (STOP, or PLAY mod
     rc_end();
     rc_unmark(set.pattern);
     rp_give_back();
+    rp_loops_off();
     if (rc.back < NPAT) {                /* (a take just recorded: PLAY plays it from its start) */
         set.pattern = rc.back;
         pat_next = -1;
@@ -837,7 +882,7 @@ static void play_mode_turn(void)
         app_say("SONG MODE", now >= 0 ? "AT THE NEXT BAR" : "PATTERNS");
     }
     if (!rp.join)
-        pat_apply();                     /* (its drum lanes: in with SONG, out with PLAY) */
+        pat_apply();
     set_dirty = 1u;
     ui.redraw |= RG_ALL;
     foot_dirty = 1u;
@@ -887,14 +932,14 @@ static void rc_poll(void)
         } else if (ui.rec && set.rec_mode == RM_NEW)
             rc_begin(set.pattern % NPAT);
         else {
-            uint32_t from = ed_loop_begin(base);   /* (a key held on EDIT: its part) */
+            uint32_t from = ed_loop_begin(base);   /* (a key held on SEQ: its part) */
             rp_begin(set.pattern % NPAT, !(fresh && rp.pre));
             rp_seek(set.pattern, from);
             if (ui.rec)
                 rc_start(1);
         }
         rp.pre = 0u;
-        if (rp.join) {                   /* (its drum lanes with it) */
+        if (rp.join) {
             rp.join = 0u;
             pat_apply();
             ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
@@ -950,7 +995,9 @@ static void rc_poll(void)
             rp.i = (uint16_t)(rp.i + rc_len(e));
         }
     rp_settle();
-    if (now - (int32_t)rp.t0 >= (int32_t)pat_ticks(set.pattern)) {   /* EDIT's ORDER, in the blank bars after it */
+    if (rp.loff && (uint32_t)(now - rp.loff_at) > 3u && ++rp.loff_n > 3u)
+        rp_loops_off();
+    if (now - (int32_t)rp.t0 >= (int32_t)pat_ticks(set.pattern)) {   /* SEQ's ORDER, in the blank bars after it */
         if (rc.on || ui.rec) {           /* recording: round into the pattern, in step */
             uint32_t t = (uint32_t)(now - (int32_t)rp.t0);
             if (t >= 2u * pat_ticks(set.pattern) || seg_at >= pat_ticks(set.pattern)) {
@@ -989,6 +1036,7 @@ static void rc_poll(void)
         if (seg_at >= segment && !ed_looping()) {   /* its end: the next pattern or loop segment */
             uint32_t cur = set.pattern % NPAT, nx;
             int chained;
+            rp_loops_go();               /* (one whose off lies past the bars played) */
             rp.t0 += segment;
             seg_at = (uint32_t)(now - (int32_t)rp.t0);
             rc_unmark(cur);
@@ -1116,7 +1164,7 @@ static void rc_rec_button(void)
                                             : "AT THE NEXT PATTERN") : "OFF");
     ui.redraw |= RG_HEAD;
 }
-/* SEL + REC on EDIT: a punch on what is framed (a pattern, a bar), or off; playing back, it records there only, in at
+/* SEL + REC on SEQ: a punch on what is framed (a pattern, a bar), or off; playing back, it records there only, in at
  * its start, out at its end (REC's MODE: MERGE adds, else it replaces) */
 static void rc_punch(uint32_t p, uint32_t lo, uint32_t hi)
 {
@@ -1163,36 +1211,6 @@ static int rc_store(void)
     return plat_store_save(OBJ_PAT, &pats, sizeof pats);
 }
 
-/* --- the SEQ page on a recording (docs/PRD.md 8.4): HITS 1-16 / 17-32 (the pattern's first two bars) show the slice
- * keys recorded on each 16th, the white keys pick one (K1 its slice, or a new hit there; K2 moves it; K3 QUANT; K4
- * left: away); the drum lanes as they were. (TAKE, the whole pattern, is EDIT's: ui/edit.c) */
-static uint32_t seq_abs(uint32_t i)      /* a white key's 16th in the pattern (HITS, the view's bars) */
-{
-    return (ui.seq_lane == SL_BREAK2 ? 16u : 0u) + (i & 15u);
-}
-static int rc_hit_at(uint32_t p, uint32_t step)   /* the first key hit recorded on that 16th (its index), -1 none */
-{
-    const pat_t *q = &pats.p[p % NPAT];
-    uint32_t i;
-    int32_t c = (int32_t)(step * RC_TPS);
-    for (i = 0; i < q->n; i += rc_len(&rc_ev[q->first + i])) {
-        const rc_ev_t *e = &rc_ev[q->first + i];
-        if (e->op == RC_KEY_DN && (int32_t)e->t >= c - (int32_t)RC_TPS / 2 && (int32_t)e->t < c + (int32_t)RC_TPS / 2)
-            return (int)i;
-    }
-    return -1;
-}
-static int rc_up_of(uint32_t p, uint32_t i)   /* the release that goes with the key hit at i, -1 none */
-{
-    const pat_t *q = &pats.p[p % NPAT];
-    uint32_t k, s = rc_ev[q->first + i].a & 15u;   /* (a down's a: its velocity above the slice) */
-    for (k = i + 1u; k < q->n; k += rc_len(&rc_ev[q->first + k]))
-        if (rc_ev[q->first + k].op == RC_KEY_UP && (rc_ev[q->first + k].a & 15u) == s)
-            return (int)k;
-        else if (rc_ev[q->first + k].op == RC_KEY_DN && (rc_ev[q->first + k].a & 15u) == s)
-            break;
-    return -1;
-}
 static uint32_t rc_slot_for(uint32_t p, uint32_t t)   /* where an event at tick t goes in pattern p (after its equals) */
 {
     const pat_t *q = &pats.p[p % NPAT];
@@ -1202,273 +1220,16 @@ static uint32_t rc_slot_for(uint32_t p, uint32_t t)   /* where an event at tick 
             break;
     return i;
 }
-static int rc_move_hit(uint32_t p, uint32_t i, int32_t dt, int32_t slice)   /* hit i moved dt ticks, or to slice
-                                          * (-1: as it is); its release with it. -> its new index */
-{
-    rc_ev_t dn = rc_ev[pats.p[p].first + i], up;
-    int u = rc_up_of(p, i);
-    int32_t len = RC_TPS - 10, lim = (int32_t)pat_ticks(p) - 1, t;
-    if (u >= 0) {
-        up = rc_ev[pats.p[p].first + (uint32_t)u];
-        len = (int32_t)up.t - (int32_t)dn.t;
-        rc_remove(p, (uint32_t)u, 1u);
-    }
-    rc_remove(p, i, 1u);
-    t = clamp((int32_t)dn.t + dt, 0, lim);
-    dn.t = (uint16_t)t;
-    if (slice >= 0)
-        dn.a = (uint8_t)((dn.a & 0xF0u) | ((uint32_t)slice & 15u));
-    up.t = (uint16_t)clamp(t + len, t, lim);
-    up.op = RC_KEY_UP;
-    up.a = (uint8_t)(dn.a & 15u);
-    i = rc_slot_for(p, dn.t);
-    (void)rc_insert(p, i, dn);
-    (void)rc_insert(p, rc_slot_for(p, up.t), up);
-    return (int)i;
-}
-static void rc_drop_hit(uint32_t p, uint32_t i)   /* hit i and its release, away */
-{
-    int u = rc_up_of(p, i);
-    if (u >= 0)
-        rc_remove(p, (uint32_t)u, 1u);
-    rc_remove(p, i, 1u);
-}
-
-static void seq_value(int i, char *t)
-{
-    const pat_t *q = pat_now();
-    t[0] = 0;
-    if (seq_drum()) {                    /* a drum lane: FILL (its hits), ROTATE, CLEAR / 4X4, COPY (from) */
-        uint32_t m = q->lane[ui.seq_lane - SL_KICK], n = 0u;
-        while (m) {
-            n += m & 1u;
-            m >>= 1;
-        }
-        if (i == 0) {
-            int_text((int32_t)n, t);
-            text_cat(t, " HITS");
-        } else if (i == 1)
-            text_cat(t, "< >");
-        else if (i == 2)
-            text_cat(t, "L CLR R 4X4");
-        else {
-            text_cat(t, "FROM P");
-            int_text((int32_t)((set.pattern + NPAT - 1u) % NPAT) + 1, t + 6);
-        }
-        return;
-    }
-    {                                    /* HITS: the 16th picked */
-        int h = rc_hit_at(set.pattern, ui.seq_step);
-        if (i == 0) {
-            if (h < 0)
-                text_cat(t, "NONE");
-            else
-                int_text((int32_t)(rc_ev[q->first + (uint32_t)h].a & 15u) + 1, t);
-        } else if (i == 1) {
-            if (h < 0)
-                text_cat(t, "-");
-            else
-                signed_tenths(((float)rc_ev[q->first + (uint32_t)h].t - (float)(ui.seq_step * RC_TPS)) *
-                              (10.0f / (float)RC_TPS), "%", t);
-        } else if (i == 2) {
-            int_text(q->quant, t);
-            text_cat(t, "%");
-        } else
-            text_cat(t, h < 0 ? "-" : "L AWAY");
-    }
-}
-/* SEQ heard as you edit it (issue #109): stopped, the hit picked or turned sounds, its slice at its velocity, and a
- * drum step put on its role's slice (the Slice Map's, as the lane plays it). Playing, the pattern is the sound: nothing
- * extra. Straight to the engine, never through rc_*: an audition is not recorded. */
-static void seq_hear_hit(void)
-{
-    int h = rc_hit_at(set.pattern, ui.seq_step);
-    uint32_t a;
-    if (h < 0 || playing_now())
-        return;
-    a = rc_ev[pat_now()->first + (uint32_t)h].a;   /* (a down's a: the slice, 16 - velocity above it) */
-    brk_key_vel_ctx(ch_engine, (int)(a & 15u), 1, 16u - (a >> 4 & 15u));
-    brk_key_ctx(ch_engine, (int)(a & 15u), 0);          /* (stopped: the slice to its end) */
-}
-static void seq_hear_drum(uint32_t l)
-{
-    static const uint8_t ROLE[NLANES] = {ROLE_KICK, ROLE_SNARE, ROLE_HAT};
-    if (l < NLANES && !playing_now())
-        brk_role_hit_ctx(ch_engine, ROLE[l]);
-}
-static void seq_key(uint32_t i)          /* a white key on SEQ: the 16th to edit, or a drum step on and off */
-{
-    char t[16];
-    if (seq_drum()) {
-        uint32_t l = ui.seq_lane - SL_KICK;
-        lane_toggle(l, i);
-        if (pat_now()->lane[l] >> i & 1u)   /* (put on: heard; taken off: quiet) */
-            seq_hear_drum(l);
-        return;
-    }
-    ui.seq_step = (uint8_t)seq_abs(i);
-    seq_value(0, t);
-    say_int("STEP", (int32_t)ui.seq_step + 1, "");
-    app_say(ui.msg[0], t);
-    seq_hear_hit();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
-}
-static void seq_turn(int i, int32_t d)
+static void pat_clear(void)              /* SEL + REC anywhere but on SEQ: the whole pattern, its recording */
 {
     uint32_t p = set.pattern % NPAT;
-    pat_t *q = &pats.p[p];
-    char t[16];
-    static const char *const NM_HITS[4] = {"SLICE", "NUDGE", "QUANT", "DELETE"};
-    if (seq_drum()) {
-        lane_knob(i, d);
-        return;
-    }
-    if (rc.on) {
-        app_warn("SEQ", "RECORDING: EDIT AFTER");
-        return;
-    }
-    if (i == 2) {                        /* QUANT, 5 % a detent */
-        q->quant = (uint8_t)clamp((int32_t)q->quant + 5 * d, 0, 100);
-        set_dirty = 1u;
-    } else {                             /* HITS: the 16th picked */
-        int h = rc_hit_at(p, ui.seq_step);
-        if (i == 0) {                    /* SLICE: another, past 1 away; none there: a new hit of a 16th */
-            if (h >= 0) {
-                int32_t s = (int32_t)(rc_ev[q->first + (uint32_t)h].a & 15u) + d;   /* (its velocity kept) */
-                if (s < 0)
-                    rc_drop_hit(p, (uint32_t)h);
-                else
-                    (void)rc_move_hit(p, (uint32_t)h, 0, clamp(s, 0, 15));
-            } else if (d > 0) {
-                rc_ev_t dn, up;
-                if (!q->bars) {
-                    rc_cut(p);
-                    q->bars = (uint8_t)rc_break_bars();
-                }
-                dn.t = (uint16_t)(ui.seq_step * RC_TPS);
-                dn.op = RC_KEY_DN;
-                dn.a = (uint8_t)clamp(d - 1, 0, 15);
-                up.t = (uint16_t)(dn.t + RC_TPS - 10u);
-                up.op = RC_KEY_UP;
-                up.a = dn.a;
-                if (!rc_insert(p, rc_slot_for(p, dn.t), dn) || !rc_insert(p, rc_slot_for(p, up.t), up))
-                    app_warn("SEQ", "RECORDING FULL");
-            }
-        } else if (i == 1 && h >= 0)     /* NUDGE: a 12th of a 16th a detent */
-            (void)rc_move_hit(p, (uint32_t)h, d * (int32_t)(RC_TPS / 12u), -1);
-        else if (i == 3 && h >= 0 && d < 0)   /* DELETE (turned left) */
-            rc_drop_hit(p, (uint32_t)h);
-        set_dirty = 1u;
-    }
-    seq_value(i, t);
-    app_say(NM_HITS[i], t);
-    if (i < 2)                           /* SLICE, NUDGE: the hit as it is now (gone: quiet) */
-        seq_hear_hit();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
-}
-static void seq_clear(int lane_only)     /* SEL + REC: on SEQ the lane (HITS: the key hits), else the whole pattern */
-{
-    uint32_t p = set.pattern % NPAT, i;
-    pat_t *q = &pats.p[p];
     if (rc.on)
         rc_end();
-    if (lane_only && seq_drum()) {
-        undo_mark(UNDO_CLEAR);
-        q->lane[ui.seq_lane - SL_KICK] = 0u;
-    } else if (lane_only && ui.seq_lane < SL_KICK) {
-        for (i = 0; i < q->n;) {         /* the key hits, the rest of the recording kept */
-            if (rc_ev[q->first + i].op == RC_KEY_DN || rc_ev[q->first + i].op == RC_KEY_UP)
-                rc_remove(p, i, 1u);
-            else
-                i += rc_len(&rc_ev[q->first + i]);
-        }
-    } else {                             /* the pattern: its recording, its lanes */
-        undo_mark(UNDO_CLEAR);
-        rc_cut(p);
-        pat_blank(q);                    /* (lane_only is never here: SEQ's lanes are all above) */
-        if (set.pattern % NPAT == p)
-            rp.on = 0u;
-    }
+    rc_cut(p);
+    pat_blank(&pats.p[p]);
+    rp.on = 0u;
     pat_apply();
     set_dirty = 1u;
-    app_say("CLEARED", lane_only ? SEQ_LANE_NAME[ui.seq_lane] : "PATTERN");
+    app_say("CLEARED", "PATTERN");
     ui.redraw |= RG_BLOCKS | RG_FOOT;
-}
-static uint32_t keys_lit(const brk_status_t *st)   /* the white keys' lights on a lane's page (TAP: the beat) */
-{
-    uint32_t m = 0u, l = seq_drum() ? ui.seq_lane - SL_KICK : NLANES, i;
-    int32_t now = rc_tick(st) - (int32_t)rp.t0;
-    if (ui.page == PG_TAP)
-        return st->playing && st->bar16 >= 0 && !(st->bar16 & 3) ? 0xFFFFu : 0u;
-    if (l < NLANES) {
-        m = pat_now()->lane[l];
-        if (st->playing && st->bar16 >= 0)
-            m ^= 1u << st->bar16;
-        return m;
-    }
-    for (i = 0; i < 16u; i++)            /* HITS: the 16ths with a hit, the one playing toggled */
-        if (rc_hit_at(set.pattern, seq_abs(i)) >= 0)
-            m |= 1u << i;
-    if (now >= 0 && (uint32_t)now / RC_TPS >= seq_abs(0) && (uint32_t)now / RC_TPS < seq_abs(0) + 16u)
-        m ^= 1u << ((uint32_t)now / RC_TPS - seq_abs(0));
-    return m;
-}
-
-/* the SEQ page: HITS (a bar's 16ths, each the slice of its hit, the other events marks under it), or a drum lane;
- * then the lanes */
-static void draw_seq(const brk_status_t *st)
-{
-    const pat_t *q = pat_now();
-    uint32_t i;
-    int32_t now = rp.run ? rc_tick(st) - (int32_t)rp.t0 : -1;
-    char t[32];
-    cv_begin(240, 52, C_BLACK);
-    t[0] = 'P';
-    int_text((int32_t)set.pattern + 1, t + 1);
-    text_cat(t, pat_next >= 0 ? " >" : "  ");
-    text_cat(t, SEQ_LANE_NAME[ui.seq_lane % NSEQL]);
-    if (ui.seq_lane < SL_KICK) {
-        text_cat(t, " BAR ");
-        int_text((int32_t)seq_abs(0) / 16 + 1, t + text_len(t));
-    }
-    cv_text(6, 0, &FONT_XS, t, C_GRAY);
-    if (rc.on || ui.rec)
-        cv_text(234 - text_w(&FONT_XS, "REC"), 0, &FONT_XS, "REC", rc.on ? th_warn : C_AMB);
-    else if (rp.on)
-        cv_text(234 - text_w(&FONT_XS, "PLAYS"), 0, &FONT_XS, "PLAYS", C_HI);
-    else if (set.play_mode == PM_PLAY)   /* (the pattern isn't heard: it can still be edited) */
-        cv_text(234 - text_w(&FONT_XS, "SONG MODE ONLY"), 0, &FONT_XS, "SONG MODE ONLY", C_AMB);
-    if (ui.seq_lane < SL_KICK)           /* HITS */
-        for (i = 0; i < 16u; i++) {
-            uint32_t k = seq_abs(i), m = 0u, j;
-            int h = rc_hit_at(set.pattern, k);
-            int32_t x = 1 + (int32_t)i * 15;
-            int on = now >= 0 && (uint32_t)now / RC_TPS == k, sel = k == ui.seq_step;
-            cv_rect(x, 16, 13, 32, sel ? C_WHITE : on ? C_BLOCK_HI : (i & 3u) ? C_BLOCK : C_LINE);
-            if (sel)
-                cv_rect(x + 1, 17, 11, 30, on ? C_BLOCK_HI : C_BLOCK);
-            t[0] = 0;
-            if (h >= 0)
-                int_text((int32_t)(rc_ev[q->first + (uint32_t)h].a & 15u) + 1, t);
-            else
-                text_cat(t, "-");
-            cv_text(x + (13 - text_w(&FONT_XS, t)) / 2, 22, &FONT_XS, t, on ? C_BLACK : h >= 0 ? C_HI : C_GRAY);
-            for (j = 0; j < q->n; j += rc_len(&rc_ev[q->first + j])) {   /* the 16th's other events: marks */
-                const rc_ev_t *e = &rc_ev[q->first + j];
-                if (e->t / RC_TPS != k || e->op == RC_KEY_DN || e->op == RC_KEY_UP || e->op == RC_CONT ||
-                    (!e->t && (q->flags & PF_TAKE)))   /* (the take's STATE: not played, the FM-1 as it was) */
-                    continue;
-                m |= e->op >= RC_SET8 ? 4u : e->op == RC_PAD_DN || e->op == RC_PFX ? 1u : 2u;
-            }
-            if (m & 1u)
-                cv_rect(x + 2, 42, 3, 2, on ? C_BLACK : th_warn);
-            if (m & 2u)
-                cv_rect(x + 5, 42, 3, 2, on ? C_BLACK : C_WHITE);
-            if (m & 4u)
-                cv_rect(x + 8, 42, 3, 2, on ? C_BLACK : C_GRAY);
-        }
-    else
-        cv_text(6, 22, &FONT_XS, "THE KEYS: THIS LANE'S STEPS", C_DIM);
-    cv_blit(0, 88);
-    draw_lanes(st, seq_drum() ? ui.seq_lane - SL_KICK : NLANES);
 }

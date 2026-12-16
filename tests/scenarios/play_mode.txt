@@ -1,4 +1,4 @@
-# CHOPPAH: SEL + PLAY, SONG or PLAY (docs/PRD.md R-10). SONG: the patterns, EDIT's session and the recorder, as ever. PLAY:
+# CHOPPAH: SEL + PLAY, SONG or PLAY (docs/PRD.md R-10). SONG: the patterns, SEQ's session and the recorder, as ever. PLAY:
 # the break and your hands: no pattern turns, no recording sounds, REC is refused. 160 BPM: a bar is 1.5 s.
 # play_mode 0 SONG, 1 PLAY; song_run: the patterns' clock runs; play_bar: where the pattern is, -1 not playing.
 wait 2600
@@ -55,14 +55,14 @@ tap REC
 release SEL
 wait 50
 expect pat_bars 2
-tap EDIT
+tap SEQ
 wait 50
 press SEL
 tap REC
 release SEL
 wait 50
 expect rec_punch 0
-# EDIT is there to edit; its playhead stands still, its keys launch nothing, a nudge is refused
+# SEQ is there to edit; its playhead stands still, its keys launch nothing, a nudge is refused
 wait 2500
 expect play_bar -1
 shot pm_edit.png
@@ -145,10 +145,6 @@ release SEL
 wait 100
 expect play_mode 1
 expect playing 0
-# SEQ says its patterns are SONG's
-tap SEQ
-wait 100
-shot pm_seq.png
 # kept by SAVE
 tap SAVE
 wait 300

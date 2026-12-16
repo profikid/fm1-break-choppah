@@ -9,6 +9,7 @@
 # Not from the scenarios (left alone): screen-demo.png (the demo's scenes side by side), screen-updating.png (the
 # update loader's screen), screen-global-pack.png (the GLO > PACK capture: a pack has to be sent first),
 # screen-arp-keys.png (tests/layer.sh's layer_shot.png: a pack's key map, likewise),
+# screen-seq-shots.png (tests/seq_layer.sh's sl_pattern.png, likewise),
 # screen-bandgate-before.png (the pre-redesign host capture, kept for the comparison).
 import os
 import subprocess
@@ -61,7 +62,7 @@ MAP = {
     "screen-route": "rt_shots",          # route.txt
     "screen-roll": "u7_roll",            # ui.txt
     "screen-selhelp": "sel_help",        # controls.txt
-    "screen-seq": "q_hat",               # seq.txt
+    "screen-seq": "q_steps",             # seq.txt
     "screen-edit-session": "ed_session_128", # edit.txt
     "screen-edit-event": "ed_event",     # edit.txt
     "screen-play-mode": "pm_home",       # play_mode.txt
@@ -72,6 +73,16 @@ MAP = {
     "screen-edit-clear": "ec_ask_16",    # edit_clear.txt
     "screen-edit-loop": "el_nudge_bar",         # edit_loop.txt
     "screen-edit-rec": "rec_item",       # record.txt
+    "edit-zoom-overview": "sd_overview", # edit_docs.txt
+    "edit-zoom-4-patterns": "sd_4pat",
+    "edit-zoom-pattern": "sd_pattern",
+    "edit-zoom-event": "sd_event",
+    "edit-zoom-event-follow": "sd_follow",
+    "edit-zoom-waveform": "sd_wave",
+    "edit-zoom-super": "sd_super",
+    "edit-roll-overview": "sd_overview",
+    "edit-roll-launch": "sd_launch",
+    "edit-roll-slices": "sd_pattern",
     "screen-slicefx": "x_key_fx",        # slicefx.txt
     "screen-slicer": "u5_playing",       # ui.txt
     "screen-splash": "u0_splash",        # ui.txt
@@ -91,7 +102,7 @@ ANIMATIONS = {
 COMPOSITES = {
     "docs/img/screens.png": (3, ["u0_splash", "u3_intro_full", "u4_slicer_stopped", "u5_playing", "u6_held",
                                  "u7_roll"]),
-    "docs/img/pads.png": (4, ["p_roll8", "p_rev", "p_glt", "p_stop", "p_gate", "p_rnd", "p_flt", "p_dub"]),
+    "docs/img/pads.png": (4, ["p_roll8", "p_rev", "p_glt", "p_stop", "p_gate", "p_rnd", "p_flt", "p_dub_duotone"]),
 }
 CARD = ("docs/img/card.png", "u5_playing")   # the Firmware Hub's card picture
 BG = (40, 40, 46)

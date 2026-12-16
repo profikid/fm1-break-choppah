@@ -95,8 +95,8 @@ When a feature or module is OFF, every knob that controls that feature must be v
 
 ### 3.2 SELECT, ALGORITHM, PRESETS and page buttons
 
-- **SELECT** walks the current page's menu, accordion sections and items. It stops at the ends; it does not wrap unexpectedly. On EDIT, SELECT navigates session items at overview zoom; once the selected pattern timeline is open, it selects the next event in the focused track, the view turning to that event's page. The footer identifies `SEL NAV` / `SEL EDIT`.
-- **ALGORITHM** changes to the next / previous break on every page except EDIT, where it zooms the session timeline through SUPERZOOM. SUPERZOOM removes header, tabs and effect pads, leaving the full-screen editor and compact knob labels. Break changes are quantised to the next bar while playing and immediate while stopped; the selected break is identified in the header. While the **SCRATCH effect pad** is held outside EDIT, ALGORITHM temporarily becomes the scratch jog instead.
+- **SELECT** walks the current page's menu, accordion sections and items. It stops at the ends; it does not wrap unexpectedly. On SEQ, SELECT navigates session items at overview zoom; once the selected pattern timeline is open, it selects the next event in the focused track, the view turning to that event's page. The footer identifies `SEL NAV` / `SEL EDIT`.
+- **ALGORITHM** changes to the next / previous break on every page except SEQ, where it zooms the session timeline through SUPERZOOM. SUPERZOOM removes header, tabs and effect pads, leaving the full-screen editor and compact knob labels. Break changes are quantised to the next bar while playing and immediate while stopped; the selected break is identified in the header. While the **SCRATCH effect pad** is held outside SEQ, ALGORITHM temporarily becomes the scratch jog instead.
 - Tempo is set on the dedicated **TAP page**. When the shared header is shown, the current numeric tempo stays visible at its top right, labeled **BPM** or **EXT** when an outside clock owns it.
 - **PRESETS** never changes the break. It retains the page task: FX type / shape, route IN AT, or pattern selection; with SEL held it selects the pattern, except on ARP where it selects the shown effect, loop or shot.
 - A page button opens its page; pressing it again may cycle its documented sections/parts.
@@ -114,16 +114,16 @@ When a feature or module is OFF, every knob that controls that feature must be v
 
 ### 3.3a PLAY, SONG mode and PLAY mode
 
-- PLAY starts and stops the transport on every page. SEL + PLAY switches between **SONG** (patterns, session, drum lanes and recorder; the default) and **PLAY** (the break and the hands alone). It never starts or stops the transport.
+- PLAY starts and stops the transport on every page. SEL + PLAY switches between **SONG** (patterns, session and recorder; the default) and **PLAY** (the break and the hands alone). It never starts or stops the transport.
 - The header shows `PLAY` in the pattern's place while PLAY mode is on; in SONG it shows the pattern (`P3`, `P3>` while one waits for its bar or loop end).
-- In PLAY mode nothing is recorded: REC, the punch and the pattern clear say `SONG MODE ONLY`. EDIT and SEQ stay editable; SEQ says its pattern is heard in SONG mode only.
+- In PLAY mode nothing is recorded: REC, the punch and the pattern clear say `SONG MODE ONLY`. SEQ stays editable.
 - The mode can't change while REC is armed or recording.
 
 ### 3.4 White keys and black keys
 
-- White keys are the primary slice-performance surface except in explicitly documented contexts such as SEQ, EDIT or TAP. On EDIT the sixteen keys are always the sixteen parts of what the view shows, at every zoom; their LEDs show where the open track has events.
+- White keys are the primary slice-performance surface except in explicitly documented contexts such as SEQ or TAP. On SEQ the sixteen keys are always the sixteen parts of what the view shows, at every zoom; their LEDs show where the open track has events.
 - Holding a white key may expose that slice's loop controls; FX + held white key exposes its slice effect controls. The display must clearly identify which layer is active.
-- Black keys are performance pads / pack-mapped performance actions. ARP gives them their dedicated page behaviour; pack mappings may supply loops or one-shots.
+- Black keys are performance pads / pack-mapped performance actions. ARP gives them their dedicated page behaviour; pack mappings may supply loops or one-shots. With SEQ's SHOTS / LOOPS track open they are ARP's keys too (the strip shows the key map), so the sounds that track holds can be played and picked there.
 - A tap, hold, latch and release are distinct gestures. Their behaviour and visual state must be consistent across pages.
 - A key's held view takes visual priority over background content; the underlying page must not paint over it.
 
@@ -213,31 +213,29 @@ Accordion: **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTE
 
 LINK has no K1–K4 actions. Discovery does not auto-connect; the sender selects a nearby CHOPPAH with SEL, the receiver explicitly approves with SEL or declines with HOME, and either side disconnects with SEL. The body shows request, connecting, linked, nearby and no-device-found states. The Bluetooth radio supports one peer at a time.
 
-### 4.6 EDIT — session editor
+### 4.6 SEQ — session editor
 
-Purpose: edit what was recorded, at the appropriate level of detail.
+Purpose: put in and edit what the patterns play, at the appropriate level of detail. On the SEQ button since 16 Dec 2026 (EDIT's until then).
 
-Levels: **SESSION → PATTERN → BAR → EVENT**. SELECT walks items; EDIT zooms in/out; SEL + SELECT changes lane focus.
+Levels: **SESSION → PATTERN → BAR → EVENT**. SEQ zooms in, SEL + SEQ out; SELECT opens a track, SEL + SELECT walks.
 
-HIGHWAY (TE-14) is the page left of SESSION's 128 bars: ALGORITHM left or SEL + EDIT opens it, ALGORITHM right or EDIT goes back; EDIT always opens on SESSION. It owns the whole screen: no header, tabs, pads or foot; a control's result shows at the bottom for the message's time. It is a view, not an editor: SELECT zooms it, everything else keeps SESSION's 128-bar job. A held pad stays in its picture (no pad view over it).
+Tracks, one open at a time, in this order: **FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION**.
+
+SHOTS / LOOPS (TE-17): the pack's loops (L1–L4) and one-shots (S1–S16), a row for each one used and for the one a key puts in next; nothing used yet, all the pack has. The black keys are ARP's; a loop or shot pressed is the sound the white keys put in. A one-shot's block is as long as its key is held, with a thin line for how long it sounds. A loop is one block from its on to its off, its bars marked, a white frame when picked (it is too wide to fill white). Without sounds in the pack: `NO SHOTS OR LOOPS`, and the black keys stay the pads.
+
+HIGHWAY (TE-14) is the page left of SESSION's 128 bars: ALGORITHM left or SEL + SEQ opens it, ALGORITHM right or SEQ goes back; SEQ always opens on SESSION. It owns the whole screen: no header, tabs, pads or foot; a control's result shows at the bottom for the message's time. It is a view, not an editor: SELECT zooms it, everything else keeps SESSION's 128-bar job. A held pad stays in its picture (no pad view over it).
 
 CHOPPERS (TE-16) is the page left of HIGHWAY, reached and left the same way: a game on the same road, the whole screen. Its knobs are the riders' (K1 / K3 STEER, K2 / K4 GAS), PLAY or any knob begins a ride, PLAY ends it, PRESETS picks alone or against the machine, SELECT the lives on the title and the zoom on a ride (4 bars to 1/4), the white keys play the slices, REC is refused out loud. The title says the goal, what is good and what is bad, a card at a time, with the two choices and their controls named under it; on a ride only the scores, the lives, the level and one line saying what just happened are drawn over the road.
 
 White keys: a key is a 16th of the view, its column on screen (128 bars: P1–P16; one bar: the 16ths). `SEL NAV`: pick the place. `SEL EDIT`: put a slice on an empty place, pick a filled one, remove the picked one by pressing it again (the first press on a slice never removes it); SEL + key only picks. At every zoom a key held is a nudge: its part loops while it is held, and the session plays on in its ROUTE when it is let go; SELECT turned while it is held takes the part before or after instead of changing the track. A nudge never edits: in `SEL EDIT` a key edits on release. ORDER plays every bar of the timeline; the playhead does not skip blank bars.
 
-Clearing (TE-15): **SEL + LFO** asks to clear what the view shows of the track in focus (ALL included, 128–16 bars); the part turns red (`th_warn`) and the foot becomes the question with its count. The same control again, at least 250 ms later, does it; SEL let go or any other control is a no. While a clear is asked or just done, the SEL combinations are not drawn over it and the view doesn't follow the playhead. SEL + K4's CLR tools and BAR's SEL + K3 left use the same step. **SEL + SAVE** on EDIT undoes and redoes the last clear. Any new destructive action on EDIT goes through `ed_ask`.
+Clearing (TE-15): **SEL + LFO** asks to clear what the view shows of the track in focus (ALL included, 128–16 bars); the part turns red (`th_warn`) and the foot becomes the question with its count. The same control again, at least 250 ms later, does it; SEL let go or any other control is a no. While a clear is asked or just done, the SEL combinations are not drawn over it and the view doesn't follow the playhead. SEL + K4's CLR tools and BAR's SEL + K3 left use the same step. **SEL + SAVE** on SEQ undoes and redoes the last clear. Any new destructive action on SEQ goes through `ed_ask`.
 
 The knob map is level- and event-specific; see [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md). SESSION K3 is intentionally unassigned in the current firmware. MIDI session playback output remains future scope in that PRD and must not be presented as a working control until implemented and tested. Do not flatten the editor into one universal four-knob map.
 
-### 4.7 SEQ — pattern sequencer
+### 4.7 EDIT — unassigned
 
-Purpose: program sample hits and sample-role lanes.
-
-- HITS context: K1 SLICE, K2 NUDGE, K3 QUANT, K4 DELETE (left-turn action as implemented).
-- KICK / SNARE / HAT contexts use the shared lane-knob contract in `lane_knob()`; keep their labels and behaviour aligned.
-- SELECT / SEQ walks the lane context; white keys edit the selected step.
-- REC and SEL + REC have their documented recording / clear behaviour.
-- SEQ must not reintroduce removed scene/chain concepts.
+Nothing is on EDIT since 16 Dec 2026. The press says so (`EDIT / NOTHING ON IT`) and leaves the page as it is. SEQ's own page before that (HITS and the KICK, SNARE and HAT lanes) is gone; its lanes are not to come back as a second sequencer beside 4.6.
 
 ### 4.8 TAP — tempo entry
 
@@ -289,18 +287,18 @@ The following registry is the current as-built baseline, not a claim that every 
 | GLOBAL / VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive | |
 | GLOBAL / SYSTEM | PITCH RANGE | inactive | inactive | RESET ALL | K4 requires two-turn confirmation |
 | GLOBAL / PACK | ACTIVE | THEME | AUTO | Item-specific settings in the selected pack section |
-| EDIT / SESSION REC | SOURCE | MODE | LANES | COUNT-IN | |
-| EDIT / SESSION | QUANT | NEXT | inactive | TOOLS | K3 is intentionally unassigned; MIDI session output remains future scope |
-| EDIT / HIGHWAY | as SESSION | as SESSION | as SESSION | as SESSION | no foot: the knob turned shows at the bottom for a moment |
-| EDIT / CHOPPERS | STEER, player 1 | GAS, player 1 | STEER, player 2 | GAS, player 2 | no foot; the first turn of K3 or K4 puts player 2 in; SEL changes nothing |
-| EDIT / PATTERN | BARS | NEXT | QUANT | TOOLS | |
-| EDIT / BAR | SHIFT | SWING | DEL / COPY | PUNCH | SEL + K3 invokes bar tool |
-| EDIT / EVENT HIT | SLICE | NUDGE | LENGTH | VELOCITY | SEL changes nudge/delete/copy semantics |
-| EDIT / EVENT PAD | PAD | NUDGE | LENGTH | inactive | |
-| EDIT / EVENT LAYER | SOUND | NUDGE | LENGTH | VELOCITY | |
-| EDIT / EVENT MOVE | — | SHIFT | — | VALUE | K1 and K3 are unassigned until implemented |
-| SEQ / HITS | SLICE | NUDGE | QUANT | DELETE | K4 left deletes |
-| SEQ / KICK, SNARE, HAT | FILL | ROTATE | LANE (left clear / right 4×4) | COPY previous pattern lane | Same operation on each role lane |
+| SEQ / SESSION REC | SOURCE | MODE | LANES | COUNT-IN | |
+| SEQ / SESSION | QUANT | NEXT | inactive | TOOLS | K3 is intentionally unassigned; MIDI session output remains future scope |
+| SEQ / HIGHWAY | as SESSION | as SESSION | as SESSION | as SESSION | no foot: the knob turned shows at the bottom for a moment |
+| SEQ / CHOPPERS | STEER, player 1 | GAS, player 1 | STEER, player 2 | GAS, player 2 | no foot; the first turn of K3 or K4 puts player 2 in; SEL changes nothing |
+| SEQ / PATTERN | BARS | NEXT | QUANT | TOOLS | |
+| SEQ / BAR | SHIFT | SWING | DEL / COPY | PUNCH | SEL + K3 invokes bar tool |
+| SEQ / EVENT HIT | SLICE | NUDGE | LENGTH | VELOCITY | SEL changes nudge/delete/copy semantics |
+| SEQ / EVENT PAD | PAD | NUDGE | LENGTH | inactive | |
+| SEQ / EVENT SHOT | SOUND | NUDGE | LENGTH | DEL/COPY | SEL + K4 acts; a chromatic note: K1 NOTE |
+| SEQ / EVENT LOOP | SOUND | NUDGE | LENGTH (beats) | DEL/COPY | SEL + K4 acts; a copy goes in after the loop itself |
+| SEQ / SHOTS / LOOPS, empty place | SOUND | — | — | — | K1 picks what a white key puts there; nothing is added |
+| SEQ / EVENT MOVE | — | SHIFT | — | VALUE | K1 and K3 are unassigned until implemented |
 | TAP | TEMPO | FINE | HALF / DOUBLE | CLICK LEVEL | External clock locks tempo editing |
 | Held white key / loop | LENGTH | PITCH | START | MODE | SEL resets |
 | Held white key + FX | EFFECT | AMOUNT | TONE | LEVEL | Per-slice effect |
@@ -549,7 +547,7 @@ These are implementation findings, not proposed behaviour:
 
 1. **MORE tab discoverability is not implemented yet.** `app/ui/main.c:draw_tabs()` shows the currently active FX/ARP part in the trailing crumb (for example, FILTER MORE); it does not keep MAIN and MORE visible together. The persistent paired-tab rule above is the target and needs a firmware implementation.
 2. **FX bypass styling is only partial.** `app/ui/main.c:draw_foot()` dims the parameter label for a bypassed FX slot, but still draws its value in white. The value and associated indicator must use the shared OFF styling too. Editing a bypassed slot remains allowed; greyed is a status cue, not an automatic lock.
-3. **EDIT SESSION K3 remains unresolved.** The PRD specifies MIDI OUT but `ed_turn()` currently ignores K3. Do not document it as functional until resolved.
+3. **SEQ SESSION K3 remains unresolved.** The PRD specifies MIDI OUT but `ed_turn()` currently ignores K3. Do not document it as functional until resolved.
 4. **Documentation contained retired product claims.** The player manual, release TODOs, hardware stress procedure, Layer / Packs PRDs and video catalogue had stale feature or control descriptions. This branch has corrected the known high-impact examples; continue the cross-document pass before marking the audit complete.
 
 
@@ -559,8 +557,8 @@ The next audit pass should inspect and reconcile, in this order:
 
 1. **Knob labels vs behaviour:** compare each handler with the foot/value renderer; resolve any stale or missing labels.
 2. **Inactive controls:** replace silent no-ops with explicit inactive states or remove their misleading affordance.
-3. **EDIT SESSION K3:** resolve the PRD's MIDI OUT assignment against the current no-op in `ed_turn()`.
-4. **SEQ lane map:** extract every K1–K4 assignment from `lane_knob()` and document KICK / SNARE / HAT exactly.
+3. **SEQ SESSION K3:** resolve the PRD's MIDI OUT assignment against the current no-op in `ed_turn()`.
+4. ~~**SEQ lane map**~~ Closed 16 Dec 2026: the lanes are gone.
 5. **Layer map:** extract exact loop and one-shot MAIN / MORE assignments from `ly_turn()` and pack metadata.
 6. **FX detail map:** inventory each effect's MAIN / MORE / MOD controls and ensure ARP and FX match.
 7. **Pad map:** inventory all eleven black-key pads, their actual knob labels, unused controls and mode-dependent assignments.
@@ -584,8 +582,7 @@ Current implementation references (verify paths before refactoring):
 - White-key loop and slice-effect controls: `app/ui/keys.c`
 - GLOBAL and SPLIT controls: `app/ui/global.c`
 - ARP and pack performance context: `app/ui/arp.c`
-- SEQ and drum-lane controls: `app/ui/rec.c`
-- Session editor controls: `app/ui/edit.c`
+- SEQ, the session editor's controls: `app/ui/edit.c` (its events: `app/ui/rec.c`)
 - MIXER levels and routing: `app/ui/mixer.c`
 - Product requirements: `docs/PRD.md`
 - Layer controls: `docs/PRD_LAYER.md`

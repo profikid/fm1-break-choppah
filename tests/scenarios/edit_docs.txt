@@ -1,0 +1,44 @@
+# CHOPPAH: the manual's pictures of SEQ's timeline (tools/doc_shots.py), on a full session made up (road_session): the
+# overview, four patterns, a pattern, an event and the next one, close up, SUPERZOOM, a launch waiting.
+#   app/build/host/choppah_host tests/scenarios/edit_docs.txt app/build/scenarios
+wait 2600
+road_session
+tap SEQ
+wait 1500
+expect page 4
+expect ed_lvl 0
+shot sd_overview.png
+turn ALGO 2 10
+wait 1500
+shot sd_4pat.png
+turn ALGO 2 10
+wait 1500
+shot sd_pattern.png
+turn ALGO 2 10
+wait 1500
+shot sd_event.png
+press SEL
+turn SELECT 1 10
+release SEL
+wait 1500
+expect ed_on 1
+shot sd_follow.png
+turn ALGO 1 10
+wait 1500
+shot sd_wave.png
+turn ALGO 9 10
+wait 1500
+shot sd_super.png
+turn ALGO -11 10
+wait 600
+turn ALGO -11 10
+wait 1500
+expect ed_zoom 0
+tap PLAY
+wait 600
+tapkey w4
+wait 150
+expect ed_queued 4
+shot sd_launch.png
+tap PLAY
+wait 200

@@ -1,11 +1,11 @@
-# CHOPPAH: EDIT's clears (docs/PRD_TAKE_EDITOR.md TE-15, app/ui/edit.c ed_ask, ed_wipe, ed_undo). SEL held: LFO asks,
+# CHOPPAH: SEQ's clears (docs/PRD_TAKE_EDITOR.md TE-15, app/ui/edit.c ed_ask, ed_wipe, ed_undo). SEL held: LFO asks,
 # what the view shows of the track in focus in red, LFO again clears it, SEL let go keeps it; SEL + SAVE brings it back,
 # again takes it away. K4's CLR tools and BAR's K3 ask the same way. road_session: a full session, made up. rec_keep,
 # expect_rec same|other: every pattern's table and events against those kept (and the store in order).
 #   app/build/host/choppah_host tests/scenarios/edit_clear.txt app/build/scenarios
 wait 2600
 road_session
-tap EDIT
+tap SEQ
 wait 300
 rec_keep
 # 128 bars, SLICES: asked, and let go: nothing happens

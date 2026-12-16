@@ -1,10 +1,10 @@
-# CHOPPAH: recording on EDIT (docs/PRD_TAKE_EDITOR.md 5, 6.1): the REC item (SESSION's first: SOURCE, MODE, LANES,
+# CHOPPAH: recording on SEQ (docs/PRD_TAKE_EDITOR.md 5, 6.1): the REC item (SESSION's first: SOURCE, MODE, LANES,
 # COUNT-IN), a take counted in and played from MIDI at its velocity and from the panel at full; the velocity edited; an
 # overdub that MERGEs from the panel only (MIDI's note not recorded); a REPLACE overdub of the HITS lane; a punch on a
 # bar (in at its start, out at its end); an overdub's knob turns as MOVES, the playback's own not recorded again.
 #   app/build/host/choppah_host tests/scenarios/record.txt app/build/scenarios
 wait 2600
-tap EDIT
+tap SEQ
 wait 150
 expect page 4
 press SEL
@@ -48,11 +48,11 @@ turn SELECT 1 10
 wait 50
 release SEL
 expect ed_rec 0
-tap EDIT
+tap SEQ
 wait 80
-tap EDIT
+tap SEQ
 wait 80
-tap EDIT
+tap SEQ
 wait 80
 expect ed_lvl 3
 press SEL
@@ -71,9 +71,9 @@ release SEL
 expect ed_vel 16
 # back to the REC item: SOURCE PANEL, MODE MERGE, no count-in
 press SEL
-tap EDIT
-tap EDIT
-tap EDIT
+tap SEQ
+tap SEQ
+tap SEQ
 release SEL
 wait 80
 expect ed_lvl 0
@@ -127,7 +127,7 @@ press SEL
 turn SELECT 1 10
 wait 50
 release SEL
-tap EDIT
+tap SEQ
 wait 80
 tapkey w8
 wait 50

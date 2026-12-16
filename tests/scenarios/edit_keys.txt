@@ -1,10 +1,10 @@
-# CHOPPAH: EDIT's white keys follow the zoom (docs/PRD_TAKE_EDITOR.md 2, TE-10): a key is a 16th of what the view shows,
+# CHOPPAH: SEQ's white keys follow the zoom (docs/PRD_TAKE_EDITOR.md 2, TE-10): a key is a 16th of what the view shows,
 # its column on the screen. 128 bars: the sixteen patterns; 64, 32, 16 bars: 4, 2, 1 bars a key; in a pattern its beats,
 # 16ths and finer. SEL NAV: a key picks the place; SEL EDIT: an empty place gets a slice, a filled one is picked, pressed
 # again its slice goes. ed_lights: the keys lit or dim, bit 0 the first (where the slices are, and the place picked).
 #   app/build/host/choppah_host tests/scenarios/edit_keys.txt app/build/scenarios
 wait 2600
-tap EDIT
+tap SEQ
 wait 100
 expect page 4
 # 128 bars: a key a pattern
@@ -52,7 +52,7 @@ wait 50
 tapkey w0
 wait 50
 expect pattern 0
-tap EDIT
+tap SEQ
 wait 50
 expect ed_lvl 1
 turn K1 1 10
@@ -67,7 +67,7 @@ expect ed_n 0
 expect ed_lights 64
 shot ek_pattern_nav.png
 press SEL
-tap EDIT
+tap SEQ
 release SEL
 wait 50
 # SESSION on one pattern's four bars (SEL NAV), then two bars (SEL EDIT): a key an 8th
@@ -182,9 +182,9 @@ wait 50
 # BAR: a key a 16th (SEL NAV: picked, nothing added)
 turn ALGO -6 10
 wait 50
-tap EDIT
+tap SEQ
 wait 50
-tap EDIT
+tap SEQ
 wait 50
 expect ed_lvl 2
 tapkey w10
@@ -193,7 +193,7 @@ expect ed_step 10
 expect ed_n 14
 shot ek_bar.png
 # EVENT: the 16ths too, added and picked there
-tap EDIT
+tap SEQ
 wait 50
 expect ed_lvl 3
 tapkey w10

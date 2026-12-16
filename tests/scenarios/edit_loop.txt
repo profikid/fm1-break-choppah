@@ -1,11 +1,11 @@
-# CHOPPAH: EDIT plays forward, and a white key held nudges (docs/PRD_TAKE_EDITOR.md 4.1, TE-11, TE-12). ORDER goes through
+# CHOPPAH: SEQ plays forward, and a white key held nudges (docs/PRD_TAKE_EDITOR.md 4.1, TE-11, TE-12). ORDER goes through
 # every bar of the 128, the blank ones of a slot too. A key held loops the part of the session under it, as long as its
 # columns are at the zoom (128 bars the pattern; 4, 2, 1 bars; in a pattern half a bar, a beat .. a 16th), the break and
 # what is recorded; let go, it plays on in order. 160 BPM: a bar is 1.5 s, a 16th 94 ms.
 # loop_pat / loop_lo / loop_len: the nudge (its pattern, first 16th, 16ths); play_bar / play_16: where the pattern is;
 # brk_step: the 16th of the break's two bars the slice sounding starts on; brk_off 0: the one the pattern is at.
 wait 2600
-tap EDIT
+tap SEQ
 wait 100
 # an empty session (the break is two bars): bars 1, 2, 3 .. 8, 9, none skipped
 tap PLAY
@@ -95,13 +95,13 @@ expect ed_n 2
 # half a pattern on: a beat (two bars seen: an 8th a key; here K1 makes it four bars, a key a beat at the whole)
 turn ALGO -1 10
 wait 50
-tap EDIT
+tap SEQ
 wait 50
 turn K1 1 10
 wait 50
 expect ed_pat_bars 4
 press SEL
-tap EDIT
+tap SEQ
 release SEL
 wait 50
 turn ALGO 4 10

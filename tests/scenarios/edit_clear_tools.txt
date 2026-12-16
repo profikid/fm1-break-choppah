@@ -1,9 +1,9 @@
-# CHOPPAH: EDIT's clears while it plays, the CLR tools' red step, and what ends an undo (docs/PRD_TAKE_EDITOR.md TE-15;
+# CHOPPAH: SEQ's clears while it plays, the CLR tools' red step, and what ends an undo (docs/PRD_TAKE_EDITOR.md TE-15;
 # the view's clear at every zoom: edit_clear.txt).
 #   app/build/host/choppah_host tests/scenarios/edit_clear_tools.txt app/build/scenarios
 wait 2600
 road_session
-tap EDIT
+tap SEQ
 wait 300
 # full: CLR SESSION has no room to keep the patterns' lengths and links, and says so before
 press SEL
@@ -23,7 +23,7 @@ turn ALGO -1 10
 wait 400
 rec_room 64
 rec_keep
-# SEL + K4, CLR TRACK (ready when EDIT opens): a turn asks, a spin is one turn, the next turn does it
+# SEL + K4, CLR TRACK (ready when SEQ opens): a turn asks, a spin is one turn, the next turn does it
 press SEL
 wait 50
 turn K4 1 10
@@ -91,8 +91,8 @@ expect ed_ask 0
 release SEL
 expect_rec same
 # BAR: SEL + K3 left asks for the bar, right is a no
-tap EDIT
-tap EDIT
+tap SEQ
+tap SEQ
 wait 50
 expect ed_lvl 2
 press SEL
@@ -118,7 +118,7 @@ wait 50
 # playing: the view stands still while it is asked about, and goes on with the playhead after
 tap HOME
 wait 400
-tap EDIT
+tap SEQ
 wait 100
 expect ed_lvl 0
 turn ALGO 3 10
@@ -185,7 +185,7 @@ wait 50
 expect ed_ask 0
 release SEL
 wait 50
-tap EDIT
+tap SEQ
 wait 100
 expect ed_road 0
 # an emptied pattern (P3 and P4, ALL) takes new hits, between the others; the undo still puts the cleared ones back

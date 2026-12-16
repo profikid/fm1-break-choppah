@@ -1,12 +1,12 @@
 # 128-bar session slots stay fixed even when the pattern is shorter than eight bars.
 wait 2600
-tap EDIT
+tap SEQ
 wait 100
 expect page 4
 expect ed_lvl 0
 expect ed_session_bar 0
 # Open P1 and verify every supported pattern length.
-tap EDIT
+tap SEQ
 wait 100
 expect ed_lvl 1
 expect ed_pat 0
@@ -34,7 +34,7 @@ turn K1 -1 10
 wait 50
 expect ed_pat_bars 1
 press SEL
-tap EDIT
+tap SEQ
 release SEL
 wait 100
 expect ed_lvl 0
@@ -58,14 +58,14 @@ turn SELECT -16 10
 wait 50
 release SEL
 expect ed_session_bar 0
-tap EDIT
+tap SEQ
 wait 100
 expect ed_lvl 1
 turn K1 1 10
 wait 50
 expect ed_pat_bars 2
 press SEL
-tap EDIT
+tap SEQ
 release SEL
 wait 100
 expect ed_lvl 0

@@ -9,7 +9,7 @@
  * MORE, MOD), a loop or a shot its knobs (MAIN, MORE). The foot shows all eleven keys, each as what it plays; the
  * middle the key map, the shown key's own. The engine has BRK_PAD_V pad voices: a key pressed gets one (a free one,
  * else the oldest let go, else the oldest), a key let go keeps its voice while it fades or its tail rings.
- * ARP held on another page gives its black keys while held (LY-024). The pads are the pack's when it brought its own
+ * ARP held on another page gives its black keys while held (LY-024); SEQ's SHOTS / LOOPS track has them too. The pads are the pack's when it brought its own
  * (pfx_at). Pack pages and their settings live under GLO > PACK; ARP stays on the live keys and their performance.
  * (Part of app.c's unity: included there in order; the pads' state is in fx.c, which draws them.) */
 
@@ -26,7 +26,8 @@ static uint32_t lk_t[BRK_LY_LOOPS];      /* when it went down */
 static uint32_t lk_sent[BRK_LY_LOOPS];   /* when its last change went to the engine */
 static uint8_t ly_lat;                   /* the loops latched (by taps; AUTO's at PLAY) */
 static uint32_t arp_bk;                  /* the black keys ARP took down (their release is ARP's too) */
-static int arp_here(void) { return ui.page == PG_ARP || arp_mom; }
+static int arp_here(void) { return ui.page == PG_ARP || arp_mom || ed_layer_on(); }
+static void ed_key_sound(uint32_t k, uint32_t x);   /* (ui/edit.c: the sound SEQ's SHOTS / LOOPS puts in next) */
 int arp_chromatic_note(uint32_t key, uint32_t *shot, uint8_t *note)
 {
     uint32_t i = arp_si % BRK_LY_SHOTS;
@@ -246,6 +247,7 @@ static void arp_keys(uint32_t *kdn, uint32_t *kup, uint32_t btn, uint32_t now)
         arp_kk[i] = (uint8_t)k;
         arp_kx[i] = (uint8_t)x;
         arp_show(i);
+        ed_key_sound(k, x);
         if (k == BKK_LOOP) {             /* a loop: tap or hold (SEL: off at once) */
             ly_loop_key(x, 1, btn, now);
             continue;
