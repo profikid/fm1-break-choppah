@@ -2,7 +2,7 @@
 /* CHOPPAH: HIGHWAY, the whole session as a road (docs/PRD_TAKE_EDITOR.md TE-14): the page left of EDIT's SESSION, the
  * whole screen, no header and no foot. Everything recorded comes at you: sixteen lanes, a slice each (its waveform the
  * block, its role's colour); the FX pads gates you drive through; the automation rails along both sides. It only shows
- * and zooms (SELECT, 128 bars to one): at 128 bars the road is seen from straight above, the closer the lower the eye.
+ * and zooms (SELECT, 128 bars to a quarter of one): at 128 bars the road is seen from straight above, the closer the lower the eye.
  * What sounds moves it: a kick bumps the road and flies at you, a snare lights both sides, and a pad does to the
  * picture what it does to the break (a roll jumps back, REV drives backwards, STP brakes ...).
  * Nothing is kept of the recording: each band of rows reads the events again (rc_ev), so it costs no memory.
@@ -121,16 +121,21 @@ static void hw_build(const brk_status_t *st, uint32_t now)
     hw.play = (uint8_t)(at >= 0);
     aim = at >= 0 ? (float)(set.pattern % NPAT * RC_BARS_MAX) + (float)at * (1.0f / (float)ED_BAR_T)
                   : (float)(ed.pat * RC_BARS_MAX) + (float)ed_place() * (1.0f / (float)ED_BAR_T);
-    hw.t = at >= 0 || !hw.drawn ? aim : hw.t + (aim - hw.t) * brk_clampf(dt * 10.0f, 0.0f, 1.0f);
+    z = at >= 0 ? dt * (float)set.tempo_x10 * (1.0f / 2400.0f) : 0.0f;   /* the bars gone by since the last frame */
+    up = aim - hw.t - z;
+    if (at >= 0)                         /* (the engine's clock comes a block at a time: close up that would judder) */
+        hw.t = hw.drawn && up < 0.03f && up > -0.03f ? hw.t + z + up * 0.2f : aim;
+    else
+        hw.t = !hw.drawn ? aim : hw.t + (aim - hw.t) * brk_clampf(dt * 10.0f, 0.0f, 1.0f);
     if (st->pads & ~(1u << PAD_GATE | 1u << PAD_FILTER | 1u << PAD_DUB))
-        z = hw_pads(st, at >= 0 ? dt * (float)set.tempo_x10 * (1.0f / 2400.0f) : 0.0f);
+        z = hw_pads(st, z);
     else {                               /* let go: the road catches up */
         z = 1.0f;
         hw.pads = st->pads;
         hw.off -= hw.off * brk_clampf(dt * 12.0f, 0.0f, 1.0f);
     }
     hw.zoom += (z - hw.zoom) * brk_clampf(dt * (float)SPIN[z >= hw.zoom], 0.0f, 1.0f);
-    hw.n += ((float)(128u >> ed.road_zoom) - hw.n) * brk_clampf(dt * 5.0f, 0.0f, 1.0f);
+    hw.n += ((float)(512u >> ed.road_zoom) * 0.25f - hw.n) * brk_clampf(dt * 5.0f, 0.0f, 1.0f);
     for (i = 0; i < BRK_NPADS; i++)      /* the pads held by hand: gates of their own */
         if (!(ui.keys >> BK[i] & 1u))
             hw.hand[i] = -1.0f;
@@ -223,7 +228,28 @@ static void hw_ground(const brk_status_t *st)
                 hw_quad(Z[j] - (j ? 0.0f : 0.05f), Z[j + 1u], (float)st->slice - 8.0f, (float)st->slice - 7.0f,
                         hw_dark(ed_slice_color((uint32_t)st->slice), 190u));
     }
-    for (i = 0; i <= 16u; i += hv.k > 0.5f ? 4u : 2u)
+    if (hv.n < 1.5f) {                   /* close: streaks beside the road and the lanes dashed, so you see how fast it goes */
+        int32_t g = (int32_t)(hv.lo * 16.0f) - 1, last = (int32_t)((hv.lo + hv.n) * 16.0f);
+        for (; g <= last; g++) {
+            float a = (float)g * 0.0625f;
+            for (i = 0; i < 9u; i++) {
+                uint32_t h = ((uint32_t)g * 9u + i) * 2654435761u >> 16;
+                float u0, u1, s0, s1, x = i < 3u ? ((float)i - 1.0f) * 4.0f * hv.lane
+                                                 : (8.0f * hv.lane + 14.0f + (float)(h & 127u)) * (i & 1u ? 1.0f : -1.0f);
+                u0 = hw_u(i < 3u ? a : a + (float)(h >> 7 & 15u) * 0.0039f);
+                u1 = u0 + 0.03f / hv.n;
+                if (u0 > 1.0f || u1 < -0.08f)
+                    continue;
+                s0 = hw_s(u0), s1 = hw_s(u1);
+                if (hw_out(hw_y(u1, s1), hw_y(u0, s0)))
+                    continue;
+                for (j = 0; j < (s0 > 0.5f ? 2u : 1u); j++)
+                    cv_line(hw_i(hv.cx + x * s0) + (int32_t)j, hw_i(hw_y(u0, s0)), hw_i(hv.cx + x * s1) + (int32_t)j,
+                            hw_i(hw_y(u1, s1)), s0 > 0.45f ? C_GRAY : s0 > 0.2f ? C_DIM : C_LINE);
+            }
+        }
+    }
+    for (i = 0; i <= 16u; i += hv.n < 1.5f ? 16u : hv.k > 0.5f ? 4u : 2u)
         for (j = 0; j < 8u; j++) {
             float a = hw_s(Z[j]), z = hw_s(Z[j + 1u]), ya = hw_y(Z[j], a), yz = hw_y(Z[j + 1u], z);
             float x = ((float)i - 8.0f) * hv.lane;
@@ -333,10 +359,13 @@ static void hw_gate(float from, float to, uint32_t pad, int on)   /* a pad held:
 static void hw_block(float from, float to, uint32_t slice, uint32_t vel, int on)
 {
     float u0 = hw_u(from), u1 = hw_u(to), s0, s1, y0, y1, x = (float)slice - 7.5f, lift, w = 0.0f, y = 0.0f;
+    float begin = u0, whole = u1 - u0;   /* (all of it: what is drawn is cut at the screen's foot and the horizon) */
     uint16_t c = ed_slice_color(slice);
     int32_t i, m, g;
     if (u1 > 1.0f)
         u1 = 1.0f;
+    if (u0 < -0.07f)
+        u0 = -0.07f;
     if (u0 >= u1)
         return;
     s0 = hw_s(u0), s1 = hw_s(u1);
@@ -353,15 +382,15 @@ static void hw_block(float from, float to, uint32_t slice, uint32_t vel, int on)
         return;
     }
     m = (int32_t)(y0 - y1);
-    if (m > (int32_t)BLK_W)
-        m = (int32_t)BLK_W;
+    if (m > (int32_t)BLK_W)              /* (long ones in finer steps, so their sides run straight along the road) */
+        m = m < 3 * (int32_t)BLK_W ? (int32_t)BLK_W : m < 150 ? m / 3 : 50;
     for (g = hw.pads >> PAD_DUB & 1u && s0 > 0.2f ? 3 : 0; g >= 0; g--) {   /* DUB: its echoes behind it, up and away */
         uint16_t k = g ? hw_dark(c, 100u + 45u * (uint32_t)g) : c;
         float ya, sa = s1;
         ya = y1;
         for (i = m - 1; i >= 0; i--) {   /* the slice's waveform, its start nearest */
             float u = u0 + (u1 - u0) * (float)i / (float)m, s = hw_s(u), yb = hw_y(u, s);
-            uint32_t q = (uint32_t)i * BLK_W / (uint32_t)m;
+            uint32_t q = (uint32_t)((u - begin) / whole * ((float)BLK_W - 0.01f));
             float env = slice < blk_n ? (float)blk_px[slice][q] / (float)hw.wave_max[slice] : 0.5f;
             w = hv.lane * 1.5f * (0.3f + 0.7f * env * (float)vel * 0.0625f) * s;
             y = ya - (lift + 12.0f * (float)g) * sa;
@@ -494,7 +523,7 @@ static void hw_band(const brk_status_t *st, uint32_t now, uint32_t top, uint32_t
 static void hw_draw(const brk_status_t *st, uint32_t now)   /* ~30 times a second, the whole screen */
 {
     uint32_t top = ui.guide ? 44u : 0u, h;   /* (the page guide's panel stays over the top) */
-    if (now - hw.drawn < 33u && hw.drawn)
+    if (now - hw.drawn < (ed.road_zoom > 6u ? 28u : 33u) && hw.drawn)   /* (the screen takes ~21 ms of it) */
         return;
     hw_build(st, now);
     hw.drawn = now | 1u;

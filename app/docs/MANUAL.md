@@ -546,7 +546,7 @@ everything you recorded on one full-screen road, coming at you. There is nothing
 
 | Control | On HIGHWAY |
 | --- | --- |
-| SELECT | Zoom, from 128 bars (seen from above) to 1 |
+| SELECT | Zoom, from 128 bars (seen from above) to 1, 1/2 and 1/4 of a bar: the closer, the faster it comes at you |
 | SEL + SELECT | Move by bars, while stopped |
 | ALGORITHM right, or EDIT | Back to SESSION |
 | White keys, K1–K4, PRESETS, PLAY, REC | As on SESSION at 128 bars; what you turn shows at the bottom for a moment |
