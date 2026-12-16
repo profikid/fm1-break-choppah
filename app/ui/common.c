@@ -5,6 +5,9 @@
 /* the screen's maths: the engine's shared copies (brk_math.c), not an inline copy at every call (the flash is full) */
 #define brk_exp2f brk_exp2f_c
 #define brk_log2f brk_log2f_c
+#ifndef FONT_TRIM
+#error "cv_textn reads the fonts as font_trim stores them (fm1.toml): without it the big text is garbage"
+#endif
 
 /* the pages (their numbers kept: the scenarios' "expect page"). PG_EDIT: EDIT's own (MATHCORE until 6 Dec 2026; the
  * session editor next, PRD_TAKE_EDITOR), where the drums' design was; page 7 was the snare and hat's, gone with them (22 Nov 2026); since 1.7 it is HOME's LOOP */
@@ -345,16 +348,17 @@ static int32_t cv_textn(int32_t x, int32_t y, const felucca_font_t *f, const cha
     uint32_t r = c >> 11, g = (c >> 5) & 63u, b = c & 31u;
     for (; *s; s++) {
         uint32_t gi = glyph(f, (uint8_t)*s), gx, gy, w = f->bw[gi], bpr = (w + 1u) / 2u;
-        const uint8_t *gd = f->data + f->off[gi];
-        for (gy = 0; gy < f->h; gy++)
+        const uint8_t *gd = f->data + f->off[gi] + 3u;   /* (font_trim: its lit box, after its left, top, rows) */
+        int32_t gl = gd[-3], gt = gd[-2];
+        for (gy = 0; gy < gd[-1]; gy++)
             for (gx = 0; gx < w; gx++) {
                 uint32_t a = gd[gy * bpr + gx / 2u], k;
                 a = (gx & 1u) ? (a & 15u) : (a >> 4);
                 if (!a)
                     continue;
                 for (k = 0; k < n * n; k++) {
-                    int32_t px = x + (int32_t)n * ((int32_t)gx - f->pad) + (int32_t)(k % n),
-                            py = y + (int32_t)n * (int32_t)gy + (int32_t)(k / n) + cv_oy;
+                    int32_t px = x + (int32_t)n * ((int32_t)gx + gl - f->pad) + (int32_t)(k % n),
+                            py = y + (int32_t)n * ((int32_t)gy + gt) + (int32_t)(k / n) + cv_oy;
                     uint32_t at, bg;
                     if ((uint32_t)px >= cv_w || py < cv_y0 || py >= cv_y1)
                         continue;
