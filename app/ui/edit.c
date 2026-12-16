@@ -371,34 +371,44 @@ static uint32_t ed_setting_value(uint32_t p, uint32_t i)
         v |= (uint32_t)ed_at(p, i + 2u)->t << 16;
     return v;
 }
-static const char *ed_setting_name(uint32_t o)
+enum { EA_BREAK, EA_TEMPO, EA_FX, EA_PADS, EA_SLICES, EA_FILTER, EA_GEN, EA_LAYER, EA_OTHER, EA_N };
+/* the settings a take's automation changes: their bytes, the name an event has, the row it is drawn on (the first that
+ * holds the byte; a table, not a chain of comparisons: the flash) */
+enum { ES_PARAM, ES_BREAK, ES_TEMPO, ES_FILTER, ES_GEN, ES_FX, ES_PADS, ES_SLICES, ES_SPLIT, ES_ROUTE, ES_LAYER };
+static const char *const ED_SET_NAME[] = {"PARAM", "BREAK", "TEMPO", "FILTER", "GENERATOR", "FX", "FX PADS", "SLICES", "SPLIT",
+                                          "ROUTE", "LAYER"};
+#define ED_SET(f, name, row) {(uint16_t)offsetof(settings_t, f), (uint16_t)sizeof set.f, name, row}
+#define ED_SETS(f, g, name, row) {(uint16_t)offsetof(settings_t, f), \
+                                  (uint16_t)(offsetof(settings_t, g) + sizeof set.g - offsetof(settings_t, f)), name, row}
+static const struct { uint16_t at, n; uint8_t name, row; } ED_SETTING[] = {
+    {(uint16_t)offsetof(settings_t, brk), 1u, ES_BREAK, EA_BREAK},
+    ED_SET(tempo_x10, ES_TEMPO, EA_TEMPO),
+    {(uint16_t)offsetof(settings_t, gate), 1u, ES_FILTER, EA_FILTER},
+    ED_SET(gen, ES_GEN, EA_GEN),
+    {(uint16_t)(offsetof(settings_t, fx) + offsetof(brk_fx_t, dj)), 1u, ES_FILTER, EA_FILTER},
+    ED_SET(fx, ES_FX, EA_FX),
+    ED_SET(pads, ES_PADS, EA_PADS),
+    ED_SET(pfx, ES_PADS, EA_PADS),
+    ED_SET(pfxx, ES_PADS, EA_PADS),
+    ED_SET(keys, ES_SLICES, EA_SLICES),
+    ED_SET(slx, ES_SLICES, EA_SLICES),
+    ED_SET(split_rsv, ES_SPLIT, EA_OTHER),
+    ED_SETS(split, split_rsv, ES_SPLIT, EA_BREAK),
+    ED_SETS(rt_at, rsv_fill_level, ES_ROUTE, EA_OTHER),
+    ED_SETS(ly_lv, ly_hold, ES_LAYER, EA_OTHER),
+    ED_SET(fx_ext, ES_PARAM, EA_FX),
+    ED_SET(mbc, ES_PARAM, EA_FX),
+    ED_SET(mbc_ext, ES_PARAM, EA_FX),
+    ED_SET(fxx, ES_PARAM, EA_FX),
+    ED_SET(fxx_ext, ES_PARAM, EA_FX),
+    {0u, 0xFFFFu, ES_PARAM, EA_OTHER},
+};
+static uint32_t ed_setting(uint32_t o)   /* the table's entry for byte o */
 {
-    if (o == offsetof(settings_t, brk))
-        return "BREAK";
-    if (o >= offsetof(settings_t, tempo_x10) && o < offsetof(settings_t, tempo_x10) + sizeof set.tempo_x10)
-        return "TEMPO";
-    if (o == offsetof(settings_t, gate))
-        return "FILTER";
-    if (o >= offsetof(settings_t, gen) && o < offsetof(settings_t, gen) + sizeof set.gen)
-        return "GENERATOR";
-    if (o == offsetof(settings_t, fx) + offsetof(brk_fx_t, dj))
-        return "FILTER";
-    if (o >= offsetof(settings_t, fx) && o < offsetof(settings_t, fx) + sizeof set.fx)
-        return "FX";
-    if ((o >= offsetof(settings_t, pads) && o < offsetof(settings_t, pads) + sizeof set.pads) ||
-        (o >= offsetof(settings_t, pfx) && o < offsetof(settings_t, pfx) + sizeof set.pfx) ||
-        (o >= offsetof(settings_t, pfxx) && o < offsetof(settings_t, pfxx) + sizeof set.pfxx))
-        return "FX PADS";
-    if ((o >= offsetof(settings_t, keys) && o < offsetof(settings_t, keys) + sizeof set.keys) ||
-        (o >= offsetof(settings_t, slx) && o < offsetof(settings_t, slx) + sizeof set.slx))
-        return "SLICES";
-    if (o >= offsetof(settings_t, split) && o < offsetof(settings_t, split_rsv) + sizeof set.split_rsv)
-        return "SPLIT";
-    if (o >= offsetof(settings_t, rt_at) && o < offsetof(settings_t, rsv_fill_level) + sizeof set.rsv_fill_level)
-        return "ROUTE";
-    if (o >= offsetof(settings_t, ly_lv) && o < offsetof(settings_t, ly_hold) + sizeof set.ly_hold)
-        return "LAYER";
-    return "PARAM";
+    uint32_t i = 0u;
+    while (o - ED_SETTING[i].at >= ED_SETTING[i].n)
+        i++;
+    return i;
 }
 static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in words: "HIT 5", "PAD R8", "BREAK AMEN" */
 {
@@ -418,7 +428,7 @@ static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in word
     default:
         if (op >= RC_SET8) {
             uint32_t o = ed_setting_off(e), v = ed_setting_value(p, (uint32_t)(e - ed_at(p, 0u)));
-            text_cat(t, ed_setting_name(o));
+            text_cat(t, ED_SET_NAME[ED_SETTING[ed_setting(o)].name]);
             if (o == offsetof(settings_t, brk)) {
                 text_cat(t, " ");
                 text_cat(t, break_name(v & 255u));
@@ -1292,9 +1302,8 @@ static uint32_t ed_ask_tab(void)         /* the patterns whose length, links and
 static int ed_undoable(void) { return pats.nev + ed_ask_tab() * ED_TAB <= RC_SLOTS; }   /* (their entries need room too) */
 static uint32_t ed_bin_crc(void)         /* of what SEL + SAVE needs unchanged: the slots waiting (to redo: the events) */
 {
-    uint32_t w = RC_SLOTS - rc_bin.total;
-    return rc_bin.on == 2u ? crc32_of((const uint8_t *)rc_ev, pats.nev * 4u)
-                           : crc32_of((const uint8_t *)&rc_ev[w], rc_bin.total * 4u);
+    uint32_t redo = rc_bin.on == 2u;
+    return crc32_of((const uint8_t *)&rc_ev[redo ? 0u : RC_SLOTS - rc_bin.total], (redo ? pats.nev : rc_bin.total) * 4u);
 }
 static void ed_done(uint32_t how)        /* cleared (1), back (2): on the screen until SEL is let go */
 {
@@ -1752,10 +1761,7 @@ static void ed_turn(int i, int32_t d)
         } else if (i == 3 && op == RC_KEY_DN && !sel) {   /* VELOCITY: a 16th of full a detent */
             uint32_t v = (uint32_t)clamp((int32_t)ed_vel(e) + d, 1, 16);
             e->a = (uint8_t)((e->a & 15u) | (16u - v) << 4);
-            if (!playing_now()) {        /* (stopped: heard) */
-                brk_key_vel_ctx(ch_engine, (int)(e->a & 15u), 1, v);
-                brk_key_ctx(ch_engine, (int)(e->a & 15u), 0);
-            }
+            ed_hear(e);
             rc_dirty = 1u;
         } else if (i == 3 && l == EF_AUTO && !sel) {   /* VALUE: a byte's setting up or down */
             if (op >= RC_SET8 && op < RC_SET32) {
@@ -1809,7 +1815,6 @@ static void ed_turn(int i, int32_t d)
 #define ED_OV_HEAD 14
 #define ED_OV_GAP 4
 static const char *const ED_OV_LANE[EF_N] = {"ALL", "FX", "SL", "AUTO"};
-enum { EA_BREAK, EA_TEMPO, EA_FX, EA_PADS, EA_SLICES, EA_FILTER, EA_GEN, EA_LAYER, EA_OTHER, EA_N };
 static const char *const ED_AUTO_NAME[EA_N] = {"BREAK", "TEMPO", "FX", "FX PADS", "SLICES", "FILTER", "GEN", "LAYER", "OTHER"};
 
 /* 3x5 labels keep all 16 piano-roll rows legible in the FM-1's 240-pixel screen. */
@@ -2063,41 +2068,15 @@ static int32_t ed_x_at(int32_t t, uint32_t lo, uint32_t span)
 }
 static uint32_t ed_auto_row(const rc_ev_t *e)
 {
-    uint32_t op = e->op & (uint8_t)~RC_FRESH, o;
-    if (op == RC_HALF || op == RC_JOG || op == RC_ROLE)
-        return EA_OTHER;
+    uint32_t op = e->op & (uint8_t)~RC_FRESH;
     if (op == RC_LOOP || op == RC_SHOT_DN || op == RC_SHOT_UP || op == RC_CHROM_DN || op == RC_CHROM_UP)
         return EA_LAYER;
-    if (op < RC_SET8)
-        return EA_OTHER;
-    o = ed_setting_off(e);
-    if (o == offsetof(settings_t, brk) || (o >= offsetof(settings_t, split) && o < offsetof(settings_t, split_rsv)))
-        return EA_BREAK;
-    if (o >= offsetof(settings_t, tempo_x10) && o < offsetof(settings_t, tempo_x10) + sizeof set.tempo_x10)
-        return EA_TEMPO;
-    if (o == offsetof(settings_t, gate) || o == offsetof(settings_t, fx) + offsetof(brk_fx_t, dj))
-        return EA_FILTER;
-    if ((o >= offsetof(settings_t, fx) && o < offsetof(settings_t, fx) + sizeof set.fx) ||
-        (o >= offsetof(settings_t, fx_ext) && o < offsetof(settings_t, fx_ext) + sizeof set.fx_ext) ||
-        (o >= offsetof(settings_t, mbc) && o < offsetof(settings_t, mbc) + sizeof set.mbc) ||
-        (o >= offsetof(settings_t, mbc_ext) && o < offsetof(settings_t, mbc_ext) + sizeof set.mbc_ext) ||
-        (o >= offsetof(settings_t, fxx) && o < offsetof(settings_t, fxx) + sizeof set.fxx) ||
-        (o >= offsetof(settings_t, fxx_ext) && o < offsetof(settings_t, fxx_ext) + sizeof set.fxx_ext))
-        return EA_FX;
-    if ((o >= offsetof(settings_t, pads) && o < offsetof(settings_t, pads) + sizeof set.pads) ||
-        (o >= offsetof(settings_t, pfx) && o < offsetof(settings_t, pfx) + sizeof set.pfx) ||
-        (o >= offsetof(settings_t, pfxx) && o < offsetof(settings_t, pfxx) + sizeof set.pfxx))
-        return EA_PADS;
-    if ((o >= offsetof(settings_t, keys) && o < offsetof(settings_t, keys) + sizeof set.keys) ||
-        (o >= offsetof(settings_t, slx) && o < offsetof(settings_t, slx) + sizeof set.slx))
-        return EA_SLICES;
-    if (o >= offsetof(settings_t, gen) && o < offsetof(settings_t, gen) + sizeof set.gen)
-        return EA_GEN;
-    return EA_OTHER;
+    return op < RC_SET8 ? (uint32_t)EA_OTHER : ED_SETTING[ed_setting(ed_setting_off(e))].row;
 }
-static void ed_track_summary(uint32_t p, uint32_t track, char *t)
+static void ed_track_summary(uint32_t p, uint32_t track, char *t)   /* its events, then how many slices, or the first two
+                                          * pads or kinds of move (" +": more) */
 {
-    uint32_t i, n = 0u, slices = 0u, pads = 0u, auto_mask = 0u, k, shown = 0u, pad_count = 0u, auto_count = 0u;
+    uint32_t i, n = 0u, has = 0u, k, shown = 0u;
     const pat_t *q = &pats.p[p];
     t[0] = 0;
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
@@ -2106,49 +2085,26 @@ static void ed_track_summary(uint32_t p, uint32_t track, char *t)
         if (ed_state(p, e) || lane != track)
             continue;
         n++;
-        if (track == EF_SLICES && op == RC_KEY_DN)
-            slices |= 1u << (e->a & 15u);
-        else if (track == EF_PADS && (op == RC_PAD_DN || op == RC_PFX))
-            pads |= 1u << (e->a & 15u);
-        else if (track == EF_AUTO)
-            auto_mask |= 1u << ed_auto_row(e);
+        if (track == EF_AUTO)
+            has |= 1u << ed_auto_row(e);
+        else if (op == RC_KEY_DN || op == RC_PAD_DN || op == RC_PFX)   /* (a track's own only: lane) */
+            has |= 1u << (e->a & 15u);
     }
     int_text((int32_t)n, t);
     text_cat(t, track == EF_AUTO ? " CHANGES" : " EVENTS");
+    for (k = 0; k < (track == EF_SLICES ? 16u : NPFX); k++)
+        if (has >> k & 1u && ++shown <= 2u && track != EF_SLICES) {
+            text_cat(t, shown == 1u || track == EF_AUTO ? " / " : " ");
+            text_cat(t, track == EF_AUTO ? ED_AUTO_NAME[k] : PAD_NAME[k]);
+        }
     if (track == EF_SLICES) {
-        for (k = 0; k < 16u; k++)
-            shown += (slices >> k) & 1u;
         text_cat(t, " / ");
         int_text((int32_t)shown, t + text_len(t));
         text_cat(t, " SLICES");
-    } else if (track == EF_PADS) {
-        for (k = 0; k < NPFX; k++)
-            pad_count += (pads >> k) & 1u;
-        text_cat(t, " / ");
-        for (k = 0; k < NPFX && shown < 2u; k++)
-            if (pads >> k & 1u) {
-                if (shown++)
-                    text_cat(t, " ");
-                text_cat(t, PAD_NAME[k]);
-            }
-        if (!shown)
-            text_cat(t, "NO PADS");
-        if (pad_count > 2u)
-            text_cat(t, " +");
-    } else {
-        for (k = 0; k < EA_N; k++)
-            auto_count += (auto_mask >> k) & 1u;
-        for (k = 0; k < EA_N && shown < 2u; k++)
-            if (auto_mask >> k & 1u) {
-                text_cat(t, " / ");
-                text_cat(t, ED_AUTO_NAME[k]);
-                shown++;
-            }
-        if (shown == 0u)
-            text_cat(t, " / NO MOVES");
-        else if (auto_count > 2u)
-            text_cat(t, " +");
-    }
+    } else if (!shown)
+        text_cat(t, track == EF_AUTO ? " / NO MOVES" : " / NO PADS");
+    else if (shown > 2u)
+        text_cat(t, " +");
 }
 static void ed_draw_header(uint32_t p, uint32_t track)
 {
