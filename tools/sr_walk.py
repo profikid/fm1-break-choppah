@@ -43,6 +43,9 @@ for knobs in [(1, 2, 3, 4), (1, 2, 3, 4), (), (1, 2, 3), (1, 2, 3), ()]:
 c("tap HOME")
 # EDIT: the session editor, each level (SESSION, PATTERN, BAR, EVENT: EDIT zooms in), its lanes (SEL + SELECT)
 c("tap EDIT")
+c("turn ALGO -1 10")                     # HIGHWAY, left of SESSION, and back
+here(steps=4)
+c("turn SELECT 1 10", "turn SELECT -1 10", "wait 400", "turn ALGO 1 10", "wait 400")
 here(steps=20)
 c("turn SELECT -1 10")                   # the REC item (SESSION's first): SOURCE, MODE, LANES, COUNT-IN
 here(steps=6)

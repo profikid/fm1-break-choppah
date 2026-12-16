@@ -56,6 +56,24 @@ The same screen at every zoom level; only the time scale and the knobs change.
 
 Waveforms in one colour; only what changes is redrawn (selection, playhead, the lane that changed).
 
+### 3.1 HIGHWAY: the whole session as a road (TE-14)
+
+Laurens's pick of three playable designs (Skyline, Highway, Record), 16 Dec 2026: the ALL view he missed, zoom only.
+It is the page **left of SESSION**: EDIT opens on SESSION as before; ALGORITHM turned left of 128 bars (a fast spin stops
+at 128 first) or SEL + EDIT opens it, ALGORITHM right or EDIT goes back.
+
+- **The whole screen**, no header, tabs, pads or knobs. What a control did shows at the bottom while its message lasts.
+- **Sixteen lanes**, a slice each: a hit is its waveform in its role's colour, as long as it was held, as wide as its velocity.
+- **FX pads are gates** over the road for as long as they were held, a frame each repeat; a pad held by hand has its own.
+- **Automation is rails** on both sides, a kind of move each, as high as its value, held until the next one.
+- **SELECT zooms**, 128 bars to 1. At 128 the road is seen from straight above, flat: the whole session. The closer, the lower the eye.
+- **What sounds moves it** (the engine's own status, so also the plain break and your keys): a kick bumps the road and
+  flies at you, a snare lights both sides, the lane sounding is lit. Rolls jump back, REV drives backwards, HLF and
+  STRETCH crawl, DOUBLE races, STP brakes into the dark, GAT shuts, GLT slips, RND jumps to the slice it took, FLT blurs, DUB echoes.
+- The white keys, K1–K4, PRESETS, PLAY and REC keep their job at SESSION's 128 bars; SEL + SELECT moves by bars.
+- In PLAY mode the session isn't heard, so the road stands still; kicks, snares and pads still move the picture.
+- No copy of the recording: each band of rows reads `rc_ev` again (`app/ui/highway.c`), about 30 frames a second.
+
 ## 4. The levels and their knobs
 
 ### 4.1 SESSION — the whole recording
@@ -179,6 +197,7 @@ The requirements below describe a possible future MIDI playback feature. They ar
 | TE-10 | The white keys follow the zoom on every level (§2, 15 Dec 2026): a key a 16th of the view; in SEL EDIT slices added, picked and removed with them; the LEDs show where they are | P0 |
 | TE-11 | The nudge: a white key held loops the part under it at every zoom while it is held, break and recording; let go, the session plays on in order (§4.1, 15 Dec 2026) | P0 |
 | TE-12 | ORDER goes through every bar of the 128, the blank ones too; a take's linked patterns without a gap (§4.1, 15 Dec 2026) | P0 |
+| TE-14 | **HIGHWAY**, the page left of SESSION (§3.1, 16 Dec 2026): everything recorded as a road over the whole screen, no header, no foot; zoom only; kick, snare and the pads move it; EDIT still opens on SESSION | P1 |
 
 ## 8. Decided (6 Dec 2026)
 

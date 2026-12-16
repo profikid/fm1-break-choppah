@@ -3002,6 +3002,7 @@ static int layer_quiet_before_flash(uint8_t *resume)
 #include "ui/seq.c"
 #include "ui/rec.c"
 #include "ui/edit.c"
+#include "ui/highway.c"
 #include "ui/mixer.c"
 #include "ui/screen.c"
 #include "ui/demo.c"

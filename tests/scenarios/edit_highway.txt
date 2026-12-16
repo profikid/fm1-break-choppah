@@ -1,0 +1,124 @@
+# CHOPPAH: HIGHWAY, the whole session as a road, the page left of EDIT's SESSION (docs/PRD_TAKE_EDITOR.md TE-14,
+# app/ui/highway.c). EDIT opens on SESSION; ALGORITHM left of 128 bars (or SEL + EDIT) opens HIGHWAY, right (or EDIT)
+# goes back. SELECT zooms, 128 bars to one. road_session: a full session, made up.
+wait 2600
+road_session
+tap EDIT
+wait 300
+# SESSION first
+expect ed_road 0
+expect ed_lvl 0
+expect ed_zoom 0
+# left of 128 bars
+turn ALGO -1 10
+wait 1200
+expect ed_road 1
+expect road_zoom 5
+shot hw_stopped.png
+# it is the first page: further left stays, SEL + EDIT too
+turn ALGO -1 10
+press SEL
+tap EDIT
+release SEL
+wait 300
+expect ed_road 1
+# right: SESSION's 128 bars, not a zoom further
+turn ALGO 1 10
+wait 300
+expect ed_road 0
+expect ed_zoom 0
+shot hw_session.png
+# a fast spin out of 16 bars stops at 128
+turn ALGO 3 10
+wait 300
+expect ed_zoom 3
+turn ALGO -8 5
+wait 50
+expect ed_zoom 0
+expect ed_road 0
+# SEL + EDIT goes out to it as well, EDIT back
+wait 300
+press SEL
+tap EDIT
+release SEL
+wait 300
+expect ed_road 1
+tap EDIT
+wait 300
+expect ed_road 0
+expect ed_lvl 0
+# SELECT zooms, stopping at the ends
+turn ALGO -1 10
+wait 100
+turn SELECT 5 10
+wait 100
+expect road_zoom 7
+turn SELECT -9 10
+wait 1500
+expect road_zoom 0
+shot hw_128.png
+turn SELECT 2 10
+wait 1500
+expect road_zoom 2
+shot hw_32.png
+turn SELECT 3 10
+# SEL + SELECT moves by bars, and stops at bar 1 (not on SESSION's REC item)
+press SEL
+turn SELECT 3 10
+wait 50
+expect ed_session_bar 3
+turn SELECT -9 10
+wait 50
+release SEL
+expect ed_session_bar 0
+expect ed_rec 0
+wait 300
+# playing: the road runs, a kick, a pad held
+tap PLAY
+wait 60
+shot hw_kick.png
+wait 1400
+shot hw_play.png
+key b0 down
+wait 420
+shot hw_roll.png
+key b0 up
+wait 300
+key b10 down
+wait 400
+shot hw_dub.png
+key b10 up
+wait 200
+# a white key is a pattern, as at 128 bars
+tapkey w2
+wait 1800
+expect pattern 2
+# SEL alone: its combinations; the tempo under ENV; back to the road, whole
+press SEL
+wait 1200
+expect help 1
+shot hw_help.png
+release SEL
+wait 200
+shot hw_back.png
+expect ed_road 1
+# the page guide over it
+press SEL
+tap ENV
+release SEL
+wait 300
+shot hw_guide.png
+press SEL
+tap ENV
+release SEL
+wait 100
+# another page, and EDIT again: SESSION first
+tap HOME
+wait 200
+expect ed_road 0
+shot hw_home.png
+tap EDIT
+wait 200
+expect ed_road 0
+tap PLAY
+wait 100

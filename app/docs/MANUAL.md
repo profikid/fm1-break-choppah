@@ -532,6 +532,27 @@ to restore navigation. The selected event is highlighted and named in the breadc
 ![EDIT SLICES: close timeline with slice waveforms](img/edit-zoom-waveform.png "EDIT: WAVEFORM DETAIL")
 ![EDIT SUPERZOOM: multiple slice waveforms in the full-screen timeline above compact knob labels](img/edit-zoom-super.png "EDIT: SUPERZOOM")
 
+#### HIGHWAY: the whole session as a road
+
+Turn **ALGORITHM left past 128 bars** (or press **SEL + EDIT** on SESSION) and the page to the left of SESSION opens:
+everything you recorded on one full-screen road, coming at you. There is nothing to edit here, only to watch and play.
+
+- **The sixteen lanes** are the slices, each hit its waveform in its colour (kick amber, snare blue, hat green, the rest
+  purple). The lane that sounds lights up.
+- **The gates** are the FX pads: you drive through one for as long as it was held. A pad you hold makes one too, and does
+  to the road what it does to the break: a roll jumps back, REV drives backwards, HLF crawls, STP brakes, DUB echoes.
+- **The rails** on both sides are the automation, as high as the value.
+- **A kick** bumps the road and flies at you; **a snare** lights up both sides.
+
+| Control | On HIGHWAY |
+| --- | --- |
+| SELECT | Zoom, from 128 bars (seen from above) to 1 |
+| SEL + SELECT | Move by bars, while stopped |
+| ALGORITHM right, or EDIT | Back to SESSION |
+| White keys, K1–K4, PRESETS, PLAY, REC | As on SESSION at 128 bars; what you turn shows at the bottom for a moment |
+
+![EDIT HIGHWAY: the session as a road, the slices in their lanes, an FX pad's gate ahead](img/screen-edit-highway.png "EDIT: HIGHWAY")
+
 #### The white keys on EDIT
 
 **The sixteen white keys are the sixteen parts of what you see**, each key under its column, so what a key is follows
