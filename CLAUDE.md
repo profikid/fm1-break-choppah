@@ -9,7 +9,7 @@ xruns over STATUS, a soak, the ears-only checks, one JSON record a run).
 ## Layout
 
 `app/app.c` is the core (settings, patterns, MIDI, the render); it ends by including the UI sources in unity-build
-order: `common`, `fx`, `pads`, `keys`, `global`, `arp`, `seq`, `rec`, `edit`, `mixer`, `screen`, `demo`, `main`.
+order: `common`, `fx`, `pads`, `keys`, `global`, `arp`, `seq`, `rec`, `edit`, `highway`, `mixer`, `screen`, `demo`, `main`.
 A page file sees what the files before it define. `app/sdk/src/engine/*.c` are the pinned CHOPPAH SDK `o2` units; `app/dsp/brk_bank.h` remains FM-1-specific pack-bank layout.
 
 **MATHCORE is gone** (removed 6 Dec 2026, Laurens's call: "gone and gone"; its docs in `docs/archive/`): no scenes,
@@ -30,7 +30,10 @@ the lane in focus (`ed.focus`), EDIT / SEL + EDIT zoom (`ed_zoom`), the white ke
 zoom (`ed_key`, `ed_cell`; TE-10: in event edit they add, pick and remove slices; LEDs `ed_lit`; the view turns in pages,
 `ed_view_lo`; held: the nudge, `ed_loop_*`, TE-11, the part under the key round while held, the break too by its steps, `ed_brk_step` in `pat_apply`, `rp_seek` the recording; ORDER plays whole slots, `ed_slot_bars`, TE-12; armed or recording they play the slices: `ed_keys`), K1-K4 `ed_turn`. Edits change events in place, then `ed_sort` puts the pattern back
 in time order (a setting's value slots stay behind it); a down and its up pair by `ed_up`. A take's STATE (its tick-0
-settings) is never shown (`ed_state`). SEQ no longer has TAKE (`SL_SHOTS` is only the lanes' count); its HITS stay
+settings) is never shown (`ed_state`). **HIGHWAY** (TE-14, 16 Dec 2026, `app/ui/highway.c`, `ed.road`, `hw_on()`): the page left of
+SESSION (ALGORITHM left of 128 bars, SEL + EDIT), the session as a road over the whole screen; `app_frame` draws it alone
+(`hw_draw`), in four bands that each read the events again. A new pad or pad mode: give it its turn in `hw_pads` / `hw_bend`.
+Test: `edit_highway.txt` (`road_session`: a full session, made up). SEQ no longer has TAKE (`SL_SHOTS` is only the lanes' count); its HITS stay
 until SEQ's makeover. Expects: `ed_lvl` .. `ed_on`, `ed_rec`, `rec_dub`, `rec_count`, `rec_punch`, `ed_vel`, `ed_lights`, `ed_place`, `loop_pat` .. `brk_off`. Test: `tests/edit.sh`.
 **Recording** (PRD_TAKE_EDITOR §5, §6.1, 7 Dec 2026): SESSION's first item is REC (`ed.recit`): SOURCE, MODE, LANES,
 COUNT-IN (settings appended `rec_src` .. `rec_count`, outside `rc_musical`). MODE NEW is the take as before

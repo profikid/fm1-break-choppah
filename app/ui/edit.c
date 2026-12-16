@@ -37,9 +37,11 @@ static struct {
     int16_t loop_ph;                     /* where the pattern's bar lines were on the transport before it */
     uint32_t loop_at;
     uint8_t press_long, chain_len, chain[NPAT];
-    uint32_t queue_at, press_at;
-} ed = {.lvl = ED_SESSION, .focus = EF_SLICES, .tool = 1u, .ev = -1, .queued = -1, .loop_pat = -1, .press_pat = -1, .press_key = -1};
+    uint8_t road, road_zoom;             /* HIGHWAY, the page left of SESSION, is open (ui/highway.c); its bars: 128 >> */
+    uint32_t queue_at, press_at, zoom_at;   /* (zoom_at: ALGORITHM last turned) */
+} ed = {.lvl = ED_SESSION, .focus = EF_SLICES, .tool = 1u, .ev = -1, .queued = -1, .loop_pat = -1, .press_pat = -1, .press_key = -1, .road_zoom = 5u};
 static int ed_superzoom(void);
+static void hw_enter(void);              /* (ui/highway.c) */
 static void ed_cell(uint32_t t, uint32_t *a, uint32_t *b);
 static void ed_key_cell(uint32_t i, uint32_t *a, uint32_t *b);
 /* Keep SELECT on overview items until one pattern's timeline is opened past its full-pattern view. */
@@ -437,6 +439,7 @@ static void ed_open(void)                /* EDIT from another page: SESSION, the
     ed.fx_amount = (uint8_t)clamp((int32_t)(set.fx.wet * 100.0f + 0.5f), 0, 100);
     ed.lvl = ED_SESSION;
     ed.zoom = 0u;
+    ed.road = 0u;                        /* (SESSION first; HIGHWAY is to its left) */
     ed.recit = 0u;
     ed.pat = (uint8_t)(set.pattern % NPAT);
     ed_goto(0u);
@@ -477,6 +480,16 @@ static void ed_say(void)                 /* where you are, said */
     ui.redraw |= RG_BLOCKS | RG_FOOT;
     foot_dirty = 1u;
 }
+static void ed_road(int on)              /* HIGHWAY, left of SESSION's 128 bars: in or out of it */
+{
+    ed.road = (uint8_t)on;
+    ed.hold = 0u;
+    if (on)
+        hw_enter();
+    app_say("EDIT", on ? "HIGHWAY" : "SESSION");
+    ui.msg_until = 0u;                   /* (said, not shown: HIGHWAY has nothing over its picture) */
+    ui.redraw |= RG_ALL;
+}
 static void ed_into_event(void)          /* BAR > EVENT: the 16th's first event, or the empty 16th */
 {
     uint32_t t = ((uint32_t)ed.bar * 16u + ed.step) * RC_TPS;
@@ -486,6 +499,11 @@ static void ed_zoom(int out)             /* EDIT: in (from EVENT round to SESSIO
 {
     uint8_t was = ed.lvl;
     int was_event_edit = ed_event_edit();
+    if (ed.road || (out && ed.lvl == ED_SESSION && !ed.zoom && !ed.recit)) {   /* one further out: HIGHWAY; EDIT: back */
+        if (!ed.road || !out)
+            ed_road(!ed.road);
+        return;
+    }
     if (out)
         ed.lvl = ed.lvl ? (uint8_t)(ed.lvl - 1u) : 0u;
     else if (ed.lvl == ED_SESSION && ed.recit)
@@ -525,7 +543,7 @@ static void ed_walk(int32_t d)           /* SEL + SELECT: session bar, pattern, 
                 ed.recit = 0u;
                 ed.session_bar = (uint8_t)clamp(d - 1, 0, 127);
             }
-        } else if (d < 0 && (int32_t)ed.session_bar + d < 0)
+        } else if (d < 0 && (int32_t)ed.session_bar + d < 0 && !ed.road)
             ed.recit = 1u;
         else
             ed.session_bar = (uint8_t)clamp((int32_t)ed.session_bar + d, 0, 127);
@@ -559,6 +577,11 @@ static void ed_lane_turn(int32_t d)      /* SELECT: the accordion track in focus
 {
     if (ed_loop_nudge(d))
         return;
+    if (ed.road) {                       /* HIGHWAY: how much of the road you see */
+        ed.road_zoom = (uint8_t)clamp((int32_t)ed.road_zoom + d, 0, 7);
+        say_int("ZOOM", (int32_t)(128u >> ed.road_zoom), ed.road_zoom == 7u ? " BAR" : " BARS");
+        return;
+    }
     ed.focus = (uint8_t)(((ed.focus - 1u + (d > 0 ? 1u : EF_N - 2u)) % (EF_N - 1u)) + 1u);
     if (ed_event_edit())
         ed_pick();
@@ -1748,8 +1771,15 @@ static void ed_zoom_turn(int32_t d)
     uint8_t zoom;
     int was_edit, now_edit;
     char t[24];
+    uint32_t now = plat_ms(), since = now - ed.zoom_at;
+    ed.zoom_at = now;
     if (!d || (ed.lvl == ED_SESSION && ed.recit))
         return;
+    if (ed.road || (d < 0 && ed.lvl == ED_SESSION && !ed.zoom)) {   /* left of 128 bars: HIGHWAY; right: SESSION again */
+        if (since >= 250u && (d > 0) == ed.road)   /* (a fast spin stops at 128 bars) */
+            ed_road(!ed.road);
+        return;
+    }
     was_edit = ed_event_edit();
     zoom = (uint8_t)clamp((int32_t)ed.zoom + d, 0, (int32_t)ed_zoom_max() + 1);
     if (zoom == ed.zoom)

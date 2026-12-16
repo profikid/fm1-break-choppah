@@ -34,7 +34,7 @@ FAMILIES = [   # (family, regex on the symbol's name), first match wins
     ("break engine (slices, pads, voices)", r"^(brk|voice|grain|hermite|on_step|roll|pad_?set|key_?set|slx|chop_|pcm_|abuf)"),
     ("break decoder (ADPCM)", r"(?i)adpcm"),
     ("maths (exp2, sin...)", r"^brk_(exp2|log2|sin|tanh|pow|math|clamp)|exp2f|log2f|sinf|cosf|powf|sqrtf"),
-    ("recorder and EDIT (sessions, overdub)", r"^(rc_|rec_|ed_|edit_|pats?_|count_click)"),
+    ("recorder and EDIT (sessions, overdub)", r"^(rc_|rec_|ed_|edit_|hw_|h[wv]$|pats?_|count_click)"),
     ("packs (v2 chunks, themes, sound)", r"^(pk_|mq|slot_|th_|theme|snd_from|up_|chg_|evac|break_poll|wave_build)"),
     ("snapshots (backup)", r"(?i)backup|^bk_|^bu_|chbk"),
     ("screens and controls (UI)", r"^(draw_|ui$|ui_|seq_|lane_|sl_|global_|mix_|rt_|route|tap|tp_|intro|title|mark|"

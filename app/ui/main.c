@@ -818,7 +818,12 @@ static void draw_guide(void)
         break;
     case PG_EDIT:
         text_cat(title, " / ");
-        text_cat(title, ED_LVL[ed.lvl % ED_NLVL]);
+        text_cat(title, ed.road ? "HIGHWAY" : ED_LVL[ed.lvl % ED_NLVL]);
+        if (ed.road) {
+            a = "The whole session as a road.";
+            b = "SELECT zooms; EDIT goes back.";
+            break;
+        }
         switch (ed.lvl % ED_NLVL) {
         case ED_SESSION:
             a = "Browse sessions, patterns and takes.";
@@ -1957,7 +1962,7 @@ static void page_say(void)
         text_cat(t, ui.mpage == 1u ? "MIXER ROUTE" : ui.mpage == 2u ? "MIXER GROOVE" : "MIXER LEVELS");
         break;
     case PG_SEQ: text_cat(t, SEQL[ui.seq_lane % NSEQL]); break;
-    case PG_EDIT: text_cat(t, ED_LVL[ed.lvl % ED_NLVL]); break;
+    case PG_EDIT: text_cat(t, ed.road ? "HIGHWAY" : ED_LVL[ed.lvl % ED_NLVL]); break;
     case PG_TAP: text_cat(t, "TAP TEMPO"); break;
     case PG_ARP:
         if (arp_kind == AK_OFF) {        /* "KEY 6 NOTHING ON IT" */
@@ -2042,7 +2047,7 @@ static void help_context(char *t)
         text_cat(t, SEQ_LANE_NAME[ui.seq_lane % NSEQL]);
     } else if (ui.page == PG_EDIT) {
         text_cat(t, ", ");
-        text_cat(t, ed.lvl == ED_SESSION ? "SESSION" : ed.lvl == ED_PATTERN ? "PATTERN" :
+        text_cat(t, ed.road ? "HIGHWAY" : ed.lvl == ED_SESSION ? "SESSION" : ed.lvl == ED_PATTERN ? "PATTERN" :
                     ed.lvl == ED_BAR ? "BAR" : "EVENT");
     } else if (ui.page == PG_ARP) {
         text_cat(t, arp_kind == AK_PAD ? ", PAD" : arp_kind == AK_LOOP ? ", LOOP" :
@@ -2062,7 +2067,7 @@ static void draw_help(void)
     uint32_t i, band;
     help_context(context);
     if (ui.page == PG_EDIT)
-        right[1] = "CHANGE TRACK";
+        right[1] = ed.road ? "MOVE BY BARS" : "CHANGE TRACK";
     else if (ui.page == PG_ARP)
         right[1] = "SELECT SHOWN KEY";
     else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)
@@ -2082,7 +2087,7 @@ static void draw_help(void)
     if (ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
         right[0] = "JOG THE RECORD";
     if (ui.page == PG_EDIT) {
-        right[0] = "ZOOM TIMELINE";
+        right[0] = ed.road ? "BACK TO SESSION" : "ZOOM TIMELINE";
         right[3] = "PUNCH SELECTED ITEM";
     } else if (ui.page == PG_SEQ)
         right[3] = "CLEAR LANE";
@@ -2105,9 +2110,9 @@ static void draw_help(void)
     } else if (key_tuned() >= 0) {
         left[10] = "FX + KEY";
         right[10] = "LOOP / SLICE FX";
-    } else if (ui.page == PG_EDIT) {
+    } else if (ui.page == PG_EDIT && !ed.road) {
         left[10] = "SEL + EDIT";
-        right[10] = "ZOOM OUT";
+        right[10] = ed.lvl == ED_SESSION && !ed.zoom && !ed.recit ? "HIGHWAY" : "ZOOM OUT";
     }
     if (key_tuned() >= 0) {
         left[8] = "+ FX";
@@ -2376,11 +2381,11 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat(t);
         }
         sp_cat(". ALGORITHM: ");
-        sp_cat(ui.page == PG_EDIT ? "ZOOMS TIMELINE" : ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH
+        sp_cat(ui.page == PG_EDIT ? ed.road ? "SESSION" : "ZOOMS TIMELINE" : ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH
                 ? "JOGS THE RECORD" : "BREAK");
         sp_cat(". SELECT ");
         if (ui.page == PG_EDIT)
-            sp_cat("CHANGES TRACK");
+            sp_cat(ed.road ? "MOVES BARS" : "CHANGES TRACK");
         else if (ui.page == PG_ARP)
             sp_cat("SELECTS SHOWN KEY");
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)
@@ -2426,7 +2431,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
             sp_cat(" SELECT CONNECTS OR APPROVES.");
         else if (ui.page == PG_EDIT)
-            sp_cat(ed_overview() ? " WHITE KEY ADDS OR REMOVES CHAIN." : " WHITE KEY SELECTS PLACE ONLY.");
+            sp_cat(ed.road ? " WHITE KEY CHAINS." : ed_overview() ? " WHITE KEY ADDS OR REMOVES CHAIN." : " WHITE KEY SELECTS PLACE ONLY.");
         else
             sp_cat(" KEY RESET");
         for (i = 0; i < 4u; i++) {
@@ -2503,6 +2508,7 @@ static void speak(uint32_t now)
         ctx = ui.page | ui.gpage << 4 | ui.mpage << 6 | (uint32_t)ui.rt_row << 29 | ui.seq_lane << 7 | (uint32_t)(ui.fx_focus & 3u) << 10 | (uint32_t)ui.fx_chain << 12 | (uint32_t)FXPG << 13 |
               pfx_sel << 15 | ui.help << 26 | ui.key_layer << 27;
         ctx ^= (uint32_t)(ui.fx_focus >> 2) * 0x9E3779B9u;   /* (slots 5 and 6: told apart from 1 and 2) */
+        ctx ^= (uint32_t)(ui.page == PG_EDIT && ed.road) << 30;
         ctx = ctx * 31u + (uint32_t)(ui.shown + 1);
         if (ann_where()) {
             screen_text(1);
@@ -2608,6 +2614,15 @@ void app_frame(void)
             intro_draw(now);
             return;
         }
+    }
+    {                                    /* HIGHWAY has the whole screen: the page as it was when it goes */
+        static uint8_t road_was;
+        if (road_was && !hw_on()) {
+            lcd_fill(0, 0, 240, 240, C_BLACK);
+            ui.redraw = ui.env_hold ? RG_BLOCKS : RG_ALL;   /* (the tempo's screen is whole too) */
+            ui.shown = -1;
+        }
+        road_was = (uint8_t)hw_on();
     }
     if (th_dirty) {                      /* a pack's theme in or out: the whole screen in its colours */
         th_dirty = 0u;
@@ -2724,6 +2739,8 @@ void app_frame(void)
         int kt = key_tuned();
         if (ui.help)                     /* SEL held: its combinations */
             want = -2;
+        else if (hw_on())
+            ;                            /* (HIGHWAY shows a held pad itself) */
         else if (slices_page() && duo_keys(&st, b) && (ui.pad_focus < 0 || (kt >= 0 && ui.pad_since <= ui.key_since)))
             want = (int16_t)(100 + (kt >= 0 ? kt : st.slice));   /* a slice of each split break at once: the split view,
                                                                    * at once, anywhere the keys are slices (a pad held
@@ -2788,6 +2805,13 @@ void app_frame(void)
             draw_help();
         ui.redraw = 0u;
         ui.guide_redraw = 0u;
+        return;
+    }
+    if (hw_on()) {
+        hw_draw(&st, now);
+        if (ui.guide && (ui.guide_redraw || ui.redraw & RG_HEAD))
+            draw_guide();
+        ui.guide_redraw = ui.redraw = 0u;
         return;
     }
     if (ui.redraw & RG_HEAD)
@@ -3338,6 +3362,45 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("seq %d %d\n", (int)st.steps, (int)st.slice);
         return 1;
     }
+    if (!strcmp(cmd, "road_session")) {  /* a full session, made up, for HIGHWAY's pictures and its cost: chops, pads, moves */
+        static const char *const P[NPAT] = {"a.b.c.cd", "abacabad", "abccabxd", "xyxyabcd", "a.a.a.ad", "xdab", "xyxdxyyd",
+                                            "yxycxyxd", "", "abacabcd", "acbdxabd", "c.a.c.ad", "xyxyxyxd", "yxdxyxyd",
+                                            "abc.a.b.", "a."};
+        static const struct { char k; int8_t n[30]; } H[] = {
+            {'a', {0, 2, 1, 2, 2, 2, 3, 2, 0, 1, 0, 1, 5, 2, 6, 2, 2, 2, -1}}, {'b', {8, 2, 9, 2, 10, 3, 2, 1, 8, 2, 8, 1, 10, 1, 2, 2, 14, 2, -1}},
+            {'c', {0, 3, 0, 1, 2, 2, 4, 1, 4, 1, 3, 2, 2, 2, 6, 2, 5, 2, -1}}, {'d', {0, 2, 2, 2, 2, 1, 2, 1, 0, 2, 10, 1, 10, 1, 10, 1, 10, 1, 14, 2, 14, 2, -1}},
+            {'x', {0, 1, 4, 1, 0, 1, 4, 1, 2, 2, 7, 1, 0, 1, 3, 1, 0, 2, 4, 1, 2, 1, 2, 1, 11, 2, -1}},
+            {'y', {8, 2, 8, 1, 12, 1, 10, 2, 11, 1, 13, 1, 13, 2, 10, 2, 14, 1, 14, 1, 15, 2, -1}}};
+        uint32_t p, i, j, n;
+        pat_defaults();
+        for (p = 0; p < NPAT; p++) {
+            for (n = 0; P[p][n]; n++)
+                ;
+            if (!n)
+                continue;
+            pats.p[p].bars = (uint8_t)(n > 4u ? 8u : n > 2u ? 4u : n);
+            for (i = 0; i < n; i++)
+                for (j = 0; j < sizeof H / sizeof H[0]; j++)
+                    if (H[j].k == P[p][i]) {
+                        uint32_t t = i * ED_BAR_T, m;
+                        for (m = 0; H[j].n[m] >= 0; t += (uint32_t)H[j].n[m + 1u] * RC_TPS, m += 2u)
+                            ed_add(p, RC_KEY_DN, (uint32_t)H[j].n[m], t, (uint32_t)H[j].n[m + 1u] * RC_TPS * 7u / 8u);
+                    }
+            for (i = 1u; i < n; i += 2u)
+                ed_add(p, RC_PAD_DN, (p * 5u + i * 3u) % BRK_NPADS, i * ED_BAR_T + 8u * RC_TPS, (i & 2u ? 7u : 4u) * RC_TPS);
+            for (i = 0; i < n && pats.nev + 4u < RC_SLOTS; i++) {   /* the DJ filter's and the gate's moves */
+                float f = brk_sin_turns((float)(i + p) * 0.12f);
+                union { float f; uint32_t w; } v = {.f = p & 1u ? f : f * 0.5f + 0.5f};
+                uint32_t o = p & 1u ? RC_OFF(fx) + offsetof(brk_fx_t, dj) : RC_OFF(fx) + offsetof(brk_fx_t, wet), at = pats.p[p].n, t = i * ED_BAR_T + 7u;
+                rc_insert(p, at, (rc_ev_t){(uint16_t)t, (uint8_t)(RC_SET32 | o >> 8), (uint8_t)o});
+                rc_insert(p, at + 1u, (rc_ev_t){(uint16_t)v.w, RC_CONT, 0u});
+                rc_insert(p, at + 2u, (rc_ev_t){(uint16_t)(v.w >> 16), RC_CONT, 0u});
+            }
+            ed_sort(p);
+        }
+        printf("  ok road_session: %u events of %u\n", (unsigned)pats.nev, RC_SLOTS);
+        return 1;
+    }
     if (!strcmp(cmd, "stretch_from") || !strcmp(cmd, "expect_stretch")) {   /* stretch_from, then expect_stretch LO HI
                                           * (tenths): how much longer than at its own speed the break lasted in between */
         static float pos0;
@@ -3387,8 +3450,8 @@ int app_expect(const char *what, int *got)
                                     "midi_present", "midi_invalid", "midi_run", "midi_done", "midi_ev", "midi_recovered",
                                     "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom", "ed_pat_bars", "usb_host", "usb_rx", "ed_lights", "ed_place", "ed_slice",
                                     "loop_pat", "loop_lo", "loop_len", "play_bar", "ed_queued", "play_16", "brk_step", "brk_off",
-                                    "play_mode", "song_run"};
-    int v[190];
+                                    "play_mode", "song_run", "ed_road", "road_zoom"};
+    int v[192];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3618,6 +3681,8 @@ int app_expect(const char *what, int *got)
     }
     v[188] = set.play_mode;              /* SONG 0, PLAY 1; the patterns' clock runs */
     v[189] = rp.run;
+    v[190] = hw_on();                    /* HIGHWAY on the screen, its zoom (128 bars >> it) */
+    v[191] = ed.road_zoom;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

@@ -219,6 +219,8 @@ Purpose: edit what was recorded, at the appropriate level of detail.
 
 Levels: **SESSION → PATTERN → BAR → EVENT**. SELECT walks items; EDIT zooms in/out; SEL + SELECT changes lane focus.
 
+HIGHWAY (TE-14) is the page left of SESSION's 128 bars: ALGORITHM left or SEL + EDIT opens it, ALGORITHM right or EDIT goes back; EDIT always opens on SESSION. It owns the whole screen: no header, tabs, pads or foot; a control's result shows at the bottom for the message's time. It is a view, not an editor: SELECT zooms it, everything else keeps SESSION's 128-bar job. A held pad stays in its picture (no pad view over it).
+
 White keys: a key is a 16th of the view, its column on screen (128 bars: P1–P16; one bar: the 16ths). `SEL NAV`: pick the place. `SEL EDIT`: put a slice on an empty place, pick a filled one, remove the picked one by pressing it again (the first press on a slice never removes it); SEL + key only picks. At every zoom a key held is a nudge: its part loops while it is held, and the session plays on in its ROUTE when it is let go; SELECT turned while it is held takes the part before or after instead of changing the track. A nudge never edits: in `SEL EDIT` a key edits on release. ORDER plays every bar of the timeline; the playhead does not skip blank bars.
 
 The knob map is level- and event-specific; see [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md). SESSION K3 is intentionally unassigned in the current firmware. MIDI session playback output remains future scope in that PRD and must not be presented as a working control until implemented and tested. Do not flatten the editor into one universal four-knob map.
@@ -285,6 +287,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | GLOBAL / PACK | ACTIVE | THEME | AUTO | Item-specific settings in the selected pack section |
 | EDIT / SESSION REC | SOURCE | MODE | LANES | COUNT-IN | |
 | EDIT / SESSION | QUANT | NEXT | inactive | TOOLS | K3 is intentionally unassigned; MIDI session output remains future scope |
+| EDIT / HIGHWAY | as SESSION | as SESSION | as SESSION | as SESSION | no foot: the knob turned shows at the bottom for a moment |
 | EDIT / PATTERN | BARS | NEXT | QUANT | TOOLS | |
 | EDIT / BAR | SHIFT | SWING | DEL / COPY | PUNCH | SEL + K3 invokes bar tool |
 | EDIT / EVENT HIT | SLICE | NUDGE | LENGTH | VELOCITY | SEL changes nudge/delete/copy semantics |
