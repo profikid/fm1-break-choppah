@@ -2,7 +2,7 @@
 
 **Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system). **FM-1 controls:** [FM-1 design-system extension](CHOPPAH_DESIGN_SYSTEM.md). This spec follows both.
 
-**Feature PRD** · v0.1 · 24 Nov 2026 · Owner: Laurens (Sylverline)  
+**Feature PRD** · v0.1 · 24 Nov 2026 · Owner: Laurens (Profikid)  
 **Parent product PRD:** [PRD.md](PRD.md) (S-003, §10) · related: [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md) · [PRD_LAYER.md](PRD_LAYER.md) (loops and one-shots)  
 
 > **Historical compatibility note:** MATHCORE, its scenes / chain / editor and the old SCNE / CHAN / GRUV / EVNT / GROO chunks were removed from current product behaviour on 6 Dec 2026. Any remaining references to those names or scene data in this older PRD describe historical formats or migration only; they are not current firmware, pack-builder or Hub features. A pack carrying legacy chunks may still be read while those chunks are ignored. §6 and §10.9 are retained for the record only.

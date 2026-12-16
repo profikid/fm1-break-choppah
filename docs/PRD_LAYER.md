@@ -2,7 +2,7 @@
 
 **Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system). **FM-1 controls:** [FM-1 design-system extension](CHOPPAH_DESIGN_SYSTEM.md). This spec follows both.
 
-**Feature PRD** · v0.1 · 26 Nov 2026 · Owner: Laurens (Sylverline)  
+**Feature PRD** · v0.1 · 26 Nov 2026 · Owner: Laurens (Profikid)  
 **Parent PRDs:** [PRD.md](PRD.md) (ARP, B-55 effect pads) · [PRD_PACKS.md](PRD_PACKS.md) (§7 the overlay, §10 the hub)  
 **Status (30 Nov 2026): every requirement's state is in [STATUS.md](STATUS.md) (issue #12), and nothing here disagrees with it.**
 In short: L1 (types, format, the hub) and L2 (ARP plays the layer) are built and held by host tests, with 1.9's pack
