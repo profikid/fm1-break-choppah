@@ -108,9 +108,9 @@ The following are the current project constraints and must be revalidated agains
 | FX | Sample bus effect chain |
 | ENV | Slice amplitude envelope / gate / transient shaping; no synthesized envelopes |
 | LFO | Modulation of sample playback and FX parameters |
-| GLO | GLOBAL (H-009): CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM (RESET ALL, the bars played), PACK (the pack pages and settings) |
+| GLO | GLOBAL (H-009): CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM (PITCH RANGE, RESET ALL, the bars played), PACK (the pack pages and settings) |
 | SEL | Shift / alternate page / latch modifier |
-| OCT− / OCT+ | Sample pitch or playback speed down/up |
+| OCT− / OCT+ | Sample pitch or playback speed down/up, to GLOBAL > SYSTEM's PITCH RANGE (±12, 24, 36 or 48 semitones) |
 | SAVE | Save current sample pattern and performance settings |
 | SELECT encoder | Walk the page's menu and items (HOME: its parts, SPLIT's B; ARP: black keys; GLO > PACK: pack sections and items); on EDIT, navigate overview items, then select events and recenter at timeline zoom (the footer identifies NAV/EDIT) (H-007) |
 | ALGORITHM encoder | EDIT: zoom the session timeline from overview into bar and 16th detail, then SUPERZOOM the editor above the compact knob labels; elsewhere, next / previous break; while the SCRATCH effect pad is held outside EDIT, jog the record |
