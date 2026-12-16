@@ -501,6 +501,12 @@ static void ed_say(void)                 /* where you are, said */
     ui.redraw |= RG_BLOCKS | RG_FOOT;
     foot_dirty = 1u;
 }
+static void ed_rec_setup(void)             /* REC held: open EDIT directly on its recording setup card */
+{
+    ed_open();
+    ed.recit = 1u;
+    ed_say();
+}
 static void ed_road(int on)              /* HIGHWAY, left of SESSION's 128 bars: in or out of it */
 {
     ed.road = (uint8_t)on;
