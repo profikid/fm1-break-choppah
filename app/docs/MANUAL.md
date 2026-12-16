@@ -556,32 +556,46 @@ everything you recorded on one full-screen road, coming at you. There is nothing
 #### CHOPPERS: a game for one or two
 
 Turn **ALGORITHM left once more** and you are on the same road on a motorbike. Two knobs each: K1 and K2 are player 1, K3 and
-K4 player 2. Press **PLAY**, or just turn a knob: a bar of count-in, then 32 bars of your session (or of the plain break,
-where you recorded nothing). The most points wins.
+K4 player 2.
 
-- **You hear what you catch.** Ride over a slice and it takes your colour and plays; a kick or a snare is 2 points, the
-  rest 1. What nobody catches goes dark and is all but silent.
+**The goal:** catch the slices and stay on the road. The last one riding wins; alone, ride as long as you can. The title
+tells you the rules, a card at a time.
+
+1. **SELECT** sets the lives: 3, 5, 9, 15 or no limit. **PRESETS** picks who you ride against: the machine, or nobody.
+2. Press **PLAY**, or just turn a knob: a bar of count-in and you ride your session, round and round (the plain break where you
+   recorded nothing).
+
+**Good**
+
+- **Catch slices:** ride over one and it takes your colour and plays. A kick or a snare is 2 points, the rest 1. What nobody
+  catches goes dark and is all but silent.
+- **Every 200 points is one more life.**
 - **GAS** takes you up the road: you get to the slices first and they count up to four times, but you see them later. It
   runs down by itself, so keep turning.
-- **An FX pad is a wall with an opening.** The first one through hits the other with it: a roll keeps throwing them back,
-  REV swaps left and right, HLF halves their steering, STP stops them, GLT and RND throw them about, GAT hides them, FLT
-  makes them miss. DUB is yours: two echoes that catch too. Alone, a gate makes everything count double for a bar. Hit the
-  wall and you lose 10 points.
-- **Bang the other one off the road.** Steer into them side by side: they fly three lanes, more if you come in fast. Over
-  the edge and 10 of their points are yours.
+- **Be the first through a gate.** An FX pad is a wall with an opening, and its effect hits the other one: a roll keeps throwing
+  them back, REV swaps left and right, HLF halves their steering, STP stops them, GLT and RND throw them about, GAT hides
+  them, FLT makes them miss. DUB is yours: two echoes that catch too. Alone, everything counts double for a bar.
+- **Bang the other one off the road.** Steer into them side by side: the harder you steer, the further they fly. Over the edge
+  costs them a life and gives you 10 points.
+
+**Bad**
+
+- **Into a wall, or off the road:** that costs you a life. Out of lives, the game is over.
+- **Every 16 bars is a level:** the openings get narrower, and from level 4 every bar has a gate.
 
 | Control | On CHOPPERS |
 | --- | --- |
 | K1, K2 | Player 1: STEER (a click, a lane), GAS |
 | K3, K4 | Player 2: STEER, GAS. The first turn puts them in, also halfway through a ride |
-| PLAY | A ride; again: stop |
+| PLAY | A ride; again: enough of it |
+| SELECT | On the title the lives; on a ride how far you see: 4 bars, 2, 1, 1/2 or 1/4: the less, the faster |
 | PRESETS | Alone, or against the machine (it rides player 2 until someone turns K3 or K4) |
-| SELECT | How far you see: 4 bars, 2, 1, 1/2 or 1/4: the less, the faster |
 | White keys, black keys | The slices and the pads, for a third hand; the lights show the riders' lanes |
 | ALGORITHM right, or EDIT | Back to HIGHWAY |
 
 Your recording stays as it is, and REC does nothing here. Leave the page and the ride is over; the session plays on.
 
+![CHOPPERS: the title, the goal in words, the lives and the riders](img/screen-choppers-title.png "EDIT: CHOPPERS, the title")
 ![CHOPPERS: two bikes on the road of slices, a gate ahead](img/screen-choppers.png "EDIT: CHOPPERS")
 
 #### The white keys on EDIT

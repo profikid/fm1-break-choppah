@@ -38,7 +38,7 @@ Test: `edit_highway.txt` (`road_session`: a full session, made up). **CHOPPERS**
 `ed.road` 2, `gm_on()`): a game on that road, the page left of it. `hw_events` hands every slice and gate to `hw_item`, which
 draws it or, with `hv.who`, lets a rider meet it (`gm_touch`); `gm.by` is a byte a 32nd of a bar, eight bars round. It
 reaches the sound in three places: `gm_duck` (app_render's BREAK fader), `gm_shut` (rp_fire's pads), `gm_poll` (rc_poll).
-Riders are at least 0.11 bar ahead of what sounds, so a catch is known in time. Test: `chopper.txt`.
+Riders are at least 0.11 bar ahead of what sounds, so a catch is known in time. A ride goes on past bar 128: `hw.t` and every bar in it count on (`gm_clock`, `gm.lap`), the session's pattern is `P % NPAT`. `chopper_robots` (host): the machine on both bikes; retune the lives with it. Test: `chopper.txt`.
 **Clearing** (TE-15, 16 Dec 2026): SEL + LFO (`ed_clear_view`), the CLR
 tools and BAR's K3 all go through `ed_ask` (asked in red, the same control again does it: `ed_wipe`; SEL let go: `ed_ask_off`); the events wait at the end of
 `rc_ev` (`rc_bin`) for SEL + SAVE (`ed_undo`). Code that starts a pattern anew or loads other recordings ends that undo (`rc_bin_drop`, `rc_bin.on = 0`).
@@ -103,7 +103,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   16 Dec 2026: 496 B left, then `font_trim` (fm1.toml: each glyph stored as its lit box, the same pixels) gave 11.5 KB back.
   Code of ours that reads a font's bitmaps itself (`cv_textn`, the big text) must read that format; fm1-base's `cv_text` does.
   CI's image is up to ~100 B bigger than a local one (its version label).
-  With CHOPPERS (~8 KB): image 577,988 B, ~3.6 KB left. `font_pack` would give ~3 KB more for slower text.
+  With CHOPPERS (~11 KB with its lives and rules): image 581,012 B with the bar counter, ~550 B left. `font_pack` would give ~3 KB more for slower text.
   Block-rate engine code is `BRK_COLD` (built for size) and calls the shared maths (`brk_exp2f_c` and the like,
   brk_math.c; the UI too) instead of an inline copy; the FX chain's per-sample loop (`fx_samples`) is `BRK_RAM`:
   .ram_text on the FM-1 (fast, packed in flash), so nothing it reaches may be a call (`BRK_INL` in brk_fx.c forces

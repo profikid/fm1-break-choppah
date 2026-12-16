@@ -26,7 +26,8 @@ static struct {
     float lo, n, vt, k, depth, top, bot, cx, lane, hump, hump_at;
     uint32_t kick, snare;                /* 256 as it hits, down to 0 */
     float a, b;                          /* only what begins on bars a .. b (CHOPPERS: its riders in between) */
-    uint8_t who, plain, bare, plain0;          /* CHOPPERS: the rider that meets it (gm_touch) in place of drawing it; the bars
+    uint32_t plain0;
+    uint8_t who, plain, bare;          /* CHOPPERS: the rider that meets it (gm_touch) in place of drawing it; the bars
                                           * from plain0 on with no slice recorded, with no pad either */
 } hv;
 
@@ -40,7 +41,11 @@ static void gm_reset(void);
 static void gm_step(uint32_t now);
 static void gm_scene(void);
 static void gm_text(void);
+static float gm_clock(float bar);
+static int gm_panel(void);
+static int gm_made(uint32_t bar);
 static int hw_game(void) { return ed.road == 2u; }
+static uint32_t hw_last(uint32_t p) { return hw_game() || p < NPAT ? p : NPAT - 1u; }   /* (CHOPPERS goes round and round) */
 static int hw_on(void) { return ui.page == PG_EDIT && ed.road && !ui.help && !ui.env_hold; }
 static float hw_s(float u) { return 1.0f / (1.0f + (u < -0.08f ? -0.08f : u) * hv.depth); }   /* how big things are there */
 static float hw_y(float u, float s)      /* its row */
@@ -137,6 +142,8 @@ static void hw_build(const brk_status_t *st, uint32_t now)
     hw.play = (uint8_t)(at >= 0);
     aim = at >= 0 ? (float)(set.pattern % NPAT * RC_BARS_MAX) + (float)at * (1.0f / (float)ED_BAR_T)
                   : (float)(ed.pat * RC_BARS_MAX) + (float)ed_place() * (1.0f / (float)ED_BAR_T);
+    if (game && at >= 0)
+        aim = gm_clock(aim);
     z = at >= 0 ? dt * (float)set.tempo_x10 * (1.0f / 2400.0f) : 0.0f;   /* the bars gone by since the last frame */
     up = aim - hw.t - z;
     if (game && at < 0)                  /* (stopped: it rides on by itself) */
@@ -171,22 +178,22 @@ static void hw_build(const brk_status_t *st, uint32_t now)
     hv.k = brk_clampf((7.0f - brk_log2f_c(hv.n)) * (1.0f / 4.4f), 0.0f, 1.0f);   /* 0 from above .. 1 on the road */
     hv.depth = (game ? 6.0f : 9.0f) * hv.k;
     hv.top = 4.0f + 58.0f * hv.k;
-    hv.bot = 237.0f + 9.0f * hv.k;
+    hv.bot = game && gm_panel() ? 150.0f : 237.0f + 9.0f * hv.k;
     hv.lane = 10.6f + 6.9f * hv.k;
     hv.cx = 120.0f + brk_sin_turns((float)(now % 12000u) * (1.0f / 12000.0f)) * 5.0f * hv.k;
-    hv.vt = brk_clampf(hw.t + hw.off, 0.0f, 127.999f);
+    hv.vt = brk_clampf(hw.t + hw.off, 0.0f, game ? 99999.0f : 127.999f);
     hv.lo = brk_clampf(hv.vt - 0.09f * hv.n, -0.09f * hv.n * hv.k, 128.0f - hv.n * (1.0f - 0.91f * hv.k));   /* (from above
                                           * the window stays in the session; on the road the playhead stays put) */
-    hv.a = -999.0f;
-    hv.b = 999.0f;
+    hv.a = -99999.0f;
+    hv.b = 99999.0f;
     if (game) {                          /* what sounds is at the screen's foot; the bars where nothing was recorded */
         hv.lo = hv.vt;
-        hv.plain0 = (uint8_t)hv.vt;
+        hv.plain0 = (uint32_t)hv.vt;
         hv.plain = hv.bare = 0xFFu;
-        for (i = hv.plain0 / RC_BARS_MAX; i < NPAT && i <= hv.plain0 / RC_BARS_MAX + 1u; i++)
-            for (c = 0; c < pats.p[i].n; c++) {
-                const rc_ev_t *e = ed_at(i, c);
-                if ((e->op == RC_KEY_DN || e->op == RC_PAD_DN) && e->t < pat_ticks(i)) {
+        for (i = hv.plain0 / RC_BARS_MAX; i <= hv.plain0 / RC_BARS_MAX + 1u; i++)
+            for (c = 0; c < pats.p[i % NPAT].n; c++) {
+                const rc_ev_t *e = ed_at(i % NPAT, c);
+                if ((e->op == RC_KEY_DN || e->op == RC_PAD_DN) && e->t < pat_ticks(i % NPAT)) {
                     uint32_t b = i * RC_BARS_MAX + e->t / ED_BAR_T - hv.plain0;
                     if (b < 8u) {
                         hv.bare &= (uint8_t)~(1u << b);
@@ -294,7 +301,7 @@ static void hw_ground(const brk_status_t *st)
             if (!hw_out(yz, ya))
                 cv_line(hw_i(hv.cx + x * a), hw_i(ya), hw_i(hv.cx + x * z), hw_i(yz), C_LINE);
         }
-    for (b = (float)(int32_t)(hv.lo / step) * step; b < hv.lo + hv.n && b <= 128.0f; b += step) {
+    for (b = (float)(int32_t)(hv.lo / step) * step; b < hv.lo + hv.n && (b <= 128.0f || hw_game()); b += step) {
         float u = hw_u(b), s = hw_s(u), y = hw_y(u, s), four = b / (step * 4.0f);
         if (u < 0.0f || hw_out(y, y + 1.0f))
             continue;
@@ -319,10 +326,11 @@ static float hw_value(uint32_t p, uint32_t i)
 static void hw_rails(void)               /* every kind of move its own line; its height holds until its next one */
 {
     float next[EA_N], side;
-    uint32_t p, i, a, p0 = hv.lo < 8.0f ? 0u : (uint32_t)hv.lo / RC_BARS_MAX, p1 = (uint32_t)(hv.lo + hv.n) / RC_BARS_MAX;
+    uint32_t p, P, i, a, p0 = hv.lo < 8.0f ? 0u : (uint32_t)hv.lo / RC_BARS_MAX, p1 = (uint32_t)(hv.lo + hv.n) / RC_BARS_MAX;
     for (a = 0; a < EA_N; a++)
-        next[a] = 999.0f;
-    for (p = p1 < NPAT ? p1 : NPAT - 1u; p + 1u > p0; p--) {
+        next[a] = 99999.0f;
+    for (P = hw_last(p1); P + 1u > p0; P--) {
+        p = P % NPAT;
         for (i = pats.p[p].n; i-- > 0u;) {
             const rc_ev_t *e = ed_at(p, i);
             float bar, end, v, b, step;
@@ -330,7 +338,7 @@ static void hw_rails(void)               /* every kind of move its own line; its
             uint16_t c;
             if (!op || op == RC_SHOT_UP || op == RC_CHROM_UP || ed_lane(e) != EF_AUTO || ed_state(p, e) || e->t >= pat_ticks(p))
                 continue;
-            bar = (float)(p * RC_BARS_MAX) + (float)e->t * (1.0f / (float)ED_BAR_T);
+            bar = (float)(P * RC_BARS_MAX) + (float)e->t * (1.0f / (float)ED_BAR_T);
             a = ed_auto_row(e);
             end = next[a];
             next[a] = bar;
@@ -462,23 +470,23 @@ static void hw_item(int key, float bar, float end, uint32_t a, uint32_t vel)
 }
 static void hw_events(int gates)         /* far to near: the slices and (gates) the pads */
 {
-    uint32_t p, i, p0 = hv.lo < 8.0f ? 0u : (uint32_t)hv.lo / RC_BARS_MAX, p1 = (uint32_t)(hv.lo + hv.n) / RC_BARS_MAX;
-    if (hw_game()) {                     /* CHOPPERS: where nothing is recorded, the plain break, a pad every other bar */
+    uint32_t p, P, i, p0 = hv.lo < 8.0f ? 0u : (uint32_t)hv.lo / RC_BARS_MAX, p1 = (uint32_t)(hv.lo + hv.n) / RC_BARS_MAX;
+    if (hw_game()) {                     /* CHOPPERS: where nothing is recorded, the plain break, a pad of its own */
         const brk_break_t *b = brk_get_break_ctx(ch_engine);
         uint32_t k, n = b && b->bars ? b->nslices / b->bars : 0u;
         for (i = 8u; i-- > 0u;) {
             uint32_t bar = hv.plain0 + i;
-            if (!(hv.plain >> i & 1u) || !n || bar > 127u)
-                continue;
-            if (bar & 1u && hv.bare >> i & 1u)
+            if (hv.bare >> i & 1u && gm_made(bar))
                 hw_item(0, (float)bar + 0.75f, (float)bar + 1.0f, gm_pad(bar), 0u);
+            if (!(hv.plain >> i & 1u))
+                continue;
             for (k = n; k-- > 0u;)
                 if ((float)bar + (float)k / (float)n < hv.lo + hv.n)
                     hw_item(1, (float)bar + (float)k / (float)n, (float)bar + ((float)k + 0.85f) / (float)n, (bar % b->bars * n + k) & 15u, 16u);
         }
     }
-    for (p = p1 < NPAT ? p1 : NPAT - 1u; p + 1u > p0; p--)
-        for (i = pats.p[p].n; i-- > 0u;) {
+    for (P = hw_last(p1); P + 1u > p0; P--)
+        for (p = P % NPAT, i = pats.p[p].n; i-- > 0u;) {
             const rc_ev_t *e = ed_at(p, i);
             uint32_t op = e->op & (uint8_t)~RC_FRESH;
             int key = op == RC_KEY_DN, u;
@@ -487,11 +495,11 @@ static void hw_events(int gates)         /* far to near: the slices and (gates) 
                 continue;
             if (e->t >= pat_ticks(p) || ed_state(p, e))
                 continue;
-            bar = (float)(p * RC_BARS_MAX) + (float)e->t * (1.0f / (float)ED_BAR_T);
+            bar = (float)(P * RC_BARS_MAX) + (float)e->t * (1.0f / (float)ED_BAR_T);
             if (bar > hv.lo + hv.n)
                 continue;
             u = ed_up(p, i);
-            end = u >= 0 ? (float)(p * RC_BARS_MAX) + (float)ed_at(p, (uint32_t)u)->t * (1.0f / (float)ED_BAR_T) : bar + 0.0625f;
+            end = u >= 0 ? (float)(P * RC_BARS_MAX) + (float)ed_at(p, (uint32_t)u)->t * (1.0f / (float)ED_BAR_T) : bar + 0.0625f;
             if (end < hv.lo)
                 continue;
             if (key || e->a < BRK_NPADS)
@@ -600,8 +608,8 @@ static void hw_draw(const brk_status_t *st, uint32_t now)   /* ~30 times a secon
     hw_build(st, now);
     if (hw_game()) {
         gm_step(now);
-        hv.a = -999.0f;
-        hv.b = 999.0f;
+        hv.a = -99999.0f;
+        hv.b = 99999.0f;
     }
     hw.drawn = now | 1u;
     for (; top < 240u; top += h) {
