@@ -607,9 +607,12 @@ static void ed_play_selected(void)       /* PLAY from EDIT starts the pattern SE
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
 }
 static int ed_loop_nudge(int32_t d);
+static int gm_lives(int32_t d);          /* (ui/chopper.c) */
 static void ed_lane_turn(int32_t d)      /* SELECT: the accordion track in focus; a SESSION key held: its loop nudged */
 {
     if (ed_loop_nudge(d))
+        return;
+    if (ed.road > 1u && gm_lives(d))
         return;
     if (ed.road) {                       /* HIGHWAY: how much of the road you see */
         ed.road_zoom = (uint8_t)clamp((int32_t)ed.road_zoom + d, ed.road > 1u ? 5 : 0, 9);

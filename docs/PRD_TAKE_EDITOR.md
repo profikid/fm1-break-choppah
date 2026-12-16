@@ -81,17 +81,26 @@ the road". The page **left of HIGHWAY**: ALGORITHM left once more (or SEL + EDIT
 
 - **Two knobs a rider**: K1 / K3 STEER (a detent, a lane), K2 / K4 GAS (up the road: at the slices first, up to 4x, seen
   later; it runs down by itself). K1, K2 are player 1; the first turn of K3 or K4 puts player 2 in, halfway a ride too.
-- **A ride**: PLAY, or any knob. A bar of count-in, then 32 bars of the session in order from the pattern picked; where
-  nothing is recorded, the plain break's slices and an FX pad every other bar. PLAY ends it. Afterwards the pattern and
-  ROUTE are as they were; the recording is never touched and REC is refused here.
+- **The goal** (Laurens, 16 Dec 2026: "a game should be much longer, set the amount of life, be descriptive what is good, what
+  is the goal"): catch the slices, stay on the road; the last one riding wins. Alone: ride as long as you can.
+- **Lives**: SELECT on the title, 3 / 5 / 9 (at first) / 15 / no limit. Into a wall, or banged off the road: one less. Every
+  200 points: one more. Out of them, the game is over.
+- **A ride**: PLAY, or any knob. A bar of count-in, then the session in order from the pattern picked, round and round; where
+  nothing is recorded, the plain break's slices, and a gate every other bar that has no pad of its own. PLAY ends it
+  (the points decide). Afterwards the pattern and ROUTE are as they were; the recording is never
+  touched and REC is refused here. With the machine on both bikes: 3 lives ~2 minutes, 9 lives 5 to 9.
+- **Levels**: every 16 bars one more, the openings narrower (6.8 lanes down to 4 at level 8); from the fourth a gate every bar.
+- **The title explains it**, a card at a time: THE GOAL, GOOD, BAD, GATES, KNOBS, with the lives and the riders under them. On
+  the ride what just happened is a line of words ("P2 STEERS BACKWARDS", "P1 HIT THE WALL: LOSES A LIFE"); the lives are
+  hearts under the score. Over: who won, the points, the bars, the level.
 - **You hear what is caught**: kick and snare 2 points, the rest 1. A slice nobody catches goes dark and plays 16 dB down.
-- **An FX pad is a wall with an opening** (five lanes, the same all bar). Nobody through it: it doesn't sound. The first one
+- **An FX pad is a wall with an opening** (the same all bar). Nobody through it: it doesn't sound. The first one
   through has it sound and hit the other rider: rolls throw it back to its lane, REV swaps its steering, HLF halves it, STP stops
   it, GLT and RND throw it about, GAT hides it, FLT narrows what it catches; DUB is the rider's own, two echoes that
-  catch too. Alone, a gate makes all count double for a bar. Into the wall: 10 points gone, thrown back.
-- **Banging**: side by side, the one that steers shoves the other three lanes, more the harder it steers (up to eight).
-  Past the edge is off the road: out for three quarters of a bar, and 10 points go from one to the other.
-- **PRESETS**: alone, or against the machine, which rides player 2 until someone has K3 or K4. **SELECT**: 4 bars to 1/4.
+  catch too. Alone, a gate makes all count double for a bar. Into the wall: a life gone, thrown back.
+- **Banging**: side by side, the one that steers shoves the other one lane, up to six the harder it steers; then neither
+  can for three quarters of a bar. Past the edge is off the road: a life, and 10 points to the one that did it.
+- **PRESETS**: alone, or against the machine, which rides player 2 until someone has K3 or K4. **SELECT** on a ride: 4 bars to 1/4.
 - The white keys play the slices, the black keys the pads (a third hand); the keys' lights are the riders' lanes.
 - Built in `app/ui/chopper.c` on HIGHWAY's road; a byte a 32nd of a bar, eight bars round, keeps what was caught.
 

@@ -842,7 +842,7 @@ static void draw_guide(void)
         text_cat(title, " / ");
         text_cat(title, ed.road ? ed_road_name() : ED_LVL[ed.lvl % ED_NLVL]);
         if (ed.road) {
-            a = ed.road > 1u ? "K1 K3 steer, K2 K4 gas." : "The whole session as a road.";
+            a = ed.road > 1u ? "Catch slices, miss the walls." : "The whole session as a road.";
             b = "SELECT zooms; EDIT goes back.";
             break;
         }
@@ -2132,7 +2132,7 @@ static void draw_help(void)
     uint32_t i, band;
     help_context(context);
     if (ui.page == PG_EDIT)
-        right[1] = ed.road > 1u ? "ZOOM" : ed.road ? "MOVE BY BARS" : "CHANGE TRACK";
+        right[1] = ed.road > 1u ? gm_panel() ? "LIVES" : "ZOOM" : ed.road ? "MOVE BY BARS" : "CHANGE TRACK";
     else if (ui.page == PG_ARP)
         right[1] = "SELECT SHOWN KEY";
     else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)
@@ -2458,7 +2458,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
                 ? "JOGS THE RECORD" : "BREAK");
         sp_cat(". SELECT ");
         if (ui.page == PG_EDIT)
-            sp_cat(ed.road > 1u ? "ZOOMS" : ed.road ? "MOVES BARS" : "CHANGES TRACK");
+            sp_cat(ed.road > 1u ? gm_panel() ? "LIVES" : "ZOOMS" : ed.road ? "MOVES BARS" : "CHANGES TRACK");
         else if (ui.page == PG_ARP)
             sp_cat("SELECTS SHOWN KEY");
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)
@@ -2547,6 +2547,8 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         sp_cat(ui.msg[0]);
         sp_cat(" ");
         sp_cat(ui.msg[1]);
+        if (!all && ui.page == PG_EDIT && ed.road > 1u)   /* (the title's cards turn: the goal once, in short) */
+            sp_cat(". CATCH THE SLICES, STAY ON THE ROAD. PLAY RIDES, SELECT SETS THE LIVES");
     }
     for (i = 0; i < 4u; i++) {
         const char *n = foot_knob(i, t);
@@ -3665,8 +3667,9 @@ int app_expect(const char *what, int *got)
                                     "loop_pat", "loop_lo", "loop_len", "play_bar", "ed_queued", "play_16", "brk_step", "brk_off",
                                     "play_mode", "song_run", "ed_road", "road_zoom", "ed_ask", "ed_done", "ed_ask_n", "rec_bin",
                                     "gm_mode", "gm_two", "gm_p1", "gm_p2", "gm_lane1", "gm_lane2", "gm_gas1", "gm_duck",
-                                    "gm_off2", "gm_caught", "bars", "bars_saved"};
-    int v[208];
+                                    "gm_off2", "gm_rode", "gm_l1", "gm_l2", "gm_level", "gm_limit",
+                                    "bars", "bars_saved"};
+    int v[212];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3911,9 +3914,13 @@ int app_expect(const char *what, int *got)
     v[202] = (int)(gm.r[0].gas + 0.5f);
     v[203] = gm_duck;
     v[204] = gm.r[1].off;
-    v[205] = gm.all ? gm.r[0].got * 100 / gm.all : 0;
-    v[206] = (int)bars.n;                /* the bars played (R-11), and those in the flash */
-    v[207] = (int)bars_saved;
+    v[205] = gm.rode;
+    v[206] = gm.r[0].lives;
+    v[207] = gm.r[1].lives;
+    v[208] = (int)gm_level(hw.t);
+    v[209] = GM_LIVES[gm.limit];
+    v[210] = (int)bars.n;                /* the bars played (R-11), and those in the flash */
+    v[211] = (int)bars_saved;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

@@ -1,5 +1,5 @@
 # CHOPPAH: CHOPPERS, the game on HIGHWAY's road (docs/PRD_TAKE_EDITOR.md TE-16, app/ui/chopper.c): the page left of
-# HIGHWAY. K1 / K3 steer, K2 / K4 the gas; a ride is a bar of count-in and 32 bars. Both riders are people here, so it
+# HIGHWAY. K1 / K3 steer, K2 / K4 the gas; a ride lasts until a rider is out of lives. Both riders are people here, so it
 # goes the same way every time.
 wait 2600
 tap EDIT
@@ -13,18 +13,28 @@ expect ed_road 2
 expect road_zoom 6
 expect gm_mode 0
 shot chopper_title.png
-# it is the last page to the left; right is HIGHWAY again, EDIT too; SELECT: 4 bars to a quarter
+# the title says the goal, what is good and what is bad, a card at a time; SELECT there is the lives
+shot chopper_goal.png
+wait 3500
+shot chopper_good.png
+wait 3500
+shot chopper_bad.png
+expect gm_limit 9
+turn SELECT -5 10
+wait 50
+expect gm_limit 3
+expect road_zoom 6
+turn SELECT 9 10
+wait 50
+expect gm_limit 0
+turn SELECT -4 10
+wait 50
+expect gm_limit 3
+# it is the last page to the left; right is HIGHWAY again, EDIT too
 wait 300
 turn ALGO -1 10
 wait 600
 expect ed_road 2
-turn SELECT -5 10
-wait 50
-expect road_zoom 5
-turn SELECT 9 10
-wait 50
-expect road_zoom 9
-turn SELECT -3 10
 tap EDIT
 wait 300
 expect ed_road 1
@@ -46,12 +56,23 @@ wait 400
 expect gm_mode 1
 expect gm_two 0
 expect playing 1
+expect gm_l1 3
 shot chopper_count.png
+# on a ride SELECT zooms: 4 bars to a quarter
+turn SELECT -5 10
+wait 50
+expect road_zoom 5
+turn SELECT 9 10
+wait 50
+expect road_zoom 9
+expect gm_limit 3
+turn SELECT -3 10
 wait 1500
 # nobody catches a thing: the break is all but silent (and no pad sounds)
 expect gm_duck 1
 expect gm_lane1 4
 # two to the right, the gas, and it has the next one
+wait 1500
 turn K2 5 10
 wait 60
 expect gm_gas1 5
@@ -60,12 +81,14 @@ turn K3 2 10
 wait 50
 expect gm_two 1
 expect gm_lane2 13
+expect gm_l2 3
 tap PLAY
 wait 300
-expect gm_mode 0
+expect gm_mode 2
 expect playing 0
 expect gm_duck 0
-# two: side by side near the edge, and player 2 is off the road: 10 points to player 1
+# two: side by side near the edge, and player 2 is off the road: 10 points to player 1, a life
+# from player 2
 tap PLAY
 wait 100
 turn K3 2 5
@@ -78,6 +101,8 @@ turn K1 2 3
 wait 60
 shot chopper_bang.png
 expect gm_off2 1
+expect gm_l1 3
+expect gm_l2 2
 wait 250
 shot chopper_off.png
 wait 1500
@@ -90,7 +115,8 @@ expect gm_duck 0
 expect playing 1
 tap PLAY
 wait 200
-# a full session, against the machine, to its end; the recording as it was, the pattern the one it began on
+# a full session, against the machine, nobody at K1 and K2: until the lives are gone; the recording as it was, the
+# pattern the one it began on
 road_session
 turn PRESET 2 100
 wait 100
@@ -110,14 +136,28 @@ wait 100
 expect rec_on 0
 wait 6000
 shot chopper_ride2.png
-wait 6000
-shot chopper_ride3.png
-wait 34500
+wait 20000
 expect gm_mode 2
 expect playing 0
 expect pattern 2
 expect pat_evs 188
 expect rec_nev 1916
+# (what it came to stands for a while, then the title again)
+wait 16000
+expect gm_mode 0
+# no limit: the machine on both bikes, past the session's end and round again (128 bars), the levels up
+turn SELECT 5 10
+wait 50
+expect gm_limit 0
+tap PLAY
+chopper_robots
+wait 212000
+expect gm_mode 1
+expect gm_level 9
+shot chopper_lap.png
+tap PLAY
+wait 300
+expect gm_mode 2
 shot chopper_over.png
 wait 1600
 turn K1 1 10
