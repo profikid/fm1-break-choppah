@@ -1,6 +1,6 @@
-# CHOPPAH: EDIT, the session editor (docs/PRD_TAKE_EDITOR.md). A take recorded (hits, a held key, a pad, the DJ
-# filter turned), then EDIT: SESSION with the pattern framed, SELECT walks the patterns, EDIT zooms into PATTERN, BAR,
-# EVENT, SEL + EDIT out; SEL + SELECT the lane in focus; a hit's slice, nudge and length changed, copied and deleted;
+# CHOPPAH: SEQ, the session editor (docs/PRD_TAKE_EDITOR.md). A take recorded (hits, a held key, a pad, the DJ
+# filter turned), then SEQ: SESSION with the pattern framed, SELECT walks the patterns, SEQ zooms into PATTERN, BAR,
+# EVENT, SEL + SEQ out; SEL + SELECT the lane in focus; a hit's slice, nudge and length changed, copied and deleted;
 # an empty 16th gets a hit; a bar copied to the next; PATTERN's DOUBLE; SESSION's COPY into the next empty pattern.
 #   app/build/host/choppah_host tests/scenarios/edit.txt app/build/scenarios
 wait 2600
@@ -28,8 +28,8 @@ wait 100
 expect rec_on 0
 tap PLAY
 wait 200
-# EDIT: the 128-bar session, sixteen fixed eight-bar pattern slots
-tap EDIT
+# SEQ: the 128-bar session, sixteen fixed eight-bar pattern slots
+tap SEQ
 wait 150
 expect page 4
 expect ed_lvl 0
@@ -130,7 +130,7 @@ turn ALGO -3 10
 wait 50
 expect ed_zoom 0
 # PATTERN: its bars; NEXT is edited here (SESSION's K2 selects the playback route)
-tap EDIT
+tap SEQ
 wait 100
 expect ed_lvl 1
 expect ed_bar 0
@@ -150,7 +150,7 @@ tapkey w0
 wait 50
 expect ed_bar 0
 # BAR: its 16ths
-tap EDIT
+tap SEQ
 wait 100
 expect ed_lvl 2
 shot ed_bar.png
@@ -165,7 +165,7 @@ wait 50
 expect ed_focus 2
 shot ed_bar_hits.png
 # EVENT: the 16th framed (empty), then SELECT to the bar's first hit after it
-tap EDIT
+tap SEQ
 wait 100
 expect ed_lvl 3
 expect ed_on 0
@@ -202,16 +202,16 @@ press SEL
 turn SELECT -1 10
 wait 50
 release SEL
-# SEL + EDIT: out to BAR; an empty 16th, EDIT: K1 adds a hit
+# SEL + SEQ: out to BAR; an empty 16th, SEQ: K1 adds a hit
 press SEL
-tap EDIT
+tap SEQ
 release SEL
 wait 50
 expect ed_lvl 2
 tapkey w15
 wait 50
 expect ed_step 15
-tap EDIT
+tap SEQ
 wait 50
 expect ed_lvl 3
 expect ed_on 0
@@ -221,7 +221,7 @@ expect ed_on 1
 shot ed_added.png
 # BAR: SEL + K3 right copies the bar to the next
 press SEL
-tap EDIT
+tap SEQ
 release SEL
 wait 50
 press SEL
@@ -230,12 +230,12 @@ release SEL
 wait 50
 # PATTERN: DOUBLE (K4 picks it first), SEL + K4 does it
 press SEL
-tap EDIT
+tap SEQ
 release SEL
 wait 50
 expect ed_lvl 1
 expect ed_bars 2
-# K4 chooses the tool; SEL + K4 runs it. EDIT opens with CLEAR TRACK, so step back to DOUBLE.
+# K4 chooses the tool; SEL + K4 runs it. SEQ opens with CLEAR TRACK, so step back to DOUBLE.
 turn K4 -1 10
 press SEL
 turn K4 1 10
@@ -245,7 +245,7 @@ expect ed_bars 4
 shot ed_doubled.png
 # SESSION: COPY into the next empty pattern, chained after
 press SEL
-tap EDIT
+tap SEQ
 release SEL
 wait 50
 expect ed_lvl 0

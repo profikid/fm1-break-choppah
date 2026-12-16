@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* CHOPPAH: HIGHWAY, the whole session as a road (docs/PRD_TAKE_EDITOR.md TE-14): the page left of EDIT's SESSION, the
+/* CHOPPAH: HIGHWAY, the whole session as a road (docs/PRD_TAKE_EDITOR.md TE-14): the page left of SEQ's SESSION, the
  * whole screen, no header and no foot. Everything recorded comes at you: sixteen lanes, a slice each (its waveform the
  * block, its role's colour); the FX pads gates you drive through; the automation rails along both sides. It only shows
  * and zooms (SELECT, 128 bars to a quarter of one): at 128 bars the road is seen from straight above, the closer the lower the eye.
@@ -46,7 +46,7 @@ static int gm_panel(void);
 static int gm_made(uint32_t bar);
 static int hw_game(void) { return ed.road == 2u; }
 static uint32_t hw_last(uint32_t p) { return hw_game() || p < NPAT ? p : NPAT - 1u; }   /* (CHOPPERS goes round and round) */
-static int hw_on(void) { return ui.page == PG_EDIT && ed.road && !ui.help && !ui.env_hold; }
+static int hw_on(void) { return ui.page == PG_SEQ && ed.road && !ui.help && !ui.env_hold; }
 static float hw_s(float u) { return 1.0f / (1.0f + (u < -0.08f ? -0.08f : u) * hv.depth); }   /* how big things are there */
 static float hw_y(float u, float s)      /* its row */
 {
@@ -336,7 +336,7 @@ static void hw_rails(void)               /* every kind of move its own line; its
             float bar, end, v, b, step;
             uint32_t op = e->op & (uint8_t)~RC_FRESH, j;
             uint16_t c;
-            if (!op || op == RC_SHOT_UP || op == RC_CHROM_UP || ed_lane(e) != EF_AUTO || ed_state(p, e) || e->t >= pat_ticks(p))
+            if (!op || op == RC_SHOT_UP || op == RC_CHROM_UP || ed_lane(e) < EF_LAYER || ed_state(p, e) || e->t >= pat_ticks(p))
                 continue;
             bar = (float)(P * RC_BARS_MAX) + (float)e->t * (1.0f / (float)ED_BAR_T);
             a = ed_auto_row(e);

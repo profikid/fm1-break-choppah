@@ -9,9 +9,10 @@
 #error "cv_textn reads the fonts as font_trim stores them (fm1.toml): without it the big text is garbage"
 #endif
 
-/* the pages (their numbers kept: the scenarios' "expect page"). PG_EDIT: EDIT's own (MATHCORE until 6 Dec 2026; the
- * session editor next, PRD_TAKE_EDITOR), where the drums' design was; page 7 was the snare and hat's, gone with them (22 Nov 2026); since 1.7 it is HOME's LOOP */
-enum { PG_HOME, PG_GEN, PG_FX, PG_GLOBAL, PG_EDIT, PG_MIX, PG_SEQ, PG_LOOP, PG_TAP, PG_ARP, PG_SPLIT, NPAGES };
+/* the pages (their numbers kept: the scenarios' "expect page"). PG_SEQ, 4: the session editor (ui/edit.c), on the SEQ
+ * button since 16 Dec 2026 (EDIT's until then; nothing is on EDIT now); 6 was SEQ's own page, its HITS and drum lanes;
+ * page 7 is HOME's LOOP */
+enum { PG_HOME, PG_GEN, PG_FX, PG_GLOBAL, PG_SEQ, PG_MIX, PG_RSV6, PG_LOOP, PG_TAP, PG_ARP, PG_SPLIT, NPAGES };
 /* GLOBAL's sections and parts are shared with the earlier FX helpers for its embedded PACK editor. */
 enum { GP_MIDI, GP_PITCH, GP_CHAN, GP_VOICES, GP_SYS, GP_LINK, GP_PACK };
 static const char *const PAD_NAME[BRK_NPADS] = {"R8", "R16", "R32", "REV", "GLT", "HLF", "STP", "GAT", "RND",
@@ -42,8 +43,6 @@ static struct {
     uint8_t gpage;                       /* the GLOBAL page's part (GP_*, ui/global.c) */
     uint8_t mpage;                       /* the MIXER's part: 0 LEVELS (break, loops, shots, FX), 1 ROUTE, 2 GROOVE */
     uint8_t rt_row;                      /* ROUTE's row: its source, BREAK 0, LOOPS 2, SHOTS 3, MASTER 4 (1: FILLS, gone) */
-    uint8_t seq_lane, seq_step;          /* the SEQ page: the lane (SL_*) and the break step (0..31) it edits */
-    uint8_t shot_pen, shot_half;         /* its SHOTS lane: the event the keys put (BRK_EV_* - 1), the half shown */
     uint8_t rec;                         /* REC: white keys and MIDI notes write into the pattern as it plays */
     uint8_t help;                        /* SEL held: full-screen combinations for the current page */
     uint8_t guide, guide_redraw;          /* contextual page help overlay */
@@ -66,7 +65,7 @@ static struct {
     float reel;                          /* the tape stop's reels, turns */
     uint8_t redraw;                      /* RG_* bits: the regions to draw again */
 } ui;
-/* the white keys play slices (or, on SEQ, steps; on TAP, taps) */
+/* the white keys play slices (or, on TAP, taps; on SEQ they are the view's parts: ed_keys) */
 static void page_say(void);              /* the header: the page's button and part, as its tabs (main.c) */
 /* GLO's PACK section keeps its controls beside the pack pages while ARP remains the live performance view. */
 static void arp_pack_enter(int32_t d);
@@ -77,21 +76,18 @@ static void arp_pack_knob_value(uint32_t i, char *t);
 static void arp_pack_knob_turn(uint32_t i, int32_t d);
 static void arp_pack_label(char *t);
 static void arp_pack_draw(void);
-static int slices_page(void) { return ui.page != PG_SEQ && ui.page != PG_TAP; }
-static int pads_page(void) { return ui.page != PG_ARP; }   /* the black keys are the pads (not ARP's) */
+static int slices_page(void) { return ui.page != PG_TAP; }
+static int ed_layer_on(void);            /* SEQ's SHOTS / LOOPS open: the black keys are ARP's there (ui/edit.c) */
+static int pads_page(void) { return ui.page != PG_ARP && !ed_layer_on(); }   /* the black keys are the pads (not ARP's) */
 static int home_loop_available(void) { return sset_of(set.brk) != 0; }
 static int home_page(void) { return ui.page == PG_HOME || ui.page == PG_GEN || ui.page == PG_SPLIT ||
                                     (ui.page == PG_LOOP && home_loop_available()); }
 enum { RG_HEAD = 1, RG_WAVE = 2, RG_BLOCKS = 4, RG_FOOT = 8, RG_ALL = 15, RG_FX = 16 };
-#define RG_BREAK (RG_WAVE | RG_BLOCKS)   /* a break lands: its waveform and Slice Map rows redraw in EDIT and HOME */
+#define RG_BREAK (RG_WAVE | RG_BLOCKS)   /* a break lands: its waveform and Slice Map rows redraw in SEQ and HOME */
 /* Edit recovery declarations: implementations live in seq.c, which is included after FX and the shared pages. */
-enum { UNDO_RANDOM = 1, UNDO_CLEAR = 2, UNDO_LANE = 16, UNDO_STEP = 32,
-       UNDO_FX_EDIT = 49, UNDO_LANE_TOGGLE = 64 };
-enum { SNAP_PATTERN = 1, SNAP_FX = 5 };
-static void undo_mark(uint32_t what);
-static void undo_mark_target(uint32_t what, uint8_t kind, uint8_t index, const void *src, uint32_t size);
+enum { UNDO_FX_EDIT = 49 };
+enum { SNAP_FX = 5 };
 static void undo_mark_fx(uint32_t what, uint32_t slot);
-static int ab_swap_target(uint8_t kind, uint8_t index, void *target, uint32_t size);
 /* the recorder's stand-ins for the engine's calls (ui/rec.c): the call, and with a take recording, its event */
 static void rc_key(int s, int down);
 static void rc_key_vel(int s, int down, uint32_t vel);

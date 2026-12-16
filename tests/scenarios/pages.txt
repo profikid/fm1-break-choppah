@@ -37,11 +37,11 @@ turn SELECT 1 10
 wait 120
 expect gpage 3
 shot n_glo3.png
-tap EDIT
+tap SEQ
 wait 120
 expect page 4
 expect ed_lvl 0
-shot n_edit.png
+shot n_seq.png
 tap LFO
 wait 120
 expect page 5
@@ -55,11 +55,15 @@ expect page 8
 shot n_env.png
 wait 1500
 shot n_env_later.png
+tap EDIT
+wait 120
+# (nothing on EDIT since 16 Dec 2026: it says so, the page stays)
+expect page 8
+shot n_edit_free.png
 tap SEQ
 wait 120
-expect page 6
-shot n_seq.png
+expect page 4
 tap SEQ
 wait 120
-expect seq_lane 1
+expect ed_lvl 1
 shot n_seq2.png

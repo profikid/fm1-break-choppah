@@ -96,7 +96,7 @@ shot ps_pack.png
 tap FX
 wait 200
 shot ps_fx.png
-tap EDIT
+tap SEQ
 wait 200
 expect page 4
 shot ps_take.png

@@ -154,11 +154,11 @@ typedef struct {
     uint8_t rsv_fill_level;              /* (the MIXER's FILLS fader until 6 Dec 2026: the fills are gone) */
     uint8_t pads_level;                  /* MASTER's PADS: the black keys' effects, 0..100 % */
     int8_t out_db;                       /* MASTER's OUT: a trim into the limiter, -12 .. +6 dB */
-    /* (appended 7 Dec 2026: EDIT's REC item, docs/PRD_TAKE_EDITOR.md 5.1; older saves: what was recorded before, the
+    /* (appended 7 Dec 2026: SEQ's REC item, docs/PRD_TAKE_EDITOR.md 5.1; older saves: what was recorded before, the
      * panel and MIDI, a new take, every lane, no count-in) */
     uint8_t rec_src;                     /* RS_*: what is recorded: BOTH, the PANEL, MIDI (the rest still plays) */
     uint8_t rec_mode;                    /* RM_*: NEW (a take), MERGE (overdub adds), REPLACE (overdub replaces) */
-    uint8_t rec_lanes;                   /* RL_ALL, RL_FOCUS (EDIT's track), or one legacy lane; AUTO combines LAYER + MOVES */
+    uint8_t rec_lanes;                   /* RL_ALL, RL_FOCUS (SEQ's track), or one legacy lane; AUTO combines LAYER + MOVES */
     uint8_t rec_count;                   /* the count-in: 0 none, 1 or 2 bars of clicks */
     /* (appended 7 Dec 2026: GLOBAL's LINK, another CHOPPAH over Bluetooth; older saves: none, no reconnecting) */
     uint8_t link_auto;                   /* reconnect to link_name at power-on and when the link is lost */
@@ -593,22 +593,19 @@ static void changed(void)
  * pair of copies: rc_save / rc_load), in the pool while the FM-1 runs. PRESETS picks a pattern: while playing it takes
  * over at the end of the one playing. (PAT1's 32 steps of slice, pitch and ratchet are gone with it: its lanes stay) */
 #define NPAT 16u
-#define PAT_STEPS 32u                    /* (the SEQ page's grid: 2 bars of 16ths) */
+#define PAT_STEPS 32u                    /* (the break's grid: 2 bars of 16ths) */
 #define PAT_MAGIC 0x32544150u            /* "PAT2" */
-#define PAT1_MAGIC 0x31544150u           /* "PAT1": 1.9's step patterns (their lanes kept) */
 #define RC_TPS 120u                      /* ticks a 16th */
 #define RC_SELF 0xFFu                    /* a pattern's next: itself */
 #define PF_TAKE 1u                       /* a take begins in this pattern: its STATE at tick 0 */
 #define RC_BARS_MAX 8u
-enum { LANE_KICK, LANE_SNARE, LANE_HAT, NLANES };
 typedef struct {
     uint16_t first, n;                   /* its events: rc_ev[first .. first + n), in time order */
     uint8_t bars;                        /* its length, 1..8 bars (0: nothing recorded: the break plays as it is) */
     uint8_t next;                        /* the pattern after it, 0..15, or RC_SELF (round again) */
     uint8_t flags;                       /* PF_TAKE */
     uint8_t quant;                       /* QUANT: 0..100 % of the way to the 16th, as it plays (the times stay) */
-    uint16_t lane[NLANES];               /* bit n: the drum hits on step n of each bar */
-    uint16_t rsv;
+    uint16_t rsv[4];                     /* ([0..2]: SEQ's KICK, SNARE and HAT lanes until 16 Dec 2026: kept, not played) */
 } pat_t;                                 /* 16 bytes */
 static struct {
     uint32_t magic;
@@ -629,7 +626,7 @@ enum { RC_CONT, RC_KEY_DN, RC_KEY_UP, RC_PAD_DN, RC_PAD_UP, RC_SHOT_DN, RC_SHOT_
 #define RC_SLOTS 1916u                   /* 7,664 B: one XDATA0 copy, two sectors less their 0xF00..0xFFF */
 static rc_ev_t rc_ev[RC_SLOTS] __attribute__((aligned(4))) PLAT_POOL;
 _Static_assert(sizeof(rc_ev_t) == 4u, "an event is four bytes (the XDATA0 copy's layout)");
-/* EDIT's last clear (ui/edit.c ed_wipe, TE-15), for its undo: the events taken out wait in the room they freed, at the
+/* SEQ's last clear (ui/edit.c ed_wipe, TE-15), for its undo: the events taken out wait in the room they freed, at the
  * end of rc_ev (pattern by pattern, n[p] slots each; then the table's entries of the patterns CLR PAT and CLR SESSION
  * emptied: tab of them, from pattern tab0), until a recording writes over them (their CRC says so) */
 typedef struct {                         /* what a clear takes: */
@@ -650,11 +647,11 @@ static void rc_bin_drop(uint32_t p)      /* pattern p begins anew: what was clea
 }
 
 static uint32_t crc32_of(const uint8_t *p, uint32_t n);
-static void pat_blank(pat_t *p)          /* nothing recorded, no links, no drums (where its events are: the caller's) */
+static void pat_blank(pat_t *p)          /* nothing recorded, no links (where its events are: the caller's) */
 {
     p->bars = p->flags = p->quant = 0u;
     p->next = RC_SELF;
-    p->lane[LANE_KICK] = p->lane[LANE_SNARE] = p->lane[LANE_HAT] = 0u;
+    p->rsv[0] = p->rsv[1] = p->rsv[2] = 0u;
 }
 static void pat_defaults(void)
 {
@@ -667,13 +664,13 @@ static void pat_defaults(void)
         pat_t *p = &pats.p[i];
         p->first = p->n = 0u;
         pat_blank(p);
-        p->rsv = 0u;
+        p->rsv[3] = 0u;
     }
     pats.ev_crc = crc32_of((const uint8_t *)rc_ev, 0u);
 }
 static void rc_load(void);
 static uint32_t rc_seq;                  /* the events' XDATA0 copy in use: its sequence number */
-static void pat_load(void)               /* the table and its events; 1.9's PAT1: its lanes kept, its steps gone */
+static void pat_load(void)               /* the table and its events (anything else, 1.9's PAT1 too: empty patterns) */
 {
     int sz = plat_store_size(OBJ_PAT);
     uint32_t i;
@@ -688,28 +685,11 @@ static void pat_load(void)               /* the table and its events; 1.9's PAT1
         return;
     }
     pat_defaults();
-    if (sz == 4 + 16 * 136 && plat_store_load(OBJ_PAT, rc_ev, sizeof rc_ev) == sz &&
-        ((const uint32_t *)rc_ev)[0] == PAT1_MAGIC)
-        for (i = 0; i < NPAT; i++) {     /* PAT1: 4 + 136 a pattern, its lanes at 128 */
-            const uint8_t *q = (const uint8_t *)rc_ev + 4u + 136u * i + 128u;
-            pats.p[i].lane[LANE_KICK] = (uint16_t)(q[0] | q[1] << 8);
-            pats.p[i].lane[LANE_SNARE] = (uint16_t)(q[2] | q[3] << 8);
-            pats.p[i].lane[LANE_HAT] = (uint16_t)(q[4] | q[5] << 8);
-        }
     rc_seq = 0u;
 }
-static void pat_lanes_out(void)          /* the pattern's drum lanes: the engine plays their roles' slices (PLAY mode: none) */
-{
-    const pat_t *p = &pats.p[set.pattern % NPAT];
-    if (set.play_mode == PM_PLAY) {
-        brk_drum_lanes_ctx(ch_engine, 0u, 0u, 0u);
-        return;
-    }
-    brk_drum_lanes_ctx(ch_engine, p->lane[LANE_KICK], p->lane[LANE_SNARE], p->lane[LANE_HAT]);
-}
 static void ed_brk_step(uint32_t k, brk_step_t *s);   /* (ui/edit.c) */
-static void pat_apply(void)              /* the pattern playing to the engine: its lanes; the loop follows the break (or
-                                          * EDIT's nudge of it) */
+static void pat_apply(void)              /* the pattern playing to the engine: the loop follows the break (or SEQ's
+                                          * nudge of it) */
 {
     uint32_t k;
     brk_step_t s, e;
@@ -725,7 +705,6 @@ static void pat_apply(void)              /* the pattern playing to the engine: i
         ed_brk_step(k, &e);
         brk_step_set_ctx(ch_engine, k, &e);
     }
-    pat_lanes_out();
 }
 
 /* the events in XDATA0: copy c (0, 1) is two sectors from 0x93000 + 0x2000 c, their bytes 0x000..0xEFF (0xF00..0xFFF

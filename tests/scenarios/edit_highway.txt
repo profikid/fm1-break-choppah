@@ -1,9 +1,9 @@
-# CHOPPAH: HIGHWAY, the whole session as a road, the page left of EDIT's SESSION (docs/PRD_TAKE_EDITOR.md TE-14,
-# app/ui/highway.c). EDIT opens on SESSION; ALGORITHM left of 128 bars (or SEL + EDIT) opens HIGHWAY, right (or EDIT)
+# CHOPPAH: HIGHWAY, the whole session as a road, the page left of SEQ's SESSION (docs/PRD_TAKE_EDITOR.md TE-14,
+# app/ui/highway.c). SEQ opens on SESSION; ALGORITHM left of 128 bars (or SEL + SEQ) opens HIGHWAY, right (or SEQ)
 # goes back. SELECT zooms, 128 bars to a quarter of one. road_session: a full session, made up.
 wait 2600
 road_session
-tap EDIT
+tap SEQ
 wait 300
 # SESSION first
 expect ed_road 0
@@ -36,14 +36,14 @@ turn ALGO -8 5
 wait 50
 expect ed_zoom 0
 expect ed_road 0
-# SEL + EDIT goes out to it as well, EDIT back
+# SEL + SEQ goes out to it as well, SEQ back
 wait 300
 press SEL
-tap EDIT
+tap SEQ
 release SEL
 wait 300
 expect ed_road 1
-tap EDIT
+tap SEQ
 wait 300
 expect ed_road 0
 expect ed_lvl 0
@@ -123,12 +123,12 @@ press SEL
 tap ENV
 release SEL
 wait 100
-# another page, and EDIT again: SESSION first
+# another page, and SEQ again: SESSION first
 tap HOME
 wait 200
 expect ed_road 0
 shot hw_home.png
-tap EDIT
+tap SEQ
 wait 200
 expect ed_road 0
 tap PLAY

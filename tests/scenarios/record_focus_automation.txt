@@ -1,7 +1,7 @@
-# EDIT REC in FOCUS mode must retain global sound automation from HOME's SPLIT and GENERATOR pages.
-# SLICES stays the focused performance lane; the global setting moves are still stored for EDIT's AUTOMATION track.
+# SEQ REC in FOCUS mode must retain global sound automation from HOME's SPLIT and GENERATOR pages.
+# SLICES stays the focused performance lane; the global setting moves are still stored for SEQ's AUTOMATION track.
 wait 2600
-tap EDIT
+tap SEQ
 wait 150
 press SEL
 turn SELECT -1 10
@@ -37,15 +37,15 @@ tap REC
 wait 100
 expect rec_on 0
 expect pat_evs > 3
-# The captured setting events belong to EDIT's AUTOMATION lane.
-tap EDIT
+# The captured setting events belong to SEQ's AUTOMATION lane.
+tap SEQ
 wait 150
-tap EDIT
+tap SEQ
 wait 80
-tap EDIT
+tap SEQ
 wait 80
 expect ed_lvl 2
-turn SELECT 1 10
+turn SELECT 2 10
 wait 80
-expect ed_focus 3
+expect ed_focus 4
 shot rec_focus_global_automation.png

@@ -112,10 +112,6 @@ static void knob_turn(int k, int32_t d)
         return;
     }
     if (ui.page == PG_SEQ) {
-        seq_turn(k - EN_K1, d);
-        return;
-    }
-    if (ui.page == PG_EDIT) {
         if (ed.road > 1u)
             gm_turn(k - EN_K1, d);
         else
@@ -610,12 +606,10 @@ static void split_key(uint32_t i, uint32_t keys, uint32_t btn)
 static void ab_toggle(void)
 {
     int rc = -1;
-    if (ui.page == PG_SEQ)
-        rc = ab_swap_target(SNAP_PATTERN, (uint8_t)(set.pattern % NPAT), pat_now()->lane, sizeof pat_now()->lane);
-    else if (ui.page == PG_FX)
+    if (ui.page == PG_FX)
         rc = ab_swap_fx(ui.fx_focus);
     if (rc < 0)
-        app_warn("COMPARE", "USE SEQ OR FX");
+        app_warn("COMPARE", "USE FX");
     else if (!rc)
         app_say("COMPARE", "A STORED");
     else
@@ -625,8 +619,8 @@ static void ab_toggle(void)
 
 static void draw_guide(void)
 {
-    static const char *const PAGE_TITLE[NPAGES] = {"PERFORM", "GENERATOR", "FX", "GLOBAL", "SESSION EDIT",
-                                                    "MIXER", "SEQUENCER", "LOOP", "TAP TEMPO", "ARP / KEY MAP",
+    static const char *const PAGE_TITLE[NPAGES] = {"PERFORM", "GENERATOR", "FX", "GLOBAL", "SEQUENCER",
+                                                    "MIXER", "", "LOOP", "TAP TEMPO", "ARP / KEY MAP",
                                                     "SPLIT"};
     char title[40] = "";
     const char *a = "", *b = "";
@@ -838,12 +832,12 @@ static void draw_guide(void)
             break;
         }
         break;
-    case PG_EDIT:
+    case PG_SEQ:
         text_cat(title, " / ");
         text_cat(title, ed.road ? ed_road_name() : ED_LVL[ed.lvl % ED_NLVL]);
         if (ed.road) {
             a = ed.road > 1u ? "Catch slices, miss the walls." : "The whole session as a road.";
-            b = "SELECT zooms; EDIT goes back.";
+            b = "SELECT zooms; SEQ goes back.";
             break;
         }
         switch (ed.lvl % ED_NLVL) {
@@ -863,6 +857,10 @@ static void draw_guide(void)
             a = "K1-K4 change this event.";
             b = "White keys add, pick or remove slices.";
             break;
+        }
+        if (ed.focus == EF_LAYER) {
+            a = "Place the pack's one-shots and loops.";
+            b = "Black keys play and pick; white keys place.";
         }
         break;
     case PG_MIX:
@@ -884,26 +882,6 @@ static void draw_guide(void)
             text_cat(title, " / LEVELS");
             a = "Balance sources and the master output.";
             b = "K1-K3 set the visible source levels.";
-        }
-        break;
-    case PG_SEQ:
-        text_cat(title, " / ");
-        if (ui.seq_lane == SL_SHOTS)
-            text_cat(title, "SHOTS");
-        else
-            text_cat(title, SEQ_LANE_NAME[ui.seq_lane % NSEQL]);
-        if (ui.seq_lane == SL_BREAK1) {
-            a = "Choose the slice each step plays.";
-            b = "White keys pick steps; K1-K4 edit.";
-        } else if (ui.seq_lane == SL_BREAK2) {
-            a = "Edit steps 17-32 in the pattern.";
-            b = "White keys pick steps; K1-K4 edit.";
-        } else if (ui.seq_lane == SL_SHOTS) {
-            a = "Place pack shots on pattern steps.";
-            b = "White keys toggle shots; knobs edit.";
-        } else {
-            a = "Build the selected drum-hit pattern.";
-            b = "White keys toggle hits; knobs edit.";
         }
         break;
     case PG_LOOP:
@@ -1063,7 +1041,7 @@ static void input(void)
     uint32_t kdn, kup, bdn = btn & ~ui.btn;
     uint8_t chrom_now, chrom_route, chrom_enter;
     int k;
-    if (ed_asking()) {             /* EDIT's clear, asked or done (ui/edit.c): SEL let go, or anything else pressed,
+    if (ed_asking()) {             /* SEQ's clear, asked or done (ui/edit.c): SEL let go, or anything else pressed,
                                           * ends it; until then no list of combinations over it */
         uint32_t other = bdn & ~(1u << B_LFO | 1u << B_SAVE);
         for (i = 0; i < 16u; i++)
@@ -1082,7 +1060,7 @@ static void input(void)
         bdn &= ~link_input(bdn);        /* LINK owns SEL (link/approve) and HOME (decline) here */
     for (i = 0; i < 27u; i++) {          /* NOTES OUT: the white keys (where they play slices) and the black keys */
         uint32_t b = i < 16u ? WK[i] : BK[i - 16u];
-        if (pk >> b & 1u && (i >= 16u || slices_page()))
+        if (pk >> b & 1u && (i >= 16u || (slices_page() && !ed_keys())))
             midi_send3(keys >> b & 1u ? 0x90u : 0x80u, i < 16u ? MIDI_SLICE0 + i : MIDI_PAD0 + i - 16u,
                        keys >> b & 1u ? 100u : 0u, MO_NOTES);
     }
@@ -1177,12 +1155,7 @@ static void input(void)
                     tap_or_ext(now);
                 continue;
             }
-            if (ui.page == PG_SEQ) {         /* the SEQ page: a break step to edit, or a drum lane's steps */
-                if (kdn >> WK[i] & 1u)
-                    seq_key(i);
-                continue;
-            }
-            if (ed_keys()) {                 /* EDIT: the view's sixteen parts (recording: the slices, as everywhere) */
+            if (ed_keys()) {                 /* SEQ: the view's sixteen parts (recording: the slices, as everywhere) */
                 if (kdn >> WK[i] & 1u)
                     ed_key(i, 1, !!(btn & 1u << B_SEL));
                 if (kup >> WK[i] & 1u)
@@ -1254,7 +1227,7 @@ static void input(void)
         else {
             if (!st.playing) {
                 if (set.play_mode != PM_PLAY)
-                    ed_play_selected();  /* EDIT: play the selected pattern (the REC item keeps the current one) */
+                    ed_play_selected();  /* SEQ: play the selected pattern (the REC item keeps the current one) */
                 rc_play_pressed();       /* (a recording's take: its state in place first) */
             }
             transport(!st.playing, 0);
@@ -1294,8 +1267,10 @@ static void input(void)
     }
     if (bdn & 1u << B_GLO)               /* GLOBAL: CONNECT, PLAY, SYSTEM, PACK (its accordion's sections) */
         global_button();
-    if (bdn & 1u << B_EDIT) {            /* EDIT: the session editor (ui/edit.c); again: zoom in, SEL + EDIT: out */
-        if (ui.page == PG_EDIT) {
+    if (bdn & 1u << B_EDIT)              /* EDIT: free (the session editor moved to SEQ, 16 Dec 2026) */
+        app_say("EDIT", "NOTHING ON IT");
+    if (bdn & 1u << B_SEQ) {             /* SEQ: the session editor (ui/edit.c); again: zoom in, SEL + SEQ: out */
+        if (ui.page == PG_SEQ) {
             ed_zoom(!!(btn & 1u << B_SEL));
         } else {
             slices_let_go(keys);
@@ -1304,8 +1279,8 @@ static void input(void)
             page_say();
         }
     }
-    if (bdn & 1u << B_LFO && btn & 1u << B_SEL) {   /* SEL + LFO: save A, then swap A/B in SEQ or FX; EDIT: clear the view */
-        if (ui.page == PG_EDIT)
+    if (bdn & 1u << B_LFO && btn & 1u << B_SEL) {   /* SEL + LFO: save A, then swap A/B in FX; SEQ: clear the view */
+        if (ui.page == PG_SEQ)
             ed_clear_view();
         else
             ab_toggle();
@@ -1371,17 +1346,6 @@ static void input(void)
         if (ui.shown != -1)
             ui.redraw |= RG_FX;
     }
-    if (bdn & 1u << B_SEQ) {             /* SEQ: the pattern's steps and lanes; again, the next lane */
-        if (ui.page != PG_SEQ) {
-            slices_let_go(keys);
-            if (ui.seq_lane >= SL_SHOTS)
-                ui.seq_lane = SL_BREAK1;
-        } else
-            ui.seq_lane = (uint8_t)((ui.seq_lane + 1u) % SL_SHOTS);
-        ui.page = PG_SEQ;
-        ui.redraw |= RG_FOOT | RG_BLOCKS;
-        page_say();
-    }
     if (bdn & 1u << B_REC && gm_on()) {
         bdn &= ~(1u << B_REC);
         app_warn("CHOPPERS", "NO RECORDING");
@@ -1408,14 +1372,14 @@ static void input(void)
             rc_rec_button();             /* short REC press: preserve the existing record action */
         }
     }
-    if (bdn & 1u << B_REC && btn & 1u << B_SEL) {   /* SEL + REC: clear (on SEQ its lane; else the pattern); on EDIT
+    if (bdn & 1u << B_REC && btn & 1u << B_SEL) {   /* SEL + REC: clear the pattern; on SEQ
                                           * a punch on what is framed (ui/edit.c) */
-        if (ui.page == PG_EDIT)
+        if (ui.page == PG_SEQ)
             ed_punch();
-        else if (set.play_mode == PM_PLAY && ui.page != PG_SEQ)
+        else if (set.play_mode == PM_PLAY)
             app_warn("CLEAR", "SONG MODE ONLY");   /* (a pattern that isn't heard: not wiped by a slip on stage) */
         else
-            seq_clear(ui.page == PG_SEQ);
+            pat_clear();
     }
     if (bdn & 1u << B_ARP && btn & 1u << B_SEL) {   /* SEL + ARP: the loop's slices shuffled (the generator itself is
                                           * HOME's third part); not kept: the next pattern, or the break again, puts
@@ -1487,7 +1451,7 @@ static void input(void)
         app_say(ui.key_layer ? "SLICE FX" : "KEY", "RESET");
     }
     if (bdn & 1u << B_SAVE && btn & 1u << B_SEL)   /* SEL + SAVE: undo (again: redo) */
-        (void)((ui.page == PG_EDIT && ed_undo()) || (undo_swap(), 1));
+        (void)((ui.page == PG_SEQ && ed_undo()) || (undo_swap(), 1));
     else if (bdn & 1u << B_SAVE) {
         int saved = bu_held ? -2 : save_all();   /* (a backup streaming: it sends what is saved; SAVE after it) */
         app_say("SAVE", saved == 1 ? "DONE" : saved == 0 ? "FAILED" : saved == -1 ? "LAYER BUSY" : "BACKUP BUSY");
@@ -1532,8 +1496,8 @@ static void input(void)
             ui.fx_turned = 1u;           /* (FX + a knob: not the next slot) */
         if (ui.env_hold && k == EN_ALGO)
             tempo_adjust(d, 1);
-        else if (k == EN_ALGO && ui.page == PG_EDIT)
-            ed_zoom_turn(d);             /* EDIT repurposes ALGORITHM as the horizontal timeline zoom */
+        else if (k == EN_ALGO && ui.page == PG_SEQ)
+            ed_zoom_turn(d);             /* SEQ repurposes ALGORITHM as the horizontal timeline zoom */
         else if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
             rc_jog(d);                   /* SCRATCH: ALGORITHM is the hand on the record */
         else if (k == EN_ALGO && ui.page == PG_FX) {
@@ -1549,15 +1513,11 @@ static void input(void)
                 arp_pack_next_part();    /* PACK: SEL + SELECT changes the selected object's part */
             else if (ui.page == PG_GLOBAL)   /* GLOBAL: its parts; PACK: its sections and items */
                 global_walk(d);
-            else if (ui.page == PG_EDIT && btn & 1u << B_SEL && !gm_on())
-                ed_walk(d);              /* EDIT: SEL + SELECT navigates the timeline and its events */
-            else if (ui.page == PG_EDIT)
-                ed_lane_turn(d);         /* EDIT: SELECT always cycles SLICES, FX PADS and AUTOMATION */
-            else if (ui.page == PG_SEQ) {   /* SEQ: the lane its keys edit */
-                ui.seq_lane = (uint8_t)((ui.seq_lane + (d > 0 ? 1u : SL_SHOTS - 1u)) % SL_SHOTS);
-                page_say();
-                ui.redraw |= RG_BLOCKS | RG_FOOT;
-            } else if (ui.page == PG_FX)
+            else if (ui.page == PG_SEQ && btn & 1u << B_SEL && !gm_on())
+                ed_walk(d);              /* SEQ: SEL + SELECT navigates the timeline and its events */
+            else if (ui.page == PG_SEQ)
+                ed_lane_turn(d);         /* SEQ: SELECT always cycles the tracks */
+            else if (ui.page == PG_FX)
                 fx_walk(d);              /* the list: CHAIN, each slot and its parts (A-49c) */
             else if (ui.page == PG_MIX)
                 mix_walk(d);             /* the list: LEVELS, each route row, GROOVE */
@@ -1632,7 +1592,7 @@ static void leds(void)
     brk_status_ctx(ch_engine, &st);
     if (st.playing)
         b |= 1u << B_PLAY;
-    static const uint8_t PAGE_BTN[NPAGES] = {B_HOME, B_HOME, B_FX, B_GLO, B_EDIT, B_LFO, B_SEQ, B_EDIT, B_ENV, B_ARP,
+    static const uint8_t PAGE_BTN[NPAGES] = {B_HOME, B_HOME, B_FX, B_GLO, B_SEQ, B_LFO, B_SEQ, B_HOME, B_ENV, B_ARP,
                                                  B_HOME};
     b |= 1u << PAGE_BTN[ui.page];
     if (ui.env_hold)
@@ -1647,23 +1607,23 @@ static void leds(void)
      * composed by the same renderer. */
     if (ui.help) {
         b |= 1u << B_SEL;
-        if (set.play_mode != PM_PLAY || ui.page == PG_SEQ)
-            b |= 1u << B_REC;            /* clear / punch; PLAY mode only disables it outside SEQ */
+        if (set.play_mode != PM_PLAY)
+            b |= 1u << B_REC;            /* clear / punch */
         b |= 1u << B_ARP;                /* random pattern */
         b |= 1u << B_SAVE;               /* undo / redo */
-        if (ui.page == PG_FX || ui.page == PG_SEQ || (ui.page == PG_EDIT && !ed.road))
-            b |= 1u << B_LFO;            /* A/B compare on FX / SEQ, clear the view on EDIT */
+        if (ui.page == PG_FX || (ui.page == PG_SEQ && !ed.road))
+            b |= 1u << B_LFO;            /* A/B compare on FX, clear the view on SEQ */
         if ((key_tuned() >= 0) || ui.page == PG_FX || ui.page == PG_ARP)
             b |= 1u << B_FX;             /* held-key FX / slot bypass / ARP FX target */
-        if (ui.page == PG_EDIT)
-            b |= 1u << B_EDIT;           /* SEL + EDIT zooms out */
+        if (ui.page == PG_SEQ)
+            b |= 1u << B_SEQ;            /* SEL + SEQ zooms out */
         b |= 1u << B_ENV;                /* contextual page guide */
         b |= 1u << B_PLAY;               /* SONG / PLAY mode */
     }
     /* Live modifier targets: these gestures are useful outside the SEL help screen too.
      * ARP-held keys are already rendered from arp_lit(); FX+white-key toggles that
      * key's loop/slice-FX layer; HOME+PLAY returns the transport to bar one. */
-    if (arp_here())
+    if (ui.page == PG_ARP || arp_mom)
         b |= 1u << B_ARP;
     if ((ui.btn & (1u << B_FX)) && key_tuned() >= 0)
         b |= 1u << B_FX;
@@ -1671,7 +1631,7 @@ static void leds(void)
         b |= 1u << B_PLAY;
     if (gm_on())                         /* CHOPPERS: the keys are the sixteen lanes */
         k |= 1u << WK[gm.r[0].lane & 15] | (uint32_t)gm.two << WK[gm.r[1].lane & 15];
-    else if (ed_keys()) {                /* EDIT: the view's sixteen parts */
+    else if (ed_keys()) {                /* SEQ: the view's sixteen parts */
         uint32_t dm, m = ed_lit(&dm);
         for (i = 0; i < 16u; i++) {
             if (m >> i & 1u)
@@ -1679,11 +1639,9 @@ static void leds(void)
             if (dm >> i & 1u)
                 white_dim |= 1u << WK[i];
         }
-    } else if (!slices_page()) {         /* a lane's page: its steps lit, the step playing flipped */
-        uint32_t m = keys_lit(&st);
-        for (i = 0; i < 16u; i++)
-            if (m >> i & 1u)
-                k |= 1u << WK[i];
+    } else if (!slices_page()) {         /* TAP: the beat */
+        for (i = 0; i < 16u && st.playing && st.bar16 >= 0 && !(st.bar16 & 3); i++)
+            k |= 1u << WK[i];
     } else if (st.slice >= 0 && st.slice < 16)
         k |= 1u << WK[st.slice];
     {                                    /* (ARP: what each key plays, sounding; elsewhere the pads) */
@@ -1695,7 +1653,7 @@ static void leds(void)
     {                                    /* snare markers use the platform's dim layer at its absolute minimum pulse;
                                           * ARP: the keys with a loop or a shot glow */
         uint32_t amid = 0u;
-        if (ui.page == PG_ARP) {
+        if (ui.page == PG_ARP || ed_layer_on()) {
             arp_lit(&amid);
             mid = amid;
             if (ui.help) {                 /* SEL + black key latches an FX pad or restarts a loop */
@@ -1765,10 +1723,6 @@ static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown un
         return;
     }
     if (ui.page == PG_SEQ) {
-        seq_value(i, t);
-        return;
-    }
-    if (ui.page == PG_EDIT) {
         ed_value(i, t);
         return;
     }
@@ -1811,7 +1765,7 @@ static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown un
 }
 
 /* the tab bar under the header: the button's name, then the page's parts as tabs (the one you are on lit: the
- * button again, or SELECT, goes to the next); EDIT and FX also name the part edited, "< SUB FX >" */
+ * button again, or SELECT, goes to the next); SEQ and FX also name the part edited, "< SUB FX >" */
 static int32_t tab(int32_t x, const char *s, int on)
 {
     int32_t w = text_w(&FONT_T, s) + 8;
@@ -1829,9 +1783,8 @@ static int32_t crumb_sep(int32_t x)
     cv_text(x + 4, 1, &FONT_T, ">", C_DIM);
     return x + text_w(&FONT_T, ">") + 10;
 }
-/* the pages' buttons as printed, SEQ's lanes (GLOBAL's parts: GPART, ui/global.c): for the tabs and the header (page_say) */
-static const char *const BTN[NPAGES] = {"HOME", "HOME", "FX", "GLO", "EDIT", "LFO", "SEQ", "HOME", "ENV", "ARP", "HOME"};
-static const char *const SEQL[NSEQL] = {"1-16", "17-32", "KICK", "SNARE", "HAT", ""}; /* SL_SHOTS: sentinel */
+/* the pages' buttons as printed (GLOBAL's parts: GPART, ui/global.c): for the tabs and the header (page_say) */
+static const char *const BTN[NPAGES] = {"HOME", "HOME", "FX", "GLO", "SEQ", "LFO", "", "HOME", "ENV", "ARP", "HOME"};
 static void draw_tabs(void)
 {
     uint32_t i;
@@ -1839,7 +1792,7 @@ static void draw_tabs(void)
     char part[20];
     const char *select_mode;
     part[0] = 0;
-    select_mode = ui.page == PG_EDIT ? ed_event_edit() ? "SEL EDIT" : "SEL NAV" : 0;
+    select_mode = ui.page == PG_SEQ ? ed_event_edit() ? "SEL EDIT" : "SEL NAV" : 0;
     mode_w = select_mode ? text_w(&FONT_T, select_mode) + 6 : 0;
     cv_begin(240, 14, C_BLACK);
     x = ui.page == PG_MIX ? 4 : cv_text(4, 1, &FONT_T, BTN[ui.page % NPAGES], C_WHITE) + 6;
@@ -1902,10 +1855,7 @@ static void draw_tabs(void)
             x = crumb_sep(x);
             crumb(x, RT_NAME[ui.rt_row], 1);
         }
-    } else if (ui.page == PG_SEQ)
-        for (i = 0; i < SL_SHOTS; i++)
-            x = tab(x, SEQL[i], i == ui.seq_lane);
-    else if (ui.page == PG_FX) {        /* CHAIN, then the chain at a glance: a box a slot (amber: on; grey:
+    } else if (ui.page == PG_FX) {        /* CHAIN, then the chain at a glance: a box a slot (amber: on; grey:
                                           * bypassed; an outline: empty), the cursor's underlined */
         x = tab(x, "CHAIN", ui.fx_chain);
         for (i = 0; i < BRK_FX_SLOTS; i++) {
@@ -1926,7 +1876,7 @@ static void draw_tabs(void)
                 text_cat(part, fx_part_name());
             }
         }
-    } else {                             /* EDIT: where you are, with the framed item alongside its path */
+    } else {                             /* SEQ: where you are, with the framed item alongside its path */
         char c[48];
         uint32_t l;
         for (l = 0; l <= ed.lvl; l++) {
@@ -2006,7 +1956,7 @@ static void draw_tabs(void)
 }
 
 /* the header, when a page opens or turns to another part: the button as printed and the part as its tab shows it
- * ("GLO PITCH", "EDIT KICK SUB FX", "FX SLOT 2 TREMOLO", "SEQ HAT", "ENV TAP TEMPO") */
+ * ("GLO PITCH", "SEQ SESSION", "FX SLOT 2 TREMOLO", "ENV TAP TEMPO") */
 static void page_say(void)
 {
     char t[24];
@@ -2026,8 +1976,7 @@ static void page_say(void)
     case PG_MIX:
         text_cat(t, ui.mpage == 1u ? "MIXER ROUTE" : ui.mpage == 2u ? "MIXER GROOVE" : "MIXER LEVELS");
         break;
-    case PG_SEQ: text_cat(t, SEQL[ui.seq_lane % NSEQL]); break;
-    case PG_EDIT: text_cat(t, ed.road ? ed_road_name() : ED_LVL[ed.lvl % ED_NLVL]); break;
+    case PG_SEQ: text_cat(t, ed.road ? ed_road_name() : ED_LVL[ed.lvl % ED_NLVL]); break;
     case PG_TAP: text_cat(t, "TAP TEMPO"); break;
     case PG_ARP:
         if (arp_kind == AK_OFF) {        /* "KEY 6 NOTHING ON IT" */
@@ -2068,9 +2017,7 @@ static void page_say(void)
             text_cat(t, fx_part_name());
         }
         break;
-    default:                             /* EDIT: the session editor (PRD_TAKE_EDITOR, next) */
-        text_cat(t, "SESSION");
-        break;
+    default: break;
     }
     app_say(BTN[ui.page % NPAGES], t);
     if (ui.guide)
@@ -2081,8 +2028,8 @@ static const char *foot_knob(uint32_t i, char *t);
 
 static void help_context(char *t)
 {
-    static const char *const PAGE_TITLE[NPAGES] = {"HOME", "HOME", "FX", "GLOBAL", "EDIT", "MIXER",
-                                                    "SEQUENCER", "HOME", "TAP TEMPO", "ARP", "HOME"};
+    static const char *const PAGE_TITLE[NPAGES] = {"HOME", "HOME", "FX", "GLOBAL", "SEQUENCER", "MIXER",
+                                                    "", "HOME", "TAP TEMPO", "ARP", "HOME"};
     t[0] = 0;
     text_cat(t, PAGE_TITLE[ui.page % NPAGES]);
     if (ui.page == PG_SPLIT && sp_b()) {
@@ -2109,9 +2056,6 @@ static void help_context(char *t)
         text_cat(t, ui.mpage == 1u ? "ROUTE" : ui.mpage == 2u ? "GROOVE" : "LEVELS");
     } else if (ui.page == PG_SEQ) {
         text_cat(t, ", ");
-        text_cat(t, SEQ_LANE_NAME[ui.seq_lane % NSEQL]);
-    } else if (ui.page == PG_EDIT) {
-        text_cat(t, ", ");
         text_cat(t, ed.road ? ed_road_name() : ed.lvl == ED_SESSION ? "SESSION" : ed.lvl == ED_PATTERN ? "PATTERN" :
                     ed.lvl == ED_BAR ? "BAR" : "EVENT");
     } else if (ui.page == PG_ARP) {
@@ -2126,12 +2070,12 @@ static void draw_help(void)
     const char *left[11] = {"+ ALGORITHM", "+ SELECT", "+ PRESETS", "+ REC", "+ ARP", "+ SAVE",
                             "+ LFO", "+ ENV", "KEY + SEL", "+ PLAY", ""};
     const char *right[11] = {"BREAK", "PAGE MENU", "PATTERN", "CLEAR PATTERN", "RANDOM PATTERN",
-                            "UNDO / REDO", "FX OR SEQ ONLY", "PAGE GUIDE", "RESET KEY SETTINGS",
+                            "UNDO / REDO", "FX ONLY", "PAGE GUIDE", "RESET KEY SETTINGS",
                              "", ""};
     char context[48], value[16];
     uint32_t i, band;
     help_context(context);
-    if (ui.page == PG_EDIT)
+    if (ui.page == PG_SEQ)
         right[1] = ed.road > 1u ? gm_panel() ? "LIVES" : "ZOOM" : ed.road ? "MOVE BY BARS" : "CHANGE TRACK";
     else if (ui.page == PG_ARP)
         right[1] = "SELECT SHOWN KEY";
@@ -2143,21 +2087,18 @@ static void draw_help(void)
         right[1] = "GLOBAL ITEM";
     else if (ui.page == PG_FX)
         right[1] = "FX SLOT / PART";
-    else if (ui.page == PG_SEQ)
-        right[1] = "SELECT LANE";
     else if (ui.page == PG_MIX)
         right[1] = "MIXER ITEM";
     else if (home_page())
         right[1] = "HOME PART";
     if (ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
         right[0] = "JOG THE RECORD";
-    if (ui.page == PG_EDIT) {
+    if (ui.page == PG_SEQ) {
         right[0] = ed.road > 1u ? "BACK TO HIGHWAY" : ed.road ? "BACK TO SESSION" : "ZOOM TIMELINE";
         right[3] = ed.road > 1u ? "NOT HERE" : "PUNCH SELECTED ITEM";
         if (ed.road > 1u)
             right[2] = "RIDERS";
-    } else if (ui.page == PG_SEQ)
-        right[3] = "CLEAR LANE";
+    }
     if (ui.page == PG_TAP)
         right[1] = "NO PAGE MENU";
     if (ui.page == PG_ARP && arp_kind == AK_PAD)
@@ -2166,12 +2107,12 @@ static void draw_help(void)
         right[2] = "KEY LOOP / SHOT";
     else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS)
         right[2] = "PAD EFFECT";
-    if (ui.page == PG_FX || ui.page == PG_SEQ)
+    if (ui.page == PG_FX)
         right[6] = "A/B COMPARE";
-    else if (ui.page == PG_EDIT && !ed.road)
+    else if (ui.page == PG_SEQ && !ed.road)
         right[6] = "CLEAR THE VIEW";
     right[9] = set.play_mode == PM_PLAY ? "TO SONG MODE" : "TO PLAY MODE";
-    if (set.play_mode == PM_PLAY && ui.page != PG_SEQ)
+    if (set.play_mode == PM_PLAY)
         right[3] = "SONG MODE ONLY";
     if (ui.page == PG_ARP && (arp_kind == AK_PAD || arp_kind == AK_LOOP)) {
         left[10] = "SEL + BLACK KEY";
@@ -2179,8 +2120,8 @@ static void draw_help(void)
     } else if (key_tuned() >= 0) {
         left[10] = "FX + KEY";
         right[10] = "LOOP / SLICE FX";
-    } else if (ui.page == PG_EDIT && !ed.road) {
-        left[10] = "SEL + EDIT";
+    } else if (ui.page == PG_SEQ && !ed.road) {
+        left[10] = "SEL + SEQ";
         right[10] = ed.lvl == ED_SESSION && !ed.zoom && !ed.recit ? "HIGHWAY" : "ZOOM OUT";
     }
     if (key_tuned() >= 0) {
@@ -2198,10 +2139,10 @@ static void draw_help(void)
     } else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK) {
         left[8] = "SEL";
         right[8] = "CONNECT / APPROVE";
-    } else if (ui.page == PG_EDIT) {
+    } else if (ui.page == PG_SEQ) {
         left[8] = "+ WHITE KEY";
         right[8] = ed.road > 1u ? "PLAYS A SLICE" : ed_overview() ? "ADD / REMOVE CHAIN" : "SELECT PLACE ONLY";
-    } else if (ui.page == PG_SEQ || ui.page == PG_TAP) {
+    } else if (ui.page == PG_TAP) {
         left[8] = "";
         right[8] = "";
     }
@@ -2248,7 +2189,7 @@ static const char *foot_knob(uint32_t i, char *t)
                                               {"CLOCK IN", "CLOCK OUT", "BLUETOOTH", "MIDI TO"},
                                               {"", "", "", ""},
                                               {"BREAK", "LOOPS", "SHOTS", ""},
-                                              {"SLICE", "NUDGE", "QUANT", "DELETE"},
+                                              {"", "", "", ""},
                                               {"LENGTH", "FROM", "PITCH", "GAIN"},
                                               {"TEMPO", "FINE", "HALF / X2", "CLICK"},
                                               {"P1", "P2", "P3", "MIX"},
@@ -2258,7 +2199,6 @@ static const char *foot_knob(uint32_t i, char *t)
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
     static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
-    static const char *const KN_LANE[4] = {"FILL", "ROTATE", "CLR / 4X4", "COPY"};
     if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
         return 0;                       /* LINK is button-driven: SEL link/approve, HOME decline */
     const char *name = ui.page == PG_GLOBAL && ui.gpage == GP_PACK ? arp_pack_knob_name(i)
@@ -2298,9 +2238,7 @@ static const char *foot_knob(uint32_t i, char *t)
         return cn;
     } else if (ui.page == PG_FX || ui.page == PG_ARP)   /* the focused slot's effect: its settings, then MIX */
         name = fx_param_name(fxk(), (int)i);
-    else if (ui.page == PG_SEQ && seq_drum())
-        name = KN_LANE[i];
-    else if (ui.page == PG_EDIT)
+    else if (ui.page == PG_SEQ)
         name = ed_knob(i);
     else if (ui.page == PG_SPLIT && sp_b()) {   /* B (or SEL held): the mode's option, B's own */
         static const char *const KN_SPSEL[4] = {"OPTION", "B TEMPO", "B PITCH", "B LEVEL"};
@@ -2351,20 +2289,19 @@ static uint16_t foot_knob_value_color(uint8_t state)
 /* the foot: the pads, then the page and its knobs with their values */
 static void draw_foot(const brk_status_t *st)
 {
-    uint32_t i, amid, alit = ui.page == PG_ARP ? arp_lit(&amid) : 0u;
-    int super = ui.page == PG_EDIT && ed_superzoom();
+    uint32_t i, amid, arp = ui.page == PG_ARP || ed_layer_on(), alit = arp ? arp_lit(&amid) : 0u;
+    int super = ui.page == PG_SEQ && ed_superzoom();
     int dub_preset = ui.shown < 0 && ui.page == PG_FX && !ui.fx_chain &&
                      (*chs(ui.fx_focus % BRK_FX_SLOTS)).type == FXT_DELAY && FXPG == DUB_PRESET_PAGE;
     char t[16];
     if (!super)
         draw_tabs();
-    if (ed_asking()) {             /* EDIT: a clear asked, or just done */
+    if (ed_asking()) {             /* SEQ: a clear asked, or just done */
         ed_draw_ask();
         return;
     }
     cv_begin(240, super ? 28 : 48, C_BLACK);
-    if (!super) for (i = 0; i < 11u; i++) { /* the pads; on ARP the keys' effects (latched: amber below, shown: white) */
-        int arp = ui.page == PG_ARP;
+    if (!super) for (i = 0; i < 11u; i++) { /* the pads; on ARP (and SEQ's SHOTS / LOOPS) the keys' effects (latched: amber below, shown: white) */
         int on = arp ? (int)(alit >> i & 1u) : (int)(st->pads >> i & 1u);
         const char *nm = PAD_NAME[i];
         int32_t x = 2 + (int32_t)i * 21;
@@ -2386,11 +2323,7 @@ static void draw_foot(const brk_status_t *st)
             continue;
         }
         cv_rect(x, 0, 20, 14, on ? C_HI : C_BLOCK);
-        cv_text(x + (20 - text_w(&FONT_T, nm)) / 2, 1, &FONT_T, nm, on ? C_BLACK : arp && i == pfx_sel ? C_WHITE : C_GRAY);
-        if (arp && pfx_latched >> i & 1u)
-            cv_rect(x, 12, 20, 2, C_AMB);
-        else if (arp && i == pfx_sel && arp_kind == AK_PAD)
-            cv_rect(x, 12, 20, 2, C_WHITE);
+        cv_text(x + (20 - text_w(&FONT_T, nm)) / 2, 1, &FONT_T, nm, on ? C_BLACK : C_GRAY);
     }
     for (i = 0; i < 4u; i++) {
         const char *name = foot_knob(i, t);
@@ -2454,10 +2387,10 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat(t);
         }
         sp_cat(". ALGORITHM: ");
-        sp_cat(ui.page == PG_EDIT ? ed.road > 1u ? "HIGHWAY" : ed.road ? "SESSION" : "ZOOMS TIMELINE" : ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH
+        sp_cat(ui.page == PG_SEQ ? ed.road > 1u ? "HIGHWAY" : ed.road ? "SESSION" : "ZOOMS TIMELINE" : ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH
                 ? "JOGS THE RECORD" : "BREAK");
         sp_cat(". SELECT ");
-        if (ui.page == PG_EDIT)
+        if (ui.page == PG_SEQ)
             sp_cat(ed.road > 1u ? gm_panel() ? "LIVES" : "ZOOMS" : ed.road ? "MOVES BARS" : "CHANGES TRACK");
         else if (ui.page == PG_ARP)
             sp_cat("SELECTS SHOWN KEY");
@@ -2469,8 +2402,6 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat("CHANGES GLOBAL ITEM");
         else if (ui.page == PG_FX)
             sp_cat("SLOT OR PART");
-        else if (ui.page == PG_SEQ)
-            sp_cat("SELECTS LANE");
         else if (ui.page == PG_MIX)
             sp_cat("SELECTS MIXER ITEM");
         else if (ui.page == PG_TAP)
@@ -2487,15 +2418,15 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS)
             sp_cat("PAD EFFECT");
         else
-            sp_cat(ui.page == PG_EDIT && ed.road > 1u ? "RIVAL" : "PATTERN");
+            sp_cat(ui.page == PG_SEQ && ed.road > 1u ? "RIVAL" : "PATTERN");
         sp_cat(". REC ");
-        sp_cat((set.play_mode == PM_PLAY && ui.page != PG_SEQ) || (ui.page == PG_EDIT && ed.road > 1u) ? "IS OFF" :
-               ui.page == PG_EDIT ? "PUNCHES SELECTION" : ui.page == PG_SEQ ? "CLEARS LANE" :
+        sp_cat(set.play_mode == PM_PLAY || (ui.page == PG_SEQ && ed.road > 1u) ? "IS OFF" :
+               ui.page == PG_SEQ ? "PUNCHES SELECTION" :
                home_page() ? "CLEARS" : "CLEARS PATTERN");
         sp_cat(". ARP SHUFFLES. SAVE UNDOES. ENV GUIDE. PLAY: MODE.");
-        if (ui.page == PG_FX || ui.page == PG_SEQ)
+        if (ui.page == PG_FX)
             sp_cat(" LFO COMPARES A AND B.");
-        else if (ui.page == PG_EDIT && !ed.road)
+        else if (ui.page == PG_SEQ && !ed.road)
             sp_cat(" LFO CLEARS THE VIEW.");
         if (key_tuned() >= 0)
             sp_cat(" FX CHANGES KEY LOOP OR SLICE FX.");
@@ -2505,7 +2436,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat(arp_kind == AK_PAD ? " FX SETS PAD TARGET." : " FX OPENS FX PAGE.");
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
             sp_cat(" SELECT CONNECTS OR APPROVES.");
-        else if (ui.page == PG_EDIT)
+        else if (ui.page == PG_SEQ)
             sp_cat(ed.road > 1u ? "" : ed.road ? " WHITE KEY CHAINS." : ed_overview() ? " WHITE KEY ADDS OR REMOVES CHAIN." : " WHITE KEY SELECTS PLACE ONLY.");
         else
             sp_cat(" KEY RESET");
@@ -2547,7 +2478,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         sp_cat(ui.msg[0]);
         sp_cat(" ");
         sp_cat(ui.msg[1]);
-        if (!all && ui.page == PG_EDIT && ed.road > 1u)   /* (the title's cards turn: the goal once, in short) */
+        if (!all && ui.page == PG_SEQ && ed.road > 1u)   /* (the title's cards turn: the goal once, in short) */
             sp_cat(". CATCH THE SLICES, STAY ON THE ROAD. PLAY RIDES, SELECT SETS THE LIVES");
     }
     for (i = 0; i < 4u; i++) {
@@ -2587,10 +2518,10 @@ static void speak(uint32_t now)
     static int32_t shown_was = -1;
     uint32_t ctx, play = (uint32_t)playing_now();
     if (ann_on() && !ui.intro && !demo.on && !(up.on && !up.done)) {
-        ctx = ui.page | ui.gpage << 4 | ui.mpage << 6 | (uint32_t)ui.rt_row << 29 | ui.seq_lane << 7 | (uint32_t)(ui.fx_focus & 3u) << 10 | (uint32_t)ui.fx_chain << 12 | (uint32_t)FXPG << 13 |
+        ctx = ui.page | ui.gpage << 4 | ui.mpage << 6 | (uint32_t)ui.rt_row << 29 | (uint32_t)(ui.fx_focus & 3u) << 10 | (uint32_t)ui.fx_chain << 12 | (uint32_t)FXPG << 13 |
               pfx_sel << 15 | ui.help << 26 | ui.key_layer << 27;
         ctx ^= (uint32_t)(ui.fx_focus >> 2) * 0x9E3779B9u;   /* (slots 5 and 6: told apart from 1 and 2) */
-        ctx ^= ui.page == PG_EDIT ? (uint32_t)ed.road << 30 : 0u;
+        ctx ^= ui.page == PG_SEQ ? (uint32_t)ed.road << 30 : 0u;
         ctx = ctx * 31u + (uint32_t)(ui.shown + 1);
         if (ann_where()) {
             screen_text(1);
@@ -2700,7 +2631,7 @@ void app_frame(void)
     }
     {                                    /* HIGHWAY has the whole screen: the page as it was when it goes */
         static uint8_t road_was;
-        if (gm.mode == GM_RIDE && (ui.page != PG_EDIT || ed.road < 2u))
+        if (gm.mode == GM_RIDE && (ui.page != PG_SEQ || ed.road < 2u))
             gm_end(GM_TITLE, 0);         /* (CHOPPERS left: the session plays on) */
         if (road_was && !hw_on()) {
             lcd_fill(0, 0, 240, 240, C_BLACK);
@@ -2757,7 +2688,7 @@ void app_frame(void)
     b = brk_get_break_ctx(ch_engine);
     rc_frame();                          /* a take: the settings changed, the ARP keys' effects (ui/rec.c); the
                                           * patterns' turns are rc_poll's (every pass) */
-    ed_frame(&st);                       /* EDIT follows the playhead and releases its temporary FX override */
+    ed_frame(&st);                       /* SEQ follows the playhead and releases its temporary FX override */
     if (ui.page == PG_HOME && set.click && st.playing && st.bar16 >= 0) {
         uint32_t beat = st.bar * 4u + (uint32_t)st.bar16 / 4u;
         if ((st.bar16 & 3) == 0 && beat != wave_click_beat) {
@@ -2800,8 +2731,8 @@ void app_frame(void)
         uint32_t pv;
         brk_ly_status_ctx(ch_engine, &ls);
         pv = (pfx_on() | brk_fx_pad_busy_ctx(ch_fx) << 16 | (uint32_t)(eng_slot(fxk()) < BRK_FX_ALL) << 24) ^
-             (uint32_t)(ls.on | ls.pend << 4) << 25;
-        if (!ui.help && pv != pfx_seen && ui.page == PG_ARP)
+             (uint32_t)(ls.on | ls.pend << 4) << 25 ^ (uint32_t)ls.shots;
+        if (!ui.help && pv != pfx_seen && (ui.page == PG_ARP || ed_layer_on()))
             ui.redraw |= RG_BLOCKS | RG_FOOT;
         pfx_seen = pv;
     }
@@ -2939,9 +2870,7 @@ void app_frame(void)
         } else if (ui.page == PG_TAP) {
             draw_tap(&st, now, (ui.redraw & RG_ALL) == RG_ALL);
             ui.panel_drawn = now;
-        } else if (ui.page == PG_SEQ)
-            draw_seq(&st);
-        else if (ui.page == PG_EDIT) {
+        } else if (ui.page == PG_SEQ) {
             draw_edit(&st);
             ui.panel_drawn = now;
         }
@@ -3639,8 +3568,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
 /* the scenarios' checks of the UI's state (expect WHAT VALUE) */
 int app_expect(const char *what, int *got)
 {
-    static const char *const W[] = {"page", "gpage", "x2", "seq_lane", "fx_focus", "fx_on", "lane_kick",
-                                    "lane_hat", "pattern", "brk", "brk_next", "help", "drums_chain", "lobo",
+    static const char *const W[] = {"page", "gpage", "x2", "ly_offs", "fx_focus", "fx_on", "x6",
+                                    "x7", "pattern", "brk", "brk_next", "help", "drums_chain", "lobo",
                                     "pfx_on", "pfx_sel", "pfx_latched", "roll_pitch_x10", "demo", "fx_page",
                                     "mb_solo", "mb_thr_low", "mb_slot2_thr_low", "pfx_type", "pfx_voices",
                                     "pfx_busy", "pads", "midi_ch", "midi_out", "fx1_mix", "fx1_type", "gate",
@@ -3655,7 +3584,7 @@ int app_expect(const char *what, int *got)
                                     "pfx0_type", "ly_s2_decay", "link", "link_rows", "link_role",
                                     "link_peer", "link_scan", "link_up", "pk_on", "pk_theme", "pk_themes", "th_pack",
                                     "arp_key", "kmap", "bk_kind4", "split_mode", "split_opt", "split_tempo",
-                                    "split_pitch", "split_gain", "brk_len", "x111", "x112", "fx_mix", "pat_step_slice", "guide_page",
+                                    "split_pitch", "split_gain", "brk_len", "x111", "x112", "fx_mix", "x114", "guide_page",
                                     "ly_l0_group", "ly_l0_level", "ly_l1_level", "ly_s0_pitch", "ly_key0", "bk_x0",
                                     "pfx6_to", "ly_starts", "pat_evs", "pat_bars", "pat_next_pat", "pat_quant", "th_prev",
                                     "x129", "x130", "x131", "x132", "x133", "x134",
@@ -3676,11 +3605,10 @@ int app_expect(const char *what, int *got)
     v[0] = ui.page;
     v[1] = ui.gpage;
     v[2] = 0;                            /* (MATHCORE's part until 6 Dec 2026) */
-    v[3] = ui.seq_lane;
+    v[3] = rp_offs;                      /* loops put in on SEQ, turned off by the playback since the start */
+    v[6] = v[7] = 0;                     /* (SEQ's drum lanes until 16 Dec 2026) */
     v[4] = ui.fx_focus;
     v[5] = (*chs(ui.fx_focus % BRK_FX_SLOTS)).on;
-    v[6] = pat_now()->lane[LANE_KICK];
-    v[7] = pat_now()->lane[LANE_HAT];
     v[8] = set.pattern;
     v[9] = set.brk;
     v[10] = brk_next;
@@ -3721,7 +3649,7 @@ int app_expect(const char *what, int *got)
     v[42] = brk_get_half_ctx(ch_engine);              /* the half asked for */
     v[43] = st.layer;                    /* the layer's key, -1 none */
     v[44] = set.split_b;                 /* break B's number + 1 */
-    v[45] = ed.lvl;                      /* EDIT, the session editor: where it is (45..49, 55, 56; MATHCORE's until 6 Dec) */
+    v[45] = ed.lvl;                      /* SEQ, the session editor: where it is (45..49, 55, 56; MATHCORE's until 6 Dec) */
     v[46] = ed.pat;
     v[47] = ed.bar;
     v[48] = ed.step;
@@ -3809,10 +3737,7 @@ int app_expect(const char *what, int *got)
     v[110] = brk_get_break_ctx(ch_engine) ? (int)brk_get_break_ctx(ch_engine)->len : 0;   /* the break playing: its samples */
     v[111] = v[112] = 0;                 /* (MATHCORE's until 6 Dec 2026) */
     v[113] = (int)((*chs(ui.fx_focus % BRK_FX_SLOTS)).mix * 100.0f + 0.5f);
-    {                                    /* the 16th SEQ picks: its hit's slice + 1 (0 none) */
-        int h = rc_hit_at(set.pattern, ui.seq_step);
-        v[114] = h < 0 ? 0 : (int)(rc_ev[pat_now()->first + (uint32_t)h].a & 15u) + 1;
-    }
+    v[114] = 0;
     v[115] = ui.guide ? ui.page : -1;
     v[116] = mq.lset[0].rsv[0];          /* loop 1's group (LY-004: 0 A .. 3 D) */
     v[117] = mq.lset[0].level;
@@ -3878,13 +3803,13 @@ int app_expect(const char *what, int *got)
     v[174] = (int)pat_bars(ed.pat);
     v[175] = plat_usb_host_state();
     v[176] = (int)usb_midi_rx_count;
-    {                                    /* EDIT's white keys, lit or dim (a blink is one or the other) */
+    {                                    /* SEQ's white keys, lit or dim (a blink is one or the other) */
         uint32_t dm, m = ed_lit(&dm);
         v[177] = (int)(m | dm);
     }
     v[178] = (int)ed_place();
     v[179] = ed.slice;
-    v[180] = ed.loop_pat;                /* EDIT's nudge: its pattern (-1 none), first 16th, 16ths; the bar playing */
+    v[180] = ed.loop_pat;                /* SEQ's nudge: its pattern (-1 none), first 16th, 16ths; the bar playing */
     v[181] = (int)(ed.loop_lo / RC_TPS);
     v[182] = ed.loop_pat < 0 ? 0 : (int)(ed.loop_len / RC_TPS);
     v[183] = ed_play_at() < 0 ? -1 : ed_play_at() / (int32_t)ED_BAR_T;
@@ -3901,7 +3826,7 @@ int app_expect(const char *what, int *got)
     v[189] = rp.run;
     v[190] = hw_on() ? ed.road : 0;                 /* HIGHWAY on the screen, its zoom (128 bars >> it) */
     v[191] = ed.road_zoom;
-    v[192] = ed.ask.kind;                    /* EDIT's clear: asked (EQ_*), shown done, its events; what SEL + SAVE does */
+    v[192] = ed.ask.kind;                    /* SEQ's clear: asked (EQ_*), shown done, its events; what SEL + SAVE does */
     v[193] = ed.done;
     v[194] = ed.ask.n;
     v[195] = rc_bin.on;

@@ -1,11 +1,11 @@
-# CHOPPAH: ORDER on EDIT (docs/PRD_TAKE_EDITOR.md 4.1, TE-12): a recorded take runs on from pattern to pattern without a
+# CHOPPAH: ORDER on SEQ (docs/PRD_TAKE_EDITOR.md 4.1, TE-12): a recorded take runs on from pattern to pattern without a
 # gap, then the blank bars are played, none skipped; REC armed in them starts its take on a pattern. 160 BPM: a bar is 1.5 s.
 wait 2600
-tap EDIT
+tap SEQ
 wait 100
-tap EDIT
-tap EDIT
-tap EDIT
+tap SEQ
+tap SEQ
+tap SEQ
 wait 50
 # a take of five bars: P1, P2 (two bars each), P3
 tap HOME
@@ -23,7 +23,7 @@ wait 900
 tap PLAY
 wait 300
 expect playing 0
-tap EDIT
+tap SEQ
 wait 100
 expect ed_lvl 0
 tapkey w0

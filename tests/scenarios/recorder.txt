@@ -48,12 +48,7 @@ expect pat_bars 2
 expect pat_next_pat 1
 tap SEQ
 wait 100
-turn SELECT 5 10
-wait 100
 shot rec_take.png
-turn SELECT 1 10
-wait 100
-shot rec_hits.png
 tap HOME
 wait 100
 wav replay.wav

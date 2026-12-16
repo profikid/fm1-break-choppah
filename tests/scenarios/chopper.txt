@@ -2,7 +2,7 @@
 # HIGHWAY. K1 / K3 steer, K2 / K4 the gas; a ride lasts until a rider is out of lives. Both riders are people here, so it
 # goes the same way every time.
 wait 2600
-tap EDIT
+tap SEQ
 wait 300
 turn ALGO -1 10
 wait 600
@@ -30,16 +30,16 @@ expect gm_limit 0
 turn SELECT -4 10
 wait 50
 expect gm_limit 3
-# it is the last page to the left; right is HIGHWAY again, EDIT too
+# it is the last page to the left; right is HIGHWAY again, SEQ too
 wait 300
 turn ALGO -1 10
 wait 600
 expect ed_road 2
-tap EDIT
+tap SEQ
 wait 300
 expect ed_road 1
 press SEL
-tap EDIT
+tap SEQ
 release SEL
 wait 900
 expect ed_road 2
@@ -120,7 +120,7 @@ wait 200
 road_session
 turn PRESET 2 100
 wait 100
-tap EDIT
+tap SEQ
 wait 300
 turn ALGO -1 10
 wait 600
