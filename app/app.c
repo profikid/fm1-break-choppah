@@ -629,21 +629,44 @@ enum { RC_CONT, RC_KEY_DN, RC_KEY_UP, RC_PAD_DN, RC_PAD_UP, RC_SHOT_DN, RC_SHOT_
 #define RC_SLOTS 1916u                   /* 7,664 B: one XDATA0 copy, two sectors less their 0xF00..0xFFF */
 static rc_ev_t rc_ev[RC_SLOTS] __attribute__((aligned(4))) PLAT_POOL;
 _Static_assert(sizeof(rc_ev_t) == 4u, "an event is four bytes (the XDATA0 copy's layout)");
+/* EDIT's last clear (ui/edit.c ed_wipe, TE-15), for its undo: the events taken out wait in the room they freed, at the
+ * end of rc_ev (pattern by pattern, n[p] slots each; then the table's entries of the patterns CLR PAT and CLR SESSION
+ * emptied: tab of them, from pattern tab0), until a recording writes over them (their CRC says so) */
+typedef struct {                         /* what a clear takes: */
+    uint32_t lo, hi;                     /* its part of the session, in ticks of the 128 bars */
+    uint16_t n;                          /* its events, as the screen counts them */
+    uint8_t kind, track;                 /* EQ_* (ui/edit.c; 0 none), the track in focus */
+} ed_ask_t;
+static struct {
+    uint32_t crc;                        /* (taken back, for the redo: the CRC of the events as they were then) */
+    ed_ask_t a;
+    uint16_t n[NPAT], total;             /* total: the slots waiting */
+    uint8_t on, tab0, tab;               /* on: 0 nothing, 1 to undo, 2 to redo */
+} rc_bin;
+static void rc_bin_drop(uint32_t p)      /* pattern p begins anew: what was cleared from it doesn't go into that */
+{
+    if (rc_bin.n[p] || p - rc_bin.tab0 < rc_bin.tab)
+        rc_bin.on = 0u;
+}
 
 static uint32_t crc32_of(const uint8_t *p, uint32_t n);
+static void pat_blank(pat_t *p)          /* nothing recorded, no links, no drums (where its events are: the caller's) */
+{
+    p->bars = p->flags = p->quant = 0u;
+    p->next = RC_SELF;
+    p->lane[LANE_KICK] = p->lane[LANE_SNARE] = p->lane[LANE_HAT] = 0u;
+}
 static void pat_defaults(void)
 {
     uint32_t i;
+    rc_bin.on = 0u;
     pats.magic = PAT_MAGIC;
     pats.nev = 0u;
     pats.rsv = 0u;
     for (i = 0; i < NPAT; i++) {
         pat_t *p = &pats.p[i];
         p->first = p->n = 0u;
-        p->bars = 0u;
-        p->next = RC_SELF;
-        p->flags = p->quant = 0u;
-        p->lane[LANE_KICK] = p->lane[LANE_SNARE] = p->lane[LANE_HAT] = 0u;   /* the drums start empty */
+        pat_blank(p);
         p->rsv = 0u;
     }
     pats.ev_crc = crc32_of((const uint8_t *)rc_ev, 0u);
@@ -654,6 +677,7 @@ static void pat_load(void)               /* the table and its events; 1.9's PAT1
 {
     int sz = plat_store_size(OBJ_PAT);
     uint32_t i;
+    rc_bin.on = 0u;
     if (sz == (int)sizeof pats && plat_store_load(OBJ_PAT, &pats, sizeof pats) == sz && pats.magic == PAT_MAGIC &&
         pats.nev <= RC_SLOTS) {
         for (i = 0; i < NPAT; i++)       /* (each in range, or empty) */
@@ -1641,6 +1665,7 @@ BRK_COLD static int snd_from_pack(void)
         }
         if (ok) {
             rp_release();
+            rc_bin.on = 0u;
             for (k = 0; k < sizeof pats; k++)
                 ((uint8_t *)&pats)[k] = q[k];
             for (k = 0; k < nev * sizeof(rc_ev_t); k++)

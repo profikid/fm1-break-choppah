@@ -67,6 +67,7 @@ MAP = {
     "screen-play-mode": "pm_home",       # play_mode.txt
     "screen-edit-keys": "ek_1bar",       # edit_keys.txt
     "screen-edit-highway": "hw_play",    # edit_highway.txt
+    "screen-edit-clear": "ec_ask_16",    # edit_clear.txt
     "screen-edit-loop": "el_nudge_bar",         # edit_loop.txt
     "screen-edit-rec": "rec_item",       # record.txt
     "screen-slicefx": "x_key_fx",        # slicefx.txt

@@ -1,0 +1,165 @@
+# CHOPPAH: EDIT's clears (docs/PRD_TAKE_EDITOR.md TE-15, app/ui/edit.c ed_ask, ed_wipe, ed_undo). SEL held: LFO asks,
+# what the view shows of the track in focus in red, LFO again clears it, SEL let go keeps it; SEL + SAVE brings it back,
+# again takes it away. K4's CLR tools and BAR's K3 ask the same way. road_session: a full session, made up. rec_keep,
+# expect_rec same|other: every pattern's table and events against those kept (and the store in order).
+#   app/build/host/choppah_host tests/scenarios/edit_clear.txt app/build/scenarios
+wait 2600
+road_session
+tap EDIT
+wait 300
+rec_keep
+# 128 bars, SLICES: asked, and let go: nothing happens
+press SEL
+wait 100
+expect help 1
+shot ec_help.png
+tap LFO
+wait 100
+expect ed_ask 1
+expect help 0
+expect_rec same
+shot ec_ask_128.png
+release SEL
+wait 100
+expect ed_ask 0
+expect_rec same
+# a fast second press (under 250 ms) is the same one
+press SEL
+wait 50
+tap LFO
+wait 60
+tap LFO
+wait 60
+expect ed_ask 1
+expect_rec same
+# and a real one clears; the result stays until SEL is let go
+wait 400
+tap LFO
+wait 100
+expect ed_ask 0
+expect ed_done 1
+expect help 0
+expect rec_bin 1
+expect_rec other
+shot ec_done_128.png
+# SAVE, SEL still held: back, every event; again: away; again: back
+tap SAVE
+wait 100
+expect ed_done 2
+expect rec_bin 2
+expect_rec same
+shot ec_back_128.png
+tap SAVE
+wait 100
+expect ed_done 1
+expect_rec other
+tap SAVE
+wait 100
+expect_rec same
+release SEL
+wait 100
+expect ed_done 0
+# 16 bars (33-48: P5 and P6), FX PADS
+turn ALGO 3 10
+wait 100
+expect ed_zoom 3
+tapkey w0
+press SEL
+turn SELECT 32 10
+release SEL
+wait 100
+expect ed_session_bar 32
+turn SELECT -1 10
+expect ed_focus 1
+press SEL
+wait 50
+tap LFO
+wait 100
+shot ec_ask_16.png
+wait 300
+tap LFO
+wait 100
+expect_rec other
+tap SAVE
+wait 50
+expect_rec same
+release SEL
+# ALL is one of the overview's tracks
+turn SELECT -1 10
+wait 50
+expect ed_focus 0
+press SEL
+wait 50
+tap LFO
+wait 100
+shot ec_ask_all.png
+wait 300
+tap LFO
+wait 100
+shot ec_done_all.png
+tap SAVE
+wait 50
+expect_rec same
+release SEL
+wait 50
+# another button, knob or white key is a no
+press SEL
+wait 50
+tap LFO
+wait 50
+expect ed_ask 1
+turn ALGO 1 10
+wait 50
+expect ed_ask 0
+release SEL
+wait 50
+expect ed_focus 2
+expect ed_zoom 4
+expect_rec same
+# in a pattern: two bars of it, then half a bar; a hit that starts in the view goes whole, one held into it stays
+turn ALGO 2 10
+wait 100
+press SEL
+wait 50
+tap LFO
+wait 100
+expect ed_ask 1
+shot ec_ask_pattern.png
+wait 300
+tap LFO
+wait 100
+shot ec_done_pattern.png
+expect_rec other
+tap SAVE
+wait 50
+expect_rec same
+release SEL
+turn ALGO 2 10
+wait 100
+press SEL
+wait 50
+tap LFO
+wait 100
+shot ec_ask_half.png
+wait 300
+tap LFO
+wait 100
+tap SAVE
+wait 50
+expect_rec same
+release SEL
+# SUPER
+turn ALGO 9 10
+wait 100
+press SEL
+wait 50
+tap LFO
+wait 100
+shot ec_super.png
+release SEL
+wait 50
+expect_rec same
+# at random: 3000 clears against a plain list, each undone, redone, undone (64 slots free: CLR SESSION's table waits there)
+rec_room 64
+clear_fuzz 3000
+expect_rec same

@@ -134,6 +134,23 @@ SELECT walks to the bar's next event (only in the lane in focus); the overview a
 An empty 16th (BAR, then EDIT): K1 **adds** a hit there (the slice used last), SEL + black key adds a pad.
 Stopped, landing on a hit plays it.
 
+### 4.5 Clearing: the view, asked first (TE-15)
+
+- **SEL + LFO** asks; **LFO again** (250 ms or more later: a double press is one) clears; **SEL let go**, or any other button,
+  knob or white key, keeps everything. The part that goes is red, the foot says how many events, where and which track.
+- **The zoom is the range:** the window on the screen, 128 bars to a fraction of a bar. **The track in focus is what goes**; ALL is one of
+  SELECT's tracks from 128 to 16 bars (it was not reachable before).
+- **Playing, the view is frozen** from the first press until SEL is let go, so what is cleared is what was asked about.
+- **An event belongs to where it starts:** its release goes with it, wherever that is; one that only lasts into the view stays.
+- **Only events go.** Bars, NEXT, QUANT, the drum lanes and a take's STATE stay (CLR TRACK used to take the STATE from AUTOMATION
+  and ALL: no more). Events past a shortened pattern's end aren't shown, so the view's clear leaves them.
+- **SEL + K4's CLR TRACK / CLR PAT / CLR SESSION and BAR's SEL + K3 left** use the same step (a detent within 250 ms of the last is the same turn).
+- **Undo: SEL + SAVE** on EDIT, again: redo. No copy is kept: the events taken out wait at the end of `rc_ev`, in the room they
+  freed (`rc_bin`, app.c), and go back in by their times. CLR PAT and CLR SESSION also keep the patterns' table entries there,
+  4 slots each; without room the question says NO UNDO. It ends when that room is written over or (for the redo) the
+  recordings changed (a CRC each), when a pattern it took from begins anew (`rc_bin_drop`), another recording is loaded, or at power-off.
+- Not while recording, not on HIGHWAY or REC's setup (said). Two events on the same tick may come back in the other order.
+
 ## 5. Recording, overdub, punch
 
 ### 5.1 The REC item (SESSION's first item)
@@ -198,6 +215,7 @@ The requirements below describe a possible future MIDI playback feature. They ar
 | TE-11 | The nudge: a white key held loops the part under it at every zoom while it is held, break and recording; let go, the session plays on in order (§4.1, 15 Dec 2026) | P0 |
 | TE-12 | ORDER goes through every bar of the 128, the blank ones too; a take's linked patterns without a gap (§4.1, 15 Dec 2026) | P0 |
 | TE-14 | **HIGHWAY**, the page left of SESSION (§3.1, 16 Dec 2026): everything recorded as a road over the whole screen, no header, no foot; zoom only; kick, snare and the pads move it; EDIT still opens on SESSION | P1 |
+| TE-15 | **CLEAR VIEW** (§4.5, 16 Dec 2026): SEL + LFO asks, in red, to clear what the view shows of the track in focus; again does it; SEL let go keeps it. The CLR tools and BAR's clear ask the same way. SEL + SAVE undoes and redoes it | P1 |
 
 ## 8. Decided (6 Dec 2026)
 

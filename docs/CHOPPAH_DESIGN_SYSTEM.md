@@ -223,6 +223,8 @@ HIGHWAY (TE-14) is the page left of SESSION's 128 bars: ALGORITHM left or SEL + 
 
 White keys: a key is a 16th of the view, its column on screen (128 bars: P1–P16; one bar: the 16ths). `SEL NAV`: pick the place. `SEL EDIT`: put a slice on an empty place, pick a filled one, remove the picked one by pressing it again (the first press on a slice never removes it); SEL + key only picks. At every zoom a key held is a nudge: its part loops while it is held, and the session plays on in its ROUTE when it is let go; SELECT turned while it is held takes the part before or after instead of changing the track. A nudge never edits: in `SEL EDIT` a key edits on release. ORDER plays every bar of the timeline; the playhead does not skip blank bars.
 
+Clearing (TE-15): **SEL + LFO** asks to clear what the view shows of the track in focus (ALL included, 128–16 bars); the part turns red (`th_warn`) and the foot becomes the question with its count. The same control again, at least 250 ms later, does it; SEL let go or any other control is a no. While a clear is asked or just done, the SEL combinations are not drawn over it and the view doesn't follow the playhead. SEL + K4's CLR tools and BAR's SEL + K3 left use the same step. **SEL + SAVE** on EDIT undoes and redoes the last clear. Any new destructive action on EDIT goes through `ed_ask`.
+
 The knob map is level- and event-specific; see [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md). SESSION K3 is intentionally unassigned in the current firmware. MIDI session playback output remains future scope in that PRD and must not be presented as a working control until implemented and tested. Do not flatten the editor into one universal four-knob map.
 
 ### 4.7 SEQ — pattern sequencer

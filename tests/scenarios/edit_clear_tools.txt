@@ -1,0 +1,292 @@
+# CHOPPAH: EDIT's clears while it plays, the CLR tools' red step, and what ends an undo (docs/PRD_TAKE_EDITOR.md TE-15;
+# the view's clear at every zoom: edit_clear.txt).
+#   app/build/host/choppah_host tests/scenarios/edit_clear_tools.txt app/build/scenarios
+wait 2600
+road_session
+tap EDIT
+wait 300
+# full: CLR SESSION has no room to keep the patterns' lengths and links, and says so before
+press SEL
+turn K3 2 10
+turn K4 1 10
+wait 100
+expect ed_ask 4
+shot ect_no_undo.png
+release SEL
+wait 50
+turn ALGO 1 10
+press SEL
+turn K3 -2 10
+release SEL
+wait 50
+turn ALGO -1 10
+wait 400
+rec_room 64
+rec_keep
+# SEL + K4, CLR TRACK (ready when EDIT opens): a turn asks, a spin is one turn, the next turn does it
+press SEL
+wait 50
+turn K4 1 10
+wait 100
+expect ed_ask 2
+shot ect_track.png
+turn K4 1 10
+wait 100
+turn K4 1 10
+wait 100
+expect ed_ask 2
+expect_rec same
+wait 300
+turn K4 1 10
+wait 50
+expect ed_done 1
+expect_rec other
+tap SAVE
+wait 50
+expect_rec same
+release SEL
+wait 50
+# K3 picks CLR PAT: the length, the links and the drums come back too
+press SEL
+turn K3 1 10
+turn K4 1 10
+wait 100
+expect ed_ask 3
+shot ect_pat.png
+wait 300
+turn K4 1 10
+wait 50
+expect_rec other
+expect pat_evs 0
+shot ect_pat_done.png
+tap SAVE
+wait 50
+expect_rec same
+release SEL
+wait 50
+# CLR SESSION
+press SEL
+turn K3 1 10
+turn K4 1 10
+wait 100
+expect ed_ask 4
+shot ect_session.png
+wait 300
+turn K4 1 10
+wait 50
+expect rec_nev 0
+tap SAVE
+wait 50
+expect_rec same
+release SEL
+wait 50
+# another knob is a no
+press SEL
+turn K4 1 10
+wait 50
+expect ed_ask 4
+turn K1 1 10
+wait 50
+expect ed_ask 0
+release SEL
+expect_rec same
+# BAR: SEL + K3 left asks for the bar, right is a no
+tap EDIT
+tap EDIT
+wait 50
+expect ed_lvl 2
+press SEL
+turn K3 -1 10
+wait 100
+expect ed_ask 1
+shot ect_bar.png
+turn K3 1 10
+wait 50
+expect ed_ask 0
+expect_rec same
+wait 100
+turn K3 -1 10
+wait 300
+turn K3 -1 10
+wait 50
+expect_rec other
+tap SAVE
+wait 50
+expect_rec same
+release SEL
+wait 50
+# playing: the view stands still while it is asked about, and goes on with the playhead after
+tap HOME
+wait 400
+tap EDIT
+wait 100
+expect ed_lvl 0
+turn ALGO 3 10
+wait 100
+tap PLAY
+wait 3000
+press SEL
+wait 50
+tap LFO
+wait 100
+expect ed_ask 1
+expect ed_pat 0
+shot ect_play_ask.png
+wait 300
+tap LFO
+wait 100
+expect playing 1
+expect rp_on 1
+expect_rec other
+tap SAVE
+wait 100
+expect_rec same
+expect rp_on 1
+tap LFO
+wait 18000
+# (P1 is long over, its view still asked about)
+expect ed_ask 1
+expect ed_pat 0
+expect_rec same
+release SEL
+wait 100
+expect ed_pat 1
+tap PLAY
+wait 200
+# in a pattern, playing: the page it is on
+turn ALGO 3 10
+wait 100
+tap PLAY
+wait 2600
+press SEL
+wait 50
+tap LFO
+wait 1500
+expect ed_ask 1
+wait 50
+tap LFO
+wait 50
+expect_rec other
+tap SAVE
+wait 50
+expect_rec same
+release SEL
+tap PLAY
+wait 200
+# HIGHWAY and REC's setup: said, not done
+turn ALGO -9 10
+wait 400
+turn ALGO -1 10
+wait 400
+expect ed_road 1
+press SEL
+tap LFO
+wait 50
+expect ed_ask 0
+release SEL
+wait 50
+tap EDIT
+wait 100
+expect ed_road 0
+# an emptied pattern (P3 and P4, ALL) takes new hits, between the others; the undo still puts the cleared ones back
+turn ALGO 3 10
+wait 400
+expect ed_zoom 3
+tapkey w0
+press SEL
+turn SELECT 16 10
+release SEL
+wait 50
+expect ed_pat 2
+turn SELECT -2 10
+wait 50
+expect ed_focus 0
+expect_rec same
+press SEL
+tap LFO
+wait 300
+tap LFO
+wait 50
+release SEL
+wait 50
+expect_rec other
+turn ALGO 2 10
+wait 100
+expect ed_zoom 5
+expect ed_n 0
+turn SELECT 1 10
+turn SELECT -1 10
+tapkey w2
+wait 50
+tapkey w5
+wait 50
+expect ed_n 4
+expect_rec other
+press SEL
+tap SAVE
+wait 50
+expect rec_bin 2
+release SEL
+expect_rec other
+# changed since (a hit nudged): no redo
+wait 50
+tapkey w9
+wait 50
+turn K2 1 10
+wait 50
+press SEL
+tap SAVE
+wait 50
+expect rec_bin 0
+release SEL
+# a pattern begun anew ends the undo: CLR PAT (a timeline has no TOOLS: from the overview), then a hit in the blank pattern
+turn ALGO -2 10
+wait 400
+expect ed_zoom 3
+press SEL
+turn K3 1 10
+turn K4 1 10
+wait 100
+expect ed_ask 3
+wait 300
+turn K4 1 10
+wait 50
+expect rec_bin 1
+release SEL
+turn ALGO 2 10
+wait 50
+tapkey w0
+wait 50
+expect rec_bin 0
+# recording: refused
+tap REC
+wait 50
+tap PLAY
+wait 1000
+expect rec_on 1
+press SEL
+tap LFO
+wait 50
+expect ed_ask 0
+release SEL
+tap PLAY
+wait 200
+# one more, for the switch-off
+turn ALGO -2 10
+wait 400
+press SEL
+wait 50
+tap LFO
+wait 300
+tap LFO
+wait 50
+expect rec_bin 1
+release SEL
+# saved and switched off: the undo is gone, the recordings are as they were left
+tap SAVE
+wait 500
+rec_keep
+reboot
+wait 2600
+expect rec_bin 0
+expect_rec same

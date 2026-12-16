@@ -112,6 +112,7 @@ static void rc_cut(uint32_t p)           /* pattern p's events gone (the rest cl
 {
     pat_t *q = &pats.p[p];
     uint32_t i, a = q->first, n = q->n;
+    rc_bin_drop(p);
     if (!n) {
         q->first = (uint16_t)pats.nev;
         return;
@@ -120,8 +121,8 @@ static void rc_cut(uint32_t p)           /* pattern p's events gone (the rest cl
         rc_ev[i] = rc_ev[i + n];
     pats.nev -= n;
     for (i = 0; i < NPAT; i++)
-        if (pats.p[i].first > a)
-            pats.p[i].first = (uint16_t)(pats.p[i].first - n);
+        if (pats.p[i].first > a)         /* (an empty one's place means nothing: kept in range) */
+            pats.p[i].first = pats.p[i].n ? (uint16_t)(pats.p[i].first - n) : 0u;
     q->n = 0u;
     q->first = (uint16_t)pats.nev;
     rc_dirty = 1u;
@@ -129,9 +130,12 @@ static void rc_cut(uint32_t p)           /* pattern p's events gone (the rest cl
 static int rc_insert(uint32_t p, uint32_t at, rc_ev_t e)   /* event e at index at of pattern p (0 .. n): 0 full */
 {
     pat_t *q = &pats.p[p];
-    uint32_t i, k = q->first + at;
+    uint32_t i, k;
     if (pats.nev >= RC_SLOTS)
         return 0;
+    if (!q->n)                           /* (emptied: the others moved on since; its events go last) */
+        q->first = (uint16_t)pats.nev;
+    k = q->first + at;
     for (i = pats.nev; i > k; i--)
         rc_ev[i] = rc_ev[i - 1u];
     rc_ev[k] = e;
@@ -152,7 +156,7 @@ static void rc_remove(uint32_t p, uint32_t at, uint32_t n)   /* n events from in
     pats.nev -= n;
     for (i = 0; i < NPAT; i++)
         if (i != p && pats.p[i].first > k)
-            pats.p[i].first = (uint16_t)(pats.p[i].first - n);
+            pats.p[i].first = pats.p[i].n ? (uint16_t)(pats.p[i].first - n) : 0u;
     q->n = (uint16_t)(q->n - n);
     rc_dirty = 1u;
 }
@@ -1377,11 +1381,7 @@ static void seq_clear(int lane_only)     /* SEL + REC: on SEQ the lane (HITS: th
     } else {                             /* the pattern: its recording, its lanes */
         undo_mark(UNDO_CLEAR);
         rc_cut(p);
-        q->bars = 0u;
-        q->next = RC_SELF;
-        q->flags = q->quant = 0u;
-        if (!lane_only)
-            q->lane[LANE_KICK] = q->lane[LANE_SNARE] = q->lane[LANE_HAT] = 0u;
+        pat_blank(q);                    /* (lane_only is never here: SEQ's lanes are all above) */
         if (set.pattern % NPAT == p)
             rp.on = 0u;
     }
