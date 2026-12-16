@@ -45,7 +45,11 @@ c("tap HOME")
 c("tap EDIT")
 c("turn ALGO -1 10")                     # HIGHWAY, left of SESSION, and back
 here(steps=4)
-c("turn SELECT 1 10", "turn SELECT -1 10", "wait 400", "turn ALGO 1 10", "wait 400")
+c("turn SELECT 1 10", "turn SELECT -1 10", "wait 400")
+c("turn ALGO -1 10")                     # CHOPPERS, left of it: its riders, a ride begun and over, and back
+here(steps=4)
+c("turn PRESET 1 10", "turn PRESET 1 10", "wait 400", "tap PLAY", "wait 2000", "tap REC", "wait 400", "tap PLAY", "wait 400",
+  "turn ALGO 1 10", "wait 400", "turn ALGO 1 10", "wait 400")
 here(steps=20)
 c("turn SELECT -1 10")                   # the REC item (SESSION's first): SOURCE, MODE, LANES, COUNT-IN
 here(steps=6)

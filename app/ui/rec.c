@@ -634,13 +634,14 @@ static void rp_set(const rc_ev_t *e)     /* a setting's change, into the setting
                 rp.brk = 1u;
         }
 }
+static int gm_shut(uint32_t p, const rc_ev_t *e);   /* (ui/chopper.c: a gate nobody rode through) */
 static void rp_fire(const rc_ev_t *e)
 {
     uint32_t a = e->a, b = 1u << (a & 15u);
     switch (e->op) {
     case RC_KEY_DN: brk_key_vel_ctx(ch_engine, (int)(a & 15u), 1, 16u - (a >> 4)); rp.keys |= (uint16_t)b; break;
     case RC_KEY_UP: brk_key_ctx(ch_engine, (int)(a & 15u), 0); rp.keys &= (uint16_t)~b; break;
-    case RC_PAD_DN: if (a < NPFX) { brk_pad_ctx(ch_engine, (int)a, 1); rp.pads |= (uint16_t)b; } break;
+    case RC_PAD_DN: if (a < NPFX && !gm_shut(set.pattern % NPAT, e)) { brk_pad_ctx(ch_engine, (int)a, 1); rp.pads |= (uint16_t)b; } break;
     case RC_PAD_UP: if (a < NPFX) { brk_pad_ctx(ch_engine, (int)a, 0); rp.pads &= (uint16_t)~b; } break;
     case RC_SHOT_DN: brk_ly_hit_ctx(ch_engine, a & 15u, 1); rp.shots |= (uint16_t)b; break;
     case RC_SHOT_UP: brk_ly_hit_ctx(ch_engine, a & 15u, 0); rp.shots &= (uint16_t)~b; break;
@@ -923,8 +924,10 @@ static void rc_poll(void)
             rc.punch = 0u;
         }
     }
-    if (rp.run)
+    if (rp.run) {
         ed_loop_poll(now);
+        gm_poll(now - (int32_t)rp.t0);
+    }
     q = &pats.p[set.pattern % NPAT];
     if (rp.on && (!rc.on || rc.dub))     /* the events due (an overdub: what it records is marked, not played again;
                                           * REPLACE: what it records over taken out) */

@@ -221,6 +221,8 @@ Levels: **SESSION → PATTERN → BAR → EVENT**. SELECT walks items; EDIT zoom
 
 HIGHWAY (TE-14) is the page left of SESSION's 128 bars: ALGORITHM left or SEL + EDIT opens it, ALGORITHM right or EDIT goes back; EDIT always opens on SESSION. It owns the whole screen: no header, tabs, pads or foot; a control's result shows at the bottom for the message's time. It is a view, not an editor: SELECT zooms it, everything else keeps SESSION's 128-bar job. A held pad stays in its picture (no pad view over it).
 
+CHOPPERS (TE-16) is the page left of HIGHWAY, reached and left the same way: a game on the same road, the whole screen. Its knobs are the riders' (K1 / K3 STEER, K2 / K4 GAS), PLAY or any knob begins a ride, PLAY ends it, PRESETS picks alone or against the machine, SELECT zooms (4 bars to 1/4), the white keys play the slices, REC is refused out loud. Only the scores, the count-in and the result are drawn over the road.
+
 White keys: a key is a 16th of the view, its column on screen (128 bars: P1–P16; one bar: the 16ths). `SEL NAV`: pick the place. `SEL EDIT`: put a slice on an empty place, pick a filled one, remove the picked one by pressing it again (the first press on a slice never removes it); SEL + key only picks. At every zoom a key held is a nudge: its part loops while it is held, and the session plays on in its ROUTE when it is let go; SELECT turned while it is held takes the part before or after instead of changing the track. A nudge never edits: in `SEL EDIT` a key edits on release. ORDER plays every bar of the timeline; the playhead does not skip blank bars.
 
 Clearing (TE-15): **SEL + LFO** asks to clear what the view shows of the track in focus (ALL included, 128–16 bars); the part turns red (`th_warn`) and the foot becomes the question with its count. The same control again, at least 250 ms later, does it; SEL let go or any other control is a no. While a clear is asked or just done, the SEL combinations are not drawn over it and the view doesn't follow the playhead. SEL + K4's CLR tools and BAR's SEL + K3 left use the same step. **SEL + SAVE** on EDIT undoes and redoes the last clear. Any new destructive action on EDIT goes through `ed_ask`.
@@ -290,6 +292,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | EDIT / SESSION REC | SOURCE | MODE | LANES | COUNT-IN | |
 | EDIT / SESSION | QUANT | NEXT | inactive | TOOLS | K3 is intentionally unassigned; MIDI session output remains future scope |
 | EDIT / HIGHWAY | as SESSION | as SESSION | as SESSION | as SESSION | no foot: the knob turned shows at the bottom for a moment |
+| EDIT / CHOPPERS | STEER, player 1 | GAS, player 1 | STEER, player 2 | GAS, player 2 | no foot; the first turn of K3 or K4 puts player 2 in; SEL changes nothing |
 | EDIT / PATTERN | BARS | NEXT | QUANT | TOOLS | |
 | EDIT / BAR | SHIFT | SWING | DEL / COPY | PUNCH | SEL + K3 invokes bar tool |
 | EDIT / EVENT HIT | SLICE | NUDGE | LENGTH | VELOCITY | SEL changes nudge/delete/copy semantics |

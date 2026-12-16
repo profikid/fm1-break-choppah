@@ -2635,6 +2635,8 @@ static void ed_loop_poll(int32_t now);
 static uint32_t ed_loop_begin(uint32_t base);
 static int ed_looping(void);
 static void ed_session_stopped(void);
+static uint8_t gm_duck;                  /* CHOPPERS (ui/chopper.c): nobody caught the slice that sounds: all but silent */
+static void gm_poll(int32_t at);
 
 /* main loop, every pass: MIDI in. Clock ticks estimate tempo; every incoming edge disciplines the
  * audio-thread phase/frequency PLL. Start, Continue and Stop drive the transport. */
@@ -2897,7 +2899,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         brk_engine_context_render(ch_engine, mono, m);
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */
             static float lvl = 1.0f;
-            float want = (float)set.brk_level * 0.01f;
+            float want = (float)set.brk_level * (gm_duck ? 0.0015f : 0.01f);   /* (CHOPPERS: a slice nobody caught) */
             float sb = (float)set.rt_send[0] * 0.01f, sl = (float)set.rt_send[2] * 0.01f,
                   ss = (float)set.rt_send[3] * 0.01f;
             for (i = 0; i < m; i++) {
@@ -3028,6 +3030,7 @@ static int layer_quiet_before_flash(uint8_t *resume)
 #include "ui/rec.c"
 #include "ui/edit.c"
 #include "ui/highway.c"
+#include "ui/chopper.c"
 #include "ui/mixer.c"
 #include "ui/screen.c"
 #include "ui/demo.c"

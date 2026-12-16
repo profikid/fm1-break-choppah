@@ -74,6 +74,27 @@ at 128 first) or SEL + EDIT opens it, ALGORITHM right or EDIT goes back.
 - In PLAY mode the session isn't heard, so the road stands still; kicks, snares and pads still move the picture.
 - No copy of the recording: each band of rows reads `rc_ev` again (`app/ui/highway.c`), about 30 frames a second.
 
+### 3.2 CHOPPERS: a game for one or two on that road (TE-16)
+
+Laurens, 16 Dec 2026: "a 1/2 player game for the knobs, a player gets 2 knobs", "you should be able to bang each other of
+the road". The page **left of HIGHWAY**: ALGORITHM left once more (or SEL + EDIT), ALGORITHM right or EDIT goes back.
+
+- **Two knobs a rider**: K1 / K3 STEER (a detent, a lane), K2 / K4 GAS (up the road: at the slices first, up to 4x, seen
+  later; it runs down by itself). K1, K2 are player 1; the first turn of K3 or K4 puts player 2 in, halfway a ride too.
+- **A ride**: PLAY, or any knob. A bar of count-in, then 32 bars of the session in order from the pattern picked; where
+  nothing is recorded, the plain break's slices and an FX pad every other bar. PLAY ends it. Afterwards the pattern and
+  ROUTE are as they were; the recording is never touched and REC is refused here.
+- **You hear what is caught**: kick and snare 2 points, the rest 1. A slice nobody catches goes dark and plays 16 dB down.
+- **An FX pad is a wall with an opening** (five lanes, the same all bar). Nobody through it: it doesn't sound. The first one
+  through has it sound and hit the other rider: rolls throw it back to its lane, REV swaps its steering, HLF halves it, STP stops
+  it, GLT and RND throw it about, GAT hides it, FLT narrows what it catches; DUB is the rider's own, two echoes that
+  catch too. Alone, a gate makes all count double for a bar. Into the wall: 10 points gone, thrown back.
+- **Banging**: side by side, the one that steers shoves the other three lanes, more the harder it steers (up to eight).
+  Past the edge is off the road: out for three quarters of a bar, and 10 points go from one to the other.
+- **PRESETS**: alone, or against the machine, which rides player 2 until someone has K3 or K4. **SELECT**: 4 bars to 1/4.
+- The white keys play the slices, the black keys the pads (a third hand); the keys' lights are the riders' lanes.
+- Built in `app/ui/chopper.c` on HIGHWAY's road; a byte a 32nd of a bar, eight bars round, keeps what was caught.
+
 ## 4. The levels and their knobs
 
 ### 4.1 SESSION — the whole recording
@@ -216,6 +237,7 @@ The requirements below describe a possible future MIDI playback feature. They ar
 | TE-12 | ORDER goes through every bar of the 128, the blank ones too; a take's linked patterns without a gap (§4.1, 15 Dec 2026) | P0 |
 | TE-14 | **HIGHWAY**, the page left of SESSION (§3.1, 16 Dec 2026): everything recorded as a road over the whole screen, no header, no foot; zoom only; kick, snare and the pads move it; EDIT still opens on SESSION | P1 |
 | TE-15 | **CLEAR VIEW** (§4.5, 16 Dec 2026): SEL + LFO asks, in red, to clear what the view shows of the track in focus; again does it; SEL let go keeps it. The CLR tools and BAR's clear ask the same way. SEL + SAVE undoes and redoes it | P1 |
+| TE-16 | **CHOPPERS**, the page left of HIGHWAY (§3.2, 16 Dec 2026): a game for one or two, two knobs a rider; what is caught is heard, the FX pads are gates, a rider can be banged off the road | P2 |
 
 ## 8. Decided (6 Dec 2026)
 

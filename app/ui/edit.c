@@ -37,7 +37,7 @@ static struct {
     int16_t loop_ph;                     /* where the pattern's bar lines were on the transport before it */
     uint32_t loop_at;
     uint8_t press_long, chain_len, chain[NPAT];
-    uint8_t road, road_zoom;             /* HIGHWAY, the page left of SESSION, is open (ui/highway.c); its bars: 128 >> (8, 9: a half, a quarter) */
+    uint8_t road, road_zoom;             /* 1 HIGHWAY, the page left of SESSION, is open (ui/highway.c), 2 CHOPPERS, left of that; its bars: 128 >> (8, 9: a half, a quarter) */
     uint32_t queue_at, press_at, zoom_at;   /* (zoom_at: ALGORITHM last turned) */
     ed_ask_t ask;                        /* a clear asked (kind 0: none), */
     uint8_t ask_by, ask_hold, done;      /* by LFO (0) or K3, K4 (1, 2); the hold before it; done: cleared (1) or back
@@ -507,13 +507,19 @@ static void ed_rec_setup(void)             /* REC held: open EDIT directly on it
     ed.recit = 1u;
     ed_say();
 }
-static void ed_road(int on)              /* HIGHWAY, left of SESSION's 128 bars: in or out of it */
+static const char *ed_road_name(void) { return ed.road > 1u ? "CHOPPERS" : "HIGHWAY"; }
+static void ed_road(int32_t to)          /* left of SESSION's 128 bars: 1 HIGHWAY, 2 CHOPPERS; 0 back */
 {
-    ed.road = (uint8_t)on;
+    to = clamp(to, 0, 2);
+    if (to == ed.road)
+        return;
+    ed.road = (uint8_t)to;
     ed.hold = 0u;
-    if (on)
+    if (to > 1)
+        ed.road_zoom = 6u;
+    if (to)
         hw_enter();
-    app_say("EDIT", on ? "HIGHWAY" : "SESSION");
+    app_say("EDIT", to ? ed_road_name() : "SESSION");
     ui.msg_until = 0u;                   /* (said, not shown: HIGHWAY has nothing over its picture) */
     ui.redraw |= RG_ALL;
 }
@@ -527,8 +533,7 @@ static void ed_zoom(int out)             /* EDIT: in (from EVENT round to SESSIO
     uint8_t was = ed.lvl;
     int was_event_edit = ed_event_edit();
     if (ed.road || (out && ed.lvl == ED_SESSION && !ed.zoom && !ed.recit)) {   /* one further out: HIGHWAY; EDIT: back */
-        if (!ed.road || !out)
-            ed_road(!ed.road);
+        ed_road(ed.road + (out ? 1 : -1));
         return;
     }
     if (out)
@@ -607,7 +612,7 @@ static void ed_lane_turn(int32_t d)      /* SELECT: the accordion track in focus
     if (ed_loop_nudge(d))
         return;
     if (ed.road) {                       /* HIGHWAY: how much of the road you see */
-        ed.road_zoom = (uint8_t)clamp((int32_t)ed.road_zoom + d, 0, 9);
+        ed.road_zoom = (uint8_t)clamp((int32_t)ed.road_zoom + d, ed.road > 1u ? 5 : 0, 9);
         if (ed.road_zoom > 7u)
             app_say("ZOOM", ed.road_zoom == 8u ? "1/2 BAR" : "1/4 BAR");
         else
@@ -1108,6 +1113,8 @@ static void ed_rec_turn(int i, int32_t d)
 static const char *ed_knob(uint32_t i)   /* the knob's name */
 {
     int sel = !!(ui.btn & 1u << B_SEL);
+    if (ed.road > 1u)                    /* CHOPPERS: K1, K2 player 1, K3, K4 player 2 */
+        return (const char *const[]) {"P1 STEER", "P1 GAS", "P2 STEER", "P2 GAS"}[i & 3u];
     if (ed.lvl == ED_SESSION && ed.recit)
         return ED_REC_K[i & 3u];
     if (ed_event_edit()) {
@@ -1145,6 +1152,8 @@ static void ed_value(int i, char *t)     /* the knob's value */
 {
     const pat_t *q = &pats.p[ed.pat];
     t[0] = 0;
+    if (ed.road > 1u)                    /* (CHOPPERS: they steer) */
+        return;
     if (ed.lvl == ED_SESSION && ed.recit) {
         ed_rec_value(i, t);
         return;
@@ -2039,8 +2048,8 @@ static void ed_zoom_turn(int32_t d)
     if (!d || (ed.lvl == ED_SESSION && ed.recit))
         return;
     if (ed.road || (d < 0 && ed.lvl == ED_SESSION && !ed.zoom)) {   /* left of 128 bars: HIGHWAY; right: SESSION again */
-        if (since >= 250u && (d > 0) == ed.road)   /* (a fast spin stops at 128 bars) */
-            ed_road(!ed.road);
+        if (since >= 250u)               /* (a fast spin stops at 128 bars) */
+            ed_road(ed.road + (d < 0 ? 1 : -1));
         return;
     }
     was_edit = ed_event_edit();
@@ -2707,7 +2716,7 @@ static void draw_edit(const brk_status_t *st)
         cv_blit(0, top[b]);
     }
 }
-static int ed_keys(void) { return ui.page == PG_EDIT && !rc.on && !ui.rec; }   /* the white keys edit (recording:
+static int ed_keys(void) { return ui.page == PG_EDIT && !rc.on && !ui.rec && ed.road < 2u; }   /* the white keys edit (recording:
                                           * they play, as everywhere) */
 static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow the playhead (SESSION, PATTERN) */
 {
