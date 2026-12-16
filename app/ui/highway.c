@@ -16,7 +16,7 @@ static struct {
     uint32_t count;                      /* how often it had come round, */
     float pos;                           /* and where in the break */
     float n, zoom;                       /* the bars seen; their target's, a pad's pinch on it */
-    float t, off, at;                    /* the session's bar; the picture ahead of it or behind (a pad); a roll's start */
+    float dt, t, off, at;                  /* the session's bar; the picture ahead of it or behind (a pad); a roll's start */
     float hand[BRK_NPADS];               /* each pad held by hand: the bar it went down on */
     uint8_t kick_lane, snare_lane, play, blur, wave_max[BLK_N];
     struct { int16_t x, y, vx, vy; uint8_t w, role, life; } part[HW_PARTS];   /* what flies off: pixels / 8 */
@@ -25,8 +25,22 @@ static struct {
 static struct {
     float lo, n, vt, k, depth, top, bot, cx, lane, hump, hump_at;
     uint32_t kick, snare;                /* 256 as it hits, down to 0 */
+    float a, b;                          /* only what begins on bars a .. b (CHOPPERS: its riders in between) */
+    uint8_t who, plain, bare, plain0;          /* CHOPPERS: the rider that meets it (gm_touch) in place of drawing it; the bars
+                                          * from plain0 on with no slice recorded, with no pad either */
 } hv;
 
+/* CHOPPERS, the page left of it, rides this road (ui/chopper.c) */
+static void gm_touch(int key, float bar, uint32_t a);
+static void gm_wall(float bar, float to, uint32_t pad);
+static uint16_t gm_color(float bar, uint16_t c);
+static uint32_t gm_pad(uint32_t bar);
+static float gm_wait(float t);
+static void gm_reset(void);
+static void gm_step(uint32_t now);
+static void gm_scene(void);
+static void gm_text(void);
+static int hw_game(void) { return ed.road == 2u; }
 static int hw_on(void) { return ui.page == PG_EDIT && ed.road && !ui.help && !ui.env_hold; }
 static float hw_s(float u) { return 1.0f / (1.0f + (u < -0.08f ? -0.08f : u) * hv.depth); }   /* how big things are there */
 static float hw_y(float u, float s)      /* its row */
@@ -114,20 +128,25 @@ static void hw_build(const brk_status_t *st, uint32_t now)
 {
     static const uint8_t SPIN[2] = {22u, 8u};
     float dt, aim, z, up;
+    int game = hw_game();
     uint32_t i, c, count;
     int32_t at = ed_play_at();
     dt = (float)(now - hw.built > 100u ? 100u : now - hw.built) * 0.001f;
     hw.built = now;
+    hw.dt = dt;
     hw.play = (uint8_t)(at >= 0);
     aim = at >= 0 ? (float)(set.pattern % NPAT * RC_BARS_MAX) + (float)at * (1.0f / (float)ED_BAR_T)
                   : (float)(ed.pat * RC_BARS_MAX) + (float)ed_place() * (1.0f / (float)ED_BAR_T);
     z = at >= 0 ? dt * (float)set.tempo_x10 * (1.0f / 2400.0f) : 0.0f;   /* the bars gone by since the last frame */
     up = aim - hw.t - z;
+    if (game && at < 0)                  /* (stopped: it rides on by itself) */
+        hw.t = gm_wait(hw.t + dt * (float)set.tempo_x10 * (1.0f / 2400.0f));
+    else
     if (at >= 0)                         /* (the engine's clock comes a block at a time: close up that would judder) */
         hw.t = hw.drawn && up < 0.03f && up > -0.03f ? hw.t + z + up * 0.2f : aim;
     else
         hw.t = !hw.drawn ? aim : hw.t + (aim - hw.t) * brk_clampf(dt * 10.0f, 0.0f, 1.0f);
-    if (st->pads & ~(1u << PAD_GATE | 1u << PAD_FILTER | 1u << PAD_DUB))
+    if (!game && st->pads & ~(1u << PAD_GATE | 1u << PAD_FILTER | 1u << PAD_DUB))
         z = hw_pads(st, z);
     else {                               /* let go: the road catches up */
         z = 1.0f;
@@ -141,7 +160,7 @@ static void hw_build(const brk_status_t *st, uint32_t now)
             hw.hand[i] = -1.0f;
         else if (hw.hand[i] < 0.0f)
             hw.hand[i] = hw.t;
-    c = (uint32_t)(st->pads >> PAD_FILTER & 1u) * 7u;
+    c = game ? 0u : (uint32_t)(st->pads >> PAD_FILTER & 1u) * 7u;
     hw.blur = (uint8_t)(hw.blur + (hw.blur < c) - (hw.blur > c));
     for (i = 0; i < BLK_N; i++)
         for (hw.wave_max[i] = 1u, c = 0; c < BLK_W; c++)
@@ -150,7 +169,7 @@ static void hw_build(const brk_status_t *st, uint32_t now)
 
     hv.n = hw.n < 100.0f ? hw.n * hw.zoom : hw.n;
     hv.k = brk_clampf((7.0f - brk_log2f_c(hv.n)) * (1.0f / 4.4f), 0.0f, 1.0f);   /* 0 from above .. 1 on the road */
-    hv.depth = 9.0f * hv.k;
+    hv.depth = (game ? 6.0f : 9.0f) * hv.k;
     hv.top = 4.0f + 58.0f * hv.k;
     hv.bot = 237.0f + 9.0f * hv.k;
     hv.lane = 10.6f + 6.9f * hv.k;
@@ -158,6 +177,25 @@ static void hw_build(const brk_status_t *st, uint32_t now)
     hv.vt = brk_clampf(hw.t + hw.off, 0.0f, 127.999f);
     hv.lo = brk_clampf(hv.vt - 0.09f * hv.n, -0.09f * hv.n * hv.k, 128.0f - hv.n * (1.0f - 0.91f * hv.k));   /* (from above
                                           * the window stays in the session; on the road the playhead stays put) */
+    hv.a = -999.0f;
+    hv.b = 999.0f;
+    if (game) {                          /* what sounds is at the screen's foot; the bars where nothing was recorded */
+        hv.lo = hv.vt;
+        hv.plain0 = (uint8_t)hv.vt;
+        hv.plain = hv.bare = 0xFFu;
+        for (i = hv.plain0 / RC_BARS_MAX; i < NPAT && i <= hv.plain0 / RC_BARS_MAX + 1u; i++)
+            for (c = 0; c < pats.p[i].n; c++) {
+                const rc_ev_t *e = ed_at(i, c);
+                if ((e->op == RC_KEY_DN || e->op == RC_PAD_DN) && e->t < pat_ticks(i)) {
+                    uint32_t b = i * RC_BARS_MAX + e->t / ED_BAR_T - hv.plain0;
+                    if (b < 8u) {
+                        hv.bare &= (uint8_t)~(1u << b);
+                        if (e->op == RC_KEY_DN)
+                            hv.plain &= (uint8_t)~(1u << b);
+                    }
+                }
+            }
+    }
 
     /* a slice starting (or starting again: a roll's, a key's repeat, the loop's jump back): its roles move the picture */
     count = (uint32_t)st->roll_n << 16 ^ st->key_n;
@@ -223,12 +261,12 @@ static void hw_ground(const brk_status_t *st)
                 cv_rect((int32_t)i * 2, hw_i(hv.top), 2, 240, c);
                 cv_rect(238 - (int32_t)i * 2, hw_i(hv.top), 2, 240, c);
             }
-        if (st->slice >= 0 && st->slice < 16)   /* the lane that sounds, lit to the horizon */
+        if (st->slice >= 0 && st->slice < 16 && !hw_game())   /* the lane that sounds, lit to the horizon */
             for (j = 0; j < 8u; j++)
                 hw_quad(Z[j] - (j ? 0.0f : 0.05f), Z[j + 1u], (float)st->slice - 8.0f, (float)st->slice - 7.0f,
                         hw_dark(ed_slice_color((uint32_t)st->slice), 190u));
     }
-    if (hv.n < 1.5f) {                   /* close: streaks beside the road and the lanes dashed, so you see how fast it goes */
+    if (hv.n < 1.5f || hw_game()) {                 /* close: streaks beside the road and the lanes dashed, so you see how fast it goes */
         int32_t g = (int32_t)(hv.lo * 16.0f) - 1, last = (int32_t)((hv.lo + hv.n) * 16.0f);
         for (; g <= last; g++) {
             float a = (float)g * 0.0625f;
@@ -362,6 +400,8 @@ static void hw_block(float from, float to, uint32_t slice, uint32_t vel, int on)
     float begin = u0, whole = u1 - u0;   /* (all of it: what is drawn is cut at the screen's foot and the horizon) */
     uint16_t c = ed_slice_color(slice);
     int32_t i, m, g;
+    if (hw_game())
+        c = gm_color(from, c);
     if (u1 > 1.0f)
         u1 = 1.0f;
     if (u0 < -0.07f)
@@ -406,14 +446,42 @@ static void hw_block(float from, float to, uint32_t slice, uint32_t vel, int on)
         ed_micro_text(hw_i(hv.cx + x * hv.lane * s0) - 2 * (int32_t)text_len(t), hw_i(y) + 1, t, C_WHITE);
     }
 }
+static void hw_item(int key, float bar, float end, uint32_t a, uint32_t vel)
+{
+    int on = hw.play && hv.vt >= bar && hv.vt < end;
+    if (bar < hv.a || bar >= hv.b)
+        return;
+    if (hv.who)
+        gm_touch(key, bar, a);
+    else if (key)
+        hw_block(bar, end, a, vel, on);
+    else if (hw_game())
+        gm_wall(bar, end, a);
+    else
+        hw_gate(bar, end, a, on);
+}
 static void hw_events(int gates)         /* far to near: the slices and (gates) the pads */
 {
     uint32_t p, i, p0 = hv.lo < 8.0f ? 0u : (uint32_t)hv.lo / RC_BARS_MAX, p1 = (uint32_t)(hv.lo + hv.n) / RC_BARS_MAX;
+    if (hw_game()) {                     /* CHOPPERS: where nothing is recorded, the plain break, a pad every other bar */
+        const brk_break_t *b = brk_get_break_ctx(ch_engine);
+        uint32_t k, n = b && b->bars ? b->nslices / b->bars : 0u;
+        for (i = 8u; i-- > 0u;) {
+            uint32_t bar = hv.plain0 + i;
+            if (!(hv.plain >> i & 1u) || !n || bar > 127u)
+                continue;
+            if (bar & 1u && hv.bare >> i & 1u)
+                hw_item(0, (float)bar + 0.75f, (float)bar + 1.0f, gm_pad(bar), 0u);
+            for (k = n; k-- > 0u;)
+                if ((float)bar + (float)k / (float)n < hv.lo + hv.n)
+                    hw_item(1, (float)bar + (float)k / (float)n, (float)bar + ((float)k + 0.85f) / (float)n, (bar % b->bars * n + k) & 15u, 16u);
+        }
+    }
     for (p = p1 < NPAT ? p1 : NPAT - 1u; p + 1u > p0; p--)
         for (i = pats.p[p].n; i-- > 0u;) {
             const rc_ev_t *e = ed_at(p, i);
             uint32_t op = e->op & (uint8_t)~RC_FRESH;
-            int key = op == RC_KEY_DN, u, on;
+            int key = op == RC_KEY_DN, u;
             float bar, end;
             if (key ? gates == 2 : !gates || (op != RC_PAD_DN && op != RC_PFX))
                 continue;
@@ -426,21 +494,19 @@ static void hw_events(int gates)         /* far to near: the slices and (gates) 
             end = u >= 0 ? (float)(p * RC_BARS_MAX) + (float)ed_at(p, (uint32_t)u)->t * (1.0f / (float)ED_BAR_T) : bar + 0.0625f;
             if (end < hv.lo)
                 continue;
-            on = hw.play && hv.vt >= bar && hv.vt < end;
-            if (key)
-                hw_block(bar, end, e->a & 15u, ed_vel(e), on);
-            else if (e->a < BRK_NPADS)
-                hw_gate(bar, end, e->a, on);
+            if (key || e->a < BRK_NPADS)
+                hw_item(key, bar, end, key ? e->a & 15u : e->a, ed_vel(e));
         }
 }
 static void hw_front(uint32_t now)       /* what is nearest: the playhead, a kick flying at you, the pieces */
 {
     float u = hw_u(hv.vt), s = hw_s(u), y = hw_y(u, s);
-    uint32_t i, c = now - hw.kick_at;
-    for (i = 0; i < BRK_NPADS; i++)      /* the pads you hold: gates to the end of what you see of them */
+    uint32_t i, c = hw_game() ? 999u : now - hw.kick_at;
+    for (i = 0; i < BRK_NPADS && !hw_game(); i++)   /* the pads you hold: gates to the end of what you see of them */
         if (hw.hand[i] >= 0.0f)
             hw_gate(hw.hand[i] < hv.vt ? hw.hand[i] : hv.vt, hv.vt + hv.n * 0.15f, i, 1);
-    hw_rect(hv.cx - (8.0f * hv.lane + 6.0f) * s, y, (16.0f * hv.lane + 12.0f) * s, 1.0f, th_warn);
+    if (!hw_game())
+        hw_rect(hv.cx - (8.0f * hv.lane + 6.0f) * s, y, (16.0f * hv.lane + 12.0f) * s, 1.0f, th_warn);
     if (c < 280u && hv.k > 0.3f) {
         float g = (float)c * (1.0f / 280.0f), w = 10.0f + 150.0f * g * g, h = w * 0.7f;
         float x = hv.cx + ((float)hw.kick_lane - 7.5f) * hv.lane * s * (1.0f - g), m = y - 6.0f + (126.0f - y) * g;
@@ -463,7 +529,7 @@ static void hw_bend(const brk_status_t *st)   /* a pad's effect on the band draw
     for (y = 0; y < cv_h; y++) {
         uint16_t *q = &cv_px[y * cv_w];
         uint32_t line = (uint32_t)top + y;
-        if (st->pads >> PAD_GATE & 1u && st->gate < 0.5f && line % 24u < 20u) {   /* GAT shut: the blinds down */
+        if (st->pads >> PAD_GATE & 1u && !hw_game() && st->gate < 0.5f && line % 24u < 20u) {   /* GAT shut: the blinds down */
             for (x = 0; x < 240u; x++)
                 q[x] = swap16(C_BLACK);
             continue;
@@ -505,12 +571,18 @@ static void hw_band(const brk_status_t *st, uint32_t now, uint32_t top, uint32_t
     cv_oy = -(int32_t)top;
     hw_ground(st);
     hw_rails();
-    if (hv.k < 0.3f)
-        hw_events(2);                    /* (from above the gates lie under the slices) */
-    hw_events(hv.k >= 0.3f);
+    if (hw_game())
+        gm_scene();
+    else {
+        if (hv.k < 0.3f)
+            hw_events(2);                /* (from above the gates lie under the slices) */
+        hw_events(hv.k >= 0.3f);
+    }
     hw_front(now);
-    if (hw.blur || st->pads & (1u << PAD_GATE | 1u << PAD_GLITCH | 1u << PAD_TAPESTOP))
+    if (hw.blur || st->pads & ((uint32_t)!hw_game() << PAD_GATE | 1u << PAD_GLITCH | 1u << PAD_TAPESTOP))
         hw_bend(st);
+    if (hw_game())
+        gm_text();
     if (now < ui.msg_until && top == 180u) {   /* no header here: what a control did, for a moment */
         int32_t w = text_w(&FONT_T, ui.msg[0]) + text_w(&FONT_T, ui.msg[1]) + 18, x;
         cv_rect(4, 221, w, 15, C_BLACK);
@@ -526,6 +598,11 @@ static void hw_draw(const brk_status_t *st, uint32_t now)   /* ~30 times a secon
     if (now - hw.drawn < (ed.road_zoom > 6u ? 28u : 33u) && hw.drawn)   /* (the screen takes ~21 ms of it) */
         return;
     hw_build(st, now);
+    if (hw_game()) {
+        gm_step(now);
+        hv.a = -999.0f;
+        hv.b = 999.0f;
+    }
     hw.drawn = now | 1u;
     for (; top < 240u; top += h) {
         h = 60u - top % 60u;
@@ -542,4 +619,6 @@ static void hw_enter(void)               /* from above, down onto the road */
     hw.slice = -1;
     hw.seed |= 1u;
     hw.kick_at = hw.snare_at = plat_ms() - 1000u;
+    if (hw_game())
+        gm_reset();
 }

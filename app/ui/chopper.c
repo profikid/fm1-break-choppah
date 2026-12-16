@@ -1,0 +1,563 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* CHOPPAH: CHOPPERS, a game on HIGHWAY's road for one or two players (docs/PRD_TAKE_EDITOR.md TE-16): the page left of
+ * HIGHWAY (ed.road 2). Two knobs a rider: K1 / K3 steer (a detent, a lane), K2 / K4 the gas (up the road: at the slices
+ * first, worth more, seen later; it runs down by itself). What a rider catches is heard, what nobody catches is all but
+ * silent (gm_duck, app_render's BREAK fader). An FX pad is a wall with an opening: ridden through, it sounds and hits the
+ * other rider. Ride into the other one and you shove it, off the road if it is near the edge.
+ * A ride is a bar of count-in and 32 bars of the session in order, from the pattern picked; where nothing is recorded, the
+ * plain break's slices and a pad every other bar. The recording is never touched.
+ * What was caught is kept a byte a 32nd of a bar, eight bars round (gm.by), so the road itself stays HIGHWAY's: hw_events
+ * reads it, drawing (gm_wall, gm_color) or, with hv.who, meeting the riders (gm_touch).
+ * (Part of app.c's unity: included after ui/highway.c.) */
+
+#define GM_BARS 32u
+#define GM_ITEM 0x80u                    /* gm.by: a slice starts here; bits 0-1 who caught it, 2-3 who opened the gate */
+enum { GM_TITLE, GM_RIDE, GM_OVER };
+typedef struct {
+    float x, lean, gas, up, p;           /* the lane it is drawn in, its tilt, the gas, as it shows, the bar it is at */
+    float down, safe, dub, dbl, hex, hex0, shove, bang;   /* until when (bars): fallen, nothing hits it, echoes beside it, all counts
+                                          * double, a pad on it (from hex0); how hard it steers; banged just now */
+    uint32_t pop_at, bot_at;
+    int16_t score, got, pop;
+    int8_t lane, off, pad, from, half;   /* (off: which side it went off the road; pad: the one on it; from: a roll's lane) */
+    uint8_t n;                           /* (which 8th of the pad on it) */
+} gm_rider_t;
+static struct {
+    gm_rider_t r[2];
+    uint8_t by[256];
+    float t0, end, near, back;
+    uint32_t over_at, bang_at;           /* (ms) */
+    int16_t all;
+    uint8_t clr, mode, ran, two, human, alone, first, route, look, banger;
+    int8_t to, gap, pad;
+} gm = {.pad = -1, .two = 1u};
+
+static int gm_on(void) { return hw_on() && ed.road == 2u; }
+static int gm_riding(void) { return gm.mode == GM_RIDE && gm.ran; }
+static uint8_t *gm_at(float bar) { return &gm.by[(uint32_t)(bar * 32.0f + 0.02f) & 255u]; }
+static uint16_t gm_ink(uint32_t i) { return i ? RGB(228, 236, 250) : RGB(255, 104, 72); }
+static float gm_gap(float bar)           /* a gate's opening, its middle: the same all bar */
+{
+    return 3.0f + (float)(((uint32_t)bar * 2654435761u >> 24) % 10u);
+}
+static uint32_t gm_pad(uint32_t bar) { return bar * 3u % BRK_NPADS; }   /* (a bar with nothing recorded: its pad) */
+static uint16_t gm_color(float bar, uint16_t c)
+{
+    uint32_t by = *gm_at(bar) & 3u;
+    return by ? gm_ink(by - 1u) : bar < gm.back || (gm.mode == GM_RIDE && (bar < gm.t0 + 1.0f || bar >= gm.end)) ? hw_dark(c, 185u) : c;
+}
+static int gm_hexed(const gm_rider_t *r, uint32_t pads) { return hw.t < r->hex && pads >> r->pad & 1u; }
+static void gm_spark(const gm_rider_t *r, float up, uint32_t role, uint32_t n)
+{
+    float u = hw_u(r->p), s = hw_s(u);
+    hw_spark(hv.cx + (r->x - 7.5f) * hv.lane * s, hw_y(u, s) - up * s, role, n, 110);
+}
+static void gm_points(gm_rider_t *r, int32_t n)
+{
+    if (gm.mode != GM_RIDE)
+        return;
+    r->score = (int16_t)(r->score + n < 0 ? 0 : r->score + n);
+    r->pop = (int16_t)n;
+    r->pop_at = plat_ms();
+}
+static void gm_fall(gm_rider_t *r, int32_t off)   /* into a wall, or (off: -1, 1) off the road */
+{
+    r->down = hw.t + (off ? 0.75f : 0.5f);
+    r->safe = r->down + 0.75f;
+    r->off = (int8_t)off;
+    r->gas = r->hex = 0.0f;
+    gm_points(r, -10);
+    gm_spark(r, 14.0f, 0u, 14u);
+}
+/* --- the road's slices and gates as a rider gets to them (hw_events calls it with hv.who), or looks ahead (gm.look) --- */
+static void gm_touch(int key, float bar, uint32_t a)
+{
+    uint32_t w = hv.who;
+    uint8_t *by = gm_at(bar);
+    gm_rider_t *r = &gm.r[w - 1u], *o = &gm.r[2u - w];
+    float d = r->x - (key ? (float)a : gm_gap(bar));
+    int32_t v = key && ed_slice_roles(a) & 3u ? 2 : 1;
+    if (d < 0.0f)
+        d = -d;
+    if (gm.look) {                       /* the machine: what is nearest, some of it overlooked */
+        if (!key)
+            gm.gap = (int8_t)gm_gap(bar);
+        else if (bar < gm.near && !(*by & 3u) && ((uint32_t)(bar * 32.0f) * 2654435761u >> (20u + w) & 7u) > 2u) {
+            gm.near = bar;
+            gm.to = (int8_t)a;
+        }
+        return;
+    }
+    if (gm.mode == GM_RIDE && (bar < gm.t0 + 1.0f || bar >= gm.end))
+        return;
+    if (key) {
+        float reach = gm_hexed(r, 1u << PAD_FILTER) ? 0.7f : 1.75f;
+        if (!(*by & GM_ITEM) && gm.mode == GM_RIDE)
+            gm.all = (int16_t)(gm.all + v);
+        *by |= GM_ITEM;
+        if (*by & 3u || hw.t < r->down || (d > reach && (hw.t > r->dub || d < 4.0f - reach || d > 4.0f + reach)))
+            return;
+        *by |= (uint8_t)w;
+        if (gm.mode == GM_RIDE)
+            r->got = (int16_t)(r->got + v);
+        gm_spark(r, 4.0f, ed_slice_roles(a) & 1u ? 0u : v > 1 ? 1u : 2u, 3u);
+        gm_points(r, v * (1 + (int32_t)(r->gas * 0.334f)) * (hw.t < r->dbl ? 2 : 1));
+    } else if (hw.t >= r->down) {
+        if (d >= 2.7f) {
+            if (hw.t > r->safe)
+                gm_fall(r, 0);
+        } else if (!(*by & 12u)) {       /* the first one through */
+            *by |= (uint8_t)(w << 2);
+            if (a == PAD_DUB)
+                r->dub = hw.t + 2.0f;
+            else if (!gm.two)
+                r->dbl = hw.t + 1.0f;
+            else {
+                o->hex0 = hw.t;
+                o->hex = hw.t + (a == PAD_TAPESTOP ? 0.5f : 1.25f);
+                o->pad = (int8_t)a;
+                o->from = o->lane;
+                o->n = 0u;
+            }
+            if (a == PAD_DUB || !gm.two)
+                r->pad = (int8_t)a;
+        }
+    }
+}
+static void gm_steer(gm_rider_t *r, int32_t d)
+{
+    if (hw.t < r->down || gm_hexed(r, 1u << PAD_TAPESTOP))
+        return;
+    if (gm_hexed(r, 1u << PAD_REVERSE))
+        d = -d;
+    if (gm_hexed(r, 1u << PAD_HALF)) {
+        r->half = (int8_t)(r->half + d);
+        d = r->half / 2;
+        r->half = (int8_t)(r->half - d * 2);
+    }
+    r->lane = (int8_t)clamp(r->lane + d, 0, 15);
+    r->shove = brk_clampf(r->shove + (float)d, -5.0f, 5.0f);
+}
+static void gm_bot(gm_rider_t *r, uint32_t w, uint32_t now)
+{
+    gm_rider_t *o = &gm.r[1u - w];
+    uint32_t dice = brk_rand(&hw.seed) >> 8;
+    int32_t d;
+    if (now - r->bot_at < 48u)
+        return;
+    r->bot_at = now;
+    if ((dice & 31u) < 4u && r->gas < 4.5f)
+        r->gas += 1.0f;
+    gm.near = 999.0f;
+    gm.to = r->lane;
+    gm.gap = -1;
+    hv.a = r->p;
+    hv.b = r->p + 0.42f;
+    gm.look = 1u;
+    hv.who = (uint8_t)(w + 1u);
+    hw_events(1);
+    hv.who = gm.look = 0u;
+    d = (gm.gap >= 0 ? gm.gap : gm.to) - r->lane;
+    if (gm.gap < 0 && gm.two && (dice >> 5 & 3u) == 0u && o->lane + r->lane < 31 && (o->lane < 4 || o->lane > 11) &&
+        (o->lane - r->lane) * (o->lane - 7) > 0 && hw.t > o->safe)
+        d = o->lane - r->lane;           /* (near the edge, and not itself: off with it) */
+    if (d > 1 || d < -1)
+        gm_steer(r, (d > 0 ? 1 : -1) * (gm_hexed(r, 1u << PAD_REVERSE) ? -1 : 1));
+}
+static void gm_ride(gm_rider_t *r, uint32_t w, float dt, float bars)
+{
+    float p0 = r->p, x0 = r->x, lo = 0.05f * hv.n;
+    if (r->off && hw.t >= r->down) {     /* (back on it, in the middle) */
+        r->off = 0;
+        r->lane = (int8_t)(7u + w);
+        r->x = x0 = (float)r->lane;
+    }
+    r->gas = brk_clampf(r->gas - bars * 0.9f, 0.0f, 9.0f);
+    r->up += (r->gas - r->up) * brk_clampf(dt * 9.0f, 0.0f, 1.0f);
+    r->shove -= r->shove * brk_clampf(dt * 7.0f, 0.0f, 1.0f);
+    if (hw.t < r->hex) {                 /* what a pad does to a rider, an 8th at a time */
+        uint32_t k = (uint32_t)((hw.t - r->hex0) * 8.0f), dice = brk_rand(&hw.seed) >> 8 & 15u;
+        if (k != r->n) {
+            r->n = (uint8_t)k;
+            if (r->pad <= PAD_ROLL32)
+                r->lane = r->from;
+            else if (r->pad == PAD_GLITCH)
+                r->lane = (int8_t)clamp(r->lane + (int32_t)(dice >> 1) - 4, 0, 15);
+            else if (r->pad == PAD_RANDOM && !(k & 3u))
+                r->lane = (int8_t)dice;
+            else if (r->pad == PAD_TAPESTOP)
+                r->gas = 0.0f;
+        }
+    }
+    r->x += r->off ? (float)r->off * dt * 8.0f : ((float)r->lane - r->x) * brk_clampf(dt * 20.0f, 0.0f, 1.0f);
+    r->lean += (brk_clampf((r->x - x0) / dt * 0.006f, -0.09f, 0.09f) - r->lean) * brk_clampf(dt * 16.0f, 0.0f, 1.0f);
+    if (lo < 0.11f)                      /* (never closer: what it catches is known before it sounds) */
+        lo = 0.11f;
+    r->p = hw.t + lo + (0.4f * hv.n - lo) * r->up * (1.0f / 9.0f);
+    if (r->p > p0 && r->p < p0 + 1.0f) {
+        hv.a = p0;
+        hv.b = r->p;
+        hv.who = (uint8_t)(w + 1u);
+        hw_events(1);
+        hv.who = 0u;
+    }
+}
+static void gm_bang(void)                /* side by side: the one that steers shoves the other, the harder the further */
+{
+    gm_rider_t *a = &gm.r[0], *b = &gm.r[1];
+    float d = b->x - a->x, p = b->p - a->p, f;
+    int32_t way, n;
+    if (d > 2.3f || d < -2.3f || p > 0.09f * hv.n || p < -0.09f * hv.n || hw.t < a->safe || hw.t < b->safe ||
+        hw.t < a->bang || (gm.mode == GM_RIDE && hw.t < gm.t0 + 1.0f))
+        return;
+    if (b->shove * b->shove > a->shove * a->shove) {
+        gm_rider_t *t = a;
+        a = b, b = t, d = -d;
+    }
+    f = a->shove < 0.0f ? -a->shove : a->shove;
+    way = d > 0.1f ? 1 : d < -0.1f ? -1 : a->shove < 0.0f ? -1 : 1;
+    n = b->lane + way * (3 + (int32_t)f);
+    a->lane = (int8_t)clamp(a->lane - way, 0, 15);
+    a->shove = b->shove = 0.0f;
+    a->bang = b->bang = hw.t + 0.2f;
+    gm_spark(b, 16.0f, 3u, 8u);
+    if (n < 0 || n > 15) {               /* off the road: its 10 points are the other one's */
+        gm_fall(b, way);
+        gm_points(a, 10);
+        gm.bang_at = plat_ms();
+        gm.banger = a == &gm.r[1];
+    } else
+        b->lane = (int8_t)n;
+}
+static float gm_wait(float t)            /* nothing plays: a ride about to begin, or the road going by on its own */
+{
+    return gm.mode == GM_RIDE && !gm.ran ? gm.t0 : t < 120.0f ? t : 0.0f;
+}
+/* --- a ride: begun, over --- */
+static void gm_reset(void)
+{
+    uint32_t i;
+    memset(gm.by, 0, sizeof gm.by);
+    memset(gm.r, 0, sizeof gm.r);
+    gm.all = 0;
+    for (i = 0; i < 2u; i++) {
+        gm.r[i].lane = i ? 11 : 4;
+        gm.r[i].x = (float)gm.r[i].lane;
+        gm.r[i].gas = 1.0f;
+        gm.r[i].p = hw.t;
+    }
+}
+static const char *gm_result(char *t)
+{
+    if (gm.two)
+        return gm.r[0].score == gm.r[1].score ? "DRAW" : gm.r[0].score > gm.r[1].score ? "P1 WINS" : "P2 WINS";
+    int_text(gm.r[0].got * 100 / (gm.all ? gm.all : 1), t);
+    text_cat(t, "% CAUGHT");
+    return t;
+}
+static void gm_end(uint32_t mode, int stop)
+{
+    if (gm.mode == GM_RIDE) {
+        ed.route = gm.route;
+        if (stop) {
+            transport(0, 0);
+            set.pattern = gm.first;
+            pat_apply();
+        }
+        if (gm.pad >= 0)
+            brk_pad_ctx(ch_engine, gm.pad, 0);
+        gm.pad = -1;
+    }
+    gm_duck = 0u;
+    gm.mode = (uint8_t)mode;
+    gm.over_at = plat_ms();
+    if (mode == GM_OVER) {               /* (said; the picture shows it large) */
+        char t[24];
+        app_say("RIDE OVER", gm_result(t));
+        ui.msg_until = 0u;
+    }
+    gm.two |= mode == GM_TITLE;
+    gm.human = 0u;
+}
+static void gm_start(uint32_t human)
+{
+    int play = playing_now();
+    if (rc.on || ui.rec) {
+        app_warn("CHOPPERS", "REC IS ON");
+        return;
+    }
+    gm.first = (uint8_t)(set.pattern % NPAT);
+    if (gm.first > 11u)
+        set.pattern = 11u;               /* (its 33 bars end before the session does) */
+    gm.route = ed.route;
+    ed.route = ED_ROUTE_ORDER;
+    ed.route_active = 1u;
+    pat_next = ed.queued = ed.loop_pat = -1;
+    set.play_mode = PM_SONG;
+    pat_apply();
+    if (!play)
+        rc_play_pressed();
+    transport(1, play);
+    muted = 0u;
+    gm.t0 = (float)(set.pattern * RC_BARS_MAX);
+    gm.end = gm.t0 + 1.0f + (float)GM_BARS;
+    gm.human = (uint8_t)human;
+    gm.two = (uint8_t)(!gm.alone || human > 1u);
+    gm.ran = 0u;
+    gm.mode = GM_RIDE;
+    hw.t = gm.t0;
+    gm_reset();
+    app_say("CHOPPERS", "GO");
+    ui.msg_until = 0u;
+}
+static void gm_play(void)                /* PLAY: a ride, or enough of it */
+{
+    if (gm.mode == GM_RIDE)
+        gm_end(GM_TITLE, 1);
+    else
+        gm_start(1u);
+}
+static void gm_turn(int i, int32_t d)    /* K1 steer, K2 gas; K3, K4 player 2's, who is in with the first turn of them */
+{
+    uint32_t w = (uint32_t)i >> 1;
+    gm_rider_t *r = &gm.r[w];
+    if (gm.mode != GM_RIDE) {
+        if (gm.mode == GM_TITLE || plat_ms() - gm.over_at > 1500u)
+            gm_start(1u << w);
+        return;
+    }
+    if (!gm.two) {
+        if (w) {
+            r->safe = hw.t + 1.0f;
+            r->p = hw.t;
+            gm.two = 1u;
+        }
+    }
+    gm.human |= (uint8_t)(1u << w);
+    if (!(i & 1))
+        gm_steer(r, d);
+    else if (hw.t >= r->down)
+        r->gas = brk_clampf(r->gas + (float)d, 0.0f, 9.0f);
+}
+static void gm_riders(void)              /* PRESETS: who rides against you while nobody has K3 and K4 */
+{
+    gm.alone ^= 1u;
+    if (gm.mode == GM_RIDE && !(gm.human & 2u))
+        gm.two = !gm.alone;
+    app_say("RIDERS", gm.alone ? "ALONE" : "VS MACHINE");
+}
+static int gm_shut(uint32_t p, const rc_ev_t *e)   /* the playback's pad (rp_fire): nobody rode through its gate */
+{
+    return gm_riding() && !(gm.by[(p * RC_BARS_MAX * ED_BAR_T + e->t) / (RC_TPS / 2u) & 255u] & 12u) && hw.t >= gm.t0 + 0.9f;
+}
+static void gm_poll(int32_t at)          /* every pass while the session runs (rc_poll): what is heard */
+{
+    uint32_t t = set.pattern % NPAT * RC_BARS_MAX * ED_BAR_T + (uint32_t)(at < 0 ? 0 : at), b = t / ED_BAR_T, c;
+    int32_t pad = -1;
+    if (!gm_riding())
+        return;
+    c = gm.by[(t + RC_TPS / 6u) / (RC_TPS / 2u) & 255u];   /* (~15 ms on: the fader is eased) */
+    if (c & GM_ITEM)
+        gm_duck = !(c & 3u);
+    if (b & 1u && b - hv.plain0 < 8u && hv.bare >> (b - hv.plain0) & 1u && t % ED_BAR_T >= 12u * RC_TPS &&
+        gm.by[(b * 32u + 24u) & 255u] & 12u)
+        pad = (int32_t)gm_pad(b);
+    if (pad != gm.pad) {
+        if (gm.pad >= 0)
+            brk_pad_ctx(ch_engine, gm.pad, 0);
+        if (pad >= 0)
+            brk_pad_ctx(ch_engine, pad, 1);
+        gm.pad = (int8_t)pad;
+    }
+}
+static void gm_step(uint32_t now)        /* once a frame, the view built */
+{
+    float dt = hw.dt > 0.001f ? hw.dt : 0.001f, bars = dt * (float)set.tempo_x10 * (1.0f / 2400.0f);
+    uint8_t c = (uint8_t)((uint32_t)(hw.t * 32.0f) + 160u);
+    int32_t at = ed_play_at();
+    uint32_t w = now - gm.bang_at;
+    if (w < 240u)                        /* (one banged off: the whole road shakes) */
+        hv.cx += (now >> 5 & 1u ? 1.0f : -1.0f) * (float)(240u - w) * 0.03f;
+    if (gm.mode == GM_RIDE && !gm.ran) {
+        if (at < 0 || at > (int32_t)ED_BAR_T / 2)
+            return;                      /* (on its way to the pattern's top) */
+        gm.ran = 1u;
+    } else if (gm.mode == GM_RIDE && at < 0)
+        gm_end(GM_TITLE, 0);             /* (stopped by a clock, by MIDI) */
+    else if (gm.mode == GM_RIDE && hw.t >= gm.end)
+        gm_end(GM_OVER, 1);
+    while (gm.clr != c)
+        gm.by[gm.clr++] = 0u;
+    for (w = 0; w < 1u + gm.two; w++) {
+        if (!(gm.human >> w & 1u))
+            gm_bot(&gm.r[w], w, now);
+        gm_ride(&gm.r[w], w, dt, bars);
+    }
+    if (gm.two)
+        gm_bang();
+    gm.back = gm.two && gm.r[1].p < gm.r[0].p ? gm.r[1].p : gm.r[0].p;
+}
+
+/* --- the picture --- */
+static void gm_wall(float bar, float to, uint32_t pad)   /* an FX pad: a wall across the road, its opening, its name on it */
+{
+    float u = hw_u(bar), v = hw_u(to), s = hw_s(u), y = hw_y(u, s), g = gm_gap(bar) - 7.5f, l = hv.lane * s;
+    int open = *gm_at(bar) & 12u;
+    float h = (open ? 10.0f : 40.0f) * s, top = 74.0f * s, x1 = hv.cx + (g - 2.9f) * l, x2 = hv.cx + (g + 2.9f) * l;
+    uint16_t c = ed_pad_color(pad), dim = hw_dark(c, 140u);
+    int32_t w = text_w(&FONT_T, PAD_NAME[pad]), x, ty = hw_i(y - top) - 12;
+    if (v > 1.0f)
+        v = 1.0f;
+    if (u < v) {                         /* as long as it lasts: both edges in its colour */
+        hw_quad(u < -0.07f ? -0.07f : u, v, -8.6f, -8.1f, open ? c : dim);
+        hw_quad(u < -0.07f ? -0.07f : u, v, 8.1f, 8.6f, open ? c : dim);
+    }
+    if (u < -0.07f || u > 1.0f || hw_out(y - top - 14.0f, y))
+        return;
+    hw_rect(hv.cx - 8.4f * l, y - h, x1 - hv.cx + 8.4f * l, h, dim);
+    hw_rect(hv.cx - 8.4f * l, y - h, x1 - hv.cx + 8.4f * l, 3.0f * s, c);
+    hw_rect(x2, y - h, hv.cx + 8.4f * l - x2, h, dim);
+    hw_rect(x2, y - h, hv.cx + 8.4f * l - x2, 3.0f * s, c);
+    hw_rect(x1 - 2.0f * s, y - top, 4.0f * s, top, c);
+    hw_rect(x2 - 2.0f * s, y - top, 4.0f * s, top, c);
+    if (open || s < 0.17f) {
+        hw_rect(x1, y - top, x2 - x1, 2.0f * s, c);
+        return;
+    }
+    x = hw_i((x1 + x2) * 0.5f) - w / 2;
+    if (x1 < (float)(x - 4))
+        hw_rect(x1, (float)ty, x2 - x1, 13.0f, c);
+    cv_rect(x - 4, ty, w + 7, 13, c);
+    if (x1 < (float)(x - 4))
+        cv_rect(hw_i(x1), ty, hw_i(x2 - x1), 13, c);
+    cv_text(x, ty + 1, &FONT_T, PAD_NAME[pad], C_BLACK);
+}
+static void gm_sprite(float x, float y, float s, uint16_t ink, float turn, uint32_t dark)   /* a chopper from behind */
+{
+    static const uint8_t PX[24][6] = {   /* its left half and the middle, a nibble a pixel */
+        {0x00, 0x00, 0x00, 0x00, 0x01, 0x11}, {0x00, 0x00, 0x00, 0x00, 0x11, 0x11}, {0x00, 0x00, 0x00, 0x00, 0x11, 0x22},
+        {0x00, 0x00, 0x00, 0x00, 0x11, 0x11}, {0x00, 0x00, 0x00, 0x00, 0x31, 0x11}, {0x00, 0x00, 0x00, 0x00, 0x03, 0x33},
+        {0x00, 0x00, 0x00, 0x44, 0x44, 0x44}, {0x66, 0x00, 0x04, 0x44, 0x44, 0x11}, {0x65, 0x50, 0x44, 0x44, 0x41, 0x11},
+        {0x05, 0x54, 0x44, 0x44, 0x11, 0x33}, {0x00, 0x44, 0x40, 0x44, 0x11, 0x33}, {0x00, 0x00, 0x00, 0x44, 0x41, 0x11},
+        {0x00, 0x00, 0x00, 0x44, 0x44, 0x11}, {0x00, 0x00, 0x00, 0x44, 0x44, 0x44}, {0x00, 0x00, 0x07, 0x77, 0x44, 0x44},
+        {0x00, 0x00, 0x07, 0x77, 0x78, 0x88}, {0x00, 0x00, 0x77, 0x70, 0x38, 0x88}, {0x00, 0x00, 0x77, 0x70, 0x99, 0x99},
+        {0x00, 0x00, 0x55, 0x00, 0x99, 0xA9}, {0x00, 0x00, 0x55, 0x50, 0x99, 0x99}, {0x00, 0x00, 0x05, 0x50, 0x99, 0xA9},
+        {0x00, 0x00, 0x00, 0x00, 0x99, 0x99}, {0x00, 0x00, 0x00, 0x00, 0x99, 0xA9}, {0x00, 0x00, 0x00, 0x00, 0x09, 0x99}};
+    static const uint16_t PAL[11] = {0u, 0u, RGB(255, 255, 255), 0u, RGB(52, 52, 62), RGB(192, 192, 202), RGB(106, 106, 116),
+                                     RGB(36, 48, 74), RGB(255, 48, 32), RGB(32, 32, 38), RGB(85, 85, 94)};
+    float k = 65536.0f / (2.8f * s);
+    int32_t c = (int32_t)(brk_sin_turns(turn + 0.25f) * k), q = (int32_t)(brk_sin_turns(turn) * k);
+    int32_t r = (int32_t)(68.0f * s) + 2, i, j, x0 = hw_i(x), y0 = hw_i(y) + cv_oy;
+    for (j = -r; j <= (turn > 0.1f || turn < -0.1f ? r : 3); j++) {
+        uint16_t *px = &cv_px[(y0 + j) * (int32_t)cv_w + x0];
+        if (y0 + j < 0 || y0 + j >= (int32_t)cv_h)
+            continue;
+        for (i = -r; i <= r; i++) {
+            int32_t u = (i * c - j * q + (23 << 15)) >> 16, v = (i * q + j * c + (24 << 16)) >> 16;
+            uint32_t n;
+            if (u < 0 || u > 22 || v < 0 || v > 23 || x0 + i < 0 || x0 + i > 239)
+                continue;
+            if (u > 11)
+                u = 22 - u;
+            n = PX[v][u >> 1] >> (u & 1 ? 0 : 4) & 15u;
+            if (n)
+                px[i] = swap16(hw_dark(n == 1u ? ink : PAL[n], dark));
+        }
+    }
+}
+static void gm_bike(uint32_t w)
+{
+    const gm_rider_t *r = &gm.r[w];
+    float u = hw_u(r->p), s = hw_s(u), x = hv.cx + (r->x - 7.5f) * hv.lane * s, y = hw_y(u, s), fall = r->down - hw.t, turn = r->lean;
+    uint32_t age = plat_ms() - r->pop_at;
+    uint16_t ink = gm_ink(w);
+    char t[12];
+    if (hw_out(y - 100.0f, y + 70.0f))
+        return;
+    if (hv.hump > 0.0f)                  /* (a kick: it takes off) */
+        y -= hv.hump * 0.5f * s;
+    if (fall > 0.0f) {                   /* head over heels; off the road, down beside it */
+        turn = fall * (r->off < 0 ? 2.6f : -2.6f);
+        y += r->off ? (0.75f - fall) * (0.75f - fall) * 160.0f * s - 24.0f * s * fall : -30.0f * s * fall;
+    } else if ((hw.t < r->safe && (uint32_t)(hw.t * 16.0f) & 1u) || (gm_hexed(r, 1u << PAD_GATE) && (uint32_t)(hw.t * 16.0f) & 3u))
+        return;                          /* (blinking: just back; GAT: hardly to be seen) */
+    if (hw.t < r->dub) {                 /* DUB: its echoes */
+        gm_sprite(x - 4.0f * hv.lane * s, y, s, ink, turn, 130u);
+        gm_sprite(x + 4.0f * hv.lane * s, y, s, ink, turn, 130u);
+    }
+    gm_sprite(x, y, s, ink, turn, gm_hexed(r, 1u << PAD_FILTER) ? 130u : 0u);
+    if (hw.t < r->hex || hw.t < r->dbl || hw.t < r->dub) {   /* the pad on it */
+        int32_t l = text_w(&FONT_T, PAD_NAME[r->pad]), a = clamp(hw_i(x) - l / 2, 5, 235 - l), b = hw_i(y - 72.0f * s) - 14;
+        cv_rect(a - 4, b, l + 7, 13, ed_pad_color((uint32_t)r->pad));
+        cv_text(a, b + 1, &FONT_T, PAD_NAME[r->pad], C_BLACK);
+    }
+    if (age < 450u && r->pop && gm.mode == GM_RIDE) {
+        t[0] = '+';
+        int_text(r->pop, r->pop > 0 ? t + 1 : t);
+        cv_text(hw_i(x + (w ? 26.0f : -40.0f) * s), hw_i(y - 42.0f * s) - (int32_t)age / 16, &FONT_T, t, r->pop > 0 ? C_HI : th_warn);
+    }
+}
+static void gm_scene(void)               /* the road's things and the riders, far to near */
+{
+    uint32_t w = gm.two && gm.r[1].p > gm.r[0].p, i;
+    hv.b = 999.0f;
+    for (i = 0; i < 1u + gm.two; i++, w ^= 1u) {
+        hv.a = gm.r[w].p;
+        hw_events(1);
+        gm_bike(w);
+        hv.b = hv.a;
+    }
+    hv.a = -999.0f;
+    hw_events(1);
+}
+static void gm_mid(int32_t y, const char *s, uint16_t c) { cv_text2(120 - text_w(&FONT_B, s), y, &FONT_B, s, c); }
+static void gm_text(void)                /* over it: the scores in the sky, the count-in, who won */
+{
+    char t[24];
+    const char *m = t;
+    uint32_t w;
+    int32_t l, v;
+    if (gm.mode == GM_TITLE)
+        gm_mid(4, "CHOPPERS", C_HI);
+    else
+        for (w = 0; w < 1u + gm.two; w++) {
+            const gm_rider_t *r = &gm.r[w];
+            int_text(r->score, t);
+            l = text2_w(&FONT_B, t);
+            cv_text2(w ? 234 - l : 6, 0, &FONT_B, t, gm_ink(w));
+            if (gm.mode == GM_RIDE) {
+                v = (int32_t)(r->gas * 7.0f);
+                cv_rect(w ? 234 - v : 6, 34, v, 3, gm_ink(w));
+                v = (1 + (int32_t)(r->gas * 0.334f)) * (hw.t < r->dbl ? 2 : 1);
+                t[0] = 'X';
+                int_text(v, t + 1);
+                cv_text(w ? 212 - l : 14 + l, 14, &FONT_T, t, v > 1 ? C_HI : C_GRAY);
+            }
+        }
+    if (gm.mode == GM_RIDE) {
+        v = (int32_t)((hw.t - gm.t0) * 4.0f);
+        if (v < 4) {                     /* the count-in */
+            t[0] = (char)('3' - v);
+            t[1] = 0;
+            if (v > 2)
+                m = "GO";
+            cv_textn(120 - 2 * text_w(&FONT_B, m), 84, &FONT_B, m, C_WHITE, 4u);
+        } else if (plat_ms() - gm.bang_at < 600u)
+            gm_mid(36, "BANG!", gm_ink(gm.banger));
+        else if (!(gm.human & 2u) && v < 20)
+            cv_text(234 - text_w(&FONT_T, "TURN K3 TO JOIN"), 42, &FONT_T, "TURN K3 TO JOIN", C_GRAY);
+        if (v >= 4)
+            cv_rect(96, 6, (int32_t)((gm.end - hw.t) * 1.5f), 3, C_WHITE);   /* (the bars to go) */
+        return;
+    }
+    if (gm.mode == GM_OVER) {
+        m = gm_result(t);
+        cv_rect(0, 84, 240, 48, C_BLACK);
+        gm_mid(92, m, gm.two && gm.r[1].score > gm.r[0].score ? gm_ink(1u) : C_HI);
+    }
+    if (plat_ms() >> 9 & 3u) {
+        l = text_w(&FONT_B, "TURN A KNOB");
+        cv_rect(116 - l / 2, 214, l + 8, 17, C_BLACK);
+        cv_text(120 - l / 2, 214, &FONT_B, "TURN A KNOB", C_WHITE);
+    }
+}

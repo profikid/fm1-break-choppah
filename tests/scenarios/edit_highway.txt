@@ -15,12 +15,12 @@ wait 1200
 expect ed_road 1
 expect road_zoom 5
 shot hw_stopped.png
-# it is the first page: further left stays, SEL + EDIT too
+# further left is CHOPPERS (chopper.txt), right is back here
 turn ALGO -1 10
-press SEL
-tap EDIT
-release SEL
-wait 300
+wait 600
+expect ed_road 2
+turn ALGO 1 10
+wait 900
 expect ed_road 1
 # right: SESSION's 128 bars, not a zoom further
 turn ALGO 1 10

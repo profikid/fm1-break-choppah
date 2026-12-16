@@ -116,7 +116,10 @@ static void knob_turn(int k, int32_t d)
         return;
     }
     if (ui.page == PG_EDIT) {
-        ed_turn(k - EN_K1, d);
+        if (ed.road > 1u)
+            gm_turn(k - EN_K1, d);
+        else
+            ed_turn(k - EN_K1, d);
         return;
     }
     if (ui.page == PG_MIX) {             /* mixer sections; SEL edits the selected route row */
@@ -818,9 +821,9 @@ static void draw_guide(void)
         break;
     case PG_EDIT:
         text_cat(title, " / ");
-        text_cat(title, ed.road ? "HIGHWAY" : ED_LVL[ed.lvl % ED_NLVL]);
+        text_cat(title, ed.road ? ed_road_name() : ED_LVL[ed.lvl % ED_NLVL]);
         if (ed.road) {
-            a = "The whole session as a road.";
+            a = ed.road > 1u ? "K1 K3 steer, K2 K4 gas." : "The whole session as a road.";
             b = "SELECT zooms; EDIT goes back.";
             break;
         }
@@ -1227,7 +1230,9 @@ static void input(void)
             transport(st.playing, 1);
             app_say("RESET", "");
             ui.home_combo = 1u;          /* (not HOME's next part) */
-        } else {
+        } else if (gm_on())              /* CHOPPERS: a ride begun, or over */
+            gm_play();
+        else {
             if (!st.playing) {
                 if (set.play_mode != PM_PLAY)
                     ed_play_selected();  /* EDIT: play the selected pattern (the REC item keeps the current one) */
@@ -1357,6 +1362,10 @@ static void input(void)
         ui.page = PG_SEQ;
         ui.redraw |= RG_FOOT | RG_BLOCKS;
         page_say();
+    }
+    if (bdn & 1u << B_REC && gm_on()) {
+        bdn &= ~(1u << B_REC);
+        app_warn("CHOPPERS", "NO RECORDING");
     }
     /* An unshifted REC press is deferred until release so a 500 ms hold can open setup
      * without also arming/stopping a take. SEL + REC keeps its existing immediate action. */
@@ -1521,7 +1530,7 @@ static void input(void)
                 arp_pack_next_part();    /* PACK: SEL + SELECT changes the selected object's part */
             else if (ui.page == PG_GLOBAL)   /* GLOBAL: its parts; PACK: its sections and items */
                 global_walk(d);
-            else if (ui.page == PG_EDIT && btn & 1u << B_SEL)
+            else if (ui.page == PG_EDIT && btn & 1u << B_SEL && !gm_on())
                 ed_walk(d);              /* EDIT: SEL + SELECT navigates the timeline and its events */
             else if (ui.page == PG_EDIT)
                 ed_lane_turn(d);         /* EDIT: SELECT always cycles SLICES, FX PADS and AUTOMATION */
@@ -1538,7 +1547,9 @@ static void input(void)
             else if (home_page())        /* HOME: its parts and their items (SPLIT's MAIN, B) */
                 home_walk(d);
             else if (ui.page == PG_TAP) { /* TAP has no SELECT menu; ALGORITHM selects the break */ }
-        } else if (k == EN_PRESET && btn & 1u << B_SEL &&
+        } else if (k == EN_PRESET && gm_on())
+            gm_riders();                 /* CHOPPERS: alone, or against the machine */
+        else if (k == EN_PRESET && btn & 1u << B_SEL &&
                    ((ui.page == PG_ARP && arp_kind == AK_PAD) ||
                     (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS)))
             fx_type_turn(d, 1);          /* ARP pad or GLO > PACK pad: SEL + PRESETS chooses its effect */
@@ -1639,7 +1650,9 @@ static void leds(void)
         b |= 1u << B_FX;
     if (ui.home_hold)
         b |= 1u << B_PLAY;
-    if (ed_keys()) {                     /* EDIT: the view's sixteen parts */
+    if (gm_on())                         /* CHOPPERS: the keys are the sixteen lanes */
+        k |= 1u << WK[gm.r[0].lane & 15] | (uint32_t)gm.two << WK[gm.r[1].lane & 15];
+    else if (ed_keys()) {                /* EDIT: the view's sixteen parts */
         uint32_t dm, m = ed_lit(&dm);
         for (i = 0; i < 16u; i++) {
             if (m >> i & 1u)
@@ -1995,7 +2008,7 @@ static void page_say(void)
         text_cat(t, ui.mpage == 1u ? "MIXER ROUTE" : ui.mpage == 2u ? "MIXER GROOVE" : "MIXER LEVELS");
         break;
     case PG_SEQ: text_cat(t, SEQL[ui.seq_lane % NSEQL]); break;
-    case PG_EDIT: text_cat(t, ed.road ? "HIGHWAY" : ED_LVL[ed.lvl % ED_NLVL]); break;
+    case PG_EDIT: text_cat(t, ed.road ? ed_road_name() : ED_LVL[ed.lvl % ED_NLVL]); break;
     case PG_TAP: text_cat(t, "TAP TEMPO"); break;
     case PG_ARP:
         if (arp_kind == AK_OFF) {        /* "KEY 6 NOTHING ON IT" */
@@ -2080,7 +2093,7 @@ static void help_context(char *t)
         text_cat(t, SEQ_LANE_NAME[ui.seq_lane % NSEQL]);
     } else if (ui.page == PG_EDIT) {
         text_cat(t, ", ");
-        text_cat(t, ed.road ? "HIGHWAY" : ed.lvl == ED_SESSION ? "SESSION" : ed.lvl == ED_PATTERN ? "PATTERN" :
+        text_cat(t, ed.road ? ed_road_name() : ed.lvl == ED_SESSION ? "SESSION" : ed.lvl == ED_PATTERN ? "PATTERN" :
                     ed.lvl == ED_BAR ? "BAR" : "EVENT");
     } else if (ui.page == PG_ARP) {
         text_cat(t, arp_kind == AK_PAD ? ", PAD" : arp_kind == AK_LOOP ? ", LOOP" :
@@ -2100,7 +2113,7 @@ static void draw_help(void)
     uint32_t i, band;
     help_context(context);
     if (ui.page == PG_EDIT)
-        right[1] = ed.road ? "MOVE BY BARS" : "CHANGE TRACK";
+        right[1] = ed.road > 1u ? "ZOOM" : ed.road ? "MOVE BY BARS" : "CHANGE TRACK";
     else if (ui.page == PG_ARP)
         right[1] = "SELECT SHOWN KEY";
     else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)
@@ -2120,8 +2133,10 @@ static void draw_help(void)
     if (ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
         right[0] = "JOG THE RECORD";
     if (ui.page == PG_EDIT) {
-        right[0] = ed.road ? "BACK TO SESSION" : "ZOOM TIMELINE";
-        right[3] = "PUNCH SELECTED ITEM";
+        right[0] = ed.road > 1u ? "BACK TO HIGHWAY" : ed.road ? "BACK TO SESSION" : "ZOOM TIMELINE";
+        right[3] = ed.road > 1u ? "NOT HERE" : "PUNCH SELECTED ITEM";
+        if (ed.road > 1u)
+            right[2] = "RIDERS";
     } else if (ui.page == PG_SEQ)
         right[3] = "CLEAR LANE";
     if (ui.page == PG_TAP)
@@ -2166,7 +2181,7 @@ static void draw_help(void)
         right[8] = "CONNECT / APPROVE";
     } else if (ui.page == PG_EDIT) {
         left[8] = "+ WHITE KEY";
-        right[8] = ed_overview() ? "ADD / REMOVE CHAIN" : "SELECT PLACE ONLY";
+        right[8] = ed.road > 1u ? "PLAYS A SLICE" : ed_overview() ? "ADD / REMOVE CHAIN" : "SELECT PLACE ONLY";
     } else if (ui.page == PG_SEQ || ui.page == PG_TAP) {
         left[8] = "";
         right[8] = "";
@@ -2420,11 +2435,11 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat(t);
         }
         sp_cat(". ALGORITHM: ");
-        sp_cat(ui.page == PG_EDIT ? ed.road ? "SESSION" : "ZOOMS TIMELINE" : ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH
+        sp_cat(ui.page == PG_EDIT ? ed.road > 1u ? "HIGHWAY" : ed.road ? "SESSION" : "ZOOMS TIMELINE" : ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH
                 ? "JOGS THE RECORD" : "BREAK");
         sp_cat(". SELECT ");
         if (ui.page == PG_EDIT)
-            sp_cat(ed.road ? "MOVES BARS" : "CHANGES TRACK");
+            sp_cat(ed.road > 1u ? "ZOOMS" : ed.road ? "MOVES BARS" : "CHANGES TRACK");
         else if (ui.page == PG_ARP)
             sp_cat("SELECTS SHOWN KEY");
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)
@@ -2453,9 +2468,9 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS)
             sp_cat("PAD EFFECT");
         else
-            sp_cat("PATTERN");
+            sp_cat(ui.page == PG_EDIT && ed.road > 1u ? "RIVAL" : "PATTERN");
         sp_cat(". REC ");
-        sp_cat(set.play_mode == PM_PLAY && ui.page != PG_SEQ ? "IS OFF" :
+        sp_cat((set.play_mode == PM_PLAY && ui.page != PG_SEQ) || (ui.page == PG_EDIT && ed.road > 1u) ? "IS OFF" :
                ui.page == PG_EDIT ? "PUNCHES SELECTION" : ui.page == PG_SEQ ? "CLEARS LANE" :
                home_page() ? "CLEARS" : "CLEARS PATTERN");
         sp_cat(". ARP SHUFFLES. SAVE UNDOES. ENV GUIDE. PLAY: MODE.");
@@ -2472,7 +2487,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
             sp_cat(" SELECT CONNECTS OR APPROVES.");
         else if (ui.page == PG_EDIT)
-            sp_cat(ed.road ? " WHITE KEY CHAINS." : ed_overview() ? " WHITE KEY ADDS OR REMOVES CHAIN." : " WHITE KEY SELECTS PLACE ONLY.");
+            sp_cat(ed.road > 1u ? "" : ed.road ? " WHITE KEY CHAINS." : ed_overview() ? " WHITE KEY ADDS OR REMOVES CHAIN." : " WHITE KEY SELECTS PLACE ONLY.");
         else
             sp_cat(" KEY RESET");
         for (i = 0; i < 4u; i++) {
@@ -2549,7 +2564,7 @@ static void speak(uint32_t now)
         ctx = ui.page | ui.gpage << 4 | ui.mpage << 6 | (uint32_t)ui.rt_row << 29 | ui.seq_lane << 7 | (uint32_t)(ui.fx_focus & 3u) << 10 | (uint32_t)ui.fx_chain << 12 | (uint32_t)FXPG << 13 |
               pfx_sel << 15 | ui.help << 26 | ui.key_layer << 27;
         ctx ^= (uint32_t)(ui.fx_focus >> 2) * 0x9E3779B9u;   /* (slots 5 and 6: told apart from 1 and 2) */
-        ctx ^= (uint32_t)(ui.page == PG_EDIT && ed.road) << 30;
+        ctx ^= ui.page == PG_EDIT ? (uint32_t)ed.road << 30 : 0u;
         ctx = ctx * 31u + (uint32_t)(ui.shown + 1);
         if (ann_where()) {
             screen_text(1);
@@ -2658,6 +2673,8 @@ void app_frame(void)
     }
     {                                    /* HIGHWAY has the whole screen: the page as it was when it goes */
         static uint8_t road_was;
+        if (gm.mode == GM_RIDE && (ui.page != PG_EDIT || ed.road < 2u))
+            gm_end(GM_TITLE, 0);         /* (CHOPPERS left: the session plays on) */
         if (road_was && !hw_on()) {
             lcd_fill(0, 0, 240, 240, C_BLACK);
             ui.redraw = ui.env_hold ? RG_BLOCKS : RG_ALL;   /* (the tempo's screen is whole too) */
@@ -3404,6 +3421,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("seq %d %d\n", (int)st.steps, (int)st.slice);
         return 1;
     }
+    if (!strcmp(cmd, "chopper_robots")) {    /* CHOPPERS: the machine on both bikes, for pictures and to let it play itself */
+        gm.human = 0u;
+        return 1;
+    }
     if (!strcmp(cmd, "road_session")) {  /* a full session, made up, for HIGHWAY's pictures and its cost: chops, pads, moves */
         static const char *const P[NPAT] = {"a.b.c.cd", "abacabad", "abccabxd", "xyxyabcd", "a.a.a.ad", "xdab", "xyxdxyyd",
                                             "yxycxyxd", "", "abacabcd", "acbdxabd", "c.a.c.ad", "xyxyxyxd", "yxdxyxyd",
@@ -3611,8 +3632,10 @@ int app_expect(const char *what, int *got)
                                     "midi_present", "midi_invalid", "midi_run", "midi_done", "midi_ev", "midi_recovered",
                                     "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom", "ed_pat_bars", "usb_host", "usb_rx", "ed_lights", "ed_place", "ed_slice",
                                     "loop_pat", "loop_lo", "loop_len", "play_bar", "ed_queued", "play_16", "brk_step", "brk_off",
-                                    "play_mode", "song_run", "ed_road", "road_zoom", "ed_ask", "ed_done", "ed_ask_n", "rec_bin"};
-    int v[196];
+                                    "play_mode", "song_run", "ed_road", "road_zoom", "ed_ask", "ed_done", "ed_ask_n", "rec_bin",
+                                    "gm_mode", "gm_two", "gm_p1", "gm_p2", "gm_lane1", "gm_lane2", "gm_gas1", "gm_duck",
+                                    "gm_off2", "gm_caught"};
+    int v[206];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3842,12 +3865,22 @@ int app_expect(const char *what, int *got)
     }
     v[188] = set.play_mode;              /* SONG 0, PLAY 1; the patterns' clock runs */
     v[189] = rp.run;
-    v[190] = hw_on();                    /* HIGHWAY on the screen, its zoom (128 bars >> it) */
+    v[190] = hw_on() ? ed.road : 0;                 /* HIGHWAY on the screen, its zoom (128 bars >> it) */
     v[191] = ed.road_zoom;
     v[192] = ed.ask.kind;                    /* EDIT's clear: asked (EQ_*), shown done, its events; what SEL + SAVE does */
     v[193] = ed.done;
     v[194] = ed.ask.n;
     v[195] = rc_bin.on;
+    v[196] = gm.mode;                    /* CHOPPERS: title, ride, over; two riders; their points, lanes ... */
+    v[197] = gm.two;
+    v[198] = gm.r[0].score;
+    v[199] = gm.r[1].score;
+    v[200] = gm.r[0].lane;
+    v[201] = gm.r[1].lane;
+    v[202] = (int)(gm.r[0].gas + 0.5f);
+    v[203] = gm_duck;
+    v[204] = gm.r[1].off;
+    v[205] = gm.all ? gm.r[0].got * 100 / gm.all : 0;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];
