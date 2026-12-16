@@ -253,6 +253,18 @@ for (const faults of [{ proto: 3, name: "CHOPPAH 1.7.0" },
   link.close();
 }
 
+/* BARS (R-11): the bars played, the whole u32; null from a CHOPPAH before it (STATUS's answer, or none) */
+{
+  const mac = [0x66, 0x55, 0x44, 0x33, 0x22, 0xC1];
+  for (const [opt, want] of [[{ bars: 0 }, 0], [{ bars: 12345 }, 12345], [{ bars: 0xFFFFFFFF, playing: true }, 0xFFFFFFFF], [{}, null], [{ proto: 3 }, null]]) {
+    fm1({ proto: 13, name: "CHOPPAH 2.2", mac, ...opt });
+    const link = await FM1Link.open(); await link.info();
+    assert.equal(await link.identity(), "C1:22:33:44:55:66");
+    assert.equal(await link.bars(), want, JSON.stringify(opt));
+    link.close();
+  }
+}
+
 /* a 1.5 can't take a pack */
 assert.throws(() => P.installImages(big, 1), /one break/);
 /* the PACK chunk of a head too short to hold it: none */

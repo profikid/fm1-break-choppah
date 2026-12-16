@@ -1,0 +1,116 @@
+# CHOPPAH: the bars this FM-1 has played (docs/PRD.md R-11), one total for its life. 160 BPM: a bar is 1.5 s. A bar counts
+# as its last 16th begins; the total goes into the flash 3 s after the sound has stopped, never while it plays.
+# bars: the total; bars_saved: the one in the flash; store_tries: the flash writes.
+#   app/build/host/choppah_host tests/scenarios/bars.txt app/build/scenarios
+wait 2600
+expect bars 0
+# BARS over USB (10 + 'B'): version 1, then the total
+sysex F0 7D 43 48 0A 00 42 F7
+wait 20
+expect_sysex F0 7D 43 48 4A 00 00 01 00 00 00 00 00 00 00 00 F7
+# four bars and a bit: four; the bit doesn't count
+tap PLAY
+wait 6300
+expect bars 4
+expect bars_saved 0
+tap PLAY
+wait 300
+expect playing 0
+expect bars 4
+# not yet in the flash, then it is, once
+wait 1500
+expect bars_saved 0
+wait 3500
+expect bars_saved 4
+expect bars 4
+# a bar broken off, again and again: none (each PLAY starts a bar anew)
+tap PLAY
+wait 900
+tap PLAY
+wait 200
+tap PLAY
+wait 900
+tap PLAY
+wait 200
+expect bars 4
+# PLAY mode counts too (no patterns, the break sounds)
+press SEL
+tap PLAY
+release SEL
+wait 100
+expect play_mode 1
+tap PLAY
+wait 3300
+expect bars 6
+# the reset while playing (HOME + PLAY): the bar begun again, no jump
+press HOME
+tap PLAY
+release HOME
+wait 3300
+expect playing 1
+expect bars 8
+# the total asked for while it plays: what it is now, saved or not
+sysex_out
+sysex F0 7D 43 48 0A 00 42 F7
+wait 20
+expect_sysex F0 7D 43 48 4A 00 00 01 00 00 00 08 00 00 00 00 F7
+tap PLAY
+wait 5000
+expect bars_saved 8
+# kept over a power-on
+reboot
+wait 2600
+expect bars 8
+expect bars_saved 8
+# a clock that starts far into the song (a song position, CONTINUE) adds none of the bars before it
+tap GLO
+wait 100
+turn K1 1 10
+wait 100
+midi USB F2 00 08
+midi USB FB 00 00
+clock 13 21
+expect playing 1
+expect bars 8
+midi USB FC 00 00
+wait 300
+expect playing 0
+# (the clock's tempo isn't saved: 160 again)
+reboot
+wait 2600
+# a snapshot's restore puts the settings back, not the total: it is the FM-1's, not the file's
+backup out:bars.chbk
+wait 100
+tap PLAY
+wait 1700
+tap PLAY
+wait 300
+expect bars 9
+restore out:bars.chbk
+expect restore_rc 0
+wait 300
+expect bars 9
+# a key held while stopped loops its slice: the flash waits until it has been quiet for 3 s
+key w3 down
+wait 4500
+expect bars_saved 8
+key w3 up
+wait 1500
+expect bars_saved 8
+wait 4000
+expect bars_saved 9
+# RESET ALL is the settings': the total stays
+tap HOME
+tap GLO
+tap GLO
+tap GLO
+wait 200
+turn K4 1 10
+turn K4 1 10
+wait 300
+expect lobo 1
+wait 3500
+expect bars 9
+reboot
+wait 2600
+expect bars 9

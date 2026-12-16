@@ -1300,6 +1300,11 @@ The page guide only explains the current screen; it does not change the pattern.
 one saved: new settings start at their defaults. (Version 0.32 changed the layout: what 0.31 and older saved starts
 over at the defaults once; Bluetooth pairings stay.) GLOBAL's RESET ALL clears it all on purpose (§7).
 
+**The bars you have played.** The FM-1 counts every whole bar it plays, in one total for its life. Connect it to
+[choppah.app](https://choppah.app/hub/fm1s) and the total is logged there, under My FM1s. It keeps itself, 3 seconds after
+the sound has stopped: press PLAY to stop before you switch off, or the bars since the last stop are lost. RESET ALL, a
+restored snapshot and a new version leave it as it is.
+
 ## 13. Troubleshooting
 
 - **No sound:** turn MASTER up; press PLAY.

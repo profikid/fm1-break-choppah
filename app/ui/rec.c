@@ -851,6 +851,7 @@ static void rc_poll(void)
     int32_t now;
     pat_t *q;
     brk_status_ctx(ch_engine, &st);
+    bars_count(&st);                     /* (SONG or PLAY: every bar that sounds) */
     now = rc_tick(&st);
     if (now < 0) {                       /* stopped (or not begun) */
         count_click = 0u;

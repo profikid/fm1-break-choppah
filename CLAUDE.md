@@ -19,8 +19,9 @@ on the slice blocks, played by SEQ's drum lanes (`drum_slice`: the role's slice 
 (`brk_role_hit`), the split's ROLES mode and BAND GATE's SLICE trigger (`brk_role_events`). Every hit is a slice on the
 break's own voice (`chop_hit`). Nothing is synthesised: the kick and snare/hat engines are gone (their settings bytes
 reserved). Kept for old saves and files: OBJ_MQ's first 84 bytes (MATHCORE's chain, `rsv_mc0`, `tag`: the pack's
-id hashed, `rsv_mc`), settings `rsv_mc2` (the macros), `OBJ_RSV4` (the scenes' object, 0xD6000, never read or
-written), the recorder's ops `RC_MC1` / `RC_MC2` (skipped on playback), KMAP kind 3 (FILL: read as the key's pad),
+id hashed, `rsv_mc`), settings `rsv_mc2` (the macros), the scenes' object's place (0xD6000: `OBJ_BARS` since
+16 Dec 2026, told apart by its magic), the recorder's ops `RC_MC1` / `RC_MC2` (skipped on playback), KMAP kind 3 (FILL:
+read as the key's pad),
 GETSET's first 1604 bytes (zeros), STATUS's 44-byte layout (MATHCORE's bytes zeros; the load at 38..43). A pack's
 SCNE, CHAN, GRUV, EVNT, GROO are read and sent on without them. INFO version 12 says so.
 
@@ -259,6 +260,11 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   playhead, launches, nudges, SEQ) sees a session that is stopped while the transport runs: ask `rp.run` for the session,
   `playing_now()` for the transport. `pat_lanes_out` sends no drum lanes. Back to SONG while playing: `rp.join`, the bar
   line its pattern starts on. Test: `tests/scenarios/play_mode.txt`.
+
+- **The bars played** (docs/PRD.md R-11, 16 Dec 2026): `bars` (app.c, in the pool), one total for the FM-1's life, in
+  `OBJ_BARS`, outside the settings, RESET ALL and the backup. `bars_count` (from `rc_poll`, before PLAY mode returns) takes
+  the engine's 16ths and skips jumps; `bars_keep` (`app_frame`) writes it 3 s after the last sound, never while playing.
+  SysEx 10 {'B'}; fm1link.js `bars`; the hub's My FM1s. Test: `tests/scenarios/bars.txt` (expects `bars`, `bars_saved`).
 
 - **A pack's sound and patterns** (docs/PRD_PACKS.md §3.5, 2 Dec 2026, INFO 10): bank 1's `FXCH` (the chain's six slots: `brk_fx_t`,
   `mbc`, `fxx`, then `fx_ext`, `mbc_ext`, `fxx_ext`: 852 B), `SLCE` (`keys`, `slx`, `pads`, 176 B) and `PATN` (GETREC's image) are set by `snd_from_pack`

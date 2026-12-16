@@ -322,6 +322,25 @@ static int save_all(void)                /* SAVE's: 1 saved, 0 failed, -1 the la
         set_dirty = 0u;
     return saved ? 1 : quiet ? 0 : -1;
 }
+/* the bars played into the flash (app.c bars_count): a write stalls the sound, so only 3 s after the last of it, once a
+ * stop (a failed write waits for the next bars). Playing on until the power goes loses what came since the last stop */
+#define BARS_QUIET_MS 3000u
+static void bars_keep(uint32_t now)
+{
+    brk_status_t st;
+    brk_ly_status_t ly;
+    if (bars.n == bars_saved)
+        return;
+    brk_status_ctx(ch_engine, &st);
+    brk_ly_status_ctx(ch_engine, &ly);
+    if (st.playing || st.read_lo < st.read_hi || ly.busy || ui.keys || bu_held || up.on || !bars_t)
+        bars_t = now | 1u;
+    else if ((int32_t)(now - bars_t) > (int32_t)BARS_QUIET_MS) {
+        bars_saved = bars.n;
+        bars_t = 0u;
+        (void)plat_store_save(OBJ_BARS, &bars, sizeof bars);
+    }
+}
 int app_backup_playing(void) { return playing_now(); }
 void app_backup_flush(void)
 {
@@ -2619,6 +2638,7 @@ void app_frame(void)
     uint32_t now = plat_ms(), hdr;
     input();
     break_poll();
+    bars_keep(now);
     link_poll();                         /* GLOBAL's LINK: the scan, the link coming and going (ui/global.c) */
     split_roulette();                    /* (the split's ROULETTE: a new B every n bars) */
     brk_ly_gain_ctx(ch_engine, (float)set.lane_level * 0.01f, (float)set.shot_level * 0.01f);   /* the MIXER's LOOPS, SHOTS */
@@ -2957,7 +2977,7 @@ void app_frame(void)
  * (1.7; INFO says version 3 since: a v2 bank, with the pack's chunks, reads; since 12 its first GS_RSV bytes, MATHCORE's
  * scenes until 6 Dec 2026, read as zeros); 8 PUTSET {offset, bytes}: GETSET's layer written, live; 9 STATUS -> the
  * audio's load, its peak and the xruns (the hardware check; 44 bytes, MATHCORE's part zeros since 12); 10 (MCCTL,
- * MATHCORE's remote: answered with STATUS, nothing done since 12); 11 THEME {16 bytes: a THEM
+ * MATHCORE's remote: answered with STATUS, nothing done since 12), but 10 {'I'} IDENTITY, 10 {'B'} BARS; 11 THEME {16 bytes: a THEM
  * record} a theme previewed, live, in RAM ({}: the pack's own again; INFO version 6, PT-004); the version is 7 since
  * CHOPPAH 2.0 (its fills, FILL, were removed 6 Dec 2026: a pack that carries one is read without it); 12 since MATHCORE was
  * removed (6 Dec 2026: no scenes, chain or groove; a pack's CHAN, SCNE, GRUV, EVNT are read without them). Writes only while stopped (they
@@ -3103,6 +3123,12 @@ int app_sysex(const uint8_t *p, uint32_t n)
         v[6] = (uint8_t)(g >> 16);
         v[7] = (uint8_t)((g >> 24) | 0xC0u);
         cu_reply(p[3], 0u, v, sizeof v);
+        return 1;
+    }
+    if (cmd == 10u && len == 1u && u[0] == 0x42u) { /* BARS: {version 1, 0, 0, 0, the bars this FM-1 has played u32}, any
+                                          * time (a CHOPPAH before it answers STATUS's 44 bytes) */
+        uint32_t v[2] = {1u, bars.n};
+        cu_reply(p[3], 0u, (const uint8_t *)v, sizeof v);
         return 1;
     }
     if (cmd == 15u) {                    /* GETSND (INFO version 13, docs/PRD_PACKS.md §3.5) {offset, count <= 256} ->
@@ -3289,7 +3315,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
         cu_reply(p[3], 0u, a, 4u);
         return 1;
     }
-    if (cmd == 9u || cmd == 10u) {       /* STATUS (and 10's legacy MCCTL alias), any time; IDENTITY uses 10 + 'I' */
+    if (cmd == 9u || cmd == 10u) {       /* STATUS (and 10's legacy MCCTL alias), any time; IDENTITY uses 10 + 'I', BARS 10 + 'B' */
         uint8_t v[DEV_STATUS_BYTES];
         dev_status(v);
         cu_reply(p[3], 0u, v, DEV_STATUS_BYTES);
@@ -3634,8 +3660,8 @@ int app_expect(const char *what, int *got)
                                     "loop_pat", "loop_lo", "loop_len", "play_bar", "ed_queued", "play_16", "brk_step", "brk_off",
                                     "play_mode", "song_run", "ed_road", "road_zoom", "ed_ask", "ed_done", "ed_ask_n", "rec_bin",
                                     "gm_mode", "gm_two", "gm_p1", "gm_p2", "gm_lane1", "gm_lane2", "gm_gas1", "gm_duck",
-                                    "gm_off2", "gm_caught"};
-    int v[206];
+                                    "gm_off2", "gm_caught", "bars", "bars_saved"};
+    int v[208];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3881,6 +3907,8 @@ int app_expect(const char *what, int *got)
     v[203] = gm_duck;
     v[204] = gm.r[1].off;
     v[205] = gm.all ? gm.r[0].got * 100 / gm.all : 0;
+    v[206] = (int)bars.n;                /* the bars played (R-11), and those in the flash */
+    v[207] = (int)bars_saved;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];
