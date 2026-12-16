@@ -66,7 +66,7 @@ at 128 first) or SEL + EDIT opens it, ALGORITHM right or EDIT goes back.
 - **Sixteen lanes**, a slice each: a hit is its waveform in its role's colour, as long as it was held, as wide as its velocity.
 - **FX pads are gates** over the road for as long as they were held, a frame each repeat; a pad held by hand has its own.
 - **Automation is rails** on both sides, a kind of move each, as high as its value, held until the next one.
-- **SELECT zooms**, 128 bars to 1. At 128 the road is seen from straight above, flat: the whole session. The closer, the lower the eye.
+- **SELECT zooms**, 128 bars to 1, then 1/2 and 1/4 of a bar (16 Dec 2026), where streaks beside the road and dashed lanes show the speed. At 128 the road is seen from straight above, flat: the whole session. The closer, the lower the eye.
 - **What sounds moves it** (the engine's own status, so also the plain break and your keys): a kick bumps the road and
   flies at you, a snare lights both sides, the lane sounding is lit. Rolls jump back, REV drives backwards, HLF and
   STRETCH crawl, DOUBLE races, STP brakes into the dark, GAT shuts, GLT slips, RND jumps to the slice it took, FLT blurs, DUB echoes.

@@ -1,6 +1,6 @@
 # CHOPPAH: HIGHWAY, the whole session as a road, the page left of EDIT's SESSION (docs/PRD_TAKE_EDITOR.md TE-14,
 # app/ui/highway.c). EDIT opens on SESSION; ALGORITHM left of 128 bars (or SEL + EDIT) opens HIGHWAY, right (or EDIT)
-# goes back. SELECT zooms, 128 bars to one. road_session: a full session, made up.
+# goes back. SELECT zooms, 128 bars to a quarter of one. road_session: a full session, made up.
 wait 2600
 road_session
 tap EDIT
@@ -50,10 +50,10 @@ expect ed_lvl 0
 # SELECT zooms, stopping at the ends
 turn ALGO -1 10
 wait 100
-turn SELECT 5 10
+turn SELECT 9 10
 wait 100
-expect road_zoom 7
-turn SELECT -9 10
+expect road_zoom 9
+turn SELECT -12 10
 wait 1500
 expect road_zoom 0
 shot hw_128.png
@@ -79,6 +79,17 @@ wait 60
 shot hw_kick.png
 wait 1400
 shot hw_play.png
+# half a bar, a quarter: fast
+turn SELECT 3 10
+wait 1300
+expect road_zoom 8
+shot hw_half.png
+turn SELECT 1 10
+wait 1300
+expect road_zoom 9
+shot hw_quarter.png
+turn SELECT -4 10
+wait 900
 key b0 down
 wait 420
 shot hw_roll.png

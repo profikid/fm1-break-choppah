@@ -37,7 +37,7 @@ static struct {
     int16_t loop_ph;                     /* where the pattern's bar lines were on the transport before it */
     uint32_t loop_at;
     uint8_t press_long, chain_len, chain[NPAT];
-    uint8_t road, road_zoom;             /* HIGHWAY, the page left of SESSION, is open (ui/highway.c); its bars: 128 >> */
+    uint8_t road, road_zoom;             /* HIGHWAY, the page left of SESSION, is open (ui/highway.c); its bars: 128 >> (8, 9: a half, a quarter) */
     uint32_t queue_at, press_at, zoom_at;   /* (zoom_at: ALGORITHM last turned) */
 } ed = {.lvl = ED_SESSION, .focus = EF_SLICES, .tool = 1u, .ev = -1, .queued = -1, .loop_pat = -1, .press_pat = -1, .press_key = -1, .road_zoom = 5u};
 static int ed_superzoom(void);
@@ -578,8 +578,11 @@ static void ed_lane_turn(int32_t d)      /* SELECT: the accordion track in focus
     if (ed_loop_nudge(d))
         return;
     if (ed.road) {                       /* HIGHWAY: how much of the road you see */
-        ed.road_zoom = (uint8_t)clamp((int32_t)ed.road_zoom + d, 0, 7);
-        say_int("ZOOM", (int32_t)(128u >> ed.road_zoom), ed.road_zoom == 7u ? " BAR" : " BARS");
+        ed.road_zoom = (uint8_t)clamp((int32_t)ed.road_zoom + d, 0, 9);
+        if (ed.road_zoom > 7u)
+            app_say("ZOOM", ed.road_zoom == 8u ? "1/2 BAR" : "1/4 BAR");
+        else
+            say_int("ZOOM", (int32_t)(128u >> ed.road_zoom), ed.road_zoom == 7u ? " BAR" : " BARS");
         return;
     }
     ed.focus = (uint8_t)(((ed.focus - 1u + (d > 0 ? 1u : EF_N - 2u)) % (EF_N - 1u)) + 1u);
