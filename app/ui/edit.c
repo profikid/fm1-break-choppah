@@ -1480,13 +1480,17 @@ static void ed_draw_ask(void)            /* the foot while a clear is asked, and
 {
     char t[48];
     int super = ed_superzoom(), ask = ed.ask.kind;
+    uint32_t n = ed.ask.n;
     uint16_t ink = ask ? C_BLACK : C_HI;
     cv_begin(240, super ? 28u : 48u, ask ? th_warn : C_BLOCK);
     t[0] = 0;
     if (ask)
         text_cat(t, "CLEAR ");
-    int_text(ask ? ed.ask.n : rc_bin.a.n, t + text_len(t));
-    text_cat(t, ask ? " EVENTS?" : ed.done > 1u ? " EVENTS BACK" : " EVENTS CLEARED");
+    if (!ask)
+        n = rc_bin.a.n;
+    int_text((int32_t)n, t + text_len(t));
+    text_cat(t, n == 1u ? " EVENT" : " EVENTS");
+    text_cat(t, ask ? "?" : ed.done > 1u ? " BACK" : " CLEARED");
     cv_text(6, super ? 0 : 1, super ? &FONT_T : &FONT_B, t, ink);
     if (ask && !super) {
         t[0] = 0;
