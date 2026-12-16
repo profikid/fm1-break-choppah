@@ -94,6 +94,9 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   BAND GATE): with the recorder, image 577,064 B (~4.4 KB left), RAM .data+.bss 97,196 of 98,304 B, pool 333,032 of
   344,064 B (the build wants 8 KB of it spare: slots 5 and 6's state is in the pool beside the pads', 1-4's in RAM). 2 Dec 2026 (RANDOM's MODE and its three pictures): image 581,516 B, **48 B left** (the pictures share `fx_spoke` / `fx_disc` / `fx_slice_at` with SCRATCH and TAPE STOP; FONT_M is not linked: a first use costs ~12 KB). 6 Dec 2026 (the 2.0 fills out, SNARE TURN with them): image 557,488 B, **~24 KB left**; RAM .data+.bss 97,932 of 98,304 B. fm1-base's resource region (`resources`, APP_RES_BASE) could
   take some of the break bank out of the app slot (it only fits the data area's ~268 KB, not the whole bank). The break bank (`CH_BANK`, ~369 KB) is most of it. Watch the image line: when it fills again, anything new needs something taken out first (ask Laurens what).
+  16 Dec 2026: 496 B left, then `font_trim` (fm1.toml: each glyph stored as its lit box, the same pixels) gave 11.5 KB back.
+  Code of ours that reads a font's bitmaps itself (`cv_textn`, the big text) must read that format; fm1-base's `cv_text` does.
+  CI's image is up to ~100 B bigger than a local one (its version label).
   Block-rate engine code is `BRK_COLD` (built for size) and calls the shared maths (`brk_exp2f_c` and the like,
   brk_math.c; the UI too) instead of an inline copy; the FX chain's per-sample loop (`fx_samples`) is `BRK_RAM`:
   .ram_text on the FM-1 (fast, packed in flash), so nothing it reaches may be a call (`BRK_INL` in brk_fx.c forces
