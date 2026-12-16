@@ -8,11 +8,12 @@
    backup over USB, fm1-base's protocol: the identity (F.identity), a backup of window.FM1.saved, a restore that asks
    and answers F.answer after F.askMs, into window.FM1.restored; 9: the recordings, GETREC / PUTREC / RECDONE on
    window.FM1.recs, the patterns' table then the events; proto 10: GETSND of window.FM1.snd, a pack's FXCH, SLCE
-   and PATN set as its bank 1 commits), name: HELLO's, playing: writes answered 1. In node too
+   and PATN set as its bank 1 commits), mac: the six address bytes IDENTITY (10 'I') answers, as sent (null: an older
+   one, STATUS), bars: the bars played, BARS (10 'B') (null: an older one), name: HELLO's, playing: writes answered 1. In node too
    (tests/fm1link.test.mjs: window and navigator made first). */
 (() => {
   const F = Object.assign({ pIn: 0, pOut: 0, pSlow: 0, rebootAt: 0, seed: 1, echo: true, proto: 2, name: "CHOPPAH 1.6.0", playing: false,
-    identity: "FM-1_86011000", answer: "yes", askMs: 300 }, window.FAULTS || {});
+    identity: "FM-1_86011000", answer: "yes", askMs: 300, mac: null, bars: null }, window.FAULTS || {});
   let s = F.seed >>> 0;
   const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const CAP = [63 * 4096, 23 * 4096], flash = CAP.map((c) => new Uint8Array(c).fill(0xFF));
@@ -147,6 +148,8 @@
       window.FM1.theme = u.length >= 16 ? Array.from(u.subarray(0, 16)) : null;
       return reply(c, 0);
     }
+    if (cmd === 10 && u.length === 1 && u[0] === 0x49 && F.mac) return reply(c, 0, [1, 6, ...F.mac]);
+    if (cmd === 10 && u.length === 1 && u[0] === 0x42 && F.bars !== null) return reply(c, 0, [1, 0, 0, 0, ...w32(F.bars)]);
     if (cmd === 8 || cmd === 9 || cmd === 10) {
       if (F.proto < 4) return;                    /* (before INFO 4: no answer, as the firmware ignores them) */
       if (cmd === 8) {

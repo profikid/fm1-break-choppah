@@ -911,6 +911,32 @@ static void mq_load(void)                /* boot: the pack's state as saved, che
     mq_saved = crc32_of((const uint8_t *)&mq, sizeof mq);
 }
 
+/* The bars this FM-1 has played (docs/PRD.md R-11): one total for its life, shown by the hub under My FM1s (SysEx
+ * IDENTITY's neighbour, 10 + 'B'). A bar counts as its last 16th begins, so a STOP on the bar line has it and a bar broken
+ * off doesn't. Counted from the engine's 16ths, so a jump of the clock (a song position, HOME + PLAY's reset) adds none.
+ * Not a setting: RESET ALL and a snapshot's restore leave it. Kept in the flash once stopped (bars_keep, ui/main.c). */
+#define BARS_MAGIC 0x53524142u           /* "BARS" */
+static struct { uint32_t magic, n; } bars PLAT_POOL;   /* as in the flash (OBJ_BARS) */
+static uint32_t bars_saved PLAT_POOL, bars_at PLAT_POOL, bars_t PLAT_POOL;   /* the total in the flash; the 16ths seen;
+                                          * the last moment something sounded, ms */
+static void bars_load(void)              /* power-on (the pool isn't cleared) */
+{
+    if (plat_store_load(OBJ_BARS, &bars, sizeof bars) != (int)sizeof bars || bars.magic != BARS_MAGIC) {
+        bars.magic = BARS_MAGIC;
+        bars.n = 0u;
+    }
+    bars_saved = bars.n;
+    bars_at = bars_t = 0u;
+}
+static void bars_count(const brk_status_t *st)   /* every pass of the main loop */
+{
+    int32_t d = (int32_t)(st->steps - bars_at);
+    if (!st->playing || (d <= 0 && d >= -8))   /* (a few back: the clock's follower pulled in, not a bar twice) */
+        return;
+    if (d > 0 && d < 16 && bars.n != 0xFFFFFFFFu)
+        bars.n += (st->steps >> 4) - (bars_at >> 4);
+    bars_at = st->steps;
+}
 
 /* ------------------------------------------------------------------- engine --- */
 /* Caller-owned SDK state replaces the legacy SDK singleton storage. These are conservative
@@ -2380,6 +2406,7 @@ void app_init(void)
     brk_fx_delay_buffer_ctx(ch_fx, dub_line, CH_DUB_LEN);
     brk_fx_pad_buffer_ctx(ch_fx, pfx_mem);
     breaks_count();                      /* the pack, the bank's (breaks/breaks.txt) */
+    bars_load();
     store_load();
     brk_set_break_ctx(ch_engine, break_load(set.brk));  /* boot: the audio isn't running yet */
     settings_apply();

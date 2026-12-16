@@ -12,7 +12,8 @@
 // {offset, bytes}, 6 DELETE, 7 GETSET {offset, count} -> {offset, bytes} (0..1603: MATHCORE's scenes until INFO 12,
 // zeros since; 1604 on: the pack's state, the LOOP settings, the layer), and from INFO version 4 (PRD_PACKS 10.10):
 // 8 PUTSET {offset, bytes} -> {offset} (the layer into RAM, playing or not), 9 STATUS -> 32 bytes (44 since 1.9: the
-// audio's load and its xruns at 38..43; MATHCORE's figures until INFO 12, zeros since). (10 MCCTL was MATHCORE's.)
+// audio's load and its xruns at 38..43; MATHCORE's figures until INFO 12, zeros since). (10 MCCTL was
+// MATHCORE's; now 10 {'I'} is IDENTITY and 10 {'B'} BARS -> {1, 0, 0, 0, the bars this FM-1 has played u32}, docs/PRD.md R-11.)
 // INFO version 8 (CHOPPAH 1.10): backup and restore over USB (fm1-base's protocol beside these: snapshot.js).
 // INFO version 9: the recordings (docs/PRD.md 8.4): 12 GETREC {offset, count} -> {offset, bytes} of their image (the
 // patterns' table, REC_TABLE bytes, then the events, 4 each), 13 PUTREC {offset, bytes} -> {offset}, 14 RECDONE {}
@@ -161,6 +162,14 @@ export class FM1Link {
     /* fm1-base sends BLE address bytes in controller/air order (least significant first);
        present the conventional colon-separated address to the Hub. */
     return [...r.data.subarray(2, 8)].reverse().map((b) => b.toString(16).padStart(2, "0")).join(":").toUpperCase();
+  }
+
+  /* the bars this FM-1 has played, in all (docs/PRD.md R-11), playing or not; null from a CHOPPAH before it (it answers
+     STATUS's 44 bytes, or nothing). A late IDENTITY (its second byte 6) isn't taken for it */
+  async bars() {
+    let r;
+    try { r = await this.ask(10, [0x42], 900, this.out, (a) => !(a.data.length === 8 && a.data[1] === 6)); } catch { return null; }
+    return r.code || r.data.length !== 8 || r.data[0] !== 1 ? null : word(r.data, 4);
   }
 
   async read(k, off, size) {              /* bank k's bytes [off, off + size) */

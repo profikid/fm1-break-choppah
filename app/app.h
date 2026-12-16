@@ -46,14 +46,15 @@ int app_ble_at_boot(void);
 
 /* the store (PRD 8.4): settings in Felucca's settings pair, the panel calibration where every fm1-base firmware
  * keeps it. The break bank will take 0x97000..0xD9FFF and PLAT_XDATA1 (M5), patterns 0xDA000 (M2). */
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_PAT, OBJ_RSV4, OBJ_MQ, OBJ_NOBJ };   /* OBJ_BLE: Bluetooth's address and
-                                         * pairing; OBJ_PAT: the 16 patterns; OBJ_RSV4: MATHCORE's scenes until 6 Dec
-                                         * 2026 (no longer read or written); OBJ_MQ: the pack's own state */
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_PAT, OBJ_BARS, OBJ_MQ, OBJ_NOBJ };   /* OBJ_BLE: Bluetooth's address and
+                                         * pairing; OBJ_PAT: the 16 patterns; OBJ_BARS: the bars this FM-1 has played
+                                         * (MATHCORE's scenes until 6 Dec 2026: told apart by the magic); OBJ_MQ: the
+                                         * pack's own state */
 #define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u, 0xDA000u, 0xD6000u, 0xD8000u}
 
 /* backup and restore over USB (fm1.toml backup = true: fm1-base device/backup.c, PRD_PACKS §10.12): the settings, the 16
  * patterns, the pack's own state (its loop settings, keys and layer), all or nothing, the FM-1 asking RESTORE FROM USB? first.
- * Never the panel's calibration (the unit's) nor Bluetooth's pairings (OBJ_BLE: this FM-1's, and a backup may be
+ * Never the panel's calibration (the unit's), the bars played (OBJ_BARS: the unit's too) nor Bluetooth's pairings (OBJ_BLE: this FM-1's, and a backup may be
  * shared on choppah.app). The pack's banks are the hub's section of the same file (fm1link.js READ / BEGIN..COMMIT),
  * restored before it. The image's version follows the objects: a new magic in one of them, a new version here */
 #define APP_BACKUP_OBJS {OBJ_SETTINGS, OBJ_PAT, OBJ_MQ}
