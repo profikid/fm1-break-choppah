@@ -3,7 +3,7 @@
 **Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system). **FM-1 controls:** [FM-1 design-system extension](CHOPPAH_DESIGN_SYSTEM.md). This spec follows both.
 
 **Feature PRD** · v0.1 · 3 Dec 2026  
-**Owner:** Laurens (Sylverline)  
+**Owner:** Laurens (Profikid)  
 **Repositories:** `profikid/fm1-break-choppah`, `profikid/choppah-hub`  
 **Related:** [PRD_PACKS.md](PRD_PACKS.md), [PRD.md](PRD.md)
 
