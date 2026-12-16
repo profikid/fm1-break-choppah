@@ -1358,6 +1358,28 @@ static void input(void)
         ui.redraw |= RG_FOOT | RG_BLOCKS;
         page_say();
     }
+    /* An unshifted REC press is deferred until release so a 500 ms hold can open setup
+     * without also arming/stopping a take. SEL + REC keeps its existing immediate action. */
+    {
+        static uint32_t rec_down_at;
+        static uint8_t rec_pending;
+        if ((bdn & (1u << B_REC)) && !(btn & (1u << B_SEL))) {
+            rec_pending = 1u;
+            rec_down_at = now;
+        }
+        if (rec_pending && (btn & (1u << B_REC)) && !(btn & (1u << B_SEL)) &&
+            (uint32_t)(now - rec_down_at) >= 500u) {
+            rec_pending = 0u;
+            slices_let_go(keys);
+            ed_rec_setup();
+            ui.redraw |= RG_ALL;
+            page_say();
+        }
+        if (rec_pending && !(btn & (1u << B_REC))) {
+            rec_pending = 0u;
+            rc_rec_button();             /* short REC press: preserve the existing record action */
+        }
+    }
     if (bdn & 1u << B_REC && btn & 1u << B_SEL) {   /* SEL + REC: clear (on SEQ its lane; else the pattern); on EDIT
                                           * a punch on what is framed (ui/edit.c) */
         if (ui.page == PG_EDIT)
@@ -1366,8 +1388,6 @@ static void input(void)
             app_warn("CLEAR", "SONG MODE ONLY");   /* (a pattern that isn't heard: not wiped by a slip on stage) */
         else
             seq_clear(ui.page == PG_SEQ);
-    } else if (bdn & 1u << B_REC) {      /* REC: record the keys and MIDI notes into the pattern while playing */
-        rc_rec_button();                 /* (ui/rec.c: armed, or the take ended) */
     }
     if (bdn & 1u << B_ARP && btn & 1u << B_SEL) {   /* SEL + ARP: the loop's slices shuffled (the generator itself is
                                           * HOME's third part); not kept: the next pattern, or the break again, puts
