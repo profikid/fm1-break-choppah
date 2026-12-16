@@ -1,6 +1,6 @@
 # CHOPPAH — Live Breakbeat Instrument for the M-VAVE FM-1
 
-**Product requirements document** · v2.0 · 21 Nov 2026 · Owner: Laurens (Sylverline)  
+**Product requirements document** · v2.0 · 21 Nov 2026 · Owner: Laurens (Profikid)  
 Status: revised product direction · Repository: `profikid/fm1-break-choppah`  
 **Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system)<br>
 **FM-1 control and display extension:** [FM-1 design-system extension](CHOPPAH_DESIGN_SYSTEM.md)
