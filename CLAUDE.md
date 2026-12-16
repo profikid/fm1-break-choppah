@@ -33,7 +33,10 @@ in time order (a setting's value slots stay behind it); a down and its up pair b
 settings) is never shown (`ed_state`). **HIGHWAY** (TE-14, 16 Dec 2026, `app/ui/highway.c`, `ed.road`, `hw_on()`): the page left of
 SESSION (ALGORITHM left of 128 bars, SEL + EDIT), the session as a road over the whole screen; `app_frame` draws it alone
 (`hw_draw`), in four bands that each read the events again. A new pad or pad mode: give it its turn in `hw_pads` / `hw_bend`.
-Test: `edit_highway.txt` (`road_session`: a full session, made up). SEQ no longer has TAKE (`SL_SHOTS` is only the lanes' count); its HITS stay
+Test: `edit_highway.txt` (`road_session`: a full session, made up). **Clearing** (TE-15, 16 Dec 2026): SEL + LFO (`ed_clear_view`), the CLR
+tools and BAR's K3 all go through `ed_ask` (asked in red, the same control again does it: `ed_wipe`; SEL let go: `ed_ask_off`); the events wait at the end of
+`rc_ev` (`rc_bin`) for SEL + SAVE (`ed_undo`). Code that starts a pattern anew or loads other recordings ends that undo (`rc_bin_drop`, `rc_bin.on = 0`).
+Tests: `edit_clear.txt`, `edit_clear_tools.txt` (`rec_keep`, `expect_rec same|other`, `clear_fuzz N`, `rec_room N`). SEQ no longer has TAKE (`SL_SHOTS` is only the lanes' count); its HITS stay
 until SEQ's makeover. Expects: `ed_lvl` .. `ed_on`, `ed_rec`, `rec_dub`, `rec_count`, `rec_punch`, `ed_vel`, `ed_lights`, `ed_place`, `loop_pat` .. `brk_off`. Test: `tests/edit.sh`.
 **Recording** (PRD_TAKE_EDITOR §5, §6.1, 7 Dec 2026): SESSION's first item is REC (`ed.recit`): SOURCE, MODE, LANES,
 COUNT-IN (settings appended `rec_src` .. `rec_count`, outside `rc_musical`). MODE NEW is the take as before

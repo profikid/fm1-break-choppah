@@ -5,7 +5,8 @@
 # copies it into the next empty one; recording on EDIT (record.txt: the REC item, a count-in, MIDI at its velocity,
 # MERGE, REPLACE, a punch); the pages that open EDIT (pages.txt, controls.txt, seq.txt) with it;
 # the white keys at every zoom (edit_keys.txt), held: the nudge (edit_loop.txt); ORDER
-# through every bar (edit_order.txt); HIGHWAY, left of SESSION (edit_highway.txt); SEL + PLAY, SONG or PLAY mode (play_mode.txt).
+# through every bar (edit_order.txt); HIGHWAY, left of SESSION (edit_highway.txt); the clears and their undo
+# (edit_clear.txt, edit_clear_tools.txt); SEL + PLAY, SONG or PLAY mode (play_mode.txt).
 # Needs ./build.sh --host first.
 #   tests/edit.sh
 set -e
@@ -14,7 +15,7 @@ O=app/build/edit
 H=app/build/host/choppah_host
 mkdir -p "$O"
 fail=0
-for s in edit record record_focus_automation pages controls seq edit_128 edit_keys edit_loop edit_order edit_highway play_mode; do
+for s in edit record record_focus_automation pages controls seq edit_128 edit_keys edit_loop edit_order edit_highway edit_clear edit_clear_tools play_mode; do
     D="$O/$s"
     mkdir -p "$D"
     if ! "$H" "tests/scenarios/$s.txt" "$D" > "$D/$s.log" 2>&1 || grep -q "^FAIL" "$D/$s.log"; then

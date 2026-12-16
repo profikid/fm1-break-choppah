@@ -4,7 +4,7 @@
  * SELECT navigates the overview, then edits events at timeline zoom; SEL + SELECT opens a track (the accordion),
  * EDIT zooms in, SEL + EDIT out,
  * the white keys are the window's sixteen parts, whatever the zoom (ed_key: 128 bars, a pattern each; a bar, its 16ths),
- * K1-K4 edit what is framed (SEL + K4: the clear/copy tools).
+ * K1-K4 edit what is framed (SEL + K4: the clear/copy tools), SEL + LFO twice clears the view (ed_ask, ed_wipe).
  * It edits the recorder's own events (ui/rec.c: rc_ev, pats), in place, then puts them back in time order (ed_sort).
  * (Part of app.c's unity: included after ui/rec.c.) */
 
@@ -39,8 +39,15 @@ static struct {
     uint8_t press_long, chain_len, chain[NPAT];
     uint8_t road, road_zoom;             /* HIGHWAY, the page left of SESSION, is open (ui/highway.c); its bars: 128 >> (8, 9: a half, a quarter) */
     uint32_t queue_at, press_at, zoom_at;   /* (zoom_at: ALGORITHM last turned) */
+    ed_ask_t ask;                        /* a clear asked (kind 0: none), */
+    uint8_t ask_by, ask_hold, done;      /* by LFO (0) or K3, K4 (1, 2); the hold before it; done: cleared (1) or back
+                                          * (2), shown until SEL is let go */
+    uint32_t ask_at;                     /* when last asked */
 } ed = {.lvl = ED_SESSION, .focus = EF_SLICES, .tool = 1u, .ev = -1, .queued = -1, .loop_pat = -1, .press_pat = -1, .press_key = -1, .road_zoom = 5u};
 static int ed_superzoom(void);
+static int ed_overview(void);
+static int ed_follows(uint32_t p);
+static uint32_t ed_view(uint32_t *span);
 static void hw_enter(void);              /* (ui/highway.c) */
 static void ed_cell(uint32_t t, uint32_t *a, uint32_t *b);
 static void ed_key_cell(uint32_t i, uint32_t *a, uint32_t *b);
@@ -113,10 +120,14 @@ static int ed_shown(uint32_t p, const rc_ev_t *e)   /* in the lane in focus, and
     uint32_t l = ed_lane(e);
     return l && (ed.focus == EF_ALL || ed.focus == l) && !ed_state(p, e);
 }
-static int ed_selectable(uint32_t p, const rc_ev_t *e) /* one editable action, never the release half of a held action */
+static int ed_is_up(const rc_ev_t *e)
 {
     uint32_t op = e->op & (uint8_t)~RC_FRESH;
-    return ed_shown(p, e) && op != RC_KEY_UP && op != RC_PAD_UP && op != RC_SHOT_UP && op != RC_CHROM_UP;
+    return op == RC_KEY_UP || op == RC_PAD_UP || op == RC_SHOT_UP || op == RC_CHROM_UP;
+}
+static int ed_selectable(uint32_t p, const rc_ev_t *e) /* one editable action, never the release half of a held action */
+{
+    return ed_shown(p, e) && !ed_is_up(e);
 }
 static int ed_held(uint32_t op)
 {
@@ -360,34 +371,44 @@ static uint32_t ed_setting_value(uint32_t p, uint32_t i)
         v |= (uint32_t)ed_at(p, i + 2u)->t << 16;
     return v;
 }
-static const char *ed_setting_name(uint32_t o)
+enum { EA_BREAK, EA_TEMPO, EA_FX, EA_PADS, EA_SLICES, EA_FILTER, EA_GEN, EA_LAYER, EA_OTHER, EA_N };
+/* the settings a take's automation changes: their bytes, the name an event has, the row it is drawn on (the first that
+ * holds the byte; a table, not a chain of comparisons: the flash) */
+enum { ES_PARAM, ES_BREAK, ES_TEMPO, ES_FILTER, ES_GEN, ES_FX, ES_PADS, ES_SLICES, ES_SPLIT, ES_ROUTE, ES_LAYER };
+static const char *const ED_SET_NAME[] = {"PARAM", "BREAK", "TEMPO", "FILTER", "GENERATOR", "FX", "FX PADS", "SLICES", "SPLIT",
+                                          "ROUTE", "LAYER"};
+#define ED_SET(f, name, row) {(uint16_t)offsetof(settings_t, f), (uint16_t)sizeof set.f, name, row}
+#define ED_SETS(f, g, name, row) {(uint16_t)offsetof(settings_t, f), \
+                                  (uint16_t)(offsetof(settings_t, g) + sizeof set.g - offsetof(settings_t, f)), name, row}
+static const struct { uint16_t at, n; uint8_t name, row; } ED_SETTING[] = {
+    {(uint16_t)offsetof(settings_t, brk), 1u, ES_BREAK, EA_BREAK},
+    ED_SET(tempo_x10, ES_TEMPO, EA_TEMPO),
+    {(uint16_t)offsetof(settings_t, gate), 1u, ES_FILTER, EA_FILTER},
+    ED_SET(gen, ES_GEN, EA_GEN),
+    {(uint16_t)(offsetof(settings_t, fx) + offsetof(brk_fx_t, dj)), 1u, ES_FILTER, EA_FILTER},
+    ED_SET(fx, ES_FX, EA_FX),
+    ED_SET(pads, ES_PADS, EA_PADS),
+    ED_SET(pfx, ES_PADS, EA_PADS),
+    ED_SET(pfxx, ES_PADS, EA_PADS),
+    ED_SET(keys, ES_SLICES, EA_SLICES),
+    ED_SET(slx, ES_SLICES, EA_SLICES),
+    ED_SET(split_rsv, ES_SPLIT, EA_OTHER),
+    ED_SETS(split, split_rsv, ES_SPLIT, EA_BREAK),
+    ED_SETS(rt_at, rsv_fill_level, ES_ROUTE, EA_OTHER),
+    ED_SETS(ly_lv, ly_hold, ES_LAYER, EA_OTHER),
+    ED_SET(fx_ext, ES_PARAM, EA_FX),
+    ED_SET(mbc, ES_PARAM, EA_FX),
+    ED_SET(mbc_ext, ES_PARAM, EA_FX),
+    ED_SET(fxx, ES_PARAM, EA_FX),
+    ED_SET(fxx_ext, ES_PARAM, EA_FX),
+    {0u, 0xFFFFu, ES_PARAM, EA_OTHER},
+};
+static uint32_t ed_setting(uint32_t o)   /* the table's entry for byte o */
 {
-    if (o == offsetof(settings_t, brk))
-        return "BREAK";
-    if (o >= offsetof(settings_t, tempo_x10) && o < offsetof(settings_t, tempo_x10) + sizeof set.tempo_x10)
-        return "TEMPO";
-    if (o == offsetof(settings_t, gate))
-        return "FILTER";
-    if (o >= offsetof(settings_t, gen) && o < offsetof(settings_t, gen) + sizeof set.gen)
-        return "GENERATOR";
-    if (o == offsetof(settings_t, fx) + offsetof(brk_fx_t, dj))
-        return "FILTER";
-    if (o >= offsetof(settings_t, fx) && o < offsetof(settings_t, fx) + sizeof set.fx)
-        return "FX";
-    if ((o >= offsetof(settings_t, pads) && o < offsetof(settings_t, pads) + sizeof set.pads) ||
-        (o >= offsetof(settings_t, pfx) && o < offsetof(settings_t, pfx) + sizeof set.pfx) ||
-        (o >= offsetof(settings_t, pfxx) && o < offsetof(settings_t, pfxx) + sizeof set.pfxx))
-        return "FX PADS";
-    if ((o >= offsetof(settings_t, keys) && o < offsetof(settings_t, keys) + sizeof set.keys) ||
-        (o >= offsetof(settings_t, slx) && o < offsetof(settings_t, slx) + sizeof set.slx))
-        return "SLICES";
-    if (o >= offsetof(settings_t, split) && o < offsetof(settings_t, split_rsv) + sizeof set.split_rsv)
-        return "SPLIT";
-    if (o >= offsetof(settings_t, rt_at) && o < offsetof(settings_t, rsv_fill_level) + sizeof set.rsv_fill_level)
-        return "ROUTE";
-    if (o >= offsetof(settings_t, ly_lv) && o < offsetof(settings_t, ly_hold) + sizeof set.ly_hold)
-        return "LAYER";
-    return "PARAM";
+    uint32_t i = 0u;
+    while (o - ED_SETTING[i].at >= ED_SETTING[i].n)
+        i++;
+    return i;
 }
 static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in words: "HIT 5", "PAD R8", "BREAK AMEN" */
 {
@@ -407,7 +428,7 @@ static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in word
     default:
         if (op >= RC_SET8) {
             uint32_t o = ed_setting_off(e), v = ed_setting_value(p, (uint32_t)(e - ed_at(p, 0u)));
-            text_cat(t, ed_setting_name(o));
+            text_cat(t, ED_SET_NAME[ED_SETTING[ed_setting(o)].name]);
             if (o == offsetof(settings_t, brk)) {
                 text_cat(t, " ");
                 text_cat(t, break_name(v & 255u));
@@ -512,6 +533,8 @@ static void ed_zoom(int out)             /* EDIT: in (from EVENT round to SESSIO
         ed.lvl = ED_SESSION;
     else {
         ed.lvl++;
+        if (ed.focus == EF_ALL)          /* (a timeline opens one track) */
+            ed.focus = EF_SLICES;
         if (ed.lvl == ED_PATTERN && ed.bar >= pat_bars(ed.pat))
             ed_goto(0u);
         if (ed.lvl == ED_EVENT)
@@ -585,7 +608,10 @@ static void ed_lane_turn(int32_t d)      /* SELECT: the accordion track in focus
             say_int("ZOOM", (int32_t)(128u >> ed.road_zoom), ed.road_zoom == 7u ? " BAR" : " BARS");
         return;
     }
-    ed.focus = (uint8_t)(((ed.focus - 1u + (d > 0 ? 1u : EF_N - 2u)) % (EF_N - 1u)) + 1u);
+    if (ed_overview())                   /* (the overview shows every track: ALL is one more) */
+        ed.focus = (uint8_t)((ed.focus + (d > 0 ? 1u : EF_N - 1u)) % EF_N);
+    else
+        ed.focus = (uint8_t)(((ed.focus - 1u + (d > 0 ? 1u : EF_N - 2u)) % (EF_N - 1u)) + 1u);
     if (ed_event_edit())
         ed_pick();
     app_say("TRACK", ED_LANE[ed.focus]);
@@ -1105,13 +1131,9 @@ static const char *ed_knob(uint32_t i)   /* the knob's name */
     if (ed.lvl == ED_SESSION)
         return sel ? (i == 2u ? "TOOLS" : i == 3u ? "RUN" : "") :
                (const char *const[]) {"LAUNCH", "ROUTE", "LOOP", "FX"}[i & 3u];
-    static const char *const K[ED_EVENT][4] = {{"QUANT", "NEXT", "", "TOOLS"}, {"BARS", "NEXT", "QUANT", "TOOLS"},
-                                               {"SHIFT", "", "", ""}};
-    if (ed.lvl == ED_BAR && i == 2u)
-        return sel ? "CLEAR/COPY" : "";
-    if (ed.lvl < ED_EVENT)
-        return K[ed.lvl][i & 3u];
-    return "";
+    if (ed.lvl == ED_PATTERN)
+        return (const char *const[]) {"BARS", "NEXT", "QUANT", "TOOLS"}[i & 3u];
+    return i == 0u ? "SHIFT" : i == 2u && sel ? "CLEAR/COPY" : "";   /* (BAR: an event is above) */
 }
 static void ed_value(int i, char *t)     /* the knob's value */
 {
@@ -1126,9 +1148,7 @@ static void ed_value(int i, char *t)     /* the knob's value */
         static const char *const ROUTE[ED_ROUTE_N] = {"ORDER", "LINKS", "CHAIN"};
         static const char *const LOOP[ED_LOOP_N] = {"1 BAR", "2 BARS", "4 BARS", "PATTERN"};
         if (ui.btn & 1u << B_SEL) {
-            if (i == 2u)
-                text_cat(t, ED_TOOL_S[ed.tool % 4u]);
-            else if (i == 3u)
+            if (i >= 2)
                 text_cat(t, ED_TOOL_S[ed.tool % 4u]);
         } else if (i == 0u)
             text_cat(t, LAUNCH[ed.launch % ED_LAUNCH_N]);
@@ -1142,28 +1162,26 @@ static void ed_value(int i, char *t)     /* the knob's value */
         }
         return;
     }
-    if ((ed.lvl == ED_SESSION || ed.lvl == ED_PATTERN) && !ed_event_edit()) {
-        int k = ed.lvl == ED_SESSION ? (i == 0 ? 2 : i == 2 ? -1 : i) : i;   /* (SESSION: K1 is QUANT) */
-        if (k == 0) {
+    if (ed.lvl == ED_PATTERN && !ed_event_edit()) {
+        if (i == 0) {
             if (!q->bars)
                 text_cat(t, "NONE");
             else {
                 int_text(q->bars, t);
                 text_cat(t, q->bars == 1u ? " BAR" : " BARS");
             }
-        } else if (k == 1) {
+        } else if (i == 1) {
             if (q->next >= NPAT)
                 text_cat(t, "ITSELF");
             else {
                 t[0] = 'P';
                 int_text((int32_t)q->next + 1, t + 1);
             }
-        } else if (k == 2) {
+        } else if (i == 2) {
             int_text(q->quant, t);
             text_cat(t, "%");
-        } else if (k == 3) {
-            text_cat(t, ed.lvl == ED_SESSION ? ED_TOOL_S[ed.tool % 4u] : ED_TOOL_P[ed.tool % 5u]);
-        }
+        } else
+            text_cat(t, ED_TOOL_P[ed.tool % 5u]);
         return;
     }
     if (ed.lvl == ED_BAR && !ed_event_edit()) {
@@ -1212,72 +1230,312 @@ static void ed_value(int i, char *t)     /* the knob's value */
             text_cat(t, "SEL: L R");
     }
 }
-static void ed_clear(uint32_t p)         /* a pattern's recording and its lanes away */
+/* --- clearing (TE-15): asked first, in red, the part and the count on the screen; the same control again does it, SEL
+ * let go keeps everything. SEL + LFO: the view, the track in focus; SEL + K4's CLR tools and BAR's SEL + K3: theirs --- */
+enum { EQ_NONE, EQ_VIEW, EQ_TRACK, EQ_PAT, EQ_ALL };
+#define ED_SLOT_T (RC_BARS_MAX * ED_BAR_T)   /* a pattern's eight bars of the session's 128 */
+#define ED_TAB (sizeof(pat_t) / sizeof(rc_ev_t))   /* a pattern's entry in the table, in slots */
+#define ED_AGAIN_MS 250u                 /* sooner than this it is the same press (or a knob's spin), not a yes */
+static const char *const ED_AGAIN[3] = {"LFO AGAIN", "K3 AGAIN", "K4 AGAIN"};
+static int ed_recording(void)            /* a recording is on: nothing is edited, and it says so */
 {
-    pat_t *q = &pats.p[p];
-    if (rp.on && set.pattern % NPAT == p)
-        rp_give_back();
-    rc_cut(p);
-    q->bars = 0u;
-    q->next = RC_SELF;
-    q->flags = q->quant = 0u;
-    q->lane[LANE_KICK] = q->lane[LANE_SNARE] = q->lane[LANE_HAT] = 0u;
+    if (rc.on)
+        app_warn("EDIT", "RECORDING: EDIT AFTER");
+    return rc.on;
 }
-static void ed_clear_track(uint32_t p, uint32_t track)
+static int ed_asked(uint32_t p, const rc_ev_t *e)   /* goes with the clear asked (an up of the view: with its down) */
 {
-    uint32_t i = 0u;
-    pat_t *q = &pats.p[p];
-    if (rp.on && set.pattern % NPAT == p)
-        rp_give_back();
-    while (i < q->n) {
-        rc_ev_t *e = ed_at(p, i);
-        uint32_t len = rc_len(e), lane = ed_lane(e);
-        if (lane && (track == EF_ALL || lane == track)) {
-            int u = ed_up(p, i);
-            if (u >= 0)
-                ed_rem(p, (uint32_t)u, 1u);
-            ed_rem(p, i, len);
-        } else
-            i += len;
+    uint32_t t = p * ED_SLOT_T + e->t;
+    if (t < ed.ask.lo || t >= ed.ask.hi)
+        return 0;
+    return ed.ask.kind >= EQ_PAT || (ed_shown(p, e) && (ed.ask.kind == EQ_TRACK || (!ed_is_up(e) && e->t < pat_ticks(p))));
+}
+static void rc_flip(uint32_t a, uint32_t b)   /* the slots [a, b) the other way round */
+{
+    while (a + 1u < b) {
+        rc_ev_t e = rc_ev[a];
+        rc_ev[a++] = rc_ev[--b];
+        rc_ev[b] = e;
     }
-    ed.ev = -1;
-    rc_dirty = 1u;
-    set_dirty = 1u;
 }
-static void ed_clear_session(void)
+static void rc_turn(uint32_t a, uint32_t b, uint32_t c)   /* [a, b) and [b, c) change places */
 {
-    uint32_t p;
-    if (rp.on)
-        rp_give_back();
-    for (p = 0; p < NPAT; p++)
-        ed_clear(p);
-    ed.pat = 0u;
-    ed_goto(0u);
+    rc_flip(a, b);
+    rc_flip(b, c);
+    rc_flip(a, c);
+}
+static uint32_t ed_part(uint32_t a, uint32_t n)   /* of the n slots from a on, those marked (RC_FRESH, a bit no op uses) to
+                                          * the end, both kinds in their order, without a copy -> how many */
+{
+    uint32_t h = n / 2u, l, r;
+    if (n < 2u)
+        return n && rc_ev[a].op & RC_FRESH;
+    l = ed_part(a, h);
+    a += h;
+    r = ed_part(a, n - h);
+    rc_turn(a - l, a, a + n - h - r);
+    return l + r;
+}
+static int ed_asking(void) { return ed.ask.kind || ed.done; }   /* a clear on the screen, asked or done */
+static void ed_freeze(void)              /* the view stays what it is while it is asked about, the playhead or not */
+{
+    uint32_t span;
+    if (ed_asking())
+        return;
+    if (!ed_overview() && ed_follows(ed.pat))
+        ed_goto(ed_view(&span));
+    ed.ask_hold = ed.hold;
+    ed.hold = 1u;
+}
+static void ed_ask_off(void)
+{
+    if (ed.ask.kind)
+        app_say("CLEAR", "KEPT");
+    ed.hold = ed.ask_hold;
+    ed.ask.kind = ed.done = 0u;
+    ui.redraw |= RG_ALL;
+}
+static uint32_t ed_ask_tab(void)         /* the patterns whose length, links and drums go too (CLR PAT, CLR SESSION) */
+{
+    return ed.ask.kind >= EQ_PAT ? (ed.ask.hi - ed.ask.lo) / ED_SLOT_T : 0u;
+}
+static int ed_undoable(void) { return pats.nev + ed_ask_tab() * ED_TAB <= RC_SLOTS; }   /* (their entries need room too) */
+static uint32_t ed_bin_crc(void)         /* of what SEL + SAVE needs unchanged: the slots waiting (to redo: the events) */
+{
+    uint32_t redo = rc_bin.on == 2u;
+    return crc32_of((const uint8_t *)&rc_ev[redo ? 0u : RC_SLOTS - rc_bin.total], (redo ? pats.nev : rc_bin.total) * 4u);
+}
+static void ed_done(uint32_t how)        /* cleared (1), back (2): on the screen until SEL is let go */
+{
+    if (rc_bin.on)
+        rc_bin.on = (uint8_t)how;
+    rc_bin.crc = ed_bin_crc();
+    ed.ask.kind = 0u;
+    ed.done = (uint8_t)how;
     ed.ev = -1;
-    ed.recit = 0u;
-    rc_dirty = 1u;
-    set_dirty = 1u;
+    rc_dirty = set_dirty = 1u;
     pat_apply();
+    say_int(how == 1u ? "CLEARED" : "BACK", rc_bin.a.n, "");
+    ui.redraw |= RG_ALL;
+}
+static void ed_wipe(void)                /* the clear asked, done: its events into rc_bin */
+{
+    uint32_t p, i, k, w, nev = pats.nev, total = 0u;
+    uint32_t p0 = ed.ask.lo / ED_SLOT_T, tab = ed_ask_tab();
+    rc_bin.on = (uint8_t)ed_undoable();
+    if (rp.on && set.pattern % NPAT - p0 < tab)
+        rp_give_back();
+    for (p = 0; p < NPAT; p++) {
+        pat_t *q = &pats.p[p];
+        uint32_t h = ed_live(p) ? rp.i : 0u;
+        rc_unmark(p);                    /* (an overdub's marks: what goes is marked now) */
+        for (i = 0; i < q->n; i += k) {
+            rc_ev_t *e = ed_at(p, i);
+            int u;
+            k = rc_len(e);
+            if (!ed_asked(p, e))
+                continue;
+            u = ed_up(p, i);
+            if (u >= 0) {
+                if ((uint32_t)u >= h && i < h)
+                    rp_fire(ed_at(p, (uint32_t)u));   /* (sounding now: let go, its up won't come) */
+                ed_at(p, (uint32_t)u)->op |= RC_FRESH;
+            }
+            for (w = 0; w < k; w++)
+                e[w].op |= RC_FRESH;
+        }
+        k = ed_part(q->first, h);        /* (the playback's next event stays the one it was) */
+        w = q->first + h;
+        i = ed_part(w, q->n - h);
+        if (h)
+            rp.i = (uint16_t)(h - k);
+        rc_turn(w - k, w, w + q->n - h - i);
+        k += i;
+        rc_bin.n[p] = (uint16_t)k;
+        if (!k)
+            continue;
+        w = q->first + q->n - k;         /* to the end of them all, after the earlier patterns' */
+        rc_turn(w, w + k, nev);
+        for (i = 0; i < NPAT; i++)
+            if (i != p && pats.p[i].first > w)
+                pats.p[i].first = pats.p[i].n ? (uint16_t)(pats.p[i].first - k) : 0u;
+        q->n = (uint16_t)(q->n - k);
+        if (!q->n)
+            q->first = 0u;
+        total += k;
+    }
+    pats.nev -= total;
+    rc_bin.a = ed.ask;
+    rc_bin.total = (uint16_t)(total + tab * ED_TAB);
+    rc_bin.tab0 = (uint8_t)p0;
+    rc_bin.tab = (uint8_t)tab;
+    w = RC_SLOTS - rc_bin.total;
+    if (rc_bin.on)
+        for (i = total; i-- > 0u;) {
+            rc_ev[w + i] = rc_ev[pats.nev + i];
+            rc_ev[w + i].op &= (uint8_t)~RC_FRESH;
+        }
+    for (i = 0; i < tab; i++) {          /* CLR PAT, CLR SESSION: the lengths, links and drums too */
+        pat_t *q = &pats.p[p0 + i];
+        if (rc_bin.on)
+            *((pat_t *)&rc_ev[w + total] + i) = *q;
+        pat_blank(q);
+    }
+    ed_done(1u);
+}
+static int ed_undo(void)                 /* SEL + SAVE on EDIT: what was cleared back, again: away; 0 nothing of EDIT's */
+{
+    uint32_t p, i, k, w = RC_SLOTS - rc_bin.total;
+    if (!rc_bin.on)
+        return 0;
+    if (ed_recording())
+        return 1;
+    if ((rc_bin.on == 1u && pats.nev > w) || ed_bin_crc() != rc_bin.crc) {
+        rc_bin.on = 0u;
+        app_warn("UNDO", "EDITED SINCE");
+        return 1;
+    }
+    ed_freeze();
+    if (rc_bin.on == 2u) {
+        uint8_t focus = ed.focus;
+        ed.ask = rc_bin.a;
+        ed.focus = rc_bin.a.track;
+        ed_wipe();
+        ed.focus = focus;
+        return 1;
+    }
+    for (i = 0; i < rc_bin.tab; i++) {   /* (the entries, but where their events are) */
+        pat_t *q = &pats.p[rc_bin.tab0 + i], x = *((pat_t *)&rc_ev[RC_SLOTS - rc_bin.tab * ED_TAB] + i);
+        x.first = q->first;
+        x.n = q->n;
+        *q = x;
+    }
+    for (p = 0; p < NPAT; p++) {
+        uint32_t end = w + rc_bin.n[p];
+        for (i = 0u; w < end;) {
+            rc_ev_t e = rc_ev[w];
+            int late;
+            while (i < pats.p[p].n && ed_at(p, i)->t < e.t + !ed_is_up(&e))   /* (after what is on its tick; an up before) */
+                i += rc_len(ed_at(p, i));
+            late = ed_live(p) && i == rp.i && (int32_t)e.t < ed_play_at();   /* (its time is past: not played now) */
+            for (k = rc_len(&e); k--; w++)
+                (void)ed_ins(p, i++, rc_ev[w]);
+            if (late)
+                rp.i = (uint16_t)i;
+        }
+    }
+    ed_done(2u);
+    return 1;
+}
+static void ed_ask(uint32_t kind, uint32_t lo, uint32_t hi, uint32_t by)   /* a clear: asked, or (the same again) done */
+{
+    uint32_t p, i, was = ed.ask_at;
+    char t[24];
+    if (ed_recording())
+        return;
+    ed.ask_at = plat_ms();
+    if (ed.ask.kind == kind && ed.ask_by == by && ed.ask.lo == lo && ed.ask.hi == hi) {
+        if (ed.ask_at - was >= ED_AGAIN_MS)
+            ed_wipe();
+        return;
+    }
+    ed_freeze();
+    ed.done = 0u;
+    ed.ask_by = (uint8_t)by;
+    ed.ask = (ed_ask_t){lo, hi, 0u, (uint8_t)kind, ed.focus};
+    for (p = 0; p < NPAT; p++)
+        for (i = 0; i < pats.p[p].n; i += rc_len(ed_at(p, i)))
+            ed.ask.n += ed_asked(p, ed_at(p, i)) && !ed_is_up(ed_at(p, i)) && !ed_state(p, ed_at(p, i));
+    if (!ed.ask.n && kind < EQ_PAT) {
+        ed_ask_off();
+        app_say("CLEAR", "NOTHING HERE");
+        return;
+    }
+    t[0] = 0;
+    text_cat(t, "CLEAR ");
+    int_text(ed.ask.n, t + 6);
+    text_cat(t, "?");
+    app_warn(t, ED_AGAIN[by]);
+    ui.redraw |= RG_ALL;
+}
+static void ed_clear_view(void)          /* SEL + LFO: everything the view shows of the track in focus */
+{
+    uint32_t lo, n;
+    if (ed.road || (ed.lvl == ED_SESSION && ed.recit)) {
+        app_warn("CLEAR", "IN THE SESSION VIEW");
+        return;
+    }
+    if (ed_overview()) {
+        ed_overview_window(&lo, &n);
+        lo *= ED_BAR_T;
+        n *= ED_BAR_T;
+    } else
+        lo = ed.pat * ED_SLOT_T + ed_view(&n);
+    ed_ask(EQ_VIEW, lo, lo + n, 0u);
+}
+static void ed_ask_num(char *t, const char *what, uint32_t unit, uint32_t of)   /* "P1-16", " BAR 3-4", " 16TH 5" */
+{
+    uint32_t a = ed.ask.lo % of / unit, b = (ed.ask.hi - 1u) % of / unit;
+    if (ed.ask.hi - ed.ask.lo >= of)
+        return;
+    text_cat(t, what);
+    int_text((int32_t)a + 1, t + text_len(t));
+    if (b > a) {
+        text_cat(t, "-");
+        int_text((int32_t)b + 1, t + text_len(t));
+    }
+}
+static void ed_draw_ask(void)            /* the foot while a clear is asked, and what it did */
+{
+    char t[48];
+    int super = ed_superzoom(), ask = ed.ask.kind;
+    uint32_t n = ed.ask.n;
+    uint16_t ink = ask ? C_BLACK : C_HI;
+    cv_begin(240, super ? 28u : 48u, ask ? th_warn : C_BLOCK);
+    t[0] = 0;
+    if (ask)
+        text_cat(t, "CLEAR ");
+    if (!ask)
+        n = rc_bin.a.n;
+    int_text((int32_t)n, t + text_len(t));
+    text_cat(t, n == 1u ? " EVENT" : " EVENTS");
+    text_cat(t, ask ? "?" : ed.done > 1u ? " BACK" : " CLEARED");
+    cv_text(6, super ? 0 : 1, super ? &FONT_T : &FONT_B, t, ink);
+    if (ask && !super) {
+        t[0] = 0;
+        ed_ask_num(t, "P", ED_SLOT_T, ~0u);
+        ed_ask_num(t, " BAR ", ED_BAR_T, ED_SLOT_T);
+        ed_ask_num(t, " 16TH ", RC_TPS, ED_BAR_T);
+        text_cat(t, " / ");
+        text_cat(t, ask >= EQ_PAT ? "EVERYTHING" : ED_LANE[ed.focus]);
+        if (!ed_undoable())
+            text_cat(t, " / NO UNDO");
+        cv_text(6, 20, &FONT_T, t, ink);
+    }
+    t[0] = 0;
+    if (ask)
+        text_cat(t, ED_AGAIN[ed.ask_by]);
+    text_cat(t, ask ? ": CLEAR   LET GO: KEEP" : !rc_bin.on ? "NO UNDO" : ed.done > 1u ? "SAVE AGAIN: REDO" : "SAVE: UNDO");
+    cv_text(6, super ? 14 : 34, &FONT_XS, t, ink);
+    cv_blit(0, super ? 212u : 192u);
+}
+static void ed_red(int32_t x, int32_t x1, int32_t lo, int32_t hi, int32_t y, int32_t h)   /* a clear's part of the
+                                          * picture, what of x .. x1 is in lo .. hi */
+{
+    x = clamp(x, lo, hi);
+    x1 = clamp(x1, lo, hi);
+    cv_rect(x, y, x1 - x, h, rgb_mix(th_warn, C_BLACK, 176u));
+    cv_frame(x, y, x1 - x, h, th_warn);
 }
 static void ed_tool(void)                /* SEL + K4 on SESSION or PATTERN: the tool picked, done */
 {
     uint32_t p = ed.pat, i, k, n;
     pat_t *q = &pats.p[p];
     const char *tl = ed.lvl == ED_SESSION ? ED_TOOL_S[ed.tool % 4u] : ED_TOOL_P[ed.tool % 5u];
-    uint32_t clear_tool = ed.lvl == ED_SESSION ? ed.tool == 1u ? 1u : ed.tool == 2u ? 2u : ed.tool == 3u ? 3u : 0u
-                                               : ed.tool == 1u ? 1u : ed.tool == 2u ? 2u : 0u;
-    if (clear_tool == 1u) {
-        ed_clear_track(p, ed.focus);
-        app_say("CLEAR", ED_LANE[ed.focus]);
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
-        return;
-    } else if (clear_tool == 2u) {
-        ed_clear(p);
-        pat_apply();
-    } else if (clear_tool == 3u) {
-        ed_clear_session();
-        app_say("CLEAR", "SESSION");
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
+    if (tl[0] == 'C' && tl[1] == 'L') {  /* CLR TRACK, PAT, SESSION (1..3 on both levels): asked first, in red */
+        int all = ed.tool == 3u;
+        i = all ? 0u : p * ED_SLOT_T;
+        ed_ask(EQ_VIEW + ed.tool, i, all ? NPAT * ED_SLOT_T : i + ED_SLOT_T, 2u);
         return;
     } else if (tl[0] == 'C') {           /* COPY: into the next empty pattern, chained after this one */
         uint32_t e = NPAT;
@@ -1288,6 +1546,7 @@ static void ed_tool(void)                /* SEL + K4 on SESSION or PATTERN: the 
             app_warn("COPY", !q->bars ? "NOTHING RECORDED" : e >= NPAT ? "NO EMPTY PATTERN" : "RECORDING FULL");
             return;
         }
+        rc_bin_drop(e);
         pats.p[e] = *q;                  /* (its table entry, then its events appended) */
         pats.p[e].first = (uint16_t)pats.nev;
         pats.p[e].next = q->next >= NPAT ? (uint8_t)p : q->next;
@@ -1343,11 +1602,20 @@ static void ed_tool(void)                /* SEL + K4 on SESSION or PATTERN: the 
     app_say(tl, "DONE");
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
-static void ed_bar_tool(int32_t d)       /* SEL + K3 on BAR: left clears the bar (the lane in focus), right copies it
-                                          * to the next */
+static void ed_bar_tool(int32_t d)       /* SEL + K3 on BAR: left clears the bar (the lane in focus; asked first), right
+                                          * copies it to the next */
 {
     uint32_t p = ed.pat, i, b0 = (uint32_t)ed.bar * ED_BAR_T;
-    if (d > 0 && (uint32_t)ed.bar + 1u >= pat_bars(p)) {
+    if (d < 0) {
+        i = p * ED_SLOT_T + b0;
+        ed_ask(EQ_VIEW, i, i + ED_BAR_T, 1u);
+        return;
+    }
+    if (ed.ask.kind) {                   /* (the other way: no) */
+        ed_ask_off();
+        return;
+    }
+    if ((uint32_t)ed.bar + 1u >= pat_bars(p)) {
         app_warn("COPY", "THE PATTERN'S LAST BAR");
         return;
     }
@@ -1359,18 +1627,14 @@ static void ed_bar_tool(int32_t d)       /* SEL + K3 on BAR: left clears the bar
             i += rc_len(e);
             continue;
         }
-        if (d < 0)
-            ed_drop(p, i);
-        else {
-            if (!ed_copy(p, i, (int32_t)ED_BAR_T)) {
-                app_warn("COPY", "RECORDING FULL");
-                break;
-            }
-            i += rc_len(e);
+        if (!ed_copy(p, i, (int32_t)ED_BAR_T)) {
+            app_warn("COPY", "RECORDING FULL");
+            break;
         }
+        i += rc_len(e);
     }
     set_dirty = 1u;
-    app_say("BAR", d < 0 ? "CLEARED" : "COPIED");
+    app_say("BAR", "COPIED");
 }
 static void ed_turn(int i, int32_t d)
 {
@@ -1382,10 +1646,8 @@ static void ed_turn(int i, int32_t d)
         ed_rec_turn(i, d);
         return;
     }
-    if (rc.on) {
-        app_warn("EDIT", "RECORDING: EDIT AFTER");
+    if (ed_recording())
         return;
-    }
     if (ed.lvl == ED_SESSION && !ed_event_edit()) {
         if (sel) {
             if (i == 2) {
@@ -1416,11 +1678,8 @@ static void ed_turn(int i, int32_t d)
         ui.redraw |= RG_BLOCKS | RG_FOOT;
         return;
     }
-    if ((ed.lvl == ED_SESSION || ed.lvl == ED_PATTERN) && !ed_event_edit()) {
-        int k = ed.lvl == ED_SESSION ? (i == 0 ? 2 : i == 2 ? -1 : i) : i;
-        if (k < 0)
-            return;
-        if (k == 0) {                    /* BARS: 1, 2, 4, 8 (the events past the end kept, not played) */
+    if (ed.lvl == ED_PATTERN && !ed_event_edit()) {
+        if (i == 0) {                    /* BARS: 1, 2, 4, 8 (the events past the end kept, not played) */
             static const uint8_t B[4] = {1u, 2u, 4u, 8u};
             int32_t j = 0;
             while (j < 3 && B[j] < pat_bars(p))
@@ -1430,18 +1689,17 @@ static void ed_turn(int i, int32_t d)
             q->bars = B[clamp(j + (d > 0 ? 1 : -1), 0, 3)];
             if (ed.bar >= q->bars)
                 ed_goto(0u);
-        } else if (k == 1) {             /* NEXT: itself, P1 .. P16 */
+        } else if (i == 1) {             /* NEXT: itself, P1 .. P16 */
             int32_t n = q->next >= NPAT ? -1 : q->next;
             n = clamp(n + d, -1, (int32_t)NPAT - 1);
             q->next = (uint8_t)(n < 0 ? RC_SELF : (uint32_t)n);
-        } else if (k == 2)               /* QUANT, 5 % a detent */
+        } else if (i == 2)               /* QUANT, 5 % a detent */
             q->quant = (uint8_t)clamp((int32_t)q->quant + 5 * d, 0, 100);
         else if (sel) {                  /* SEL + K4: the tool, done */
             ed_tool();
             return;
         } else
-            ed.tool = (uint8_t)((ed.tool + (d > 0 ? 1u : (ed.lvl == ED_SESSION ? 3u : 4u))) %
-                                (ed.lvl == ED_SESSION ? 4u : 5u));
+            ed.tool = (uint8_t)((ed.tool + (d > 0 ? 1u : 4u)) % 5u);
         set_dirty = 1u;
         rc_dirty = 1u;
     } else if (ed.lvl == ED_BAR && !ed_event_edit()) {
@@ -1503,10 +1761,7 @@ static void ed_turn(int i, int32_t d)
         } else if (i == 3 && op == RC_KEY_DN && !sel) {   /* VELOCITY: a 16th of full a detent */
             uint32_t v = (uint32_t)clamp((int32_t)ed_vel(e) + d, 1, 16);
             e->a = (uint8_t)((e->a & 15u) | (16u - v) << 4);
-            if (!playing_now()) {        /* (stopped: heard) */
-                brk_key_vel_ctx(ch_engine, (int)(e->a & 15u), 1, v);
-                brk_key_ctx(ch_engine, (int)(e->a & 15u), 0);
-            }
+            ed_hear(e);
             rc_dirty = 1u;
         } else if (i == 3 && l == EF_AUTO && !sel) {   /* VALUE: a byte's setting up or down */
             if (op >= RC_SET8 && op < RC_SET32) {
@@ -1560,7 +1815,6 @@ static void ed_turn(int i, int32_t d)
 #define ED_OV_HEAD 14
 #define ED_OV_GAP 4
 static const char *const ED_OV_LANE[EF_N] = {"ALL", "FX", "SL", "AUTO"};
-enum { EA_BREAK, EA_TEMPO, EA_FX, EA_PADS, EA_SLICES, EA_FILTER, EA_GEN, EA_LAYER, EA_OTHER, EA_N };
 static const char *const ED_AUTO_NAME[EA_N] = {"BREAK", "TEMPO", "FX", "FX PADS", "SLICES", "FILTER", "GEN", "LAYER", "OTHER"};
 
 /* 3x5 labels keep all 16 piano-roll rows legible in the FM-1's 240-pixel screen. */
@@ -1814,41 +2068,15 @@ static int32_t ed_x_at(int32_t t, uint32_t lo, uint32_t span)
 }
 static uint32_t ed_auto_row(const rc_ev_t *e)
 {
-    uint32_t op = e->op & (uint8_t)~RC_FRESH, o;
-    if (op == RC_HALF || op == RC_JOG || op == RC_ROLE)
-        return EA_OTHER;
+    uint32_t op = e->op & (uint8_t)~RC_FRESH;
     if (op == RC_LOOP || op == RC_SHOT_DN || op == RC_SHOT_UP || op == RC_CHROM_DN || op == RC_CHROM_UP)
         return EA_LAYER;
-    if (op < RC_SET8)
-        return EA_OTHER;
-    o = ed_setting_off(e);
-    if (o == offsetof(settings_t, brk) || (o >= offsetof(settings_t, split) && o < offsetof(settings_t, split_rsv)))
-        return EA_BREAK;
-    if (o >= offsetof(settings_t, tempo_x10) && o < offsetof(settings_t, tempo_x10) + sizeof set.tempo_x10)
-        return EA_TEMPO;
-    if (o == offsetof(settings_t, gate) || o == offsetof(settings_t, fx) + offsetof(brk_fx_t, dj))
-        return EA_FILTER;
-    if ((o >= offsetof(settings_t, fx) && o < offsetof(settings_t, fx) + sizeof set.fx) ||
-        (o >= offsetof(settings_t, fx_ext) && o < offsetof(settings_t, fx_ext) + sizeof set.fx_ext) ||
-        (o >= offsetof(settings_t, mbc) && o < offsetof(settings_t, mbc) + sizeof set.mbc) ||
-        (o >= offsetof(settings_t, mbc_ext) && o < offsetof(settings_t, mbc_ext) + sizeof set.mbc_ext) ||
-        (o >= offsetof(settings_t, fxx) && o < offsetof(settings_t, fxx) + sizeof set.fxx) ||
-        (o >= offsetof(settings_t, fxx_ext) && o < offsetof(settings_t, fxx_ext) + sizeof set.fxx_ext))
-        return EA_FX;
-    if ((o >= offsetof(settings_t, pads) && o < offsetof(settings_t, pads) + sizeof set.pads) ||
-        (o >= offsetof(settings_t, pfx) && o < offsetof(settings_t, pfx) + sizeof set.pfx) ||
-        (o >= offsetof(settings_t, pfxx) && o < offsetof(settings_t, pfxx) + sizeof set.pfxx))
-        return EA_PADS;
-    if ((o >= offsetof(settings_t, keys) && o < offsetof(settings_t, keys) + sizeof set.keys) ||
-        (o >= offsetof(settings_t, slx) && o < offsetof(settings_t, slx) + sizeof set.slx))
-        return EA_SLICES;
-    if (o >= offsetof(settings_t, gen) && o < offsetof(settings_t, gen) + sizeof set.gen)
-        return EA_GEN;
-    return EA_OTHER;
+    return op < RC_SET8 ? (uint32_t)EA_OTHER : ED_SETTING[ed_setting(ed_setting_off(e))].row;
 }
-static void ed_track_summary(uint32_t p, uint32_t track, char *t)
+static void ed_track_summary(uint32_t p, uint32_t track, char *t)   /* its events, then how many slices, or the first two
+                                          * pads or kinds of move (" +": more) */
 {
-    uint32_t i, n = 0u, slices = 0u, pads = 0u, auto_mask = 0u, k, shown = 0u, pad_count = 0u, auto_count = 0u;
+    uint32_t i, n = 0u, has = 0u, k, shown = 0u;
     const pat_t *q = &pats.p[p];
     t[0] = 0;
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
@@ -1857,49 +2085,26 @@ static void ed_track_summary(uint32_t p, uint32_t track, char *t)
         if (ed_state(p, e) || lane != track)
             continue;
         n++;
-        if (track == EF_SLICES && op == RC_KEY_DN)
-            slices |= 1u << (e->a & 15u);
-        else if (track == EF_PADS && (op == RC_PAD_DN || op == RC_PFX))
-            pads |= 1u << (e->a & 15u);
-        else if (track == EF_AUTO)
-            auto_mask |= 1u << ed_auto_row(e);
+        if (track == EF_AUTO)
+            has |= 1u << ed_auto_row(e);
+        else if (op == RC_KEY_DN || op == RC_PAD_DN || op == RC_PFX)   /* (a track's own only: lane) */
+            has |= 1u << (e->a & 15u);
     }
     int_text((int32_t)n, t);
     text_cat(t, track == EF_AUTO ? " CHANGES" : " EVENTS");
+    for (k = 0; k < (track == EF_SLICES ? 16u : NPFX); k++)
+        if (has >> k & 1u && ++shown <= 2u && track != EF_SLICES) {
+            text_cat(t, shown == 1u || track == EF_AUTO ? " / " : " ");
+            text_cat(t, track == EF_AUTO ? ED_AUTO_NAME[k] : PAD_NAME[k]);
+        }
     if (track == EF_SLICES) {
-        for (k = 0; k < 16u; k++)
-            shown += (slices >> k) & 1u;
         text_cat(t, " / ");
         int_text((int32_t)shown, t + text_len(t));
         text_cat(t, " SLICES");
-    } else if (track == EF_PADS) {
-        for (k = 0; k < NPFX; k++)
-            pad_count += (pads >> k) & 1u;
-        text_cat(t, " / ");
-        for (k = 0; k < NPFX && shown < 2u; k++)
-            if (pads >> k & 1u) {
-                if (shown++)
-                    text_cat(t, " ");
-                text_cat(t, PAD_NAME[k]);
-            }
-        if (!shown)
-            text_cat(t, "NO PADS");
-        if (pad_count > 2u)
-            text_cat(t, " +");
-    } else {
-        for (k = 0; k < EA_N; k++)
-            auto_count += (auto_mask >> k) & 1u;
-        for (k = 0; k < EA_N && shown < 2u; k++)
-            if (auto_mask >> k & 1u) {
-                text_cat(t, " / ");
-                text_cat(t, ED_AUTO_NAME[k]);
-                shown++;
-            }
-        if (shown == 0u)
-            text_cat(t, " / NO MOVES");
-        else if (auto_count > 2u)
-            text_cat(t, " +");
-    }
+    } else if (!shown)
+        text_cat(t, track == EF_AUTO ? " / NO MOVES" : " / NO PADS");
+    else if (shown > 2u)
+        text_cat(t, " +");
 }
 static void ed_draw_header(uint32_t p, uint32_t track)
 {
@@ -1945,6 +2150,9 @@ static void ed_draw_time_base(const brk_status_t *st, uint32_t p, int32_t body_y
         place_w = ed_x_at((int32_t)ed_cell_at(k > 15u ? 16u : k + 1u, *lo, *span), *lo, *span) - place;
         cv_rect(place, *grid_y, place_w, *grid_h, rgb_mix(C_HI, C_BLACK, 208u));
     }
+    if (ed.ask.kind)                     /* a clear asked: its part of the track, red */
+        ed_red(ed_x_at((int32_t)(ed.ask.lo - p * ED_SLOT_T), *lo, *span), ed_x_at((int32_t)(ed.ask.hi - p * ED_SLOT_T), *lo, *span),
+               ED_GRID_X, ED_GRID_X + ED_GRID_W, *grid_y, *grid_h);
     for (i = 0; i <= 16u; i++)           /* the sixteen white keys' columns, faint */
         cv_rect(ed_x_at((int32_t)ed_cell_at(i, *lo, *span), *lo, *span), *grid_y, 1, *grid_h, rgb_mix(C_BLOCK, C_BLACK, 128u));
     for (i = (*lo + 4u * RC_TPS - 1u) / (4u * RC_TPS) * 4u * RC_TPS; i <= *lo + *span; i += 4u * RC_TPS)
@@ -1968,7 +2176,7 @@ static void ed_draw_time_base(const brk_status_t *st, uint32_t p, int32_t body_y
     if (ed.lvl == ED_PATTERN && !ed.zoom) {   /* SELECT's bar, EDIT's way in */
         int32_t x0 = ed_x_at((int32_t)(ed.bar * ED_BAR_T), *lo, *span);
         cv_frame(x0, *grid_y, ed_x_at((int32_t)((ed.bar + 1u) * ED_BAR_T), *lo, *span) - x0, *grid_h, C_WHITE);
-    } else if (place >= 0)
+    } else if (place >= 0 && !ed.ask.kind)
         cv_frame(place, *grid_y, place_w > 1 ? place_w + 1 : 2, *grid_h, C_WHITE);
     if (ed.loop_pat == (int8_t)ed.pat) { /* a nudge: an amber line over its part */
         int32_t x0 = ed_x_at((int32_t)(ed.loop_lo < *lo ? *lo : ed.loop_lo), *lo, *span), hi = ed.loop_lo + ed.loop_len;
@@ -2314,8 +2522,13 @@ static void ed_draw_session_overview(const brk_status_t *st)
             row_y[lane] = y;
             row_h[lane] = h;
             name = ED_OV_LANE[lane];
-            color = lane == ed.focus ? C_WHITE : ed_row_color(lane - 1u);
+            color = lane == ed.focus || ed.focus == EF_ALL ? C_WHITE : ed_row_color(lane - 1u);
             ed_micro_text(2, y + (h - 5) / 2, name, color);
+            if (ed.ask.kind && (ed.ask.kind >= EQ_PAT || color == C_WHITE)) {   /* a clear asked: its part of the rows */
+                const int32_t f = (int32_t)(first * ED_BAR_T), c = (int32_t)(count * ED_BAR_T / 2u);
+                ed_red(ED_OV_X + ((int32_t)ed.ask.lo - f) * (ED_OV_W / 2) / c, ED_OV_X + ((int32_t)ed.ask.hi - f) * (ED_OV_W / 2) / c,
+                       ED_OV_X, ED_OV_X + ED_OV_W, y, h);
+            }
         }
         for (p = p0; p <= p1; p++) {
             const pat_t *q = &pats.p[p];
@@ -2337,7 +2550,7 @@ static void ed_draw_session_overview(const brk_status_t *st)
                                           (count * ED_BAR_T));
                 if (px >= ED_OV_X + ED_OV_W)
                     px = ED_OV_X + ED_OV_W - 1;
-                cv_rect(px, py, 2, 2, color);
+                cv_rect(px, py, 2, 2, ed.ask.kind && ed_asked(p, ed_at(p, i)) ? C_WHITE : color);
             }
         }
     }
@@ -2433,6 +2646,10 @@ static void ed_session_launched(uint32_t next)
         ed.loop_shift = 0u;
         pat_apply();
     }
+    if (ed_asking()) {             /* (a clear on the screen: the view stays; with the playhead after it) */
+        ed.ask_hold = 0u;
+        return;
+    }
     ed.pat = (uint8_t)(next % NPAT);
     ed.hold = 0u;
     ed.ev = -1;
@@ -2513,13 +2730,16 @@ static void ed_frame(const brk_status_t *st)   /* every frame on EDIT: follow th
         brk_fx_set_wet_override_ctx(ch_fx, -1.0f);
         ed.fx_applied = 0u;
     }
-    if (ui.page != PG_EDIT)
+    if (ui.page != PG_EDIT) {
+        if (ed_asking())
+            ed_ask_off();                /* (another page came up by itself) */
         return;
+    }
     if (ed.loop_pat >= 0 && now - perf_drawn_at >= 60u) {
         perf_drawn_at = now;
         ui.redraw |= RG_BLOCKS;
     }
-    if (run && !ed.ran && !ed_event_edit())
+    if (run && !ed.ran && !ed_event_edit() && !ed.ask.kind)
         ed.hold = 0u;                    /* (PLAY lets the overview follow; selected events keep the edit view) */
     ed.ran = (uint8_t)run;
     if (!run || ed.lvl > ED_PATTERN)

@@ -132,7 +132,7 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 | ENV | **Tap tempo**, a page of its own (below) |
 | SEL (held) | Full-screen combinations for the current page and its shifted knob assignments; release SEL to return |
 | SEL + PRESETS | The pattern; on ARP, the shown pad's effect or loop / shot selection instead |
-| SEL + SAVE | **Undo** the last pattern wipe (SEL + ARP, SEL + REC, a drum lane's FILL, CLR / 4X4 or COPY); again: redo |
+| SEL + SAVE | **Undo** the last pattern wipe (SEL + ARP, SEL + REC, a drum lane's FILL, CLR / 4X4 or COPY); on EDIT the last clear (§5); again: redo |
 | OCT− / OCT+ | Pitch in semitones (hold to go faster). Both: back to 0 |
 | PRESETS | Its existing page-specific selection job; it no longer changes the break. SEL + PRESETS retains the pattern / object-selection actions |
 | SEQ · REC | The sequencer; REC arms the recorder: everything played goes into the pattern, the take running on from pattern to pattern (§5). SEL + REC: clear the pattern |
@@ -618,8 +618,22 @@ recorded break change takes effect. EDIT zooms in and SEL + EDIT zooms out. **SE
 | EVENT, automation | PARAM | NUDGE | LENGTH when held | VALUE for a setting; **SEL + K4**: delete / copy |
 | EVENT, empty 16th | ADD HIT (the slice used last) | – | – | – |
 
-CLEAR TRACK removes the open track's events from the current pattern. CLEAR PATTERN also removes that pattern's
-recording settings; CLEAR SESSION removes recordings from all 16 patterns. SESSION FX changes the whole-chain wet mix
+**Clearing what you see: hold SEL, press LFO, press LFO again.** The first press asks: the part that goes turns red, with
+how many events it is. The second clears it. Let go of SEL, or touch anything else, and everything stays. What goes is
+what the view shows, so the zoom sets how much: 128 bars down to half a bar and closer. Which track goes is the one in focus; turn
+SELECT to change it. From 128 to 16 bars the tracks include **ALL**: slices, FX pads and automation together. While it
+plays the view stands still until you let go of SEL, so you clear what you were asked about. A hit that starts in the
+view goes whole; one that only rings into it stays. Pattern lengths, links, drums and a take's opening state stay too.
+
+**SEL + SAVE brings it back**, and pressed again clears it again. It works on EDIT until you record or edit over the room the cleared
+events left, start a pattern anew, or switch off.
+
+![EDIT: SEL + LFO asks before it clears what the view shows](img/screen-edit-clear.png "EDIT: CLEAR THE VIEW?")
+
+The CLEAR tools ask the same way: **SEL + K4** shows the part in red, the next turn does it (a quick spin counts as one
+turn), and SEL + SAVE undoes it. CLR TRACK removes the open track's events from the whole current pattern. CLR PAT removes
+everything in the pattern with its length, link and drums; CLR SESSION does that for all 16 patterns. If the recording is too
+full to undo one of those two, the question says **NO UNDO**. On BAR, SEL + K3 to the left asks for the bar. SESSION FX changes the whole-chain wet mix
 temporarily and restores the saved mix when you leave EDIT. The SESSION route defaults to ORDER, which plays through all 128 bars one after the other, the blank bars as the plain break (a take that runs over several patterns plays without a gap), and from bar 128 to bar 1; LINKS follows the
 saved NEXT choice for each pattern, and CHAIN follows the custom key order. While playing, SESSION and PATTERN follow
 the playhead until SELECT is turned (the next PLAY follows again). A take's opening state isn't shown or edited.
@@ -1249,7 +1263,7 @@ SAVE keeps the tempo, pitch, swing, generator, the FX chain, the break chosen, e
 GLOBAL settings, all 16 patterns and each pack's own LOOP settings, layer and keys; SAVE is lit when something changed.
 Undo/redo is a single, temporary edit snapshot: a burst of related changes is grouped for 1.5 seconds, and SEL + SAVE
 swaps between the before and after states. It covers pattern steps/lanes and one
-master FX slot (including its effect and detail settings). A/B comparison stores one temporary snapshot of the current pattern or master FX slot;
+master FX slot (including its effect and detail settings). EDIT's last clear has an undo of its own (§5). A/B comparison stores one temporary snapshot of the current pattern or master FX slot;
 switching to another target replaces it. These snapshots are lost at power-off and are deliberately separate from SAVE.
 The page guide only explains the current screen; it does not change the pattern. A new version keeps what an older
 one saved: new settings start at their defaults. (Version 0.32 changed the layout: what 0.31 and older saved starts

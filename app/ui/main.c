@@ -1041,8 +1041,16 @@ static void input(void)
     uint32_t kdn, kup, bdn = btn & ~ui.btn;
     uint8_t chrom_now, chrom_route, chrom_enter;
     int k;
+    if (ed_asking()) {             /* EDIT's clear, asked or done (ui/edit.c): SEL let go, or anything else pressed,
+                                          * ends it; until then no list of combinations over it */
+        uint32_t other = bdn & ~(1u << B_LFO | 1u << B_SAVE);
+        for (i = 0; i < 16u; i++)
+            other |= (pk & keys) >> WK[i] & 1u;
+        if (other || !(btn & 1u << B_SEL))
+            ed_ask_off();
+    }
     {
-        uint8_t help = (uint8_t)!!(btn & 1u << B_SEL);
+        uint8_t help = (uint8_t)((btn & 1u << B_SEL) && !ed_asking());
         if (help != ui.help) {
             ui.help = help;
             ui.redraw |= RG_ALL;
@@ -1272,8 +1280,11 @@ static void input(void)
             page_say();
         }
     }
-    if (bdn & 1u << B_LFO && btn & 1u << B_SEL) {   /* SEL + LFO: save A, then swap A/B in SEQ or FX */
-        ab_toggle();
+    if (bdn & 1u << B_LFO && btn & 1u << B_SEL) {   /* SEL + LFO: save A, then swap A/B in SEQ or FX; EDIT: clear the view */
+        if (ui.page == PG_EDIT)
+            ed_clear_view();
+        else
+            ab_toggle();
     } else if (bdn & 1u << B_LFO) {    /* LFO opens the mixer, then walks its accordion sections */
         if (ui.page == PG_MIX)
             ui.mpage = (uint8_t)((ui.mpage + 1u) % 3u);
@@ -1428,7 +1439,7 @@ static void input(void)
         app_say(ui.key_layer ? "SLICE FX" : "KEY", "RESET");
     }
     if (bdn & 1u << B_SAVE && btn & 1u << B_SEL)   /* SEL + SAVE: undo (again: redo) */
-        undo_swap();
+        (void)((ui.page == PG_EDIT && ed_undo()) || (undo_swap(), 1));
     else if (bdn & 1u << B_SAVE) {
         int saved = bu_held ? -2 : save_all();   /* (a backup streaming: it sends what is saved; SAVE after it) */
         app_say("SAVE", saved == 1 ? "DONE" : saved == 0 ? "FAILED" : saved == -1 ? "LAYER BUSY" : "BACKUP BUSY");
@@ -1467,6 +1478,8 @@ static void input(void)
         mo_quiet = !dp;                  /* (a CC's turn goes nowhere out) */
         cc_sent = 0u;
         ui.touched = 1u;
+        if (dp && (ed_asking()) && (!ed.ask_by || k != EN_K1 + 1 + ed.ask_by))
+            ed_ask_off();                /* (a clear asked: another knob is a no) */
         if (ui.fx_hold)
             ui.fx_turned = 1u;           /* (FX + a knob: not the next slot) */
         if (ui.env_hold && k == EN_ALGO)
@@ -1588,8 +1601,8 @@ static void leds(void)
             b |= 1u << B_REC;            /* clear / punch; PLAY mode only disables it outside SEQ */
         b |= 1u << B_ARP;                /* random pattern */
         b |= 1u << B_SAVE;               /* undo / redo */
-        if (ui.page == PG_FX || ui.page == PG_SEQ)
-            b |= 1u << B_LFO;            /* A/B compare exists only on FX / SEQ */
+        if (ui.page == PG_FX || ui.page == PG_SEQ || (ui.page == PG_EDIT && !ed.road))
+            b |= 1u << B_LFO;            /* A/B compare on FX / SEQ, clear the view on EDIT */
         if ((key_tuned() >= 0) || ui.page == PG_FX || ui.page == PG_ARP)
             b |= 1u << B_FX;             /* held-key FX / slot bypass / ARP FX target */
         if (ui.page == PG_EDIT)
@@ -2101,6 +2114,8 @@ static void draw_help(void)
         right[2] = "PAD EFFECT";
     if (ui.page == PG_FX || ui.page == PG_SEQ)
         right[6] = "A/B COMPARE";
+    else if (ui.page == PG_EDIT && !ed.road)
+        right[6] = "CLEAR THE VIEW";
     right[9] = set.play_mode == PM_PLAY ? "TO SONG MODE" : "TO PLAY MODE";
     if (set.play_mode == PM_PLAY && ui.page != PG_SEQ)
         right[3] = "SONG MODE ONLY";
@@ -2289,6 +2304,10 @@ static void draw_foot(const brk_status_t *st)
     char t[16];
     if (!super)
         draw_tabs();
+    if (ed_asking()) {             /* EDIT: a clear asked, or just done */
+        ed_draw_ask();
+        return;
+    }
     cv_begin(240, super ? 28 : 48, C_BLACK);
     if (!super) for (i = 0; i < 11u; i++) { /* the pads; on ARP the keys' effects (latched: amber below, shown: white) */
         int arp = ui.page == PG_ARP;
@@ -2422,6 +2441,8 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         sp_cat(". ARP SHUFFLES. SAVE UNDOES. ENV GUIDE. PLAY: MODE.");
         if (ui.page == PG_FX || ui.page == PG_SEQ)
             sp_cat(" LFO COMPARES A AND B.");
+        else if (ui.page == PG_EDIT && !ed.road)
+            sp_cat(" LFO CLEARS THE VIEW.");
         if (key_tuned() >= 0)
             sp_cat(" FX CHANGES KEY LOOP OR SLICE FX.");
         else if (ui.page == PG_FX)
@@ -2739,7 +2760,7 @@ void app_frame(void)
         int kt = key_tuned();
         if (ui.help)                     /* SEL held: its combinations */
             want = -2;
-        else if (hw_on())
+        else if (hw_on() || ed_asking())
             ;                            /* (HIGHWAY shows a held pad itself) */
         else if (slices_page() && duo_keys(&st, b) && (ui.pad_focus < 0 || (kt >= 0 && ui.pad_since <= ui.key_since)))
             want = (int16_t)(100 + (kt >= 0 ? kt : st.slice));   /* a slice of each split break at once: the split view,
@@ -3140,6 +3161,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
             return 1;
         }
         {                                /* RECDONE: checked whole, else the saved ones back */
+            rc_bin.on = 0u;
             int ok = pats.magic == PAT_MAGIC && pats.nev <= RC_SLOTS;
             for (i = 0; ok && i < NPAT; i++)
                 ok = pats.p[i].first + pats.p[i].n <= pats.nev && pats.p[i].bars <= RC_BARS_MAX &&
@@ -3401,6 +3423,125 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("  ok road_session: %u events of %u\n", (unsigned)pats.nev, RC_SLOTS);
         return 1;
     }
+    if (!strcmp(cmd, "rec_keep") || !strcmp(cmd, "expect_rec")) {   /* the recordings kept to compare; expect_rec same|other:
+                                          * every pattern's table and events against them, and the store in order. Two
+                                          * things on one tick may change places, not a key's (a pad's) own down and up */
+        static pat_t tk[NPAT];
+        static struct { rc_ev_t e[3]; } ek[NPAT][RC_SLOTS], now[RC_SLOTS];
+        uint32_t p, i, j, k, used = 0u, same = 1u, sound = 1u;
+        for (p = 0; p < NPAT; p++) {
+            const pat_t *q = &pats.p[p];
+            uint32_t t = 0u, n = 0u;
+            memset(now, 0, sizeof now);
+            for (i = 0; i < q->n; i += rc_len(ed_at(p, i)), n++) {
+                const rc_ev_t *e = ed_at(p, i);
+                sound &= e->op != RC_CONT && e->t >= t;
+                t = e->t;
+                for (k = 0; k < rc_len(e); k++)
+                    now[n].e[k] = e[k];
+                for (j = n; j && now[j - 1u].e[0].t == now[j].e[0].t &&
+                     (ed_lane(&now[j - 1u].e[0]) << 8 | ed_k(&now[j - 1u].e[0])) > (ed_lane(&now[j].e[0]) << 8 | ed_k(&now[j].e[0])); j--) {
+                    rc_ev_t x[3];
+                    memcpy(x, &now[j], sizeof x);
+                    now[j] = now[j - 1u];
+                    memcpy(&now[j - 1u], x, sizeof x);
+                }
+            }
+            sound &= i == q->n && q->first + q->n <= pats.nev;
+            used += q->n;
+            if (cmd[0] == 'r') {
+                tk[p] = *q;
+                memcpy(ek[p], now, sizeof now);
+            }
+            same &= !memcmp((const uint8_t *)&tk[p] + 2, (const uint8_t *)q + 2, sizeof *q - 2u) &&
+                    !memcmp(ek[p], now, sizeof now);
+        }
+        sound &= used == pats.nev;
+        if (cmd[0] == 'r')
+            printf("  ok the recordings kept: %u slots%s\n", (unsigned)pats.nev, sound ? "" : ", NOT SOUND");
+        else {
+            int bad = !sound || same != (a[0] == 's');
+            host_fails += bad ? 1 : 0;
+            printf("%s the recordings: %s, %s (%s)\n", bad ? "FAIL" : "  ok", same ? "same" : "other", sound ? "sound" : "NOT SOUND", a);
+        }
+        return 1;
+    }
+    if (!strcmp(cmd, "clear_fuzz")) {    /* clear_fuzz N: N clears at random (what, where, which track), each against a plain
+                                          * list of what has to stay, then undone, redone and undone */
+        static rc_ev_t keep[NPAT][RC_SLOTS];
+        static uint8_t gone[RC_SLOTS];
+        static uint32_t seed = 1u;
+        int n = atoi(a), bad = 0, slots = 0, r;
+        uint8_t focus = ed.focus;
+        app_host_cmd("rec_keep", "", "", "", "");
+        for (r = 0; r < n; r++) {
+            uint32_t kept[NPAT], p, i, j, w, span, full = pats.nev;
+            for (i = 0; i < 4u; i++)
+                seed = seed * 1664525u + 1013904223u;
+            ed.ask.kind = (uint8_t)(EQ_VIEW + (seed >> 28) % EQ_ALL);
+            ed.focus = (uint8_t)(seed >> 24 & 3u);
+            span = ed.ask.kind == EQ_VIEW ? (NPAT * ED_SLOT_T) >> (seed >> 20 & 15u) % 11u : ed.ask.kind == EQ_ALL ? NPAT * ED_SLOT_T : ED_SLOT_T;
+            ed.ask.lo = (seed >> 4) % (NPAT * ED_SLOT_T) / span * span;
+            ed.ask.hi = ed.ask.lo + span;
+            for (p = 0; p < NPAT; p++) {
+                const pat_t *q = &pats.p[p];
+                memset(gone, 0, sizeof gone);
+                for (i = 0; i < q->n; i += rc_len(ed_at(p, i)))
+                    if (ed_asked(p, ed_at(p, i))) {
+                        int u = ed_up(p, i);
+                        for (j = 0; j < rc_len(ed_at(p, i)); j++)
+                            gone[i + j] = 1u;
+                        if (u >= 0)
+                            gone[u] = 1u;
+                    }
+                for (i = w = 0; i < q->n; i++)
+                    if (!gone[i])
+                        keep[p][w++] = *ed_at(p, i);
+                kept[p] = w;
+            }
+            ed.ask.track = ed.focus;
+            ed_wipe();
+            for (j = 0; j < 2u; j++) {
+                for (p = w = 0; p < NPAT; p++) {
+                    bad += pats.p[p].n != kept[p] || pats.p[p].first + pats.p[p].n > pats.nev ||
+                           memcmp(ed_at(p, 0), keep[p], kept[p] * sizeof(rc_ev_t));
+                    w += kept[p];
+                }
+                bad += w != pats.nev;
+                slots += (int)(full - w);
+                if (!rc_bin.on) {        /* (no room for CLR PAT's table: as it was, by hand) */
+                    printf("  ok clear_fuzz: no room to undo at %d\n", r);
+                    bad++;
+                    break;
+                }
+                bad += !ed_undo() || rc_bin.on != 2u;
+                if (!j)
+                    bad += !ed_undo() || rc_bin.on != 1u;
+            }
+            bad += pats.nev != full;
+        }
+        ed.focus = focus;
+        ed_ask_off();
+        host_fails += bad ? 1 : 0;
+        printf("%s clear_fuzz: %d clears, %d slots out and back, %d wrong\n", bad ? "FAIL" : "  ok", n, slots, bad);
+        return 1;
+    }
+    if (!strcmp(cmd, "rec_room")) {      /* rec_room N: pattern 16's last events away until N slots are free (CLR PAT's undo) */
+        while (RC_SLOTS - pats.nev < (uint32_t)atoi(a))
+            for (uint32_t p = NPAT; p-- > 0u;)
+                if (pats.p[p].n) {
+                    uint32_t i = pats.p[p].n - 1u;
+                    while (ed_at(p, i)->op == RC_CONT)
+                        i--;
+                    if (ed_is_up(ed_at(p, i)))
+                        while (ed_up(p, i) < 0 && i)
+                            i--;
+                    ed_drop(p, i);
+                    break;
+                }
+        printf("  ok rec_room: %u free\n", (unsigned)(RC_SLOTS - pats.nev));
+        return 1;
+    }
     if (!strcmp(cmd, "stretch_from") || !strcmp(cmd, "expect_stretch")) {   /* stretch_from, then expect_stretch LO HI
                                           * (tenths): how much longer than at its own speed the break lasted in between */
         static float pos0;
@@ -3450,8 +3591,8 @@ int app_expect(const char *what, int *got)
                                     "midi_present", "midi_invalid", "midi_run", "midi_done", "midi_ev", "midi_recovered",
                                     "midi_dest", "midi_loop", "midi_bt_ready", "midi_tracks", "pk_section", "pk_item", "split_view", "split_glitch", "click", "dub_preset", "ed_session_bar", "ed_zoom", "ed_pat_bars", "usb_host", "usb_rx", "ed_lights", "ed_place", "ed_slice",
                                     "loop_pat", "loop_lo", "loop_len", "play_bar", "ed_queued", "play_16", "brk_step", "brk_off",
-                                    "play_mode", "song_run", "ed_road", "road_zoom"};
-    int v[192];
+                                    "play_mode", "song_run", "ed_road", "road_zoom", "ed_ask", "ed_done", "ed_ask_n", "rec_bin"};
+    int v[196];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3683,6 +3824,10 @@ int app_expect(const char *what, int *got)
     v[189] = rp.run;
     v[190] = hw_on();                    /* HIGHWAY on the screen, its zoom (128 bars >> it) */
     v[191] = ed.road_zoom;
+    v[192] = ed.ask.kind;                    /* EDIT's clear: asked (EQ_*), shown done, its events; what SEL + SAVE does */
+    v[193] = ed.done;
+    v[194] = ed.ask.n;
+    v[195] = rc_bin.on;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

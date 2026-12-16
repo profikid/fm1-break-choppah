@@ -182,6 +182,17 @@ REC SONG MODE ONLY	not recording: play mode is on. Select with play goes to song
 PUNCH SONG MODE ONLY	punch not set: play mode is on. Select with play goes to song mode
 NUDGE SONG MODE ONLY	no nudge: play mode is on. Select with play goes to song mode
 CLEAR SONG MODE ONLY	not cleared: play mode is on. Select with play goes to song mode
+LFO AGAIN	not cleared yet: L F O again clears, letting select go keeps
+K3 AGAIN	not cleared yet: K 3 again clears, letting select go keeps
+K4 AGAIN	not cleared yet: K 4 again clears, letting select go keeps
+CLEAR KEPT	nothing cleared
+CLEAR NOTHING HERE	nothing here to clear
+CLEAR IN THE SESSION VIEW	not cleared: go to the session view first
+UNDO EDITED SINCE	no undo: the recording changed since
+RECORDING: EDIT AFTER	not edited: a recording is on. Stop it first
+PENTA	pentatonic
+CLEAR/COPY	clear or copy
+DEL/COPY	delete or copy
 MODE END REC FIRST	mode not changed: end the recording first
 STOP FIRST TO LOAD A BREAK	not loaded: stop first, then send the break again
 BREAK NOT LOADED IT DOESN'T CHECK	the break was not loaded: it does not check. Send it again
