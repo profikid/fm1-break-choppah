@@ -199,7 +199,7 @@ Sections: **LEVELS → ROUTE (BREAK / LOOPS / SHOTS / MASTER) → GROOVE**.
 
 Purpose: configure connectivity and playback/system behaviour, not mix or perform.
 
-Accordion: **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTEM (RESET ALL, the bars played) → PACK**. SELECT walks the first three sections' items; GLO advances sections. PACK uses the full content area for pack pages and settings.
+Accordion: **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTEM (PITCH RANGE, RESET ALL, the bars played) → PACK**. SELECT walks the first three sections' items; GLO advances sections. PACK uses the full content area for pack pages and settings.
 
 | Context | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|
@@ -208,7 +208,7 @@ Accordion: **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTE
 | LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
 | PITCH | PITCH MODE (KEEP LENGTH / SPEED) | inactive | SNAP | inactive |
 | VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive |
-| SYSTEM | inactive | inactive | inactive | RESET ALL confirmation |
+| SYSTEM | PITCH RANGE (±12 / 24 / 36 / 48 semitones) | inactive | inactive | RESET ALL confirmation |
 | PACK | ACTIVE | THEME | AUTO | Changes with the selected pack item |
 
 LINK has no K1–K4 actions. Discovery does not auto-connect; the sender selects a nearby CHOPPAH with SEL, the receiver explicitly approves with SEL or declines with HOME, and either side disconnects with SEL. The body shows request, connecting, linked, nearby and no-device-found states. The Bluetooth radio supports one peer at a time.
@@ -287,7 +287,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | GLOBAL / LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
 | GLOBAL / PITCH | PITCH MODE | inactive | SNAP | inactive | GRAIN is the STRETCH pad's |
 | GLOBAL / VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive | |
-| GLOBAL / SYSTEM | inactive | inactive | inactive | RESET ALL | K4 requires two-turn confirmation |
+| GLOBAL / SYSTEM | PITCH RANGE | inactive | inactive | RESET ALL | K4 requires two-turn confirmation |
 | GLOBAL / PACK | ACTIVE | THEME | AUTO | Item-specific settings in the selected pack section |
 | EDIT / SESSION REC | SOURCE | MODE | LANES | COUNT-IN | |
 | EDIT / SESSION | QUANT | NEXT | inactive | TOOLS | K3 is intentionally unassigned; MIDI session output remains future scope |

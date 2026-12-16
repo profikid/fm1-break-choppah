@@ -133,7 +133,7 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 | SEL (held) | Full-screen combinations for the current page and its shifted knob assignments; release SEL to return |
 | SEL + PRESETS | The pattern; on ARP, the shown pad's effect or loop / shot selection instead |
 | SEL + SAVE | **Undo** the last pattern wipe (SEL + ARP, SEL + REC, a drum lane's FILL, CLR / 4X4 or COPY); on EDIT the last clear (§5); again: redo |
-| OCT− / OCT+ | Pitch in semitones (hold to go faster). Both: back to 0 |
+| OCT− / OCT+ | Pitch in semitones (hold to go faster), as far as GLOBAL > SYSTEM's PITCH RANGE. Both: back to 0 |
 | PRESETS | Its existing page-specific selection job; it no longer changes the break. SEL + PRESETS retains the pattern / object-selection actions |
 | SEQ · REC | The sequencer; REC arms the recorder: everything played goes into the pattern, the take running on from pattern to pattern (§5). SEL + REC: clear the pattern |
 | MIDI notes | Notes 48–63 (C3–D#4) play slices 1–16, held like the white keys; 64–74 (E4–D5) press black keys 1–11 (on HOME the performance pads, on ARP the effect pads; SEL + the note holds an ARP pad); 24–35 (C1–B1) pick the break; 36 a kick slice, 38 a snare, 42 / 44 / 46 a hat, 37 / 39 a perc one (the Slice Map's, §8). Any channel, or the one set on GLOBAL's CHANNEL part: the whole map is in §7, [MIDI map](#midi-map) |
@@ -968,7 +968,7 @@ sections keep their folded summaries and live views. PACK uses the full content 
 | --- | --- | --- |
 | **CONNECT** | MIDI · CHANNEL · LINK | The ports and the clock, the MIDI channel and what goes out (with the whole [MIDI map](#midi-map)), [another CHOPPAH over Bluetooth](#link). Folded, its line lights USB, BT and TRS as MIDI passes, and says LINKED or FOLLOWING |
 | **PLAY** | PITCH · VOICES | Keep length or speed, the grain and the snap; the pack's layer voices. Folded: the pitch mode and the pitch now |
-| **SYSTEM** | | RESET ALL, the version, this FM-1's Bluetooth name, the bars it has played. Folded: the version |
+| **SYSTEM** | | PITCH RANGE, RESET ALL, the version, this FM-1's Bluetooth name, the bars it has played. Folded: the version |
 | **PACK** | pack sections and items | The pack's pages and settings; SELECT walks items and SEL + SELECT changes the selected item's part |
 
 **SELECT** walks every part in that order (MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM, PACK) and stops at the ends;
@@ -1053,6 +1053,7 @@ LINK lists it), and BARS PLAYED: every bar this FM-1 has played in its life (§1
 
 | Knob | Sets | |
 | --- | --- | --- |
+| K1 PITCH RANGE | 12 ST (the default) · 24 ST · 36 ST · 48 ST | How far OCT- / OCT+ go, up and down. A smaller range brings a pitch beyond it back to its edge. A key's own pitch keeps its −12 … +12 |
 | K4 RESET ALL | Turn once (the box lights: TURN K4 AGAIN), then again within 3 seconds | Clears everything back to how it came: tempo, generator, FX chain, mixer, keys, slices, GLOBAL, the split, all 16 patterns and the pack's LOOP settings and layer; the first break is chosen and it is saved at once. Bluetooth pairings are kept. The screen says so: LOBOTOMIZED, for 3 seconds (a key or button ends it sooner) |
 
 ![RESET ALL done: the lobotomy screen](img/screen-lobotomized.png "LOBOTOMIZED")
@@ -1266,7 +1267,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | GLOBAL / LINK | Device | Link / disconnect | Role | Auto |
 | GLOBAL / PITCH | Pitch mode | Grain | Snap | Inactive |
 | GLOBAL / VOICES | Loop voices | Shot voices | Loop hold | Inactive |
-| GLOBAL / SYSTEM | Inactive | Inactive | Inactive | Reset all |
+| GLOBAL / SYSTEM | Pitch range | Inactive | Inactive | Reset all |
 | EDIT / SESSION REC | Source | Mode | Lanes | Count-in |
 | EDIT / SESSION | Launch | Route | Loop | FX wet; SEL+K3: tool, SEL+K4: run |
 | EDIT / PATTERN | Bars | Next | Quant | Tools |
