@@ -19,9 +19,9 @@
 static brk_engine_context_t *ch_engine;
 static brk_fx_context_t *ch_fx;
 static bass_context_t *ch_bass;
-static union { uint64_t align; uint8_t bytes[256]; } ch_bass_storage __attribute__((aligned(8)));
+static union { uint64_t align; uint8_t bytes[128]; } ch_bass_storage __attribute__((aligned(8)));
 typedef struct { uint8_t type, engine, note, velocity; bass_params_t params; } bass_command_t;
-#define BASS_COMMAND_CAP 8u
+#define BASS_COMMAND_CAP 4u
 static bass_command_t bass_commands[BASS_COMMAND_CAP];
 static volatile uint8_t bass_command_write, bass_command_read;
 enum { BASS_CMD_CONFIG = 1, BASS_CMD_NOTE_ON, BASS_CMD_NOTE_OFF };
@@ -2413,19 +2413,18 @@ void app_init(void)
     if (brk_engine_context_size() > sizeof ch_engine_storage.bytes ||
         brk_engine_context_alignment() > sizeof ch_engine_storage.align ||
         brk_fx_context_size() > sizeof ch_fx_storage.bytes ||
-        brk_fx_context_alignment() > sizeof ch_fx_storage.align ||
-        bass_context_size() > sizeof ch_bass_storage.bytes || bass_context_alignment() > sizeof ch_bass_storage.align) {
+        brk_fx_context_alignment() > sizeof ch_fx_storage.align) {
         muted = 1u;
         return;                         /* SDK state grew beyond the statically reserved firmware budget */
     }
     ch_engine = brk_engine_context_init(ch_engine_storage.bytes, sizeof ch_engine_storage.bytes);
     ch_fx = brk_fx_context_init(ch_fx_storage.bytes, sizeof ch_fx_storage.bytes);
     ch_bass = bass_context_init(ch_bass_storage.bytes, sizeof ch_bass_storage.bytes);
-    if (!ch_engine || !ch_fx || !ch_bass) {
+    if (!ch_engine || !ch_fx) {
         muted = 1u;
         return;
     }
-    bass_ui_init();
+    if (ch_bass) bass_ui_init();
     brk_fx_delay_buffer_ctx(ch_fx, dub_line, CH_DUB_LEN);
     brk_fx_pad_buffer_ctx(ch_fx, pfx_mem);
     breaks_count();                      /* the pack, the bank's (breaks/breaks.txt) */
@@ -2917,9 +2916,9 @@ static float meter(const float *x, uint32_t n, float last)
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    static float mono[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK], bass_mono[APP_BLOCK];
+    static float mono[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK];
 
-    if (!ch_engine || !ch_fx || !ch_bass) {
+    if (!ch_engine || !ch_fx) {
         memset(lr, 0, (size_t)n * 2u * sizeof(*lr));
         return;
     }
@@ -3000,9 +2999,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * route_push sets where); a pad's LAYER is the loops and the shots */
         /* The SDK consumes each input sample before writing its left output: mono doubles as that output (1 KB saved). */
         brk_fx_process_ctx(ch_fx, mono, 0, echo, verb, 0, mono, r, m, st.pads);
-        bass_commands_apply();
-        bass_render(ch_bass, bass_mono, m);
-        for (i = 0; i < m; i++) { mono[i] += bass_mono[i]; r[i] += bass_mono[i]; }
+        if (ch_bass) {
+            bass_commands_apply();
+            bass_render(ch_bass, echo, m);   /* FX input scratch is free after the chain has consumed it */
+            for (i = 0; i < m; i++) { mono[i] += echo[i]; r[i] += echo[i]; }
+        }
         if (nclick || click_env > 1e-3f) {   /* the metronome's click: dry, over everything, both sides */
             uint32_t j = 0u;
             for (i = 0; i < m; i++) {
