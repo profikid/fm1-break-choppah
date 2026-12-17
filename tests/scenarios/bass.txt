@@ -1,0 +1,27 @@
+# CHOPPAH: EDIT's six bass engines, contextual controls and white-key note audition.
+#   app/build/host/choppah_host tests/scenarios/bass.txt app/build/scenarios
+wait 2600
+tap EDIT
+wait 120
+expect page 11
+shot bass_sub.png
+turn K1 1 10
+wait 120
+shot bass_808.png
+turn K2 4 10
+turn K3 2 10
+wait 120
+press SEL
+wait 100
+shot bass_808_more.png
+release SEL
+key w0 down
+wait 180
+key w0 up
+wait 180
+turn K1 4 10
+wait 120
+shot bass_fold.png
+tap EDIT
+wait 120
+expect page 0
