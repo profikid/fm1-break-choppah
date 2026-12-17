@@ -40,8 +40,8 @@ The public 1.6 baseline centred on custom break packs: up to 16 user breaks acro
 
 ### C. Patterns, recording and editing
 - Sixteen stored patterns and the sample-event sequencer.
-- Record a live performance into a take and work with the resulting session in EDIT.
-- EDIT is the session/take editor; it is not the removed MATHCORE scene editor.
+- Record a live performance into a take and work with the resulting session in SEQ.
+- SEQ is the session/take editor; EDIT is the separate six-engine bass sound editor.
 - Describe only the recording/editing actions verified in the current firmware and manual.
 
 ### D. Effects and sound design
@@ -105,7 +105,7 @@ Use these labels in the release checklist, release notes and promotion:
 ### Gate 2 — Software correctness
 - [ ] Run the essential firmware build and correctness tests on the exact candidate SHA.
 - [ ] Run pack import/export and old-pack compatibility fixtures.
-- [ ] Run recorder / EDIT, patterns, layers, split, six-slot FX, routing and break-change regression scenarios.
+- [ ] Run recorder / SEQ session editor, EDIT bass audition, patterns, layers, split, six-slot FX, routing and break-change regression scenarios.
 - [ ] Verify USB and BLE MIDI clock start/stop/tempo behaviour; test TRS clock only if it is in the advertised compatibility matrix.
 - [ ] Verify Hub pack serialization and install compatibility against the exact candidate firmware.
 - [ ] Verify live pack staging, validation, cancellation/failure recovery and beat/bar handover; prove the active pack remains usable until commit.
@@ -176,6 +176,6 @@ Use this copy only after each named feature is confirmed on the release candidat
 - Implementation evidence / requirement states: [STATUS.md](STATUS.md)
 - Release execution checklist: [FIRMWARE_RELEASE_TODOS.md](FIRMWARE_RELEASE_TODOS.md)
 - Physical device procedure and evidence: [HARDWARE_CHECK.md](HARDWARE_CHECK.md)
-- Feature contracts: [PRD_LAYER.md](PRD_LAYER.md), [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md), [PRD_PACKS.md](PRD_PACKS.md), [PRD_LINK_SESSION.md](PRD_LINK_SESSION.md), [PRD_MIDI_PACKS.md](PRD_MIDI_PACKS.md)
+- Feature contracts: [PRD_LAYER.md](PRD_LAYER.md), [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md), [PRD_BASS.md](PRD_BASS.md), [PRD_PACKS.md](PRD_PACKS.md), [PRD_LINK_SESSION.md](PRD_LINK_SESSION.md), [PRD_MIDI_PACKS.md](PRD_MIDI_PACKS.md)
 - Promotion planning: [promo/POSTS.md](promo/POSTS.md)
 - Historical snapshots: [archive/](archive/)
