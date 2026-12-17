@@ -15,11 +15,22 @@ turn ALGO 1 10
 wait 100
 shot bass_808_more.png
 turn ALGO -1 10
+peakreset
 key w0 down
 wait 180
 key w0 up
 wait 180
-turn K1 4 10
+expect peak_db_min -30
+turn K1 1 10
+wait 120
+shot bass_reese.png
+turn K1 1 10
+wait 120
+shot bass_acid.png
+turn K1 1 10
+wait 120
+shot bass_fm.png
+turn K1 1 10
 wait 120
 shot bass_fold.png
 tap EDIT
