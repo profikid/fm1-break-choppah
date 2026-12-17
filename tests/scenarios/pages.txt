@@ -57,9 +57,11 @@ wait 1500
 shot n_env_later.png
 tap EDIT
 wait 120
-# (nothing on EDIT since 16 Dec 2026: it says so, the page stays)
-expect page 8
-shot n_edit_free.png
+expect page 11
+shot n_edit_bass.png
+tap EDIT
+wait 120
+expect page 0
 tap SEQ
 wait 120
 expect page 4
