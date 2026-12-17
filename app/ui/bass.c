@@ -23,6 +23,7 @@ static const uint8_t BASS_KEY_NOTE[16] = {
 };
 static const char *bass_ui_param_name(uint8_t index)
 {
+    if (bass_ui_engine == BASS_ENGINE_SUB && index == 0u) return "ATTACK";
     if (bass_ui_engine == BASS_ENGINE_808 && index == 5u) return "PITCH DROP";
     if ((bass_ui_engine == BASS_ENGINE_REESE || bass_ui_engine == BASS_ENGINE_ACID) && index == 0u) return "CUTOFF";
     if (bass_ui_engine == BASS_ENGINE_ACID && index == 5u) return "ENV DEPTH";
@@ -129,9 +130,8 @@ static void bass_ui_turn(int knob, int32_t delta)
     uint8_t index;
     if (knob < 0 || knob > 3 || !delta) return;
     if (knob == 0) {
-        int32_t next = (int32_t)bass_ui_engine + (delta > 0 ? 1 : -1);
-        if (next < 0) next = BASS_ENGINE_COUNT - 1;
-        if (next >= BASS_ENGINE_COUNT) next = 0;
+        int32_t next = ((int32_t)bass_ui_engine + delta) % BASS_ENGINE_COUNT;
+        if (next < 0) next += BASS_ENGINE_COUNT;
         bass_ui_engine = (bass_engine_t)next;
         bass_ui_defaults(bass_ui_engine);
         bass_ui_send();
@@ -177,7 +177,7 @@ static void bass_ui_draw(void)
     for (i = 0; i < 3u; i++) {
         uint8_t index = map[i];
         int32_t y = 54 + (int32_t)i * 27;
-        int32_t width = (int32_t)(*bass_ui_param(index) * 112.0f);
+        int32_t width = (int32_t)(*bass_ui_param(index) * 224.0f);
         char value[12];
         int_text((int32_t)(*bass_ui_param(index) * 100.0f + 0.5f), value);
         text_cat(value, "%");
