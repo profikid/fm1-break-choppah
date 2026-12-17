@@ -8,15 +8,28 @@ static const char *const BASS_ENGINE_NAME[BASS_ENGINE_COUNT] = {
     "SUB", "808", "REESE", "ACID", "FM", "FOLD"
 };
 static const uint8_t BASS_PRIMARY[BASS_ENGINE_COUNT][3] = {
-    {0, 1, 11}, {0, 1, 5}, {0, 7, 6}, {0, 4, 5}, {0, 5, 1}, {0, 10, 6}
+    {0, 1, 11}, {5, 1, 6}, {0, 7, 6}, {0, 4, 5}, {0, 5, 1}, {10, 5, 6}
 };
 static const uint8_t BASS_MORE[BASS_ENGINE_COUNT][3] = {
-    {2, 3, 6}, {2, 3, 6}, {4, 5, 8}, {1, 9, 8}, {2, 3, 8}, {2, 3, 5}
+    {2, 3, 6}, {2, 3, 8}, {4, 5, 8}, {1, 9, 8}, {2, 3, 8}, {2, 3, 1}
 };
 static const char *const BASS_PARAM_NAME[BASS_PARAMETER_COUNT] = {
     "TONE", "DECAY", "SUSTAIN", "RELEASE", "RESONANCE", "MODULATION",
-    "DRIVE", "DETUNE", "GLIDE", "ACCENT", "FOLD", "SUB"
+    "DRIVE", "DETUNE", "GLIDE", "ACCENT", "FOLD", "SUB MIX"
 };
+static const uint8_t BASS_KEY_NOTE[16] = {
+    36, 38, 40, 41, 43, 45, 47, 48, 50, 52, 53, 55, 57, 59, 60, 62
+};
+static const char *bass_ui_param_name(uint8_t index)
+{
+    if (bass_ui_engine == BASS_ENGINE_808 && index == 5u) return "PITCH DROP";
+    if ((bass_ui_engine == BASS_ENGINE_REESE || bass_ui_engine == BASS_ENGINE_ACID) && index == 0u) return "CUTOFF";
+    if (bass_ui_engine == BASS_ENGINE_ACID && index == 5u) return "ENV DEPTH";
+    if (bass_ui_engine == BASS_ENGINE_FM && index == 0u) return "RATIO";
+    if (bass_ui_engine == BASS_ENGINE_FM && index == 5u) return "FM INDEX";
+    if (bass_ui_engine == BASS_ENGINE_FOLD && index == 5u) return "FOLD MOD";
+    return BASS_PARAM_NAME[index];
+}
 
 static float *bass_ui_param(uint8_t index)
 {
@@ -89,13 +102,13 @@ static void bass_ui_key(uint32_t key, int down)
     bit = (uint16_t)(1u << key);
     if (down) {
         bass_ui_held |= bit;
-        bass_command_note((uint8_t)(36u + key), 110u);
+        bass_command_note(BASS_KEY_NOTE[key], 110u);
     } else if (bass_ui_held & bit) {
         bass_ui_held &= (uint16_t)~bit;
         if (bass_ui_held) {
             for (i = 16u; i-- > 0u;)
                 if (bass_ui_held & (1u << i)) {
-                    bass_command_note((uint8_t)(36u + i), 110u);
+                    bass_command_note(BASS_KEY_NOTE[i], 110u);
                     break;
                 }
         } else
@@ -124,7 +137,7 @@ static void bass_ui_turn(int knob, int32_t delta)
             if (*value > 1.0f) *value = 1.0f;
         }
         bass_ui_send();
-        app_say(BASS_PARAM_NAME[index], "UPDATED");
+        app_say(bass_ui_param_name(index), "UPDATED");
     }
     ui.redraw |= RG_FOOT | RG_BLOCKS;
 }
@@ -159,7 +172,7 @@ static void bass_ui_draw(void)
         char value[12];
         int_text((int32_t)(*bass_ui_param(index) * 100.0f + 0.5f), value);
         text_cat(value, "%");
-        cv_text(8, y, &FONT_T, BASS_PARAM_NAME[index], C_WHITE);
+        cv_text(8, y, &FONT_T, bass_ui_param_name(index), C_WHITE);
         cv_text(190 - text_w(&FONT_T, value), y, &FONT_T, value, C_HI);
         cv_rect(8, y + 14, 224, 5, C_BLOCK);
         if (width > 0) cv_rect(8, y + 14, width, 5, C_HI);
