@@ -631,7 +631,7 @@ static void draw_guide(void)
     switch (page) {
     case PG_BASS:
         a = "Six compact bass engines: SUB to FOLD.";
-        b = "White keys audition notes; SEL + K2-K4: MORE.";
+        b = "White keys audition; ALGORITHM switches MAIN / MORE.";
         break;
     case PG_HOME:
         a = "White keys play break slices.";
@@ -1512,6 +1512,8 @@ static void input(void)
             ui.fx_turned = 1u;           /* (FX + a knob: not the next slot) */
         if (ui.env_hold && k == EN_ALGO)
             tempo_adjust(d, 1);
+        else if (k == EN_ALGO && ui.page == PG_BASS)
+            bass_ui_bank_turn(d);        /* EDIT: ALGORITHM switches the contextual MORE bank */
         else if (k == EN_ALGO && ui.page == PG_SEQ)
             ed_zoom_turn(d);             /* SEQ repurposes ALGORITHM as the horizontal timeline zoom */
         else if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
