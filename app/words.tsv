@@ -196,3 +196,46 @@ STOP FIRST TO LOAD A BREAK	not loaded: stop first, then send the break again
 BREAK NOT LOADED IT DOESN'T CHECK	the break was not loaded: it does not check. Send it again
 BREAK NOT LOADED FLASH OR SIZE	the break was not loaded: the flash failed or it is too big
 OVL ROUTE	overlay route
+BASS	bass
+BASS ENGINE	bass engine
+BASS NOTE	bass note
+PARAM BANK	parameter bank
+SUB	sub
+808	eight oh eight
+REESE	reese
+ACID	acid
+FM	F M
+FOLD	fold
+ATTACK	attack
+PITCH DROP	pitch drop
+CUTOFF	cutoff
+ENV DEPTH	envelope depth
+RATIO	ratio
+FM INDEX	F M index
+FOLD MOD	fold modulation
+SUB MIX	sub mix
+TONE	tone
+DECAY	decay
+SUSTAIN	sustain
+RELEASE	release
+RESONANCE	resonance
+DRIVE	drive
+DETUNE	detune
+GLIDE	glide
+UPDATED	updated
+C2	C two
+D2	D two
+E2	E two
+F2	F two
+G2	G two
+A2	A two
+B2	B two
+C3	C three
+D3	D three
+E3	E three
+F3	F three
+G3	G three
+A3	A three
+B3	B three
+C4	C four
+D4	D four
