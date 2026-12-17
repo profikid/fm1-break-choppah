@@ -24,6 +24,9 @@ typedef struct { uint8_t type, engine, note, velocity; bass_params_t params; } b
 #define BASS_COMMAND_CAP 4u
 static bass_command_t bass_commands[BASS_COMMAND_CAP];
 static volatile uint8_t bass_command_write, bass_command_read;
+/* PI32V2 is single-core; a compiler barrier orders the SPSC slot before its
+ * volatile index without requiring an unavailable atomic runtime helper. */
+#define BASS_QUEUE_BARRIER() __asm__ __volatile__("" ::: "memory")
 enum { BASS_CMD_CONFIG = 1, BASS_CMD_NOTE_ON, BASS_CMD_NOTE_OFF };
 static void bass_ui_init(void);
 static void bass_command_config(bass_engine_t engine, const bass_params_t *params)
@@ -33,7 +36,7 @@ static void bass_command_config(bass_engine_t engine, const bass_params_t *param
     if (next == bass_command_read) return;
     cmd = &bass_commands[bass_command_write];
     cmd->type = BASS_CMD_CONFIG; cmd->engine = (uint8_t)engine; cmd->params = *params;
-    __sync_synchronize(); bass_command_write = next;
+    BASS_QUEUE_BARRIER(); bass_command_write = next;
 }
 static void bass_command_note(uint8_t note, uint8_t velocity)
 {
@@ -43,13 +46,13 @@ static void bass_command_note(uint8_t note, uint8_t velocity)
     cmd = &bass_commands[bass_command_write];
     cmd->type = velocity ? BASS_CMD_NOTE_ON : BASS_CMD_NOTE_OFF;
     cmd->note = note; cmd->velocity = velocity;
-    __sync_synchronize(); bass_command_write = next;
+    BASS_QUEUE_BARRIER(); bass_command_write = next;
 }
 static void bass_commands_apply(void)
 {
     while (bass_command_read != bass_command_write) {
         bass_command_t cmd;
-        __sync_synchronize(); cmd = bass_commands[bass_command_read];
+        BASS_QUEUE_BARRIER(); cmd = bass_commands[bass_command_read];
         bass_command_read = (uint8_t)((bass_command_read + 1u) & (BASS_COMMAND_CAP - 1u));
         if (cmd.type == BASS_CMD_CONFIG) {
             bass_set_engine(ch_bass, (bass_engine_t)cmd.engine);
