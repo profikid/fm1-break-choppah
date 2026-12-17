@@ -14,7 +14,7 @@ The separate **Classic Breaks** pack contains the six other classic breaks:
 - Hot Pants
 - Sport
 - Life Could
-- New Day
+- New Day (one bar; the FM-1's per-break sample buffer cannot hold two bars at its original tempo)
 
 The site release build generates the CHB1 bank from `breaks/classic_bonus.txt`, wraps it as a named `.chpk` with `tools/build_classic_bonus.mjs`, and publishes both the bank used by the updater and the importable pack at `/firmware/classic-breaks.chpk`.
 
