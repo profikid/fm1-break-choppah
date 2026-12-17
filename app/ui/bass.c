@@ -3,6 +3,7 @@
 static bass_engine_t bass_ui_engine;
 static bass_params_t bass_ui_params;
 static uint16_t bass_ui_held;
+static uint8_t bass_ui_more;
 
 static const char *const BASS_ENGINE_NAME[BASS_ENGINE_COUNT] = {
     "SUB", "808", "REESE", "ACID", "FM", "FOLD"
@@ -84,8 +85,16 @@ static void bass_ui_init(void)
 {
     bass_ui_engine = BASS_ENGINE_SUB;
     bass_ui_held = 0u;
+    bass_ui_more = 0u;
     bass_ui_defaults(bass_ui_engine);
     bass_ui_send();
+}
+static void bass_ui_bank_turn(int32_t delta)
+{
+    if (!delta) return;
+    bass_ui_more ^= 1u;
+    app_say("PARAM BANK", bass_ui_more ? "MORE" : "MAIN");
+    ui.redraw |= RG_FOOT | RG_BLOCKS;
 }
 static void bass_ui_release_all(void)
 {
@@ -128,7 +137,7 @@ static void bass_ui_turn(int knob, int32_t delta)
         bass_ui_send();
         app_say("BASS ENGINE", BASS_ENGINE_NAME[bass_ui_engine]);
     } else {
-        const uint8_t *map = (ui.btn & (1u << B_SEL)) ? BASS_MORE[bass_ui_engine] : BASS_PRIMARY[bass_ui_engine];
+        const uint8_t *map = bass_ui_more ? BASS_MORE[bass_ui_engine] : BASS_PRIMARY[bass_ui_engine];
         index = map[knob - 1];
         {
             float *value = bass_ui_param(index);
@@ -152,7 +161,7 @@ static void bass_ui_value(int knob, char *text)
         return;
     }
     if (knob > 3) return;
-    map = (ui.btn & (1u << B_SEL)) ? BASS_MORE[bass_ui_engine] : BASS_PRIMARY[bass_ui_engine];
+    map = bass_ui_more ? BASS_MORE[bass_ui_engine] : BASS_PRIMARY[bass_ui_engine];
     index = map[knob - 1];
     value = (int32_t)(*bass_ui_param(index) * 100.0f + 0.5f);
     int_text(value, text);
@@ -161,7 +170,7 @@ static void bass_ui_value(int knob, char *text)
 static void bass_ui_draw(void)
 {
     uint32_t i;
-    const uint8_t *map = (ui.btn & (1u << B_SEL)) ? BASS_MORE[bass_ui_engine] : BASS_PRIMARY[bass_ui_engine];
+    const uint8_t *map = bass_ui_more ? BASS_MORE[bass_ui_engine] : BASS_PRIMARY[bass_ui_engine];
     cv_begin(240, 148, C_BLACK);
     cv_text(8, 8, &FONT_B, BASS_ENGINE_NAME[bass_ui_engine], C_HI);
     cv_text(8, 29, &FONT_T, "WHITE KEYS: AUDITION NOTES", C_GRAY);
@@ -177,7 +186,7 @@ static void bass_ui_draw(void)
         cv_rect(8, y + 14, 224, 5, C_BLOCK);
         if (width > 0) cv_rect(8, y + 14, width, 5, C_HI);
     }
-    cv_text(8, 137, &FONT_T, (ui.btn & (1u << B_SEL)) ? "MORE BANK" : "MAIN BANK", C_HI);
+    cv_text(8, 137, &FONT_T, bass_ui_more ? "MORE BANK" : "MAIN BANK", C_HI);
     cv_text(104, 137, &FONT_T, "K1 ENGINE", C_GRAY);
     cv_blit(0, 44u);
 }
