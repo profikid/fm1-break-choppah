@@ -17,17 +17,17 @@ session editor: [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md).
 
 ## 1. Product definition
 
-CHOPPAH is a **sample-only break manipulation instrument** for the M-VAVE FM-1. Load a recorded break, slice it, trigger and rearrange its slices, layer sample events, and perform rhythmic transformations live.
+CHOPPAH is a **break-first performance instrument** for the M-VAVE FM-1. Load a recorded break, slice it, trigger and rearrange its slices, layer sample events, and perform rhythmic transformations live. EDIT also provides a separate, optional monophonic bass instrument with six compact synthesis engines.
 
-The instrument is about turning recorded drum breaks into new performances: jungle, drum & bass, breakcore, jazz-derived syncopation, rhythmic variation and live sample manipulation.
+The instrument is about turning recorded drum breaks into new performances: jungle, drum & bass, breakcore, jazz-derived syncopation, rhythmic variation and live sample manipulation. The bass page adds playable low-end sound design without turning the sample sequencer into a synth sequencer.
 
-**The sample is the instrument. The sequencer schedules sample playback events.**
+**The sample remains the instrument's centre. The sequencer schedules sample playback events; the bass voice is played directly from EDIT.**
 
-This is not a general groovebox. It does not synthesize drums, basses, leads or other voices.
+This is not a general groovebox. It does not synthesize drums, leads or general-purpose multi-voice arrangements. The only built-in synthesized instrument is the single-voice bass editor.
 
 ### 1.1 Product principles
 
-1. **Sample-only sound generation.** Every pitched or percussive sound is derived from loaded or built-in audio samples.
+1. **Sample-first sound generation.** Breaks, loops and one-shots remain sample-derived; the optional mono bass voice is isolated to EDIT and has no sequencer lane.
 2. **Break-first workflow.** The main interaction is selecting a break, slicing it, triggering slices and mangling playback.
 3. **Rhythmic freedom.** Independent sample lanes can use different lengths, subdivisions, phase offsets and cycle lengths while sharing one stable master clock.
 4. **Playable live.** The panel must support immediate triggering and performance gestures without menu diving.
@@ -37,7 +37,7 @@ This is not a general groovebox. It does not synthesize drums, basses, leads or 
 ### 1.2 Explicit non-goals
 
 - No synthesizer sequencer or note/pitch sequencer.
-- No synthesized kick, snare, hi-hat, percussion, bass, synth or soundboard voices.
+- No synthesized kick, snare, hi-hat, percussion, lead or soundboard voices. The optional bass voice is the sole synthesized instrument.
 - No X0X-style drum machine lanes.
 - No oscillator, FM, subtractive, wavetable or physical-modelling engines.
 - No generic MIDI note instrument mode.
@@ -96,14 +96,14 @@ The following are the current project constraints and must be revalidated agains
 
 ### 4.1 Controls
 
-| Control | Sample-only role |
+| Control | Role |
 | --- | --- |
 | White keys 1–16 | Trigger slices; in pattern edit, select/toggle sample events |
 | Black keys 1–11 | Momentary or latched sample-performance actions / FX |
 | PLAY | Start / stop transport |
 | REC | Record sample-trigger gestures into the event loop; overdub |
-| SEQ | The session editor: every pattern's slices, FX pads, the pack's one-shots and loops, automation ([PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md)); EDIT's until 16 Dec 2026 |
-| EDIT | Nothing for now (16 Dec 2026); the press says so |
+| SEQ | The session editor: every pattern's slices, FX pads, the pack's one-shots and loops, automation ([PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md)) |
+| EDIT | Bass sound editor: SUB, 808, REESE, ACID, FM and FOLD; white keys audition notes, K1 selects the engine, K2-K4 are contextual and SEL exposes MORE controls ([PRD_BASS.md](PRD_BASS.md)) |
 | ARP | Performance FX / sample manipulation pad page; not a synth arpeggiator. Proposed: also plays the pack's layer, loops on black keys 1–4 and one-shots on the white keys ([PRD_LAYER.md](PRD_LAYER.md)) |
 | FX | Sample bus effect chain |
 | ENV | Slice amplitude envelope / gate / transient shaping; no synthesized envelopes |
@@ -118,7 +118,7 @@ The following are the current project constraints and must be revalidated agains
 | K1–K4 | Contextual sample, rhythm and FX parameters |
 | MASTER | Master output level |
 
-No control or page may expose a synthesized drum voice, oscillator, synth note lane or synthesized instrument preset.
+No control or page may expose a synthesized drum voice, synth note lane or bass sequencer. The six-engine mono bass voice is available only on EDIT.
 
 ### 4.2 Performance screen
 
@@ -130,7 +130,7 @@ HOME is the live instrument view:
 - A compact visualisation of active sample lanes and their cycle positions.
 - Black-key performance pad states.
 - K1–K4 labels and values for the current performance macro set.
-- White-key LEDs indicate slice triggers / current playback; they must not imply synthesized drum steps.
+- White-key LEDs indicate slice triggers / current playback on performance pages and note audition on EDIT; they must not imply synthesized drum steps.
 
 **HOME's parts as an accordion (added 6 Dec 2026):**
 
