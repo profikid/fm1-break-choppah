@@ -26,7 +26,8 @@ Each engine also has a contextual MORE bank for sustain, release and its remaini
 - The sixteen white keys audition diatonic notes C2 through D4. Releasing the last held key sends note-off.
 - The session editor remains on SEQ. Opening EDIT does not change the selected pattern or edit position.
 - The bass voice is monophonic; pressing another key retriggers the voice. Releasing a held key returns to the most recently pressed key that is still held.
-- Engine and parameter settings currently reset to defaults on reboot; patch persistence is not included in this first integration.
+- Switching engines loads that engine's defaults; per-engine parameter recall is not included in this first integration.
+- Bass engine and parameter settings are not saved and reset on reboot.
 
 ## Audio and real-time boundary
 
