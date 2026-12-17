@@ -1,6 +1,6 @@
 # CHOPPAH ecosystem cumulative tracker
 
-**Tracker baseline refreshed:** 2026-12-12 08:42 Europe/Amsterdam  
+**Tracker baseline refreshed:** 2026-12-17 08:09 Europe/Amsterdam  
 **Window checked:** 2026-12-11 08:42 to 2026-12-12 08:42 Europe/Amsterdam  
 **Historical completeness:** incomplete. Recoverable prior reports establish lower bounds, not a complete event archive. Never interpret these as total internet-wide counts.
 
@@ -8,11 +8,11 @@
 
 | Measure | Count | Notes |
 |---|---:|---|
-| Independent public mention records | ≥7 | Carry-forward lower bound from prior reports; source-by-source historical rows were not fully preserved. |
-| Distinct feature requests | ≥8 | Carry-forward lower bound; exact full itemization and independent-mention counts are not recoverable from the available archive. |
-| New independent mentions in this 24h window | 0 found | No new CHOPPAH-specific independent post/comment/video was located in indexed searches. |
+| Independent public mention records | ≥9 | Carry-forward lower bound from prior reports; source-by-source historical rows were not fully preserved. |
+| Distinct feature requests | ≥9 | Carry-forward lower bound; exact full itemization and independent-mention counts are not recoverable from the available archive. |
+| New independent mentions in this 24h window | 0 confirmed | No new original-CHOPPAH-specific independent post/comment/video was verified; one existing derivative record had a new release. |
 | New feature requests in this 24h window | 0 found | No new explicit capability request found. |
-| Previously seen records with new activity | 0 found | No CHOPPAH-specific new comment activity located in the checked sources. |
+| Previously seen records with new activity | 1 derivative release update | Existing LOAF BREAKER lineage record: version 0.9.136 listed as released 2026-12-16. |
 
 ## Mention tracker — recoverable records
 
@@ -167,3 +167,17 @@ At least four further distinct requests are included in the prior ≥8 total but
 - **Lineage:** no new CHOPPAH-derived fork/port/descendant verified. De-Pattern/Ravel_FM1 remains adjacent FM-1 firmware, not a CHOPPAH descendant. CHOPPAH BOY remains affiliated and excluded from independent adoption totals.
 - **Source families queried:** six: GitHub (original, SDK and derivative PR/issue searches), firmware catalogues (The Firmware Hub and indexed firmware directories), Reddit/r/MVaveFM1, YouTube, publicly indexed Instagram, and forums/general web. Search coverage is not exhaustive.
 - **Retrieval limits:** GitHub PR searches were capped at 30 results for the original and 20 for SDK/derivative queries. Search engines do not provide complete social feeds. Instagram coverage is limited to public indexed content; private accounts, Stories, unindexed Reels and many comments are inaccessible. YouTube comments are not exhaustively retrievable. Watcher/download metrics were not available uniformly across all projects. A zero result is not proof of zero activity.
+
+
+## Daily source notes — 2026-12-17
+
+- **Window checked:** 2026-12-16 08:09 to 2026-12-17 08:09 Europe/Amsterdam.
+- **Counters:** cumulative lower bounds remain **≥9 independent mention records** and **≥9 distinct feature requests**. New original-CHOPPAH-specific independent mention records: **0 confirmed**. New feature requests: **0**. Repeat activity: **1 existing derivative/lineage record updated by a new LOAF BREAKER release**. Historical archive remains incomplete; the totals are lower bounds.
+- **Derivative release activity:** The Firmware Hub lists **LOAF BREAKER 0.9.136 beta**, released 2026-12-16, with 1,495 hub installs and 20 GitHub stars in the retrieved snapshot. Its listing explicitly says it is based on CHOPPAH by Laurens Profittlich. This is a new release from an already tracked downstream project, not a new independent mention record or a new derivative. Source: https://thefirmwarehub.com/firmware/loafbreaker/ . The related Altstrument version history currently shows 0.9.132 dated 14 Dec, so catalogue/version-history indexing is inconsistent; use the Firmware Hub's specific 0.9.136 release entry as the evidence and retain the discrepancy.
+- **Firmware directory refresh:** fm1-editor.com reports its latest directory update as 16 Dec 2026 and lists LOAF BREAKER 0.9.135 among new versions. This corroborates recent LOAF activity but conflicts with The Firmware Hub's 0.9.136 listing. It does not show a new CHOPPAH original release; CHOPPAH remains listed at 1.6. Source: https://fm1-editor.com/firmware/.
+- **Reddit, 17 Dec leads outside/at the boundary:** M-Deck, an on-device firmware manager using an SD-card expansion and Wi-Fi, was surfaced as published 17 Dec: https://www.reddit.com/r/MVaveFM1/comments/1ymsyit/mdeck_ondevice_firmware_manager_sd_card/ . A new-owner advice thread also surfaced: https://www.reddit.com/r/MVaveFM1/comments/1ymr3je/just_to_get_my_brandnew_fm1_anyone_any_advice/ . Search results did not provide reliable publication times proving either fell within the 08:09 cutoff; neither surfaced a direct CHOPPAH reference. They are excluded from today's mention and request totals.
+- **Other adjacent FM-1 development:** A USB-storage support / FLUTTER experimental four-deck tape-machine post was surfaced dated 16 Dec: https://www.reddit.com/r/MVaveFM1/comments/1ymcqv8/usb_storage_support_for_the_fm1/ . It describes WAV playback from USB storage. No direct CHOPPAH reference or desired CHOPPAH change was established; excluded from CHOPPAH mention and feature-request totals.
+- **No new original CHOPPAH community post, independent review, demo, tutorial, creator video or direct CHOPPAH comment was confirmed in the exact window.** No new feature request was identified. The LOAF BREAKER release is repeat activity in the existing derivative record, not a fresh independent adoption event.
+- **M-VAVE forum:** Current indexed forum overview includes FM-1 firmware discussions and an official flash compatibility notice, but the compatibility notice was originally published 10 Nov and is not new activity in this window. Sources: https://forum.m-vave.com/ and https://forum.m-vave.com/topic/89 .
+- **Source families queried:** seven: Reddit/r/MVaveFM1, YouTube, publicly indexed Instagram, GitHub/public project repositories, firmware catalogues (The Firmware Hub and fm1-editor), M-VAVE official forum, and broader public web.
+- **Coverage limits:** Search-engine and social indexing is incomplete. Reddit leads on 17 Dec lack reliable time-of-day data and were not forced into the prior-24-hour window. Instagram is limited to publicly accessible/indexed posts, Reels, hashtags and creator accounts; private accounts, Stories, unindexed content and many comments are not covered. YouTube comments are not exhaustively searchable. GitHub/catalogue metrics are snapshots, not unique people or device counts. No private Discord/Facebook coverage.
