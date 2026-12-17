@@ -12,7 +12,7 @@
 /* the pages (their numbers kept: the scenarios' "expect page"). PG_SEQ, 4: the session editor (ui/edit.c), on the SEQ
  * button since 16 Dec 2026 (EDIT's until then; nothing is on EDIT now); 6 was SEQ's own page, its HITS and drum lanes;
  * page 7 is HOME's LOOP */
-enum { PG_HOME, PG_GEN, PG_FX, PG_GLOBAL, PG_SEQ, PG_MIX, PG_RSV6, PG_LOOP, PG_TAP, PG_ARP, PG_SPLIT, NPAGES };
+enum { PG_HOME, PG_GEN, PG_FX, PG_GLOBAL, PG_SEQ, PG_MIX, PG_RSV6, PG_LOOP, PG_TAP, PG_ARP, PG_SPLIT, PG_BASS, NPAGES };
 /* GLOBAL's sections and parts are shared with the earlier FX helpers for its embedded PACK editor. */
 enum { GP_MIDI, GP_PITCH, GP_CHAN, GP_VOICES, GP_SYS, GP_LINK, GP_PACK };
 static const char *const PAD_NAME[BRK_NPADS] = {"R8", "R16", "R32", "REV", "GLT", "HLF", "STP", "GAT", "RND",
