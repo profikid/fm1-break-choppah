@@ -5,9 +5,10 @@
 **Spec v5** · 14 Dec 2026 · Status: the recorder and editor are built; the shared-event presentation is specified in §12. See docs/STATUS.md for requirement state.
 (v1's five-tab design was replaced by v3. v4 introduced the three-track accordion; v5 changes FX and automation to shared event lanes and gives the slice view more room.)
 
-> **16 Dec 2026 (Laurens): the editor is on the SEQ button.** SEQ's own page (HITS, KICK, SNARE, HAT) is removed, its
-> drum lanes with it: lanes saved before are silent. EDIT is empty for now. The pack's one-shots and overlay loops left
-> AUTOMATION for a track of their own, SHOTS / LOOPS (§3.3, TE-17). Where §1 and §8 on say EDIT, they mean this editor.
+> **16 Dec 2026 (Laurens): the session editor is on the SEQ button.** SEQ's own page (HITS, KICK, SNARE, HAT) is removed, its
+> drum lanes with it: lanes saved before are silent. EDIT is now the separate six-engine bass sound editor ([PRD_BASS.md](PRD_BASS.md)).
+> The pack's one-shots and overlay loops left AUTOMATION for a track of their own, SHOTS / LOOPS (§3.3, TE-17). This document
+> describes the session editor, which is opened with SEQ.
 
 ## 1. What changes
 
