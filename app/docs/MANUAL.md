@@ -1,6 +1,6 @@
 # CHOPPAH
 
-CHOPPAH is a hands-on live breakbeat instrument for the M-VAVE FM-1. **The break is the instrument.** Load a recorded break, play its sixteen slices, reshape playback with performance controls, sequence sample events and perform through the effects. CHOPPAH is sample-only: it does not synthesize drum, bass or synth voices.
+CHOPPAH is a hands-on, break-first performance instrument for the M-VAVE FM-1. Load a recorded break, play its sixteen slices, reshape playback with performance controls, sequence sample events and perform through the effects. EDIT adds a separate monophonic bass instrument with six original engines: SUB, 808, REESE, ACID, FM and FOLD. The sequencer remains sample-based; EDIT's bass voice is played directly, not sequenced.
 
 **Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system). **FM-1 controls:** [FM-1 design-system extension](../../docs/CHOPPAH_DESIGN_SYSTEM.md). This manual explains the player workflow; they define the interaction and visual rules.
 
@@ -66,17 +66,16 @@ The slicer view, top to bottom:
 - **Pads:** the eleven black-key pads, lit while held.
 - **Knobs:** the page's four knobs and their values.
 
-**Shared control rules.** Every page has four physical knobs, K1–K4, and their assignments are contextual. Read the labels on screen; never assume a knob keeps the same meaning on another page or tab. When a context has more than four meaningful parameters, its primary tab and **MORE** tab are shown together and remain visible; selecting MORE changes the K1–K4 bank, and returning restores the primary bank. The labels and values always describe the active bank. The shared footer greys both the label and value for explicit OFF, NONE, bypassed and unavailable states. Bypassed FX settings remain adjustable; OFF styling is not an automatic lock. Body-level indicators should follow the same distinction without dimming unrelated controls. The enable/bypass control remains available. A greyed control is not the same as a selected control or a parameter set to zero.
+**Shared control rules.** Every page has four physical knobs, K1–K4, and their assignments are contextual. Read the labels on screen; never assume a knob keeps the same meaning on another page or tab. When a context has more than four meaningful parameters, its primary and **MORE** banks are available. On EDIT, turn ALGORITHM to switch MAIN / MORE; other pages use their own page-specific bank control. The active bank always determines the K1–K4 assignments. The labels and values always describe the active bank. The shared footer greys both the label and value for explicit OFF, NONE, bypassed and unavailable states. Bypassed FX settings remain adjustable; OFF styling is not an automatic lock. Body-level indicators should follow the same distinction without dimming unrelated controls. The enable/bypass control remains available. A greyed control is not the same as a selected control or a parameter set to zero.
 
-**The rules.** **ALGORITHM changes the break** on every page except SEQ, where it zooms the timeline; while the
-SCRATCH effect pad is held outside SEQ, it becomes the record's jog wheel. Tempo is set on the dedicated **TAP page**;
+**The rules.** **ALGORITHM changes the break** on every page except SEQ (where it zooms the timeline) and EDIT (where it switches the bass MAIN / MORE bank); while the
+SCRATCH effect pad is held outside SEQ and EDIT, it becomes the record's jog wheel. Tempo is set on the dedicated **TAP page**;
 its current value stays visible at the header's top right, labeled BPM or EXT when an outside clock owns it.
 **SELECT is the page's menu**: it picks what you edit on the page (an FX slot, a SEQ track,
 GLOBAL's part, HOME's parts, ARP's black keys). **PRESETS never changes the break**: it picks the FX effect,
 the MIXER route's IN AT, or a pattern on the other pages; with SEL held it keeps the pattern action, except on
 ARP where it selects the shown effect, loop or shot.
-It no longer changes the break. **SEQ is the sequencer**: your recordings, the slices, the pack's one-shots and
-overlay loops, on one timeline (§5). **EDIT has nothing on it for now** and says so. The white keys play slices everywhere but SEQ and ENV (tap tempo). **SEL +
+It no longer changes the break. **SEQ is the session editor and sample sequencer**: your recordings, the slices, the pack's one-shots and overlay loops, on one timeline (§5). **EDIT is the bass sound editor** (§5, below). White keys play slices on performance pages, audition bass notes on EDIT, edit events on SEQ, and tap tempo on ENV. **SEL +
 PRESETS is the pattern on every page** but ARP (the shown key's effect, loop or shot). A page's button pressed again is its next part. **Hold SEL** to show the current page's combinations full screen with its shifted knob names and values; release SEL to return. **SEL + ENV** opens a feature guide
 for the current page. It stays open as you navigate, describes each page and section, and closes in place when you press
 SEL + ENV again. The guide is also advertised on the power-on screen. On FX,
@@ -111,7 +110,7 @@ speaks with its own voice, or hands the words to your own screen reader (VoiceOv
 
 - When the reader connects, and whenever it asks, you hear the whole screen: the page and its part, the four knobs
   with their values, the break, the pattern, the tempo, and whether it is playing.
-- A new page or part, a white key held (its loop or its slice effect) or a black-key pad held is said once it
+- A new page or part, a white key held (its loop, slice effect or EDIT bass note) or a black-key pad held is said once it
   settles: its name, then its knobs. Letting go of a key or pad says nothing.
 - A knob says its name and value when it stops turning. Every message on the screen is said (saved, cleared, next
   pattern, next break), and PLAY says play or stop.
@@ -126,16 +125,17 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 | Control | Does |
 | --- | --- |
 | PLAY | Play / stop. HOME + PLAY: back to bar 1. **SEL + PLAY: SONG mode or PLAY mode** (§5) |
-| White keys | Slices 1–16. Playing: at the next snap point (GLOBAL: 1 slice, an 8th on the 2-bar breaks, by default; OFF, 1/8 … 4 slices). Stopped: at once. Held: the key loops (below), playing or stopped |
-| ALGORITHM | Next / previous break on every page except SEQ (timeline zoom); while the SCRATCH effect pad is held outside SEQ: jog the record (§4) |
+| White keys | Performance pages: slices 1–16, at the next snap point while playing or at once stopped; held: loop. EDIT: diatonic bass notes C2–D4. SEQ: edit the selected session position. ENV: tap tempo |
+| ALGORITHM | Next / previous break except on SEQ (timeline zoom) and EDIT (MAIN / MORE bass controls); while SCRATCH is held outside SEQ and EDIT: jog the record (§4) |
 | ENV | **Tap tempo**, a page of its own (below) |
 | SEL (held) | Full-screen combinations for the current page and its shifted knob assignments; release SEL to return |
 | SEL + PRESETS | The pattern; on ARP, the shown pad's effect or loop / shot selection instead |
 | SEL + SAVE | **Undo** the last change to a master FX slot; on SEQ the last clear (§5); again: redo |
 | OCT− / OCT+ | Pitch in semitones (hold to go faster), as far as GLOBAL > SYSTEM's PITCH RANGE. Both: back to 0 |
 | PRESETS | Its existing page-specific selection job; it no longer changes the break. SEL + PRESETS retains the pattern / object-selection actions |
-| SEQ · REC | The sequencer; REC arms the recorder: everything played goes into the pattern, the take running on from pattern to pattern (§5). SEL + REC: clear the pattern |
-| MIDI notes | Notes 48–63 (C3–D#4) play slices 1–16, held like the white keys; 64–74 (E4–D5) press black keys 1–11 (on HOME the performance pads, on ARP the effect pads; SEL + the note holds an ARP pad); 24–35 (C1–B1) pick the break; 36 a kick slice, 38 a snare, 42 / 44 / 46 a hat, 37 / 39 a perc one (the Slice Map's, §8). Any channel, or the one set on GLOBAL's CHANNEL part: the whole map is in §7, [MIDI map](#midi-map) |
+| SEQ · REC | The session editor and sample sequencer; REC arms the recorder: everything played goes into the pattern (§5). SEL + REC: clear the pattern |
+| EDIT | Six mono bass engines: K1 selects SUB, 808, REESE, ACID, FM or FOLD; K2-K4 are contextual; ALGORITHM switches MAIN / MORE; white keys audition notes |
+| MIDI notes | Notes 48–63 (C3–D#4) still play slices 1–16, including while EDIT is open; bass audition is currently from the FM-1's panel white keys only; 64–74 (E4–D5) press black keys 1–11 (on HOME the performance pads, on ARP the effect pads; SEL + the note holds an ARP pad); 24–35 (C1–B1) pick the break; 36 a kick slice, 38 a snare, 42 / 44 / 46 a hat, 37 / 39 a perc one (the Slice Map's, §8). Any channel, or the one set on GLOBAL's CHANNEL part: the whole map is in §7, [MIDI map](#midi-map) |
 | SELECT | The page's menu; on HOME its parts and their items (above). |
 | ALGORITHM | The next or previous break: its name shows at once (amber in the header) and, while playing, it comes in at the next bar; stopped, at once. AMEN (The Winstons), DRUMMER (James Brown, Funky Drummer), THINK (Lyn Collins), COLD SWEAT (James Brown), APACHE (Incredible Bongo Band): 2 bars each (AMEN: the record's bars 3 and 4, the crash in the second), played at the tempo you set. Breaks of your own, when there are some, come first ([Your own breaks](#your-own-break)) |
 | MASTER | Volume |
@@ -771,6 +771,20 @@ ROUTE, the chain's own sound on the layer stays in both.)
 
 They follow the tempo playing (stopped, they keep time by themselves). SAVE keeps the amounts and the knobs.
 
+### EDIT: the bass sound editor
+
+**EDIT** opens a standalone, monophonic bass voice. It is not a bass sequencer and does not change the selected pattern on SEQ. Press EDIT again to return to PERFORM.
+
+- **K1 ENGINE** cycles SUB, 808, REESE, ACID, FM and FOLD.
+- **K2–K4** edit three controls chosen for the current engine. Their labels change with the engine: SUB exposes ATTACK / DECAY / SUB MIX; 808 exposes PITCH DROP / DECAY / DRIVE; REESE exposes CUTOFF / DETUNE / DRIVE; ACID exposes CUTOFF / RESONANCE / ENV DEPTH; FM exposes RATIO / FM INDEX / DECAY; FOLD exposes FOLD / FOLD MOD / DRIVE.
+- **ALGORITHM** switches the K2–K4 bank between MAIN and MORE. The MORE bank exposes the remaining envelope and engine-specific controls.
+- **White keys** audition diatonic notes C2–D4. A new key retriggers the single voice; releasing it returns to the most recently held key, or sends note-off when none remain. Black keys keep their normal pad behavior.
+- The bass voice is mixed dry into the master output after the break FX chain. It is independent of the break level and does not pass through the break FX sends. MIDI note input remains unchanged: MIDI notes 48–63 still trigger slices, not bass notes.
+
+Engine and parameter changes currently reset to defaults on reboot; bass patch persistence is not part of this first integration.
+
+See the [six-engine bass design](../../docs/PRD_BASS.md) for the SDK boundary, controls and hardware validation gates.
+
 ## 6. The FX chain
 
 **FX** opens the master effects chain: six slots in series, the break (through its DJ filter) into slot 1, then 2,
@@ -1259,7 +1273,7 @@ the same way.
 
 ## 10. Pages and knobs
 
-The labels on the FM-1 are authoritative while playing: assignments depend on the open page, subpage, selected object and held control. In the current firmware, use SELECT to move between the parameter banks; the active part is named in the tab row. The design-system target is to keep MAIN and MORE visible together wherever a context has more than four parameters. A feature that is OFF greys out its controls, while preserving adjustment where the current context permits it. The complete control contract and audit status are in the [CHOPPAH Design System](../../docs/CHOPPAH_DESIGN_SYSTEM.md#5-knob-assignment-registry--source-of-truth).
+The labels on the FM-1 are authoritative while playing: assignments depend on the open page, subpage, selected object and held control. On EDIT, K1 selects the engine and ALGORITHM switches MAIN / MORE; the active bank and engine-specific labels are shown on screen. The design-system target is to keep MAIN and MORE visible together wherever a context has more than four parameters. A feature that is OFF greys out its controls, while preserving adjustment where the current context permits it. The complete control contract and audit status are in the [CHOPPAH Design System](../../docs/CHOPPAH_DESIGN_SYSTEM.md#5-knob-assignment-registry--source-of-truth).
 
 | Page / context | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
@@ -1292,6 +1306,8 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | SEQ / EVENT PAD | Pad | Nudge | Length | Inactive |
 | SEQ / EVENT SHOT, LOOP | Sound | Nudge | Length | SEL: delete / copy |
 | SEQ / EVENT MOVE | — | Shift | — | Value |
+| EDIT / MAIN | Engine | Contextual | Contextual | Contextual |
+| EDIT / MORE | Engine | Contextual | Contextual | Contextual |
 | TAP | Tempo | Fine | Half / double | Click level |
 
 MIDI session playback output is future scope in the [session editor PRD](../../docs/PRD_TAKE_EDITOR.md), not a current control or supported behavior.
@@ -1310,7 +1326,7 @@ GLOBAL settings, all 16 patterns and each pack's own LOOP settings, layer and ke
 Undo/redo is a single, temporary edit snapshot: a burst of related changes is grouped for 1.5 seconds, and SEL + SAVE
 swaps between the before and after states. It covers one master FX slot (including its effect and detail settings). SEQ's last clear has an undo of its own (§5). A/B comparison stores one temporary snapshot of the master FX slot;
 switching to another target replaces it. These snapshots are lost at power-off and are deliberately separate from SAVE.
-The page guide only explains the current screen; it does not change the pattern. A new version keeps what an older
+The EDIT bass engine and its parameters are not saved yet; they return to defaults on reboot. The page guide only explains the current screen; it does not change the pattern. A new version keeps what an older
 one saved: new settings start at their defaults. (Version 0.32 changed the layout: what 0.31 and older saved starts
 over at the defaults once; Bluetooth pairings stay.) GLOBAL's RESET ALL clears it all on purpose (§7).
 
