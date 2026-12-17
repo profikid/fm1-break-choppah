@@ -13,7 +13,7 @@ static const uint8_t BASS_PRIMARY[BASS_ENGINE_COUNT][3] = {
     {0, 1, 11}, {5, 1, 6}, {0, 7, 6}, {0, 4, 5}, {0, 5, 1}, {10, 5, 6}
 };
 static const uint8_t BASS_MORE[BASS_ENGINE_COUNT][3] = {
-    {2, 3, 6}, {2, 3, 8}, {4, 5, 8}, {1, 9, 8}, {2, 3, 8}, {2, 3, 1}
+    {2, 3, 6}, {2, 3, 8}, {4, 8, 6}, {1, 9, 8}, {2, 3, 8}, {2, 3, 1}
 };
 static const char *const BASS_PARAM_NAME[BASS_PARAMETER_COUNT] = {
     "TONE", "DECAY", "SUSTAIN", "RELEASE", "RESONANCE", "MODULATION",
