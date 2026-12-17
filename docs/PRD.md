@@ -103,7 +103,7 @@ The following are the current project constraints and must be revalidated agains
 | PLAY | Start / stop transport |
 | REC | Record sample-trigger gestures into the event loop; overdub |
 | SEQ | The session editor: every pattern's slices, FX pads, the pack's one-shots and loops, automation ([PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md)) |
-| EDIT | Bass sound editor: SUB, 808, REESE, ACID, FM and FOLD; white keys audition notes, K1 selects the engine, K2-K4 are contextual and SEL exposes MORE controls ([PRD_BASS.md](PRD_BASS.md)) |
+| EDIT | Bass sound editor: SUB, 808, REESE, ACID, FM and FOLD; white keys audition notes, K1 selects the engine, K2-K4 are contextual and ALGORITHM switches MAIN / MORE ([PRD_BASS.md](PRD_BASS.md)) |
 | ARP | Performance FX / sample manipulation pad page; not a synth arpeggiator. Proposed: also plays the pack's layer, loops on black keys 1–4 and one-shots on the white keys ([PRD_LAYER.md](PRD_LAYER.md)) |
 | FX | Sample bus effect chain |
 | ENV | Slice amplitude envelope / gate / transient shaping; no synthesized envelopes |
