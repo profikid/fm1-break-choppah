@@ -74,7 +74,7 @@
       }
       if (status.breaks.length || status.counts.some((n) => n > 0)) {
         const existing = status.pack && status.pack.name ? `“${status.pack.name}”` : "an existing user pack";
-        ui.say(`Firmware installed. Classic Breaks was skipped: ${existing} is already on the FM-1. Nothing was overwritten. Back up or remove that pack yourself before installing Classic Breaks from the Hub.`);
+        ui.say(`Firmware installed. Classic Breaks was skipped: ${existing} is already on the FM-1. Nothing was overwritten. Back up or remove that pack yourself, then download /firmware/classic-breaks.chpk and import it from the Hub.`);
         return;
       }
       if (status.proto < 2) {
