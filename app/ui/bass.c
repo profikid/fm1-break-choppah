@@ -3,6 +3,7 @@
 static bass_engine_t bass_ui_engine;
 static bass_params_t bass_ui_params;
 static uint16_t bass_ui_held;
+static uint8_t bass_ui_order[16], bass_ui_order_count;
 static uint8_t bass_ui_more;
 
 static const char *const BASS_ENGINE_NAME[BASS_ENGINE_COUNT] = {
@@ -20,6 +21,10 @@ static const char *const BASS_PARAM_NAME[BASS_PARAMETER_COUNT] = {
 };
 static const uint8_t BASS_KEY_NOTE[16] = {
     36, 38, 40, 41, 43, 45, 47, 48, 50, 52, 53, 55, 57, 59, 60, 62
+};
+static const char *const BASS_NOTE_NAME[16] = {
+    "C2", "D2", "E2", "F2", "G2", "A2", "B2", "C3",
+    "D3", "E3", "F3", "G3", "A3", "B3", "C4", "D4"
 };
 static const char *bass_ui_param_name(uint8_t index)
 {
@@ -86,6 +91,7 @@ static void bass_ui_init(void)
 {
     bass_ui_engine = BASS_ENGINE_SUB;
     bass_ui_held = 0u;
+    bass_ui_order_count = 0u;
     bass_ui_more = 0u;
     bass_ui_defaults(bass_ui_engine);
     bass_ui_send();
@@ -101,26 +107,36 @@ static void bass_ui_release_all(void)
 {
     if (bass_ui_held) {
         bass_ui_held = 0u;
+        bass_ui_order_count = 0u;
         bass_command_note(0u, 0u);
     }
 }
 static void bass_ui_key(uint32_t key, int down)
 {
     uint16_t bit;
-    uint32_t i;
+    uint32_t i, j;
     if (key >= 16u) return;
     bit = (uint16_t)(1u << key);
     if (down) {
+        if (bass_ui_held & bit) return;
         bass_ui_held |= bit;
+        if (bass_ui_order_count < 16u) bass_ui_order[bass_ui_order_count++] = (uint8_t)key;
         bass_command_note(BASS_KEY_NOTE[key], 110u);
+        app_say("BASS NOTE", BASS_NOTE_NAME[key]);
     } else if (bass_ui_held & bit) {
         bass_ui_held &= (uint16_t)~bit;
-        if (bass_ui_held) {
-            for (i = 16u; i-- > 0u;)
-                if (bass_ui_held & (1u << i)) {
-                    bass_command_note(BASS_KEY_NOTE[i], 110u);
-                    break;
-                }
+        for (i = 0; i < bass_ui_order_count; i++) {
+            if (bass_ui_order[i] == key) {
+                for (j = i + 1u; j < bass_ui_order_count; j++)
+                    bass_ui_order[j - 1u] = bass_ui_order[j];
+                bass_ui_order_count--;
+                break;
+            }
+        }
+        if (bass_ui_order_count) {
+            uint8_t last = bass_ui_order[bass_ui_order_count - 1u];
+            bass_command_note(BASS_KEY_NOTE[last], 110u);
+            app_say("BASS NOTE", BASS_NOTE_NAME[last]);
         } else
             bass_command_note(0u, 0u);
     }
