@@ -1,4 +1,4 @@
-# CHOPPAH — EDIT becomes the SESSION editor (MATHCORE out)
+# CHOPPAH — SEQ SESSION editor (MATHCORE out)
 
 **Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system). **FM-1 controls:** [FM-1 design-system extension](CHOPPAH_DESIGN_SYSTEM.md). This spec follows both.
 
@@ -13,7 +13,7 @@
 ## 1. What changes
 
 - **MATHCORE is removed completely**: firmware, site, pack format, hub and its MCP (§9).
-- **EDIT becomes one editor for everything recorded:** a single view with every lane of the session stacked
+- **SEQ is one editor for everything recorded:** a single view with every lane of the session stacked
   (HITS, PADS, LAYER, MOVES), which you **zoom into** level by level (SESSION → PATTERN → BAR → EVENT) down to one hit,
   and edit there. Record, overdub and punch in from the same page.
 - **MIDI in records, MIDI out plays back:** a session can be played in from a DAW or controller, and a session playing
