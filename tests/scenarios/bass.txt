@@ -11,10 +11,10 @@ shot bass_808.png
 turn K2 4 10
 turn K3 2 10
 wait 120
-press SEL
+turn ALGO 1 10
 wait 100
 shot bass_808_more.png
-release SEL
+turn ALGO -1 10
 key w0 down
 wait 180
 key w0 up
