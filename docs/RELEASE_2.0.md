@@ -57,7 +57,13 @@ The public 1.6 baseline centred on custom break packs: up to 16 user breaks acro
 - USB snapshot backup/restore supports device recovery workflows.
 - Pack compatibility must be verified against the exact release firmware and Hub build; do not imply every optional chunk is supported by every older firmware.
 
-### F. Connectivity and external control
+### F. Optional bass instrument
+- EDIT provides one monophonic bass voice with SUB, 808, REESE, ACID, FM and FOLD engines.
+- White keys audition notes while EDIT is open; K1 selects the engine and K2-K4 provide contextual MAIN / MORE controls.
+- This is a standalone performance voice, not a bass sequencer, MIDI note instrument mode or synthesized drum lane.
+- Physical FM-1 CPU, RAM and audio validation remain release gates.
+
+### G. Connectivity and external control
 - MIDI clock and MIDI control remain part of the performance workflow.
 - USB and Bluetooth MIDI routing must be tested on real hardware.
 - Two-device LINK/session capabilities are a candidate 2.0 story only after the current implementation, pairing flow and physical two-device behaviour are verified.
