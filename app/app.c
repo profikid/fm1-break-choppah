@@ -14,9 +14,50 @@
 #include "choppah/engine/brk_math.h"
 #include "choppah/engine/brk_context.h"
 #include "choppah/engine/brk_fx.h"
+#include "choppah/synth/bass.h"
 
 static brk_engine_context_t *ch_engine;
 static brk_fx_context_t *ch_fx;
+static bass_context_t *ch_bass;
+static union { uint64_t align; uint8_t bytes[256]; } ch_bass_storage __attribute__((aligned(8)));
+typedef struct { uint8_t type, engine, note, velocity; bass_params_t params; } bass_command_t;
+#define BASS_COMMAND_CAP 8u
+static bass_command_t bass_commands[BASS_COMMAND_CAP];
+static volatile uint8_t bass_command_write, bass_command_read;
+enum { BASS_CMD_CONFIG = 1, BASS_CMD_NOTE_ON, BASS_CMD_NOTE_OFF };
+static void bass_ui_init(void);
+static void bass_command_config(bass_engine_t engine, const bass_params_t *params)
+{
+    uint8_t next = (uint8_t)((bass_command_write + 1u) & (BASS_COMMAND_CAP - 1u));
+    bass_command_t *cmd;
+    if (next == bass_command_read) return;
+    cmd = &bass_commands[bass_command_write];
+    cmd->type = BASS_CMD_CONFIG; cmd->engine = (uint8_t)engine; cmd->params = *params;
+    __sync_synchronize(); bass_command_write = next;
+}
+static void bass_command_note(uint8_t note, uint8_t velocity)
+{
+    uint8_t next = (uint8_t)((bass_command_write + 1u) & (BASS_COMMAND_CAP - 1u));
+    bass_command_t *cmd;
+    if (next == bass_command_read) return;
+    cmd = &bass_commands[bass_command_write];
+    cmd->type = velocity ? BASS_CMD_NOTE_ON : BASS_CMD_NOTE_OFF;
+    cmd->note = note; cmd->velocity = velocity;
+    __sync_synchronize(); bass_command_write = next;
+}
+static void bass_commands_apply(void)
+{
+    while (bass_command_read != bass_command_write) {
+        bass_command_t cmd;
+        __sync_synchronize(); cmd = bass_commands[bass_command_read];
+        bass_command_read = (uint8_t)((bass_command_read + 1u) & (BASS_COMMAND_CAP - 1u));
+        if (cmd.type == BASS_CMD_CONFIG) {
+            bass_set_engine(ch_bass, (bass_engine_t)cmd.engine);
+            bass_set_params(ch_bass, &cmd.params);
+        } else if (cmd.type == BASS_CMD_NOTE_ON) bass_note_on(ch_bass, cmd.note, cmd.velocity);
+        else if (cmd.type == BASS_CMD_NOTE_OFF) bass_note_off(ch_bass);
+    }
+}
 #include "choppah/engine/brk_split.h"
 #if defined(__has_include)
 #if __has_include("bank_data.h")
@@ -2372,16 +2413,19 @@ void app_init(void)
     if (brk_engine_context_size() > sizeof ch_engine_storage.bytes ||
         brk_engine_context_alignment() > sizeof ch_engine_storage.align ||
         brk_fx_context_size() > sizeof ch_fx_storage.bytes ||
-        brk_fx_context_alignment() > sizeof ch_fx_storage.align) {
+        brk_fx_context_alignment() > sizeof ch_fx_storage.align ||
+        bass_context_size() > sizeof ch_bass_storage.bytes || bass_context_alignment() > sizeof ch_bass_storage.align) {
         muted = 1u;
         return;                         /* SDK state grew beyond the statically reserved firmware budget */
     }
     ch_engine = brk_engine_context_init(ch_engine_storage.bytes, sizeof ch_engine_storage.bytes);
     ch_fx = brk_fx_context_init(ch_fx_storage.bytes, sizeof ch_fx_storage.bytes);
-    if (!ch_engine || !ch_fx) {
+    ch_bass = bass_context_init(ch_bass_storage.bytes, sizeof ch_bass_storage.bytes);
+    if (!ch_engine || !ch_fx || !ch_bass) {
         muted = 1u;
         return;
     }
+    bass_ui_init();
     brk_fx_delay_buffer_ctx(ch_fx, dub_line, CH_DUB_LEN);
     brk_fx_pad_buffer_ctx(ch_fx, pfx_mem);
     breaks_count();                      /* the pack, the bank's (breaks/breaks.txt) */
@@ -2873,7 +2917,7 @@ static float meter(const float *x, uint32_t n, float last)
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    static float mono[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK];
+    static float mono[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK], bass_mono[APP_BLOCK];
 
     if (!ch_engine || !ch_fx) {
         memset(lr, 0, (size_t)n * 2u * sizeof(*lr));
@@ -2903,6 +2947,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         brk_overlay_out_ctx(ch_engine, ovl);            /* the pack's loops, beside the break */
         brk_shots_out_ctx(ch_engine, rt_shots);         /* (ROUTE: the shots on a bus of their own) */
         brk_engine_context_render(ch_engine, mono, m);
+        bass_commands_apply();
+        bass_render(ch_bass, bass_mono, m);
+        for (i = 0; i < m; i++) mono[i] += bass_mono[i];
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */
             static float lvl = 1.0f;
             float want = (float)set.brk_level * (gm_duck ? 0.0015f : 0.01f);   /* (CHOPPERS: a slice nobody caught) */
@@ -3027,6 +3074,7 @@ static int layer_quiet_before_flash(uint8_t *resume)
 }
 
 #include "ui/common.c"
+#include "ui/bass.c"
 #include "ui/fx.c"
 #include "ui/pads.c"
 #include "ui/keys.c"
