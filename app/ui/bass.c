@@ -22,7 +22,7 @@ static const char *const BASS_PARAM_NAME[BASS_PARAMETER_COUNT] = {
 static const uint8_t BASS_KEY_NOTE[16] = {
     36, 38, 40, 41, 43, 45, 47, 48, 50, 52, 53, 55, 57, 59, 60, 62
 };
-static const char *const BASS_NOTE_NAME[16] = {
+static const char BASS_NOTE_NAME[16][3] = {
     "C2", "D2", "E2", "F2", "G2", "A2", "B2", "C3",
     "D3", "E3", "F3", "G3", "A3", "B3", "C4", "D4"
 };
