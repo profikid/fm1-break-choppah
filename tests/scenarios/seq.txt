@@ -1,7 +1,5 @@
-# CHOPPAH: the patterns from SEQ, the session editor (on SEQ since 16 Dec 2026; SEQ's own page, its HITS and its KICK,
-# SNARE and HAT lanes, is gone). Slices put in with the white keys, QUANT, PRESETS the next pattern (playing: when the one
-# playing ends), SEL + REC off SEQ clears the pattern, SAVE keeps it; EDIT has nothing on it; MIDI's drum notes still
-# play the Slice Map's slices.
+# CHOPPAH: the patterns from SEQ, the session editor. EDIT is a separate bass-sound editor; opening
+# it must not replace or reset the current SEQ session. MIDI's drum notes still play the Slice Map's slices.
 #   app/build/host/choppah_host tests/scenarios/seq.txt app/build/scenarios
 wait 2600
 tap SEQ
