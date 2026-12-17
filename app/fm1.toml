@@ -68,7 +68,7 @@ credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hü
 # firmware.json (for the firmware hubs: the Firmware Hub, RemoteFM1, M-Flasher)
 author = "Laurens Profittlich"
 description = "CHOPPAH is a break-first performance instrument for the M-VAVE FM-1. Chop and perform recorded breaks with slices, pads, a live generator, a six-slot FX chain, source routing and packs. EDIT adds an optional monophonic bass instrument with six original engines: SUB, 808, REESE, ACID, FM and FOLD. The SEQ session editor remains sample-based; the bass voice is played directly from EDIT."
-tags = ["drum-machine", "sampler", "bass-synth"]
+tags = ["drum-machine", "sampler", "synth"]
 install = "https://choppah.app/install/"
 site = "https://choppah.app/"
 screenshot = "docs/img/fmhub-choppah.png"
