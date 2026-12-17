@@ -781,7 +781,7 @@ They follow the tempo playing (stopped, they keep time by themselves). SAVE keep
 - **White keys** audition diatonic notes C2–D4. A new key retriggers the single voice; releasing it returns to the most recently held key, or sends note-off when none remain. Black keys keep their normal pad behavior.
 - The bass voice is mixed dry into the master output after the break FX chain. It is independent of the break level and does not pass through the break FX sends. MIDI note input remains unchanged: MIDI notes 48–63 still trigger slices, not bass notes.
 
-Engine and parameter changes currently reset to defaults on reboot; bass patch persistence is not part of this first integration.
+Switching engines loads that engine's default controls; per-engine recall is not implemented yet. Bass engine and parameter values are not saved, so they reset on reboot.
 
 See the [six-engine bass design](../../docs/PRD_BASS.md) for the SDK boundary, controls and hardware validation gates.
 
