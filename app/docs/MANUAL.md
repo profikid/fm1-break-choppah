@@ -137,7 +137,7 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 | EDIT | Six mono bass engines: K1 selects SUB, 808, REESE, ACID, FM or FOLD; K2-K4 are contextual; ALGORITHM switches MAIN / MORE; white keys audition notes |
 | MIDI notes | Notes 48–63 (C3–D#4) still play slices 1–16, including while EDIT is open; bass audition is currently from the FM-1's panel white keys only; 64–74 (E4–D5) press black keys 1–11 (on HOME the performance pads, on ARP the effect pads; SEL + the note holds an ARP pad); 24–35 (C1–B1) pick the break; 36 a kick slice, 38 a snare, 42 / 44 / 46 a hat, 37 / 39 a perc one (the Slice Map's, §8). Any channel, or the one set on GLOBAL's CHANNEL part: the whole map is in §7, [MIDI map](#midi-map) |
 | SELECT | The page's menu; on HOME its parts and their items (above). |
-| ALGORITHM | The next or previous break: its name shows at once (amber in the header) and, while playing, it comes in at the next bar; stopped, at once. AMEN (The Winstons), DRUMMER (James Brown, Funky Drummer), THINK (Lyn Collins), COLD SWEAT (James Brown), APACHE (Incredible Bongo Band): 2 bars each (AMEN: the record's bars 3 and 4, the crash in the second), played at the tempo you set. Breaks of your own, when there are some, come first ([Your own breaks](#your-own-break)) |
+| ALGORITHM | On performance pages: next or previous break. On SEQ: timeline zoom. On EDIT: MAIN / MORE bass controls. While SCRATCH is held outside SEQ and EDIT: jog the record. The break bank is AMEN (The Winstons), DRUMMER (James Brown, Funky Drummer), THINK (Lyn Collins), COLD SWEAT (James Brown), APACHE (Incredible Bongo Band): 2 bars each; your own breaks come first ([Your own breaks](#your-own-break)) |
 | MASTER | Volume |
 
 ### Your own breaks
