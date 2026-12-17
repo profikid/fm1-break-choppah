@@ -67,6 +67,9 @@ jobs:
       - name: Engine tests
         run: ./build.sh test
 
+      - name: Classic Breaks bonus bank
+        run: python3 tools/prep_breaks.py --list breaks/classic_bonus.txt --break-slices 16 --transients --verify --dry-run
+
       - name: Layer host acceptance
         run: ./build.sh --host && tests/pitch.sh && tests/layer.sh && tests/layer_controls.sh && tests/layer_seq.sh && tests/seq_layer.sh && tests/theme_preview.sh && tests/pack_tab.sh && tests/midi_cc.sh && sh tests/midi_clock.sh && tests/home.sh && tests/snapshot.sh && tests/recorder.sh && sh tests/stretch.sh && tests/edit.sh && app/build/host/choppah_host tests/scenarios/bass.txt app/build/scenarios && tests/pack_sound.sh && app/build/host/choppah_host tests/scenarios/bars.txt app/build/scenarios && app/build/host/choppah_host tests/scenarios/usb_link.txt app/build/scenarios
 
