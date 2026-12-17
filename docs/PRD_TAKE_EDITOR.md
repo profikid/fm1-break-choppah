@@ -303,14 +303,14 @@ Flash and RAM come back (the release notes say how much); the editor is paid for
 | PS-01 | A pack may hold **sessions**: recorded takes with their edits (the recorder's image: table and events, PAT2 / `RECS`), as a `SESS` chunk | P0 |
 | PS-02 | The hub's pack builder takes a session **from the FM-1** (GETREC over USB), from a `.mid` file (converted to hits / pads / layer notes) or from another pack | P0 |
 | PS-03 | Installing a pack with sessions: the installer asks whether they replace the FM-1's own recordings (default: keep yours; a snapshot keeps both ways safe) | P0 |
-| PS-04 | The hub shows and edits a pack's sessions in the **same single view as EDIT** (the hub's editors look like the FM-1's screens): zoom, lanes, nudge, delete, quantise | P1 |
+| PS-04 | The hub shows and edits a pack's sessions in the **same single view as SEQ** (the hub's editors look like the FM-1's screens): zoom, lanes, nudge, delete, quantise | P1 |
 | PS-05 | MCP parity: `session_get`, `session_edit` (move / delete / add events, quant, bars, next), `session_from_midi`, `session_to_midi` | P1 |
 
 ### 10.2 The pack's MIDI arrangement in the editor
 
 | ID | Requirement | P |
 | --- | --- | --- |
-| PM-01 | A pack's MIDI arrangement (PRD_MIDI_PACKS) shows in EDIT as a fifth lane **MIDI** (notes as ticks per channel), playing with the session from the same transport | P1 |
+| PM-01 | A pack's MIDI arrangement (PRD_MIDI_PACKS) shows in SEQ as a fifth lane **MIDI** (notes as ticks per channel), playing with the session from the same transport | P1 |
 | PM-02 | On the device the MIDI lane can be muted (SEL + SELECT to it, K1 MUTE) and offset by bars; its notes are edited on the hub (PS-04) | P1 |
 | PM-03 | A session can be exported from the device or hub as the pack's MIDI arrangement (a session recorded on the FM-1 becomes the arrangement other gear plays) | P2 |
 
@@ -328,16 +328,16 @@ Flash and RAM come back (the release notes say how much); the editor is paid for
 
 1. Firmware: MATHCORE out (one PR), flash measured.
 2. Hub + MCP + pack format: MATHCORE out (one PR in choppah-hub), old packs checked to still install.
-3. Firmware: the EDIT session editor (§2–§4), SEQ's TAKE / HITS out.
+3. Firmware: the SEQ session editor (§2–§4), SEQ's TAKE / HITS out.
 4. Recording: overdub, punch, loop overdub, MIDI in sources, velocity (§5, §6.1).
 5. MIDI out of sessions and the LAYER channel (§6.2, §10.3).
 6. Packs with sessions and the MIDI lane; the hub's session editor and MCP tools (§10.1–10.2).
 
 ## 12. Firmware view update (9 Dec 2026)
 
-This section supersedes the stacked-lane layout and focus control in §§2–3. EDIT keeps its SESSION → PATTERN → BAR → EVENT zoom levels and three content views in fixed order: FX, SLICES and AUTOMATION. FX and AUTOMATION are event streams, not piano-roll parameter tracks.
+This section supersedes the stacked-lane layout and focus control in §§2–3. SEQ keeps its SESSION → PATTERN → BAR → EVENT zoom levels and three content views in fixed order: FX, SLICES and AUTOMATION. FX and AUTOMATION are event streams, not piano-roll parameter tracks.
 
-At SESSION, show the full **128-bar timeline** by default: 16 fixed pattern slots, each reserving eight session bars. A pattern configured for 1, 2 or 4 bars plays only that duration; the remainder of its eight-bar slot is blank. An empty pattern slot also reserves its position, so later patterns never slide. The overview contains SLICES, FX and AUTOMATION activity rows, omitting any track with no recorded events. FX and AUTOMATION each occupy one shared row; event color and compact labels identify the individual pad or parameter. SELECT walks absolute session bars 1–128 (REC remains immediately before bar 1); white keys are the view's sixteen parts (§2): the patterns at 128 bars, 4, 2 and 1 bars a key closer in. ALGORITHM zooms from 128 to 64, 32 and 16 bars; the 16-bar view is eight page-aligned windows. EDIT zooms into the selected content view. Draw a guide at every bar and a stronger boundary at each pattern slot; do not draw horizontal track gridlines or beat subdivisions in this overview.
+At SESSION, show the full **128-bar timeline** by default: 16 fixed pattern slots, each reserving eight session bars. A pattern configured for 1, 2 or 4 bars plays only that duration; the remainder of its eight-bar slot is blank. An empty pattern slot also reserves its position, so later patterns never slide. The overview contains SLICES, FX and AUTOMATION activity rows, omitting any track with no recorded events. FX and AUTOMATION each occupy one shared row; event color and compact labels identify the individual pad or parameter. SELECT walks absolute session bars 1–128 (REC remains immediately before bar 1); white keys are the view's sixteen parts (§2): the patterns at 128 bars, 4, 2 and 1 bars a key closer in. ALGORITHM zooms from 128 to 64, 32 and 16 bars; the 16-bar view is eight page-aligned windows. SEQ zooms into the selected content view. Draw a guide at every bar and a stronger boundary at each pattern slot; do not draw horizontal track gridlines or beat subdivisions in this overview.
 
 1. **FX** at the top. All effect-pad events share one time lane. Each event is a compact labeled block; overlapping/held events stack only as needed in temporary subrows. No permanent row is reserved for each effect or pad.
 2. **SLICES** in the middle. The time grid follows slice order from bottom to top. It shows Slice Map role labels (KICK, SNARE, HAT, PERC; compact initials when a slice has multiple roles), never slice numbers; an unassigned slice's label stays empty. Labels and row colors follow the active break's Slice Map and refresh when a recorded break change takes effect. In stopped views, slices without events in the visible window fold away so the remaining slice waveforms and event blocks can grow vertically. An empty view keeps all 16 slices available. The playhead moves across time during playback.
