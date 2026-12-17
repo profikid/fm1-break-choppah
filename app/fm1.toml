@@ -46,6 +46,7 @@ o2 = [
   "sdk/src/engine/brk_math.c",
   "sdk/src/engine/adpcm.c",
   "sdk/src/engine/brk_split.c",
+  "sdk/src/synth/bass.c",
 ] # all engine and utility translation units from the pinned CHOPPAH SDK
 o2_cflags = ["-Oz", "-DCHOPPAH_NO_LEGACY_DEFAULT_CONTEXT=1"]            # minimize DSP code size; the app image was 200 B over the FM-1 slot
 unity_opt = "z"                # the platform, app and UI at -Oz: smaller
