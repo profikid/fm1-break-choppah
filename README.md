@@ -4,7 +4,7 @@
 
 CHOPPAH turns the M-VAVE FM-1 into a hands-on, sample-first breakbeat performance instrument. Chop and loop slices, rearrange breaks live, layer sample loops and one-shots, build patterns, record performances, and shape the sound with a deep effects chain and flexible source routing.
 
-**The sample is the instrument.** CHOPPAH is built around recorded audio and live sample manipulation—not a synthesizer or a general-purpose groovebox.
+**The break is the instrument's centre.** CHOPPAH is built around recorded audio and live sample manipulation, with an optional six-engine mono bass instrument on EDIT—not a general-purpose groovebox.
 
 ## CHOPPAH 2.0 and beyond
 
@@ -18,7 +18,7 @@ The 2.0 direction brings together:
 - **Sound shaping** — a six-slot master effects chain, per-slice and pad effects, mixing and source routing.
 - **Packs and connectivity** — portable sound setups, snapshots, USB and Bluetooth MIDI workflows.
 
-The project will keep evolving beyond 2.0, but its identity stays the same: break-first, sample-only, playable on the FM-1, and designed for hands-on performance.
+The project will keep evolving beyond 2.0, but its identity stays break-first and sample-led: perform breaks and layered samples, or switch to EDIT for the optional SUB, 808, REESE, ACID, FM and FOLD bass engines.
 
 **2.0 status:** in development. The current main branch is not a released 2.0 build or a hardware-validated release candidate. Physical-device acceptance remains a release gate. See the [2.0 release plan](docs/RELEASE_2.0.md).
 
