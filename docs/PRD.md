@@ -665,7 +665,7 @@ A release candidate must demonstrate a sample-only performance:
 9. Save, reboot and recall the pattern.
 10. Record the master output over USB audio.
 
-**Pass condition:** every audible event comes from sample playback; all lanes remain synchronised to the master clock; no synthesized drum or synth voice is required.
+**Pass condition:** during sample-performance and sequencer operation, every scheduled event comes from sample playback; all lanes remain synchronised to the master clock. The separate EDIT bass voice is not a sequenced lane.
 
 ---
 
