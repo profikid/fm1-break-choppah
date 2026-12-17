@@ -22,7 +22,7 @@ Each engine also has a contextual MORE bank for sustain, release and its remaini
 - EDIT opens the bass editor. Press EDIT again to return to PERFORM.
 - K1 selects the engine.
 - K2-K4 edit the selected engine's MAIN controls.
-- Hold SEL while turning K2-K4 to edit its MORE controls.
+- Turn ALGORITHM to switch between MAIN and MORE control banks.
 - The sixteen white keys audition notes across two octaves. Releasing the last held key sends note-off.
 - The session editor remains on SEQ. Opening EDIT does not change the selected pattern or edit position.
 - The bass voice is monophonic; pressing another key retriggers the voice. If multiple keys are held, releasing the newest key returns to the most recently remaining key.
