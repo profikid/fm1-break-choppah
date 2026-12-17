@@ -2919,7 +2919,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     static float mono[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK], bass_mono[APP_BLOCK];
 
-    if (!ch_engine || !ch_fx) {
+    if (!ch_engine || !ch_fx || !ch_bass) {
         memset(lr, 0, (size_t)n * 2u * sizeof(*lr));
         return;
     }
@@ -2947,9 +2947,6 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         brk_overlay_out_ctx(ch_engine, ovl);            /* the pack's loops, beside the break */
         brk_shots_out_ctx(ch_engine, rt_shots);         /* (ROUTE: the shots on a bus of their own) */
         brk_engine_context_render(ch_engine, mono, m);
-        bass_commands_apply();
-        bass_render(ch_bass, bass_mono, m);
-        for (i = 0; i < m; i++) mono[i] += bass_mono[i];
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */
             static float lvl = 1.0f;
             float want = (float)set.brk_level * (gm_duck ? 0.0015f : 0.01f);   /* (CHOPPERS: a slice nobody caught) */
@@ -3003,6 +3000,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * route_push sets where); a pad's LAYER is the loops and the shots */
         /* The SDK consumes each input sample before writing its left output: mono doubles as that output (1 KB saved). */
         brk_fx_process_ctx(ch_fx, mono, 0, echo, verb, 0, mono, r, m, st.pads);
+        bass_commands_apply();
+        bass_render(ch_bass, bass_mono, m);
+        for (i = 0; i < m; i++) { mono[i] += bass_mono[i]; r[i] += bass_mono[i]; }
         if (nclick || click_env > 1e-3f) {   /* the metronome's click: dry, over everything, both sides */
             uint32_t j = 0u;
             for (i = 0; i < m; i++) {
