@@ -19,7 +19,7 @@ CHOPPAH 2.0 is a major evolution of the 1.6 instrument, not a routine patch. The
 **One-sentence description:**  
 A sample-first performance instrument for the M-VAVE FM-1: chop breaks, build evolving patterns, layer loops and one-shots, shape the sound through a six-slot effects chain, and take performances further with packs, recording and MIDI.
 
-Do not position 2.0 as a new product or a synth/groovebox. Its identity remains break-first and sample-only.
+Do not position 2.0 as a new synth/groovebox. Its identity remains break-first and sample-led; EDIT includes an optional six-engine mono bass sound editor, not a synth sequencer.
 
 ## 2. What changed since 1.6
 
@@ -68,7 +68,7 @@ The public 1.6 baseline centred on custom break packs: up to 16 user breaks acro
 The following were removed or are not part of the current product definition:
 - **MATHCORE scenes, lanes, chains, macros and groove-event workflow.** The former PRDs are archived for historical reference only.
 - **Dedicated built-in / pack FILL catalogue and fill-assisted break switching.** Removed on 6 December 2026. A generator parameter or an individual CUT shot is not the removed fill system.
-- **Synthesized drum, bass or lead voices; a synth sequencer; generic note-instrument mode.** CHOPPAH remains sample-only.
+- **Synthesized drum or lead voices; a synth sequencer; generic multi-voice note-instrument mode.** The optional mono bass voice on EDIT is the sole synthesis exception.
 - **Audio input recording.** The FM-1 has no audio input; recording means capturing performance events/takes, not sampling an external input.
 - **Wi-Fi / Ableton Link.**
 - Any feature described only in a future-facing PRD or roadmap, unless its release-SHA implementation and tests are confirmed.
