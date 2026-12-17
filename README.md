@@ -50,6 +50,7 @@ git clone --recursive https://github.com/profikid/fm1-break-choppah.git
 Useful project documents:
 
 - [Product requirements](docs/PRD.md)
+- [EDIT six-engine bass instrument](docs/PRD_BASS.md)
 - [2.0 release plan and release gates](docs/RELEASE_2.0.md)
 - [Implementation status](docs/STATUS.md)
 - [Firmware release checklist](docs/FIRMWARE_RELEASE_TODOS.md)
