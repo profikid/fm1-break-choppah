@@ -9,6 +9,12 @@
  * on ALGORITHM. Every sound is the break's: the drum lanes play its slices (the Slice Map);
  * nothing is synthesised (a build with no bank is silent). */
 #include <stddef.h>
+#ifdef PLAT_HOST
+#define BASS_QUEUE_BARRIER() __atomic_thread_fence(__ATOMIC_SEQ_CST)
+#else
+#include "fm1_flash.h" /* BSP fl_csync(): memory-order barrier for the SPSC queue */
+#define BASS_QUEUE_BARRIER() fl_csync()
+#endif
 #include "choppah/engine/adpcm.h"
 #include "brk_bank.h"
 #include "choppah/engine/brk_math.h"
@@ -24,9 +30,6 @@ typedef struct { uint8_t type, engine, note, velocity; bass_params_t params; } b
 #define BASS_COMMAND_CAP 4u
 static bass_command_t bass_commands[BASS_COMMAND_CAP];
 static volatile uint8_t bass_command_write, bass_command_read;
-/* PI32V2 is single-core; a compiler barrier orders the SPSC slot before its
- * volatile index without requiring an unavailable atomic runtime helper. */
-#define BASS_QUEUE_BARRIER() __asm__ __volatile__("" ::: "memory")
 enum { BASS_CMD_CONFIG = 1, BASS_CMD_NOTE_ON, BASS_CMD_NOTE_OFF };
 static void bass_ui_init(void);
 static void bass_command_config(bass_engine_t engine, const bass_params_t *params)
