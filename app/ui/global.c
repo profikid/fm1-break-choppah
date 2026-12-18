@@ -1131,9 +1131,16 @@ static void glo_system(int32_t y)
     int_text((int32_t)xruns, t);
     cv_text(229 - text_w(&FONT_T, t), y + 55, &FONT_T, t, xruns ? C_HI : C_WHITE);
 
-    cv_rect(6, y + 77, 228, 26, armed ? C_HI : C_BLOCK);
-    cv_text(14, y + 79, &FONT_T, armed ? "TURN K4 AGAIN" : "RESET ALL", armed ? C_BLACK : C_WHITE);
-    cv_text(14, y + 91, &FONT_XS, "EVERY SETTING AND PATTERN", armed ? C_BLACK : C_DIM);
+    /* USB audio capture is automatic: the computer receives CHOPPAH's stereo master output. */
+    cv_rect(6, y + 77, 228, 13, C_BLOCK);
+    cv_rect(6, y + 77, 2, 13, C_HI);
+    cv_text(13, y + 79, &FONT_XS, "USB AUDIO", C_GRAY);
+    cv_text(229 - text_w(&FONT_XS, "STEREO RECORDING"), y + 79, &FONT_XS, "STEREO RECORDING", C_HI);
+
+    cv_rect(6, y + 93, 228, 10, armed ? C_HI : C_BLOCK);
+    cv_text(14, y + 93, &FONT_XS, armed ? "TURN K4 AGAIN" : "RESET ALL", armed ? C_BLACK : C_WHITE);
+    cv_text(229 - text_w(&FONT_XS, "SETTINGS + PATTERNS"), y + 93, &FONT_XS, "SETTINGS + PATTERNS",
+            armed ? C_BLACK : C_DIM);
 }
 static void glo_view(const brk_status_t *st)
 {
