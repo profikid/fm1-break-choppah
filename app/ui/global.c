@@ -1131,9 +1131,19 @@ static void glo_system(int32_t y)
     int_text((int32_t)xruns, t);
     cv_text(229 - text_w(&FONT_T, t), y + 55, &FONT_T, t, xruns ? C_HI : C_WHITE);
 
-    cv_rect(6, y + 77, 228, 26, armed ? C_HI : C_BLOCK);
-    cv_text(14, y + 79, &FONT_T, armed ? "TURN K4 AGAIN" : "RESET ALL", armed ? C_BLACK : C_WHITE);
-    cv_text(14, y + 91, &FONT_XS, "EVERY SETTING AND PATTERN", armed ? C_BLACK : C_DIM);
+    /* USB audio is automatic: the computer sees CHOPPAH as a stereo recording input.
+     * Show when the host is actually consuming the stream; no redundant enable switch. */
+    cv_rect(6, y + 77, 228, 13, C_BLOCK);
+    cv_rect(6, y + 77, 2, 13, C_HI);
+    cv_text(13, y + 79, &FONT_XS, "USB AUDIO", C_GRAY);
+    cv_text(229 - text_w(&FONT_XS, plat_usb_audio_rec() ? "HOST RECORDING" : "WAITING FOR HOST"),
+            y + 79, &FONT_XS, plat_usb_audio_rec() ? "HOST RECORDING" : "WAITING FOR HOST",
+            plat_usb_audio_rec() ? C_HI : C_DIM);
+
+    cv_rect(6, y + 93, 228, 10, armed ? C_HI : C_BLOCK);
+    cv_text(14, y + 93, &FONT_XS, armed ? "TURN K4 AGAIN" : "RESET ALL", armed ? C_BLACK : C_WHITE);
+    cv_text(229 - text_w(&FONT_XS, "SETTINGS + PATTERNS"), y + 93, &FONT_XS, "SETTINGS + PATTERNS",
+            armed ? C_BLACK : C_DIM);
 }
 static void glo_view(const brk_status_t *st)
 {
