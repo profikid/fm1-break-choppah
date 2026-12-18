@@ -369,7 +369,7 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
     cv_begin(240, 28, C_BLACK);
     if (set.play_rsv[0]) {               /* compact live telemetry; sampled by the UI, never by the audio callback */
         uint32_t cpu = plat_cpu_pct(), xruns = plat_xruns(), shed = brk_fx_shed_ctx(ch_fx);
-        char load[32] = "CPU ", faults[40] = "XR ", v[16], bpm[16];
+        char load[32] = "AUD ", faults[40] = "XR ", v[16], bpm[16];
         int_text((int32_t)cpu, v); text_cat(load, v); text_cat(load, "%  PK ");
         int_text((int32_t)sys_cpu_peak, v); text_cat(load, v); text_cat(load, "%");
         int_text((int32_t)xruns, v); text_cat(faults, v); text_cat(faults, "  FX OVL ");
