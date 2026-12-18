@@ -1077,33 +1077,64 @@ static void pitch_range_text(char *t)
 }
 /* SYSTEM: version, device identity, the bars it has played (R-11: counting as you watch), global pitch range and RESET
  * ALL (lit while it waits for K4 again). */
+static uint8_t sys_cpu_peak;            /* audio-render peak since boot; separate from the hub's resettable sample */
+
 static void glo_system(int32_t y)
 {
     int armed = ui.reset_t && plat_ms() - ui.reset_t < 3000u;
+    int battery = plat_battery();
+    uint32_t cpu = plat_cpu_pct(), xruns = plat_xruns();
     char t[24];
-    version_text(t);
-    cv_text(6, y + 4, &FONT_T, "VERSION", C_GRAY);
-    cv_text(234 - text_w(&FONT_T, t), y + 4, &FONT_T, t, C_WHITE);
-    if (link_id() <= 0xFFFFu) {
-        link_hex(link_id(), t);
-        cv_text(6, y + 19, &FONT_T, "BLUETOOTH NAME", C_GRAY);
-        cv_text(234 - text_w(&FONT_T, t), y + 19, &FONT_T, t, C_WHITE);
-    }
-    cv_text(6, y + 34, &FONT_T, "BARS PLAYED", C_GRAY);
-    int_text((int32_t)bars.n, t);
-    cv_text(234 - text_w(&FONT_T, t), y + 34, &FONT_T, t, C_WHITE);
-    cv_text(6, y + 49, &FONT_T, "PITCH RANGE", C_GRAY);
-    pitch_range_text(t);
-    cv_text(234 - text_w(&FONT_T, t), y + 49, &FONT_T, t, C_WHITE);
-    cv_rect(6, y + 64, 228, 1, C_LINE);
-    if (armed)
-        cv_rect(6, y + 69, 228, 31, C_HI);
-    else
-        cv_frame(6, y + 69, 228, 31, C_LINE);
-    cv_text(14, y + 72, &FONT_T, armed ? "TURN K4 AGAIN" : "RESET ALL", armed ? C_BLACK : C_WHITE);
-    cv_text(14, y + 85, &FONT_T, "EVERY SETTING AND PATTERN", armed ? C_BLACK : C_DIM);
-}
+    int32_t x;
+    if (cpu > sys_cpu_peak)
+        sys_cpu_peak = (uint8_t)(cpu > 255u ? 255u : cpu);
 
+    version_text(t);
+    cv_text(6, y + 3, &FONT_T, "VERSION", C_GRAY);
+    cv_text(234 - text_w(&FONT_T, t), y + 3, &FONT_T, t, C_WHITE);
+
+    /* Three compact metric tiles: the battery API has four calibrated states, so mark its percentage as an estimate. */
+    for (x = 0; x < 3; x++) {
+        int32_t tx = 6 + x * 78;
+        cv_rect(tx, y + 16, 72, 31, C_BLOCK);
+        cv_rect(tx, y + 16, 72, 2, C_HI);
+    }
+    cv_text(11, y + 19, &FONT_XS, "BATTERY", C_GRAY);
+    if (battery == 4)
+        text_cpy(t, "USB", sizeof t);
+    else if (battery < 0)
+        text_cpy(t, "--", sizeof t);
+    else {
+        t[0] = '~';
+        int_text(battery == 0 ? 25 : battery == 1 ? 50 : battery == 2 ? 75 : 100, t + 1);
+        text_cat(t, "%");
+    }
+    cv_text(11, y + 29, &FONT_B, t, battery == 0 ? C_HI : C_WHITE);
+
+    cv_text(89, y + 19, &FONT_XS, "AUDIO LOAD", C_GRAY);
+    int_text((int32_t)cpu, t);
+    text_cat(t, "%");
+    cv_text(89, y + 29, &FONT_B, t, cpu >= 90u ? C_HI : C_WHITE);
+
+    cv_text(167, y + 19, &FONT_XS, "PEAK LOAD", C_GRAY);
+    int_text((int32_t)sys_cpu_peak, t);
+    text_cat(t, "%");
+    cv_text(167, y + 29, &FONT_B, t, sys_cpu_peak >= 90u ? C_HI : C_WHITE);
+
+    /* Persistent usage counters remain visible beneath the live meters. */
+    cv_rect(6, y + 52, 111, 20, C_BLOCK);
+    cv_text(11, y + 56, &FONT_XS, "BARS PLAYED", C_GRAY);
+    int_text((int32_t)bars.n, t);
+    cv_text(111 - text_w(&FONT_T, t), y + 55, &FONT_T, t, C_WHITE);
+    cv_rect(123, y + 52, 111, 20, C_BLOCK);
+    cv_text(128, y + 56, &FONT_XS, "XRUNS", C_GRAY);
+    int_text((int32_t)xruns, t);
+    cv_text(229 - text_w(&FONT_T, t), y + 55, &FONT_T, t, xruns ? C_HI : C_WHITE);
+
+    cv_rect(6, y + 77, 228, 26, armed ? C_HI : C_BLOCK);
+    cv_text(14, y + 79, &FONT_T, armed ? "TURN K4 AGAIN" : "RESET ALL", armed ? C_BLACK : C_WHITE);
+    cv_text(14, y + 91, &FONT_XS, "EVERY SETTING AND PATTERN", armed ? C_BLACK : C_DIM);
+}
 static void glo_view(const brk_status_t *st)
 {
     uint32_t s, open = g_sec(ui.gpage);

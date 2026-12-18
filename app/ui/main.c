@@ -2590,6 +2590,8 @@ void app_frame(void)
         uint32_t c = plat_cpu_pct();
         if (c > cpu_peak)
             cpu_peak = (uint8_t)(c > 255u ? 255u : c);
+        if (c > sys_cpu_peak)
+            sys_cpu_peak = (uint8_t)(c > 255u ? 255u : c);
     }
     brk_status_t st;
     const brk_break_t *b;
