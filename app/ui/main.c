@@ -298,7 +298,7 @@ static void reset_all(void)
     set_dirty = 0u;
     app_say("ALL CLEARED", "");
     ui.lobo_t = plat_ms() | 1u;          /* the lobotomy screen (app_frame) */
-    draw_lobotomy();
+    draw_lobotomy(0u);
 }
 
 /* backup and restore over USB (app.h APP_BACKUP_OBJS; fm1-base device/backup.c; the hub's snapshots, PRD_PACKS §10.12):
