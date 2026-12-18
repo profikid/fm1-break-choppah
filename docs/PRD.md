@@ -6,8 +6,8 @@ Status: revised product direction · Repository: `profikid/fm1-break-choppah`
 **FM-1 control and display extension:** [FM-1 design-system extension](CHOPPAH_DESIGN_SYSTEM.md)
 
 **Removed 6 Dec 2026:** MATHCORE (scenes, lanes, chain, macros, groove events; [archived](archive/PRD_MATHCORE.md)):
-Laurens's call, from the firmware, the site, the pack format and the hub. Its Slice Map stays. EDIT becomes the
-session editor: [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md).
+Laurens's call, from the firmware, the site, the pack format and the hub. Its Slice Map stays. SEQ is the
+session editor: [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md). EDIT is the separate six-engine bass sound editor: [PRD_BASS.md](PRD_BASS.md).
 
 **Implemented feature specification:** [The Layer — overlay loops and one-shots on ARP](PRD_LAYER.md) · v0.1 · 26 Nov 2026. Firmware implementation state and remaining device checks are tracked in [STATUS.md](STATUS.md); the feature PRD is not a roadmap-only proposal.
 
@@ -17,17 +17,17 @@ session editor: [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md).
 
 ## 1. Product definition
 
-CHOPPAH is a **sample-only break manipulation instrument** for the M-VAVE FM-1. Load a recorded break, slice it, trigger and rearrange its slices, layer sample events, and perform rhythmic transformations live.
+CHOPPAH is a **break-first performance instrument** for the M-VAVE FM-1. Load a recorded break, slice it, trigger and rearrange its slices, layer sample events, and perform rhythmic transformations live. EDIT also provides a separate, optional monophonic bass instrument with six compact synthesis engines.
 
-The instrument is about turning recorded drum breaks into new performances: jungle, drum & bass, breakcore, jazz-derived syncopation, rhythmic variation and live sample manipulation.
+The instrument is about turning recorded drum breaks into new performances: jungle, drum & bass, breakcore, jazz-derived syncopation, rhythmic variation and live sample manipulation. The bass page adds playable low-end sound design without turning the sample sequencer into a synth sequencer.
 
-**The sample is the instrument. The sequencer schedules sample playback events.**
+**The sample remains the instrument's centre. The sequencer schedules sample playback events; the bass voice is played directly from EDIT.**
 
-This is not a general groovebox. It does not synthesize drums, basses, leads or other voices.
+This is not a general groovebox. It does not synthesize drums, leads or general-purpose multi-voice arrangements. The only built-in synthesized instrument is the single-voice bass editor.
 
 ### 1.1 Product principles
 
-1. **Sample-only sound generation.** Every pitched or percussive sound is derived from loaded or built-in audio samples.
+1. **Sample-first sound generation.** Breaks, loops and one-shots remain sample-derived; the optional mono bass voice is isolated to EDIT and has no sequencer lane.
 2. **Break-first workflow.** The main interaction is selecting a break, slicing it, triggering slices and mangling playback.
 3. **Rhythmic freedom.** Independent sample lanes can use different lengths, subdivisions, phase offsets and cycle lengths while sharing one stable master clock.
 4. **Playable live.** The panel must support immediate triggering and performance gestures without menu diving.
@@ -37,7 +37,7 @@ This is not a general groovebox. It does not synthesize drums, basses, leads or 
 ### 1.2 Explicit non-goals
 
 - No synthesizer sequencer or note/pitch sequencer.
-- No synthesized kick, snare, hi-hat, percussion, bass, synth or soundboard voices.
+- No synthesized kick, snare, hi-hat, percussion, lead or soundboard voices. The optional bass voice is the sole synthesized instrument.
 - No X0X-style drum machine lanes.
 - No oscillator, FM, subtractive, wavetable or physical-modelling engines.
 - No generic MIDI note instrument mode.
@@ -96,14 +96,14 @@ The following are the current project constraints and must be revalidated agains
 
 ### 4.1 Controls
 
-| Control | Sample-only role |
+| Control | Role |
 | --- | --- |
 | White keys 1–16 | Trigger slices; in pattern edit, select/toggle sample events |
 | Black keys 1–11 | Momentary or latched sample-performance actions / FX |
 | PLAY | Start / stop transport |
 | REC | Record sample-trigger gestures into the event loop; overdub |
-| SEQ | The session editor: every pattern's slices, FX pads, the pack's one-shots and loops, automation ([PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md)); EDIT's until 16 Dec 2026 |
-| EDIT | Nothing for now (16 Dec 2026); the press says so |
+| SEQ | The session editor: every pattern's slices, FX pads, the pack's one-shots and loops, automation ([PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md)) |
+| EDIT | Bass sound editor: SUB, 808, REESE, ACID, FM and FOLD; white keys audition notes, K1 selects the engine, K2-K4 are contextual and ALGORITHM switches MAIN / MORE ([PRD_BASS.md](PRD_BASS.md)) |
 | ARP | Performance FX / sample manipulation pad page; not a synth arpeggiator. Proposed: also plays the pack's layer, loops on black keys 1–4 and one-shots on the white keys ([PRD_LAYER.md](PRD_LAYER.md)) |
 | FX | Sample bus effect chain |
 | ENV | Slice amplitude envelope / gate / transient shaping; no synthesized envelopes |
@@ -118,7 +118,7 @@ The following are the current project constraints and must be revalidated agains
 | K1–K4 | Contextual sample, rhythm and FX parameters |
 | MASTER | Master output level |
 
-No control or page may expose a synthesized drum voice, oscillator, synth note lane or synthesized instrument preset.
+No control or page may expose a synthesized drum voice, synth note lane or bass sequencer. The six-engine mono bass voice is available only on EDIT.
 
 ### 4.2 Performance screen
 
@@ -130,7 +130,7 @@ HOME is the live instrument view:
 - A compact visualisation of active sample lanes and their cycle positions.
 - Black-key performance pad states.
 - K1–K4 labels and values for the current performance macro set.
-- White-key LEDs indicate slice triggers / current playback; they must not imply synthesized drum steps.
+- White-key LEDs indicate slice triggers / current playback on performance pages and note audition on EDIT; they must not imply synthesized drum steps.
 
 **HOME's parts as an accordion (added 6 Dec 2026):**
 
@@ -142,7 +142,7 @@ HOME is the live instrument view:
 | H-010 | **DUB's held view fills every page**: while the DUB pad is held, its animation takes the full content area, 44–191, on every page, including over and replacing the waveform where a page shows one; releasing DUB restores that waveform. Other pad views keep H-006's layout | P1 | see `docs/STATUS.md` |
 | H-005 | **A held key's view comes first** (6 Dec 2026): while a white key's loop view (or a pad's) is up nothing else draws over it (a split's halves no longer repaint through it); with no waveform on the screen (a split on HOME, ARP, FX, the mixer, TAP) the key's view takes the whole area, 44–191, its waveform taller | P1 | see `docs/STATUS.md` |
 | H-002 | **SELECT walks HOME's menu and submenus**: PERFORM, SPLIT (MAIN, B: B's own settings, as SEL + K1–K4), GENERATOR, and LOOP only for a pack break, stopping at the ends; HOME again opens the next available part. If a break change leaves LOOP without a pack break, return to PERFORM | P1 | see `docs/STATUS.md` |
-| H-007 | **SELECT is the page menu; ALGORITHM selects the break globally except EDIT**: the break changes at the next bar while playing, immediately while stopped; EDIT uses ALGORITHM to zoom the session timeline through SUPERZOOM, then SELECT to select the next event in the focused track and center the view on it. The selected event exposes its contextual edit controls. While the SCRATCH effect pad is held outside EDIT, ALGORITHM remains the record jog. Tempo is set on TAP; its live numeric value stays at the shared header's top right when visible, labeled BPM or EXT for an outside clock | P1 | see `docs/STATUS.md` |
+| H-007 | **SELECT is the page menu; ALGORITHM changes the break on performance pages**: SEQ uses ALGORITHM for session-timeline zoom; EDIT uses it to switch the bass MAIN / MORE bank. While SCRATCH is held outside SEQ and EDIT, ALGORITHM is the record jog. Tempo is set on TAP; its live numeric value stays at the shared header's top right when visible, labeled BPM or EXT for an outside clock | P1 | see `docs/STATUS.md` |
 | H-009 | **GLOBAL as an accordion** (7 Dec 2026; PACK added 9 Dec 2026): CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM (RESET ALL), then PACK. SELECT walks parts; GLO again opens the next section. CONNECT, PLAY and SYSTEM retain the three-section live view (44–191, no waveform): the open part is a live picture, its values in the foot; folded sections show a glance of what they hold. PACK takes the whole content area for the pack accordion: SELECT walks its sections and items, SEL + SELECT changes the selected item's part, and K1–K4 edit it. A new pack opens GLO > PACK. The tab row names GLO and the selected section/item. GROOVE remains the MIXER's GROOVE; RESET ALL stays in SYSTEM. See `docs/STATUS.md`. |
 | H-008 | **Superseded 8 Dec 2026:** break selection moved from PRESETS to ALGORITHM globally; PRESETS' non-break page tasks remain in place | P1 | see `docs/STATUS.md` |
 | H-003 | **Superseded 8 Dec 2026:** global ALGORITHM break selection replaces PRESETS break selection; split A/B latch semantics remain | P1 | see `docs/STATUS.md` |
@@ -204,7 +204,7 @@ GENERATOR, until then; GLOBAL's third part until v1.5.1, 21 Nov 2026): SPLIT: K1
 | S-038 | **PHRASE:** with no half latched, the bars in a phrase's order from PLAY: A A A B, A A B B, A B A A, 7 + 1; a key latches as ever, SEL + a key gives the bars back to the phrase (`brk_phrase`, the render's bar line) | P1 | *Done; engine test test_split (AAAB over 8 bars, a latch wins), split_modes.txt* |
 | S-039 | **ROULETTE:** while playing, a new break B every 8, 4 or 16 bars (never A, never the one playing), in on the bar line, its name said | P2 | *Done; split_modes.txt* |
 | S-040 | **B's own (SEL + K2..K4):** TEMPO FIT (as before) · KEEP PITCH (B's slices on A's hits at their own pitch) · MIDDLE (both halfway) · B LEADS (A repitched to B's bar); PITCH −12..+12 st (slice by slice); LEVEL AUTO (A's mean level) or −12..+6 dB. Every mode fades the seams (~1 ms) where A and B meet | P1 | *Done; engine test test_split_layouts (in-place repitch = out of place sample for sample, KEEP PITCH, B PITCH, AUTO and dB), split_modes.txt (the lengths and tempos)* |
-| S-041 | **The split view:** a slice of each of the split's breaks sounding at once (a key of A and the layer's key of B, either first; held, a quick press, MIDI notes or a pattern) tears the key view on a **diagonal** (its look "Glitch", picked 7 Dec 2026 from the options canvas), at once and on every page whose white keys are the slices (HOME, ARP, EDIT, GLOBAL, FX…): on the black ground (no grey), A's loop top left in the brand amber, B's bottom right in the brand orange (a pack theme recolours both), each its waveform's bars lit as far as it has played, the rest its own colour dimmed, its playhead; the seam an amber, white and orange line; "A KEY n" / "B KEY n" with the break's name. **Every time a loop comes round** its waveform alone jerks sideways in hard steps (75 ms; the labels and seam stay), and seven strips tear across the whole screen (header, tabs, the view, the pads, the knobs) in its colour, white and the ground, jumping twice in ~125 ms (24 at most; the oldest gives way). A pad held after the keys shows its animation; one key let go, its own view again and the tears gone. Full height where there is no waveform (HOME's PERFORM, ARP), under it elsewhere (HOME's SPLIT). The reader says both keys | P2 | *Done 7 Dec 2026; tests/scenarios/split_view.txt (expect `split_view`, `split_glitch`)* |
+| S-041 | **The split view:** a slice of each of the split's breaks sounding at once (a key of A and the layer's key of B, either first; held, a quick press, MIDI notes or a pattern) tears the key view on a **diagonal** (its look "Glitch", picked 7 Dec 2026 from the options canvas), at once and on every page whose white keys are the slices (HOME, ARP, GLOBAL, FX…; EDIT auditions bass notes instead): on the black ground (no grey), A's loop top left in the brand amber, B's bottom right in the brand orange (a pack theme recolours both), each its waveform's bars lit as far as it has played, the rest its own colour dimmed, its playhead; the seam an amber, white and orange line; "A KEY n" / "B KEY n" with the break's name. **Every time a loop comes round** its waveform alone jerks sideways in hard steps (75 ms; the labels and seam stay), and seven strips tear across the whole screen (header, tabs, the view, the pads, the knobs) in its colour, white and the ground, jumping twice in ~125 ms (24 at most; the oldest gives way). A pad held after the keys shows its animation; one key let go, its own view again and the tears gone. Full height where there is no waveform (HOME's PERFORM, ARP), under it elsewhere (HOME's SPLIT). The reader says both keys | P2 | *Done 7 Dec 2026; tests/scenarios/split_view.txt (expect `split_view`, `split_glitch`)* |
 
 To make room (the flash was full: 132 B free), **Bluetooth audio out (A2DP) was removed** (`bt_audio = false`,
 ~32 KB of flash, ~7 KB RAM and ~23 KB pool back; its settings byte kept as reserved). Bluetooth MIDI stays.
@@ -445,7 +445,7 @@ pattern; the timing is kept as played, a QUANT applied afterwards as it plays; S
 | R-07 | **Kept:** the table in OBJ_PAT (magic PAT2: a pattern's events, bars, next, take, QUANT, lanes; 1.9's PAT1 keeps its lanes), the events (1,916 at most, all patterns) in XDATA0 as an A/B pair of copies (0xF00..0xFFF of each sector kept erased), checked by CRC against the table; SAVE writes them | P0 | `pat_load`, `rc_load`, `rc_save`, `rc_store` |
 | R-08 | **Over USB** (INFO version 9): GETREC (12) reads the image (the table, then the events), PUTREC (13) writes it and RECDONE (14) checks and saves it (stopped only); a snapshot carries it (`RECS`), a pack can (PRD_PACKS) | P1 | `fm1link.js` `recordings`, `putRecordings`; `snapshot.js` |
 | R-09 | **Room:** RAM `rc_ev` 7,664 B and `rc_shadow` (a settings_t) in the pool; `.data+.bss`: the table shrinks from 2,180 B to 272 | P0 | the build's lines |
-| R-10 | **SONG and PLAY** (15 Dec 2026): **SEL + PLAY** picks what PLAY runs, on every page, stopped or playing (the transport never stops for it). **SONG** (the default, as before): the patterns turn, SEQ's session (its ROUTE, launches and nudges) and the recorder. **PLAY**: the break and what your hands do, nothing else: the pattern stays where it is, no recording and no drum lane sounds, EDIT's playhead stands still (its edits still work), REC, the punch and SEL + REC's clear outside SEQ are refused (SONG MODE ONLY), PRESETS picks SONG's pattern at once. To PLAY at once, your own settings back as at STOP; to SONG from the next bar line, its pattern from the top. Refused while REC is on (END REC FIRST). The header shows PLAY in the pattern's place. Saved with the settings (`play_mode`, appended; not recorded). MIDI's PLAY never changes it | P0 | `tests/scenarios/play_mode.txt`: every line above; PLAY's audio with a take and drum lanes in P1 the same as on an FM-1 with none (to a sample's last bit) |
+| R-10 | **SONG and PLAY** (15 Dec 2026): **SEL + PLAY** picks what PLAY runs, on every page, stopped or playing (the transport never stops for it). **SONG** (the default, as before): the patterns turn, SEQ's session (its ROUTE, launches and nudges) and the recorder. **PLAY**: the break and what your hands do, nothing else: the pattern stays where it is, no recording and no drum lane sounds, SEQ's playhead stands still (its edits still work), REC, the punch and SEL + REC's clear outside SEQ are refused (SONG MODE ONLY), PRESETS picks SONG's pattern at once. To PLAY at once, your own settings back as at STOP; to SONG from the next bar line, its pattern from the top. Refused while REC is on (END REC FIRST). The header shows PLAY in the pattern's place. Saved with the settings (`play_mode`, appended; not recorded). MIDI's PLAY never changes it | P0 | `tests/scenarios/play_mode.txt`: every line above; PLAY's audio with a take and drum lanes in P1 the same as on an FM-1 with none (to a sample's last bit) |
 | R-11 | **The bars played** (16 Dec 2026): the FM-1 counts every bar it plays, SONG or PLAY, its own clock or one it follows, in one total for its life (u32). A bar counts as its last 16th begins: a STOP on the bar line has it, a bar broken off doesn't, and a jump of the clock (a song position, HOME + PLAY's reset) adds none. The total is the FM-1's, not a setting: SAVE, RESET ALL and a snapshot's restore leave it. Kept in OBJ_BARS (0xD6000, where MATHCORE's scenes were) 3 s after the sound has stopped, never while it plays (a write stalls the sound): **bars played since the last stop are lost if the power goes while it plays**. Over USB or Bluetooth MIDI: SysEx 10 {'B'} -> {1, 0, 0, 0, total u32}, any time (an older CHOPPAH answers STATUS). choppah.app logs it with each connection and shows it under My FM1s. On the FM-1: GLOBAL > SYSTEM, BARS PLAYED, counting as it plays; the screen reader says it with the section | P1 | `bars_count`, `bars_load` (app.c), `bars_keep` (ui/main.c), `glo_system` (ui/global.c); `fm1link.js` `bars`; `tests/scenarios/bars.txt` |
 
 Known limits: a take that changes the break comes round with the break it ended on for its first bar (a break comes
@@ -665,7 +665,7 @@ A release candidate must demonstrate a sample-only performance:
 9. Save, reboot and recall the pattern.
 10. Record the master output over USB audio.
 
-**Pass condition:** every audible event comes from sample playback; all lanes remain synchronised to the master clock; no synthesized drum or synth voice is required.
+**Pass condition:** during sample-performance and sequencer operation, every scheduled event comes from sample playback; all lanes remain synchronised to the master clock. The separate EDIT bass voice is not a sequenced lane.
 
 ---
 

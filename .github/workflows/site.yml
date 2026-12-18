@@ -143,6 +143,13 @@ jobs:
           /usr/bin/python3 tools/site_style.py site    # CHOPPAH's look, and the control map in the manual
           /usr/bin/python3 tools/site_tutorials.py site # the homepage video and playlist tutorial grid
           /usr/bin/python3 tools/site_latest.py site   # a stable name for the package, so a catalogue's link keeps working
+          # The six classic breaks that no longer live in the embedded factory bank. The updater installs this
+          # as a named CHOPPAH pack after firmware update, only when both user-pack banks are empty.
+          mkdir -p build/classic-bonus site/firmware site/installer
+          /usr/bin/python3 tools/prep_breaks.py --list breaks/classic_bonus.txt --break-slices 16 --transients --verify -o build/classic-bonus/classic-breaks.bin
+          cp build/classic-bonus/classic-breaks.bin site/firmware/classic-breaks.bin
+          node tools/build_classic_bonus.mjs build/classic-bonus/classic-breaks.bin site/firmware/classic-breaks.chpk
+          cp app/site/chpk.js app/site/fm1link.js site/installer/
           mkdir -p site/words && cp -n head/app/web/words/*.json site/words/ && echo "words: $(ls site/words | wc -l) files"
 
       # choppah.app takes the site: every file, then the list, which switches it to this build (choppah-hub

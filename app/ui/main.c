@@ -88,6 +88,7 @@ static void knob_value(int i, char *t); /* used by HOME voice feedback before it
 static void knob_turn(int k, int32_t d)
 {
     brk_fx_t *f = &set.fx;
+    if (ui.page == PG_BASS) { bass_ui_turn(k - EN_K1, d); return; }
     if (ui.page == PG_ARP) {             /* the shown black key's effect (as the FX page's view), loop or shot */
         if (arp_kind != AK_PAD)
             ly_turn((uint32_t)(k - EN_K1), d);
@@ -621,13 +622,17 @@ static void draw_guide(void)
 {
     static const char *const PAGE_TITLE[NPAGES] = {"PERFORM", "GENERATOR", "FX", "GLOBAL", "SEQUENCER",
                                                     "MIXER", "", "LOOP", "TAP TEMPO", "ARP / KEY MAP",
-                                                    "SPLIT"};
+                                                    "SPLIT", "BASS"};
     char title[40] = "";
     const char *a = "", *b = "";
     uint32_t page = ui.page % NPAGES;
     text_cat(title, PAGE_TITLE[page]);
 
     switch (page) {
+    case PG_BASS:
+        a = "Six compact bass engines: SUB to FOLD.";
+        b = "White keys audition; ALGORITHM switches MAIN / MORE.";
+        break;
     case PG_HOME:
         a = "White keys play break slices.";
         b = "Hold to loop; black keys trigger pads.";
@@ -1036,7 +1041,10 @@ static void chrom_note(uint8_t key, uint32_t physical, int down)
 }
 static void input(void)
 {
-    static uint32_t phys_was;            /* the panel's own keys last frame (MIDI's left out: notes out) */
+    static uint32_t phys_was;
+    static uint8_t bass_was_page;
+    if (bass_was_page && ui.page != PG_BASS) bass_ui_release_all();
+    bass_was_page = (uint8_t)(ui.page == PG_BASS);
     uint32_t keys = plat_keys(), btn = plat_buttons(), now = plat_ms(), i, pk = keys ^ phys_was;
     uint32_t kdn, kup, bdn = btn & ~ui.btn;
     uint8_t chrom_now, chrom_route, chrom_enter;
@@ -1150,6 +1158,11 @@ static void input(void)
         chrom_was = chrom_now;
     } else {
         for (i = 0; i < 16u; i++) {          /* white keys: slices, or a page's own */
+            if (ui.page == PG_BASS) {
+                if (kdn >> WK[i] & 1u) bass_ui_key(i, 1);
+                if (kup >> WK[i] & 1u) bass_ui_key(i, 0);
+                continue;
+            }
             if (ui.page == PG_TAP) {         /* the TAP page: every white key taps */
                 if (kdn >> WK[i] & 1u)
                     tap_or_ext(now);
@@ -1267,8 +1280,11 @@ static void input(void)
     }
     if (bdn & 1u << B_GLO)               /* GLOBAL: CONNECT, PLAY, SYSTEM, PACK (its accordion's sections) */
         global_button();
-    if (bdn & 1u << B_EDIT)              /* EDIT: free (the session editor moved to SEQ, 16 Dec 2026) */
-        app_say("EDIT", "NOTHING ON IT");
+    if (bdn & 1u << B_EDIT) {
+        if (ui.page == PG_BASS) { bass_ui_release_all(); ui.page = PG_HOME; }
+        else { slices_let_go(keys); ui.page = PG_BASS; }
+        ui.redraw |= RG_ALL; page_say();
+    }
     if (bdn & 1u << B_SEQ) {             /* SEQ: the session editor (ui/edit.c); again: zoom in, SEL + SEQ: out */
         if (ui.page == PG_SEQ) {
             ed_zoom(!!(btn & 1u << B_SEL));
@@ -1496,6 +1512,8 @@ static void input(void)
             ui.fx_turned = 1u;           /* (FX + a knob: not the next slot) */
         if (ui.env_hold && k == EN_ALGO)
             tempo_adjust(d, 1);
+        else if (k == EN_ALGO && ui.page == PG_BASS)
+            bass_ui_bank_turn(d);        /* EDIT: ALGORITHM switches the contextual MORE bank */
         else if (k == EN_ALGO && ui.page == PG_SEQ)
             ed_zoom_turn(d);             /* SEQ repurposes ALGORITHM as the horizontal timeline zoom */
         else if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
@@ -1593,7 +1611,7 @@ static void leds(void)
     if (st.playing)
         b |= 1u << B_PLAY;
     static const uint8_t PAGE_BTN[NPAGES] = {B_HOME, B_HOME, B_FX, B_GLO, B_SEQ, B_LFO, B_SEQ, B_HOME, B_ENV, B_ARP,
-                                                 B_HOME};
+                                                 B_HOME, B_EDIT};
     b |= 1u << PAGE_BTN[ui.page];
     if (ui.env_hold)
         b |= 1u << B_ENV;
@@ -1691,6 +1709,7 @@ static void leds(void)
 static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown under its name */
 {
     t[0] = 0;
+    if (ui.page == PG_BASS) { bass_ui_value(i, t); return; }
     if (ui.page == PG_ARP) {
         if (arp_kind != AK_PAD)
             ly_value((uint32_t)i, t);
@@ -1784,7 +1803,7 @@ static int32_t crumb_sep(int32_t x)
     return x + text_w(&FONT_T, ">") + 10;
 }
 /* the pages' buttons as printed (GLOBAL's parts: GPART, ui/global.c): for the tabs and the header (page_say) */
-static const char *const BTN[NPAGES] = {"HOME", "HOME", "FX", "GLO", "SEQ", "LFO", "", "HOME", "ENV", "ARP", "HOME"};
+static const char *const BTN[NPAGES] = {"HOME", "HOME", "FX", "GLO", "SEQ", "LFO", "", "HOME", "ENV", "ARP", "HOME", "EDIT"};
 static void draw_tabs(void)
 {
     uint32_t i;
@@ -1963,6 +1982,7 @@ static void page_say(void)
     t[0] = 0;
     switch (ui.page) {
     case PG_HOME: text_cat(t, "PERFORM"); break;
+    case PG_BASS: text_cat(t, "BASS"); break;
     case PG_GEN: text_cat(t, "GENERATOR"); break;
     case PG_SPLIT: text_cat(t, sp_part ? "SPLIT B" : "SPLIT"); break;
     case PG_LOOP: text_cat(t, "LOOP"); break;
@@ -2873,8 +2893,10 @@ void app_frame(void)
         } else if (ui.page == PG_SEQ) {
             draw_edit(&st);
             ui.panel_drawn = now;
-        }
-        else if (ui.page == PG_GLOBAL) {
+        } else if (ui.page == PG_BASS) {
+            bass_ui_draw();
+            ui.panel_drawn = now;
+        } else if (ui.page == PG_GLOBAL) {
             draw_global(&st);
             ui.panel_drawn = now;
         } else if (ui.page == PG_FX) {

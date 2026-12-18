@@ -19,7 +19,7 @@ CHOPPAH 2.0 is a major evolution of the 1.6 instrument, not a routine patch. The
 **One-sentence description:**  
 A sample-first performance instrument for the M-VAVE FM-1: chop breaks, build evolving patterns, layer loops and one-shots, shape the sound through a six-slot effects chain, and take performances further with packs, recording and MIDI.
 
-Do not position 2.0 as a new product or a synth/groovebox. Its identity remains break-first and sample-only.
+Do not position 2.0 as a new synth/groovebox. Its identity remains break-first and sample-led; EDIT includes an optional six-engine mono bass sound editor, not a synth sequencer.
 
 ## 2. What changed since 1.6
 
@@ -40,8 +40,8 @@ The public 1.6 baseline centred on custom break packs: up to 16 user breaks acro
 
 ### C. Patterns, recording and editing
 - Sixteen stored patterns and the sample-event sequencer.
-- Record a live performance into a take and work with the resulting session in EDIT.
-- EDIT is the session/take editor; it is not the removed MATHCORE scene editor.
+- Record a live performance into a take and work with the resulting session in SEQ.
+- SEQ is the session/take editor; EDIT is the separate six-engine bass sound editor.
 - Describe only the recording/editing actions verified in the current firmware and manual.
 
 ### D. Effects and sound design
@@ -57,7 +57,13 @@ The public 1.6 baseline centred on custom break packs: up to 16 user breaks acro
 - USB snapshot backup/restore supports device recovery workflows.
 - Pack compatibility must be verified against the exact release firmware and Hub build; do not imply every optional chunk is supported by every older firmware.
 
-### F. Connectivity and external control
+### F. Optional bass instrument
+- EDIT provides one monophonic bass voice with SUB, 808, REESE, ACID, FM and FOLD engines.
+- White keys audition notes while EDIT is open; K1 selects the engine and K2-K4 provide contextual MAIN / MORE controls.
+- This is a standalone performance voice, not a bass sequencer, MIDI note instrument mode or synthesized drum lane.
+- Physical FM-1 CPU, RAM and audio validation remain release gates.
+
+### G. Connectivity and external control
 - MIDI clock and MIDI control remain part of the performance workflow.
 - USB and Bluetooth MIDI routing must be tested on real hardware.
 - Two-device LINK/session capabilities are a candidate 2.0 story only after the current implementation, pairing flow and physical two-device behaviour are verified.
@@ -68,7 +74,7 @@ The public 1.6 baseline centred on custom break packs: up to 16 user breaks acro
 The following were removed or are not part of the current product definition:
 - **MATHCORE scenes, lanes, chains, macros and groove-event workflow.** The former PRDs are archived for historical reference only.
 - **Dedicated built-in / pack FILL catalogue and fill-assisted break switching.** Removed on 6 December 2026. A generator parameter or an individual CUT shot is not the removed fill system.
-- **Synthesized drum, bass or lead voices; a synth sequencer; generic note-instrument mode.** CHOPPAH remains sample-only.
+- **Synthesized drum or lead voices; a synth sequencer; generic multi-voice note-instrument mode.** The optional mono bass voice on EDIT is the sole synthesis exception.
 - **Audio input recording.** The FM-1 has no audio input; recording means capturing performance events/takes, not sampling an external input.
 - **Wi-Fi / Ableton Link.**
 - Any feature described only in a future-facing PRD or roadmap, unless its release-SHA implementation and tests are confirmed.
@@ -99,7 +105,7 @@ Use these labels in the release checklist, release notes and promotion:
 ### Gate 2 — Software correctness
 - [ ] Run the essential firmware build and correctness tests on the exact candidate SHA.
 - [ ] Run pack import/export and old-pack compatibility fixtures.
-- [ ] Run recorder / EDIT, patterns, layers, split, six-slot FX, routing and break-change regression scenarios.
+- [ ] Run recorder / SEQ session editor, EDIT bass audition, patterns, layers, split, six-slot FX, routing and break-change regression scenarios.
 - [ ] Verify USB and BLE MIDI clock start/stop/tempo behaviour; test TRS clock only if it is in the advertised compatibility matrix.
 - [ ] Verify Hub pack serialization and install compatibility against the exact candidate firmware.
 - [ ] Verify live pack staging, validation, cancellation/failure recovery and beat/bar handover; prove the active pack remains usable until commit.
@@ -170,6 +176,6 @@ Use this copy only after each named feature is confirmed on the release candidat
 - Implementation evidence / requirement states: [STATUS.md](STATUS.md)
 - Release execution checklist: [FIRMWARE_RELEASE_TODOS.md](FIRMWARE_RELEASE_TODOS.md)
 - Physical device procedure and evidence: [HARDWARE_CHECK.md](HARDWARE_CHECK.md)
-- Feature contracts: [PRD_LAYER.md](PRD_LAYER.md), [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md), [PRD_PACKS.md](PRD_PACKS.md), [PRD_LINK_SESSION.md](PRD_LINK_SESSION.md), [PRD_MIDI_PACKS.md](PRD_MIDI_PACKS.md)
+- Feature contracts: [PRD_LAYER.md](PRD_LAYER.md), [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md), [PRD_BASS.md](PRD_BASS.md), [PRD_PACKS.md](PRD_PACKS.md), [PRD_LINK_SESSION.md](PRD_LINK_SESSION.md), [PRD_MIDI_PACKS.md](PRD_MIDI_PACKS.md)
 - Promotion planning: [promo/POSTS.md](promo/POSTS.md)
 - Historical snapshots: [archive/](archive/)

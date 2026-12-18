@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* CHOPPAH: the app's half of the contract with fm1-base (device/unity.c, host/plat_host.c) and its settings. */
 #pragma once
+
+/* Packed-glyph decode cache: keep the UI responsive while saving firmware flash. */
+#define APP_FONT_CACHE 4096u
 #include <stdint.h>
 #include "plat.h"
 #include "choppah/engine/brk.h"

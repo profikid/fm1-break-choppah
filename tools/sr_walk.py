@@ -63,7 +63,13 @@ for _ in range(3):
     c("press SEL", "turn SELECT 1 10", "release SEL")
     here(steps=4)
 c("tap SEQ")
-c("tap EDIT")                            # (nothing on it: it says so)
+c("tap EDIT")                            # six-engine bass editor
+here(steps=12)
+c("turn ALGO 1 10", "wait 200")          # MORE bank
+here(steps=12)
+c("turn ALGO -1 10", "wait 200")         # MAIN bank
+c("key w0 down", "wait 300", "key w0 up", "wait 200")
+c("tap EDIT")                            # return to PERFORM
 # LFO (the mixer): LEVELS, GROOVE
 c("tap LFO")
 for _ in range(2):

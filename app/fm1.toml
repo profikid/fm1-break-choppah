@@ -46,10 +46,12 @@ o2 = [
   "sdk/src/engine/brk_math.c",
   "sdk/src/engine/adpcm.c",
   "sdk/src/engine/brk_split.c",
+  "sdk/src/synth/bass.c",
 ] # all engine and utility translation units from the pinned CHOPPAH SDK
 o2_cflags = ["-Oz", "-DCHOPPAH_NO_LEGACY_DEFAULT_CONTEXT=1"]            # minimize DSP code size; the app image was 200 B over the FM-1 slot
 unity_opt = "z"                # the platform, app and UI at -Oz: smaller
-font_trim = true               # the fonts stored as each glyph's lit box: the same pixels, ~10 KB less flash (CHOPPERS needed it)
+font_trim = true
+font_pack = true               # the fonts stored as each glyph's lit box: the same pixels, ~10 KB less flash (CHOPPERS needed it)
 backup = true                  # backup and restore over USB (fm1-base device/backup.c; app.h APP_BACKUP_OBJS): the hub's
                                # snapshots (choppah.app/hub/snapshots, PRD_PACKS §10.12) and the site's backup page
 backup_ext = "chbk"
@@ -66,8 +68,8 @@ licence = "MPL-2.0"
 credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
 # firmware.json (for the firmware hubs: the Firmware Hub, RemoteFM1, M-Flasher)
 author = "Laurens Profittlich"
-description = "CHOPPAH turns the M-VAVE FM-1 into an Amen break chopper. Six classic Amen-family breaks are cut into sixteen slices on the white keys; hold a key to loop it. The black keys are momentary pads for rolls, reverse, freeze, tape stop, gate, filter and dub throws. A live generator rearranges the break, and a four-slot FX chain and a DJ filter sit behind it. The split puts a bar of one break and a bar of another in one loop: latch either bar, or layer a key of each. Packs of your own breaks, loops and one-shots come from choppah.app."
-tags = ["drum-machine", "sampler"]
+description = "CHOPPAH is a break-first performance instrument for the M-VAVE FM-1. Chop and perform recorded breaks with slices, pads, a live generator, a six-slot FX chain, source routing and packs. EDIT adds an optional monophonic bass instrument with six original engines: SUB, 808, REESE, ACID, FM and FOLD. The SEQ session editor remains sample-based; the bass voice is played directly from EDIT."
+tags = ["drum-machine", "sampler", "synth"]
 install = "https://choppah.app/install/"
 site = "https://choppah.app/"
 screenshot = "docs/img/fmhub-choppah.png"
