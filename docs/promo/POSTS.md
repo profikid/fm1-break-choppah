@@ -23,18 +23,14 @@ Do not call CHOPPAH a synthesizer, synth groovebox or synthesized drum machine. 
 
 ## Content pillars
 
-| Pillar | Demo |
-|---|---|
-| Chop | Slice triggering and held-slice looping |
-| Mangle | Rolls, reverse, glitch, scratch/tape stop and random |
-| Generate | Generator and split performance variations |
-| Layer | Break plus loop and one-shot sample layers |
-| Sound design | Six-slot FX chain, BAND GATE and source routing |
-| Capture | Patterns, REC and EDIT take workflow |
-| Carry | Pack settings, USB snapshot and Hub workflow |
-| Connect | MIDI clock and only those connections verified on hardware |
+| Pillar | What users get | Demo |
+|---|---|---|
+| **PERFORM** | Chop, loop, rearrange and split breaks live | Slice triggering, held-slice looping, pads and split |
+| **SHAPE** | Layer samples and transform the sound | Loops / one-shots, six-slot FX, BAND GATE and routing |
+| **CAPTURE** | Turn performances into editable patterns and takes | REC, patterns and the SEQ session workflow |
+| **CONNECT** | Take CHOPPAH into a DAW and the rest of a setup | USB stereo recording to a DAW, USB / Bluetooth MIDI, USB snapshots and Hub packs |
 
-Only publish a pillar if it is confirmed on the release candidate. LINK, MIDI arrangements and chromatic shots stay out until explicitly approved.
+Only publish a pillar if it is confirmed on the release candidate. Two-device LINK, MIDI arrangements and chromatic shots stay out until explicitly approved. USB audio recording must be demonstrated on the release candidate before it is presented as hardware-validated.
 
 ## Channel plan
 
