@@ -10,14 +10,13 @@ CHOPPAH turns the M-VAVE FM-1 into a hands-on, sample-first breakbeat performanc
 
 CHOPPAH began as an Amen break chopper. Version 2.0 is a major evolution of that idea: a more complete performance instrument for turning breaks and samples into live, evolving music.
 
-The 2.0 direction brings together:
+The 2.0 feature set is organised around four things musicians want to do:
 
-- **Deeper break performance** — detailed slice loops, live rearrangement, performance pads and split-break workflows.
-- **Layered samples** — perform loops and one-shots alongside the main break.
-- **Patterns and performances** — build patterns, record takes and shape them on SEQ, the session editor, with the pack's one-shots and loops on their own track.
-- **Bass sound design** — play the optional SUB, 808, REESE, ACID, FM and FOLD mono engines from EDIT.
-- **Sound shaping** — a six-slot master effects chain, per-slice and pad effects, mixing and source routing.
-- **Packs and connectivity** — portable sound setups, snapshots, USB and Bluetooth MIDI workflows.
+- **PERFORM** — chop breaks into sixteen slices, loop and rearrange them live, play performance pads, and split two breaks across the bar.
+- **SHAPE** — layer loops and one-shots, build a six-slot master FX chain, use per-slice and pad effects, route sources, and play the optional SUB, 808, REESE, ACID, FM and FOLD bass engines from EDIT.
+- **CAPTURE** — build patterns, record live performances and edit takes in SEQ.
+- **CONNECT** — record CHOPPAH's stereo master output over USB straight into a DAW; sync and control gear over USB MIDI or Bluetooth MIDI; back up the device over USB; and build, organise and share sound packs through the CHOPPAH Hub.
+
 
 The project will keep evolving beyond 2.0, but its identity stays break-first and sample-led: perform breaks and layered samples, or switch to EDIT for the optional SUB, 808, REESE, ACID, FM and FOLD bass engines.
 
