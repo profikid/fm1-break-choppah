@@ -2695,14 +2695,23 @@ void app_frame(void)
         ui.ntaps = 0u;
         ui.redraw |= !ui.help && ui.page == PG_TAP ? RG_BLOCKS : 0;
     }
-    if (ui.lobo_t) {                     /* RESET ALL's screen: 3 s, or until a key or button (after its own turn) */
-        if (now - ui.lobo_t > 3000u || (ui.touched && now - ui.lobo_t > 500u)) {
-            ui.lobo_t = 0u;
-            lcd_fill(0, 0, 240, 240, C_BLACK);
-            ui.redraw = RG_ALL;
-        } else {
-            ui.touched = 0u;
-            return;
+    {
+        static uint32_t lobo_frame = UINT32_MAX;
+        if (ui.lobo_t) {                 /* RESET ALL's animated screen: 3 s, or an early key/button dismissal */
+            if (now - ui.lobo_t > 3000u || (ui.touched && now - ui.lobo_t > 500u)) {
+                ui.lobo_t = 0u;
+                lobo_frame = UINT32_MAX;
+                lcd_fill(0, 0, 240, 240, C_BLACK);
+                ui.redraw = RG_ALL;
+            } else {
+                uint32_t frame = (now - ui.lobo_t) / 70u;
+                if (frame != lobo_frame) {
+                    draw_lobotomy(now - ui.lobo_t);
+                    lobo_frame = frame;
+                }
+                ui.touched = 0u;
+                return;
+            }
         }
     }
     ui.touched = 0u;
