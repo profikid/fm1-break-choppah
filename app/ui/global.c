@@ -1106,7 +1106,7 @@ static void glo_system(int32_t y)
         text_cpy(t, "--", sizeof t);
     else {
         t[0] = '~';
-        int_text(battery == 0 ? 0 : battery == 1 ? 33 : battery == 2 ? 67 : 100, t + 1);
+        int_text(battery == 0 ? 25 : battery == 1 ? 50 : battery == 2 ? 75 : 100, t + 1);
         text_cat(t, "%");
     }
     cv_text(11, y + 29, &FONT_B, t, battery == 0 ? C_HI : C_WHITE);
@@ -1123,7 +1123,7 @@ static void glo_system(int32_t y)
 
     /* Persistent usage counters remain visible beneath the live meters. */
     cv_rect(6, y + 52, 111, 20, C_BLOCK);
-    cv_text(11, y + 56, &FONT_XS, "BARS", C_GRAY);
+    cv_text(11, y + 56, &FONT_XS, "BARS PLAYED", C_GRAY);
     int_text((int32_t)bars.n, t);
     cv_text(111 - text_w(&FONT_T, t), y + 55, &FONT_T, t, C_WHITE);
     cv_rect(123, y + 52, 111, 20, C_BLOCK);
