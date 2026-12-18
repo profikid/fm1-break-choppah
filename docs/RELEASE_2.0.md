@@ -64,8 +64,12 @@ The public 1.6 baseline centred on custom break packs: up to 16 user breaks acro
 - Physical FM-1 CPU, RAM and audio validation remain release gates.
 
 ### G. Connectivity and external control
-- MIDI clock and MIDI control remain part of the performance workflow.
-- USB and Bluetooth MIDI routing must be tested on real hardware.
+- **USB audio recording:** stream the stereo master output over USB so the FM-1 appears to the computer as an audio input and CHOPPAH can be recorded directly into a DAW. The current build enables the USB-audio capture path (usb_audio_in = true); verify stereo channel mapping, sample rate, DAW enumeration, long-recording stability and simultaneous USB MIDI on physical hardware before calling it hardware-validated. This is output from CHOPPAH to the host, not sampling from an external audio input jack.
+- **USB MIDI:** clock and control messages between the FM-1 and a computer.
+- **Bluetooth MIDI:** wireless clock and control workflows with compatible gear.
+- **USB snapshots:** back up and restore settings, patterns and the active pack state.
+- **CHOPPAH Hub:** create, organise, share and install packs of breaks, loops and one-shots.
+- USB host mode for direct peer connections uses the connector in host mode; it cannot be advertised as simultaneous with normal USB device functions such as USB audio, backup or firmware communication.
 - Two-device LINK/session capabilities are a candidate 2.0 story only after the current implementation, pairing flow and physical two-device behaviour are verified.
 - MIDI arrangements in packs are a separate feature spec; do not advertise them as shipped until firmware and Hub support are both confirmed on the release SHA.
 
