@@ -536,9 +536,11 @@ static void global_value(int i, char *t)
         link_value(i, t);
         return;
     }
-    if (ui.gpage == GP_SYS) {            /* SYSTEM: K1 pitch range, K4 RESET ALL */
+    if (ui.gpage == GP_SYS) {            /* SYSTEM: K1 pitch range, K2 debug, K4 RESET ALL */
         if (i == 0)
             pitch_range_text(t);
+        else if (i == 1)
+            text_cat(t, set.play_rsv[0] ? "ON" : "OFF");
         else if (i == 3)
             text_cat(t, ui.reset_t && plat_ms() - ui.reset_t < 3000u ? "AGAIN!" : "TURN 2X");
         return;
@@ -594,6 +596,13 @@ static void global_turn(int i, int32_t d)
             pitch_range_text(t);
             app_say("PITCH RANGE", t);
             ui.redraw |= RG_BLOCKS;
+            changed();
+            return;
+        }
+        if (i == 1) {                    /* K2 toggles the lightweight live header telemetry */
+            set.play_rsv[0] = (uint8_t)!set.play_rsv[0];
+            app_say("DEBUG MODE", set.play_rsv[0] ? "ON" : "OFF");
+            ui.redraw |= RG_HEAD | RG_BLOCKS;
             changed();
             return;
         }
@@ -1135,7 +1144,11 @@ static void glo_system(int32_t y)
     cv_rect(6, y + 77, 228, 13, C_BLOCK);
     cv_rect(6, y + 77, 2, 13, C_HI);
     cv_text(13, y + 79, &FONT_XS, "USB AUDIO", C_GRAY);
-    cv_text(229 - text_w(&FONT_XS, "STEREO RECORDING"), y + 79, &FONT_XS, "STEREO RECORDING", C_HI);
+    {
+        const char *debug = set.play_rsv[0] ? "DEBUG ON" : "DEBUG OFF";
+        cv_text(229 - text_w(&FONT_XS, debug), y + 79, &FONT_XS, debug,
+                set.play_rsv[0] ? C_HI : C_DIM);
+    }
 
     cv_rect(6, y + 93, 228, 10, armed ? C_HI : C_BLOCK);
     cv_text(14, y + 93, &FONT_XS, armed ? "TURN K4 AGAIN" : "RESET ALL", armed ? C_BLACK : C_WHITE);

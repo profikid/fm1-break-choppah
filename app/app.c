@@ -226,7 +226,7 @@ typedef struct {
     float stretch_ratio;                   /* appended: HALF SPEED > STRETCH, pitch-preserving 2.0x..32.0x */
     /* (appended 15 Dec 2026: SEL + PLAY, PRD R-10; older saves: SONG, as it always was) */
     uint8_t play_mode;                    /* PM_*: SONG follows the patterns and the session, PLAY the break and your hands alone */
-    uint8_t play_rsv[3];
+    uint8_t play_rsv[3];                  /* byte 0: GLOBAL > SYSTEM's persistent DEBUG MODE preference */
     /* (appended 15 Dec 2026: STRETCH's TIME; older saves: OFF, at its RATE at once, as it was) */
     uint8_t stretch_time;                 /* STRETCH_TIME's index: OFF, 1/16 .. 4 BARS */
     uint8_t stretch_time_rsv[3];

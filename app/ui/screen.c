@@ -367,7 +367,18 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
     if (ui.page == PG_SEQ && ed_superzoom())
         return;                          /* SUPERZOOM's main view owns the header and tab rows too */
     cv_begin(240, 28, C_BLACK);
-    if (now < ui.msg_until) {
+    if (set.play_rsv[0]) {               /* compact live telemetry; sampled by the UI, never by the audio callback */
+        uint32_t cpu = plat_cpu_pct(), xruns = plat_xruns(), shed = brk_fx_shed_ctx(ch_fx);
+        char load[32] = "AUD ", faults[40] = "XR ", v[16], bpm[16];
+        int_text((int32_t)cpu, v); text_cat(load, v); text_cat(load, "%  PK ");
+        int_text((int32_t)sys_cpu_peak, v); text_cat(load, v); text_cat(load, "%");
+        int_text((int32_t)xruns, v); text_cat(faults, v); text_cat(faults, "  FX OVL ");
+        int_text((int32_t)shed, v); text_cat(faults, v);
+        cv_text(8, 1, &FONT_XS, load, cpu >= 85u ? C_HI : C_WHITE);
+        cv_text(8, 14, &FONT_XS, faults, (xruns || shed) ? C_HI : C_GRAY);
+        tenths_text(set.tempo_x10, bpm); text_cat(bpm, " BPM");
+        cv_text(232 - text_w(&FONT_T, bpm), 8, &FONT_T, bpm, C_HI);
+    } else if (now < ui.msg_until) {
         int32_t x = cv_text(8, 6, &FONT_B, ui.msg[0], C_WHITE);
         cv_text(x + 8, 6, &FONT_B, ui.msg[1], C_HI);
     } else {

@@ -2215,7 +2215,7 @@ static const char *foot_knob(uint32_t i, char *t)
                                               {"P1", "P2", "P3", "MIX"},
                                               {"MODE", "BREAK B", "BAR A", "BAR B"}};
     static const char *const KN_PITCH[4] = {"PITCH", "", "SNAP", ""}   /* (the grains: STRETCH's GRAIN) */;
-    static const char *const KN_SYS[4] = {"PITCH RANGE", "", "", "RESET ALL"};
+    static const char *const KN_SYS[4] = {"PITCH RANGE", "DEBUG", "", "RESET ALL"};
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
     static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
@@ -2584,7 +2584,7 @@ void app_ui_init(void)
 
 void app_frame(void)
 {
-    static uint32_t wave_click_beat = 0xFFFFFFFFu, wave_click_at, wave_drawn;
+    static uint32_t wave_click_beat = 0xFFFFFFFFu, wave_click_at, wave_drawn, debug_head_at;
     static uint8_t wave_click_active;
     {                                    /* the audio's load, its highest between two STATUS (the hardware check) */
         uint32_t c = plat_cpu_pct();
@@ -2844,6 +2844,10 @@ void app_frame(void)
     if (hdr != ui.last_hdr) {
         ui.last_hdr = hdr;
         ui.redraw |= RG_HEAD | (ui.page == PG_TAP ? RG_BLOCKS : 0);
+    }
+    if (set.play_rsv[0] && now - debug_head_at >= 100u) {  /* UI-only refresh; no audio callback work */
+        debug_head_at = now;
+        ui.redraw |= RG_HEAD;
     }
     if (!ui.help)
         ui.redraw |= (uint8_t)gt_tick(now);  /* the split view's tears: where one moved or went, the parts under it again */
