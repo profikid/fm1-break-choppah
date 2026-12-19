@@ -415,7 +415,7 @@ console.log("chpk: all good");
 
 // the images change where bankProto says, and nowhere between
 {
-  assert.deepEqual([1, 2, 3, 4, 5, 9, 10, 11, 12, 13, 14, 31].map(P.bankProto), [1, 2, 3, 3, 5, 5, 10, 11, 11, 13, 13, 13]);
+  assert.deepEqual([1, 2, 3, 4, 5, 9, 10, 11, 12, 13, 14, 31].map(P.bankProto), [1, 2, 3, 3, 5, 5, 10, 11, 11, 13, 14, 14]);
   const bs = [brk("AMEN", 40000)], fx = P.fxChainChunk({ slots: [{ type: 9 }] });
   const midiChunk = P.makeMidiChunk([{ timeMs: 0, status: 0x90, data1: 60, data2: 90 }], { durationMs: 500 });
   const pk = P.parsePack(P.buildPack({ meta: { id: P.uuid(), name: "all" }, bank: P.buildBank(bs), fxchChunk: fx, slceChunk: P.slicesChunk({}), midiChunk }));
