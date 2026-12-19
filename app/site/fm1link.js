@@ -18,8 +18,9 @@
 // INFO version 9: the recordings (docs/PRD.md 8.4): 12 GETREC {offset, count} -> {offset, bytes} of their image (the
 // patterns' table, REC_TABLE bytes, then the events, 4 each), 13 PUTREC {offset, bytes} -> {offset}, 14 RECDONE {}
 // (checked, kept and saved; 4: it doesn't check, the FM-1's own back), the last two stopped only.
-// INFO version 10 (CHOPPAH 1.11, docs/PRD_PACKS.md §3.5): 15 GETSND {offset, count} -> {offset, bytes} of the sound a
-// pack carries (chpk.js soundChunks: FXCH's 852 bytes, SLCE, then INFO 13's DUB extension), any time. A pack's FXCH, SLCE and PATN are set as it comes in.
+// INFO version 10 (CHOPPAH 1.11): 15 GETSND {offset, count} -> {offset, bytes} of the sound a pack carries. INFO 13
+// adds the DUB extension after the legacy 176-byte SLCE; INFO 14 uses the expanded 212-byte SLCE before that extension.
+// A pack's FXCH, SLCE and PATN are set as it comes in.
 // The screen reader's HELLO (F0 7D 53 52 01 01 F7) names the firmware.
 
 import { SOUND_BYTES, SOUND_LEGACY_BYTES, SOUND_OLD_EXTENDED_BYTES, soundChunks } from "./chpk.js";
