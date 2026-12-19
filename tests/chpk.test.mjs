@@ -246,7 +246,10 @@ console.log("chpk: all good");
   dv.setFloat32(X + 8 + 4, 0.72, true);                                            /* DUB slot 1: independent snapshot */
   snd[F] = 4; dv.setInt8(F + 1, -5); snd[F + 2] = 3; snd[F + 3] = 2;                   /* key 1: 2 slices, -5, REVERSE */
   snd[F + 64 + 4] = 6; snd[F + 64 + 5] = 40; snd[F + 64 + 7] = 90;                    /* slice 2: ECHO 40 %, level 90 */
-  snd[F + 128] = 2; dv.setFloat32(F + 136, -0.5, true);                               /* the pads: roll 1 at 1/16, decay */
+  snd[F + 128] = 2; dv.setFloat32(F + 136, -0.5, true);                               /* legacy shared roll settings */
+  snd[F + 176] = 100; dv.setFloat32(F + 180, -0.5, true); dv.setFloat32(F + 184, 1.25, true);
+  snd[F + 188] = 50; dv.setFloat32(F + 192, 0.25, true); dv.setFloat32(F + 196, -2, true);
+  snd[F + 200] = 75; dv.setFloat32(F + 204, 0, true); dv.setFloat32(F + 208, 0.5, true);
   const { fxch, slce } = P.soundChunks(snd);
   const img = new Uint8Array(P.PATN_TABLE + 4 * 3), iv = new DataView(img.buffer);
   iv.setUint32(0, P.PATN_MAGIC, true); iv.setUint32(4, 3, true);
@@ -263,13 +266,15 @@ console.log("chpk: all good");
   assert.deepEqual(pk.slices.keys[0], { len: 4, slices: 2, pitch: -5, start: 3, mode: 2, modeName: "REVERSE" });
   assert.deepEqual(pk.slices.slicefx[1], { type: 6, name: "ECHO", amount: 40, tone: 0, level: 90 });
   assert.equal(pk.slices.pads.roll_div[0], 2); assert.equal(pk.slices.pads.roll_decay, -0.5);
+  assert.deepEqual(pk.slices.pads.roll, [{ level: 100, decay: -0.5, pitch: 1.25 },
+    { level: 50, decay: 0.25, pitch: -2 }, { level: 75, decay: 0, pitch: 0.5 }], "each roll pad's parameters read independently");
   assert.equal(pk.patterns.events, 3); assert.equal(pk.patterns.patterns[1].bars, 2);
   assert.equal(pk.patterns.patterns[1].next, 2); assert.equal(pk.patterns.patterns[1].take, true);
   assert.equal(pk.patterns.patterns[0].next, null); assert.equal(pk.patnChunk.length, img.length, "PATN cut to its events");
   assert.ok(P.hasPatterns(pk.patnChunk));
   const fxRound = P.fxChainChunk(pk.fxChain, fxch), fxRead = P.readFxChain(fxRound);
   assert.deepEqual([...fxch.subarray(P.FXCH_LEGACY_BYTES)], [...snd.subarray(X)], "the DUB extension read from after SLCE");
-  assert.deepEqual([...slce], [...snd.subarray(F, X)], "SLCE read from a legacy client's place");
+  assert.deepEqual([...slce], [...snd.subarray(F, X)], "SLCE read after the legacy FXCH prefix");
   assert.ok(Math.abs(fxRead.dubInstances[0].feedback - 0.72) <= 1 / 255, "DUB extension back as read, on the device's 1/255 grid");
   assert.deepEqual([...P.fxChainChunk(fxRead, fxRound)], [...fxRound], "a second round trip changes nothing");
   assert.ok(Math.abs(fxRead.slots[0].p[0] - fxRead.dubInstances[0].division / 7) < 1e-6,
@@ -286,6 +291,20 @@ console.log("chpk: all good");
   }
   assert.equal(P.readFxChain(fxch.slice(0, P.FXCH_LEGACY_BYTES)).dubInstances, undefined, "legacy FXCH remains readable");
   assert.deepEqual([...P.slicesChunk(pk.slices, slce)], [...slce], "SLCE back as read");
+  {
+    const old = new Uint8Array(P.SLCE_LEGACY_BYTES), ov = new DataView(old.buffer);
+    old[133] = 25; ov.setFloat32(136, -0.5, true); ov.setFloat32(140, 2, true);
+    const legacy = P.readSlices(old);
+    assert.deepEqual(legacy.pads.roll, Array(3).fill({ level: 25, decay: -0.5, pitch: 2 }),
+      "legacy shared roll values migrate to all three pads");
+    const expanded = P.slicesChunk(legacy, old);
+    assert.equal(expanded.length, P.SLCE_BYTES);
+    assert.deepEqual(P.readSlices(expanded).pads.roll, legacy.pads.roll, "legacy SLCE expands without losing roll values");
+    for (const size of [P.SOUND_LEGACY_BYTES, P.SOUND_OLD_EXTENDED_BYTES]) {
+      const image = P.soundChunks(new Uint8Array(size));
+      assert.equal(image.slce.length, P.SLCE_LEGACY_BYTES, "old GETSND image retains its legacy SLCE length");
+    }
+  }
   const ed = P.readSlices(P.slicesChunk({ keys: [{ pitch: 40, mode: "ONE SHOT" }], slicefx: [{ type: "VERB", level: 300 }] }, slce));
   assert.deepEqual([ed.keys[0].pitch, ed.keys[0].mode, ed.slicefx[0].name, ed.slicefx[0].level], [12, 3, "VERB", 100], "edits held in range");
   {   /* a DELAY slot's p / mix, or the DUB pad's dub, edited over an extended FXCH: the edit is the DUB's, the rest kept */
