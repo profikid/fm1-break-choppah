@@ -51,6 +51,8 @@ This section applies only after the live-loading implementation is present in th
 
 ## 3. What only ears and eyes can check
 
+- **USB capture level:** record a steady break over USB while monitoring the analog output. In GLO > SYSTEM > K3 **FIXED**, sweep MASTER to zero: analog should go silent, but the recorded level should not change. Switch to **FOLLOW MASTER** and repeat: both levels should follow MASTER.
+
 The check page lists these with a box each; tick what passed, say what didn't in its notes.
 
 | Issue | Check | Pass |

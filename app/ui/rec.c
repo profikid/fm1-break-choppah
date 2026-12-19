@@ -97,7 +97,8 @@ static int rc_musical(uint32_t o)
         {0u, 4u}, {RC_OFF(clk_in), RC_OFF(midi_to) + 1u}, {RC_OFF(pattern), RC_OFF(click)}, {RC_OFF(rsv), RC_OFF(rsv) + 1u},
         {RC_OFF(midi_ch), RC_OFF(split)}, {RC_OFF(ly_lv), RC_OFF(ly_sv) + 1u}, {RC_OFF(rsv_mc2), RC_OFF(rsv_mc2) + 4u},
         {RC_OFF(rec_src), RC_OFF(rec_count) + 1u}, {RC_OFF(link_auto), RC_OFF(clk_x2) + 1u},
-        {RC_OFF(play_mode), RC_OFF(play_rsv) + 3u}};   /* (REC's item: how you record, not the sound) */
+        {RC_OFF(play_mode), RC_OFF(play_rsv) + 3u},
+        {RC_OFF(usb_audio_fixed), RC_OFF(usb_audio_rsv) + 3u}};   /* (REC's item: how you record, not the sound) */
     uint32_t k;
     for (k = 0; k < sizeof X / sizeof X[0]; k++)
         if (o >= X[k][0] && o < X[k][1])
