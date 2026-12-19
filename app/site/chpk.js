@@ -1121,6 +1121,15 @@ export function installImages(pk, proto, caps = BANK_CAPS) {
   const [k0] = L;
   const fxchChunk = sn && proto < 13 && pk.fxchChunk && pk.fxchChunk.length === FXCH_BYTES
     ? pk.fxchChunk.subarray(0, FXCH_LEGACY_BYTES) : pk.fxchChunk;
+  const slceChunk = sn && proto < 14 && pk.slceChunk && pk.slceChunk.length >= SLCE_BYTES
+    ? (() => {
+      const legacy = Uint8Array.from(pk.slceChunk.subarray(0, SLCE_LEGACY_BYTES));
+      const roll = readSlices(pk.slceChunk).pads.roll[0], dv = new DataView(legacy.buffer);
+      legacy[133] = roll.level >= 100 ? 0 : num(roll.level, 5, 100, 100);
+      dv.setFloat32(136, roll.decay, true);
+      dv.setFloat32(140, roll.pitch, true);
+      return legacy;
+    })() : pk.slceChunk;
   /* the layout counts the breaks and the big chunks; bank 1 also carries the pack's own (PACK, THEM, SSET, PADS: a few
      KB). When they tip it over, a break moves to bank 2, and another, until it fits */
   let imgs = null, why = null;
@@ -1131,7 +1140,7 @@ export function installImages(pk, proto, caps = BANK_CAPS) {
         ? deviceBanks(pk.slots, k, pk.meta, { overlay: pk.overlay, caps,
           loopChunk: ly ? pk.loopChunk : null, shotChunk: ly ? pk.shotChunk : null, shotExtChunk: ly ? pk.shotExtChunk : null, padsChunk: ly ? pk.padsChunk : null,
           keysChunk: ly ? installKeys(pk) : null,
-          fxchChunk: sn ? fxchChunk : null, slceChunk: sn ? pk.slceChunk : null, patnChunk: sn ? pk.patnChunk : null,
+          fxchChunk: sn ? fxchChunk : null, slceChunk: sn ? slceChunk : null, patnChunk: sn ? pk.patnChunk : null,
           midiChunk: md ? pk.midiChunk : null })
         : [buildBank(pk.slots.slice(0, k)), k < pk.slots.length ? buildBank(pk.slots.slice(k)) : null];
     } catch (e) { why = e; }
