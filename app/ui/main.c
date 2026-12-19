@@ -3104,7 +3104,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
         cu_reply(p[3], 0u, (const uint8_t *)v, sizeof v);
         return 1;
     }
-    if (cmd == 15u) {                    /* GETSND (INFO version 13, docs/PRD_PACKS.md §3.5) {offset, count <= 256} ->
+    if (cmd == 15u) {                    /* GETSND (INFO version 14, docs/PRD_PACKS.md §3.5) {offset, count <= 256} ->
                                           * {offset, bytes}: the sound a pack carries, FXCH's 852 bytes, SLCE, then
                                           * FXCH's DUB extension (INFO 13), as the user has
                                           * them (a take playing back: theirs, not the take's), any time */
