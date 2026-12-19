@@ -241,12 +241,7 @@ export class FM1Link {
       return out;
     };
     if (this.dev.proto < 13) return read(SOUND_LEGACY_BYTES);
-    try {
-      return await read(SOUND_BYTES);
-    } catch (e) {
-      if (!String(e?.message || e).includes("GETSND 2")) throw e;
-      return read(SOUND_OLD_EXTENDED_BYTES); /* INFO 13 before independent roll settings */
-    }
+    return read(this.dev.proto < 14 ? SOUND_OLD_EXTENDED_BYTES : SOUND_BYTES);
   }
   /* what a pack takes from this FM-1 (chpk.js buildPack's fxchChunk, slceChunk, patnChunk): its FX chain, its slices,
      its patterns (patn null when nothing is recorded or drummed) */
