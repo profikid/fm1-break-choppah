@@ -3655,7 +3655,7 @@ int app_expect(const char *what, int *got)
     v[14] = (int)pfx_on();
     v[15] = pfx_sel;
     v[16] = pfx_latched;
-    v[17] = (int)(set.pads.roll_pitch * 10.0f + (set.pads.roll_pitch < 0.0f ? -0.5f : 0.5f));
+    v[17] = (int)(set.pads.roll[0].pitch * 10.0f + (set.pads.roll[0].pitch < 0.0f ? -0.5f : 0.5f));
     v[18] = demo.on;
     v[19] = FXPG;
     v[20] = (*chm(ui.fx_focus % BRK_FX_SLOTS)).solo;
