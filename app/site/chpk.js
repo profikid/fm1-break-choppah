@@ -1031,8 +1031,8 @@ export function readSlices(b) {
 export function slicesChunk(s, base = null) {
   const out = new Uint8Array(SLCE_BYTES), dv = new DataView(out.buffer);
   if (base) {
-    if (base.length !== SLCE_LEGACY_BYTES && base.length < SLCE_BYTES) throw new Error(`SLCE: ${SLCE_LEGACY_BYTES} or ${SLCE_BYTES} bytes`);
-    out.set(base.subarray(0, SLCE_BYTES));
+    if (base.length < SLCE_LEGACY_BYTES) throw new Error(`SLCE: at least ${SLCE_LEGACY_BYTES} bytes`);
+    out.set(base.subarray(0, base.length >= SLCE_BYTES ? SLCE_BYTES : SLCE_LEGACY_BYTES));
   }
   (s.keys || []).slice(0, 16).forEach((k, i) => { const o = 4 * i;
     if (k.len !== undefined) out[o] = num(k.len, 0, KEY_SLICES.length - 1, 3);
