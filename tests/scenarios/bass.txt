@@ -1,38 +1,155 @@
-# CHOPPAH: EDIT's six bass engines, contextual controls and white-key note audition.
+# CHOPPAH: EDIT's bass, SUBWAY (docs/PRD_BASS.md v2): the sections (SELECT stops at the ends, EDIT again the next,
+# round), PRESETS the engine, each engine's sound kept, the scale and octave on the white keys, the tunnel's rings
+# from the bass's own sound, the duck on the break's kicks, the MIXER's BASS (LEVELS K4, its ROUTE row), kept by SAVE.
 #   app/build/host/choppah_host tests/scenarios/bass.txt app/build/scenarios
 wait 2600
 tap EDIT
-wait 120
+wait 300
 expect page 11
-shot bass_sub.png
-turn K1 1 10
-wait 120
-shot bass_808.png
-turn K2 4 10
-turn K3 2 10
-wait 120
-turn ALGO 1 10
+expect bass_sec 1
+expect bass_engine 0
+shot bass_subway.png
+# SELECT walks the sections and stops at the ends; EDIT again goes on, round
+turn SELECT -1 10
 wait 100
-shot bass_808_more.png
-turn ALGO -1 10
-peakreset
-key w0 down
-wait 180
-key w0 up
-wait 180
-expect peak_db_min -30
-turn K1 1 10
-wait 120
-shot bass_reese.png
-turn K1 1 10
-wait 120
-shot bass_acid.png
-turn K1 1 10
-wait 120
-shot bass_fm.png
-turn K1 1 10
-wait 120
-shot bass_fold.png
+expect bass_sec 0
+turn SELECT -1 10
+wait 100
+expect bass_sec 0
+shot bass_engine.png
+turn SELECT 9 10
+wait 100
+expect bass_sec 4
 tap EDIT
-wait 120
+wait 100
+expect bass_sec 0
+expect page 11
+tap EDIT
+wait 100
+expect bass_sec 1
+# a note: heard, in the scale (MINOR from C2: key 2 is D#2), the rings lit from its sound
+peakreset
+key w2 down
+wait 700
+expect bass_note 39
+expect sw_lit >2
+expect peak_db_min -30
+shot bass_play_sub.png
+key w2 up
+wait 300
+expect bass_note -1
+# OCT+ and the scale: CHROMATIC from C3, key 2 is D3
+tap OCT+
+wait 100
+expect bass_oct 2
+turn SELECT -1 10
+turn K3 3 10
+wait 100
+expect bass_scale 3
+key w2 down
+wait 100
+expect bass_note 50
+key w2 up
+tap OCT-
+turn K3 1 10
+wait 100
+expect bass_scale 0
+expect bass_oct 1
+# the engine: K1 on ENGINE, then PRESETS anywhere; each keeps its own sound
+turn K1 2 10
+wait 150
+expect bass_engine 2
+shot bass_portal.png
+wait 600
+turn SELECT 1 10
+wait 100
+expect bass_sec 1
+expect bass_tone0 52
+turn K1 -6 10
+wait 100
+expect bass_tone0 40
+key w0 down
+wait 600
+shot bass_play_reese.png
+key w0 up
+turn PRESET 1 10
+wait 100
+expect bass_engine 3
+expect bass_tone0 42
+turn PRESET -1 10
+wait 100
+expect bass_engine 2
+expect bass_tone0 40
+# ENV and MOD
+turn SELECT 1 10
+wait 100
+expect bass_sec 2
+shot bass_env.png
+turn SELECT 1 10
+turn K2 20 10
+wait 100
+expect bass_sec 3
+expect bass_depth 40
+key w0 down
+wait 600
+shot bass_mod.png
+key w0 up
+# MIX: the duck on the break's kicks (AMEN's Slice Map), the bass held through it
+turn SELECT 1 10
+turn K4 40 10
+wait 100
+expect bass_sec 4
+expect bass_duck 80
+shot bass_mix.png
+tap PLAY
+wait 400
+key w0 down
+wait 200
+expect bass_ducking >0
+wait 1500
+expect bass_ducking >40
+shot bass_duck.png
+key w0 up
+tap PLAY
+wait 300
+# the MIXER: K4 is BASS, the same byte as MIX's LEVEL
+turn K1 -10 10
+wait 100
+expect bass_level 60
+tap LFO
+wait 300
+expect page 5
+turn K4 5 10
+wait 100
+expect bass_level 70
+shot bass_mixer_levels.png
+# ROUTE: BASS is the fourth source row (engine source 1): K2 WET through the chain
+turn SELECT 4 10
+wait 100
+expect mpage 1
+expect rt_row 1
+press SEL
+turn K2 10 10
+release SEL
+wait 100
+expect bass_rt_wet 20
+shot bass_mixer_route.png
+# kept by SAVE across a reboot
+tap EDIT
+wait 200
+tap SAVE
+wait 800
+reboot
+wait 2600
+expect bass_engine 2
+expect bass_level 70
+expect bass_duck 80
+expect bass_rt_wet 20
+expect page 11
+expect bass_sec 4
+turn SELECT -3 10
+wait 100
+expect bass_tone0 40
+tap HOME
+wait 200
 expect page 0

@@ -61,6 +61,10 @@ expect page 11
 shot n_edit_bass.png
 tap EDIT
 wait 120
+expect page 11
+expect bass_sec 2
+tap HOME
+wait 120
 expect page 0
 tap SEQ
 wait 120

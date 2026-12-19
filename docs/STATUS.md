@@ -71,6 +71,26 @@ The accordion's cost (2 Dec 2026, on `8068c7a`): image 564,224 B (+2,344; 17,340
 (97,020), `.ram_text` unchanged. Its pictures are drawn in the main loop (about 500 points of `x_plot` a frame, ~15
 frames a second while a slot is open): the device's frame time is not measured yet (#9).
 
+## EDIT's bass, SUBWAY (PRD_BASS.md v2)
+
+Behind `CH_BASS_SUBWAY` (app.h, on). Branch `feat/bass-subway`, 19 Dec 2026; SDK `bass_mod_t`: choppah-sdk PR #187.
+Device build (host toolchain, 19 Dec 2026): image 549,248 of 581,564 B (+8,104 against main's 541,144); `.data+.bss`
+97,084 of 98,304 B (−16); pool 338,932 of 344,064 B (+2,084). Device CPU and frame time not measured.
+
+| ID | P | Requirement | State | Evidence |
+| --- | --- | --- | --- | --- |
+| BS-01 | P0 | SUBWAY: the tunnel, header, tabs, foot; whole screen in 60-row bands | HOST | `bass.txt` (screenshots of every section, the portal, the duck); 19 Dec 2026 |
+| BS-02 | P0 | Sections; SELECT stops at the ends; EDIT again the next; PRESETS the engine; ALGORITHM the break | HOST | `bass.txt` (`bass_sec`, `bass_engine`), `pages.txt`; 19 Dec 2026 |
+| BS-03 | P0 | The knob map; greyed states | HOST | `bass.txt` (`bass_tone0`, `bass_depth`, `bass_duck`); the off-state seen in its shots; 19 Dec 2026 |
+| BS-04 | P0 | Per-engine recall, saved; RESET ALL | HOST | `bass.txt` (REESE's CUTOFF kept across ACID and back, SAVE + reboot); 19 Dec 2026 |
+| BS-05 | P0 | The scale and octave on the white keys, OCT− / OCT+ | HOST | `bass.txt` (`bass_note` 39 = D#2 in MINOR, 50 = D3 CHROMATIC from C3); 19 Dec 2026 |
+| BS-06 | P0 | The bass as ROUTE's source 1; LEVELS K4 and the ROUTE BASS row | HOST | `bass.txt` (`bass_level`, `bass_rt_wet`), `route.txt`, `mixer.txt`; 19 Dec 2026 |
+| BS-07 | P0 | The duck on the break's kick slices | HOST | `bass.txt` (`bass_ducking` > 40 % playing AMEN); by ear: OPEN (device) |
+| BS-08 | P1 | The tempo-synced LFO, phase on the 16ths | SRC | SDK component test holds the LFO (`bass_set_lfo_phase`); the firmware's lock by ear: OPEN |
+| BS-09 | P1 | Rings from the bass's own output, the portal, the duck on screen | HOST | `bass.txt` (`sw_lit` > 2 with a note held); 19 Dec 2026 |
+| BS-10 | P1 | The screen reader: section, knobs, engine, note | SRC | `foot_knob` / `app_say`; `sr_audit.sh` 0 errors, 1 warning (main's own "debug"), 20 Dec 2026 |
+| BS-20 | P0 | SDK `bass_mod_t`: attack, legato, sub octave, LFO | HOST | choppah-sdk `choppah_sdk_synth_component` (PR #187) |
+
 ## ROUTE (PRD.md 8.5)
 
 | ID | P | Requirement | State | Evidence |

@@ -25,16 +25,34 @@ static int key_full(void)                /* no waveform on the screen: a held ke
 }
 #define RT_ROWS 5u
 #define RT_MASTER 4u
+#if CH_BASS_SUBWAY                       /* (source 1, the fills' until 6 Dec 2026, is EDIT's bass: PRD_BASS v2) */
+static const char *const RT_NAME[RT_ROWS] = {"BREAK", "BASS", "LOOPS", "SHOTS", "MASTER"};
+#define RT_NV 4u                         /* the sources shown: BREAK, LOOPS, SHOTS, BASS (their engine index: RT_VIS) */
+static const uint8_t RT_VIS[RT_NV] = {0u, 2u, 3u, 1u};
+#else
 static const char *const RT_NAME[RT_ROWS] = {"BREAK", "", "LOOPS", "SHOTS", "MASTER"};
 #define RT_NV 3u                         /* the sources shown: BREAK, LOOPS, SHOTS (their engine index: RT_VIS) */
 static const uint8_t RT_VIS[RT_NV] = {0u, 2u, 3u};
+#endif
 static uint8_t *rt_level(uint32_t s)    /* source s's fader: the MIXER's LEVELS */
 {
+#if CH_BASS_SUBWAY
+    if (s == 1u)
+        return &set.bass_level;
+#endif
     return s == 2u ? &set.lane_level : s == 3u ? &set.shot_level : &set.brk_level;
 }
-static uint32_t rt_step(uint32_t r, int up)   /* ROUTE's row after r (up: before it), over the sources shown */
+static uint32_t rt_step(uint32_t r, int up)   /* ROUTE's row after r (up: before it), over the sources shown, then
+                                               * MASTER */
 {
-    return up ? (r == 2u ? 0u : r - 1u) : (r == 0u ? 2u : r + 1u);
+    uint32_t k;
+    if (r == RT_MASTER)
+        return up ? RT_VIS[RT_NV - 1u] : RT_MASTER;
+    for (k = 0; k < RT_NV && RT_VIS[k] != r; k++)
+        ;
+    if (up)
+        return k ? RT_VIS[k - 1u] : RT_VIS[0];
+    return k + 1u < RT_NV ? RT_VIS[k + 1u] : RT_MASTER;
 }
 static void pct_int(uint32_t v, char *t)
 {
@@ -133,7 +151,7 @@ static void mix_walk(int32_t d)          /* SELECT: LEVELS, each route row, then
             ui.mpage = 1u;
             ui.rt_row = RT_MASTER;
         } else if (ui.mpage == 1u) {
-            if (ui.rt_row)
+            if (ui.rt_row != RT_VIS[0])
                 ui.rt_row = (uint8_t)rt_step(ui.rt_row, 1);
             else
                 ui.mpage = 0u;
@@ -240,13 +258,16 @@ static void rt_picture(int32_t y)
     cv_text(196, y + 1, &FONT_T, "OUT", C_GRAY);
     for (k = 0; k < RT_NV; k++)
         rt_row_draw(RT_VIS[k], y + 13 + (int32_t)k * 15);
-    cv_rect(0, y + 58, 240, 1, C_BLOCK);
-    rt_row_draw(RT_MASTER, y + 60);
-    cv_rect(8, y + 80, 14, 2, C_AMB);
-    cv_text(26, y + 76, &FONT_XS, "WET", C_GRAY);
-    cv_rect(68, y + 80, 14, 2, C_GRAY);
-    cv_text(86, y + 76, &FONT_XS, "DRY", C_GRAY);
-    cv_text(142, y + 76, &FONT_XS, "LEFT TO RIGHT", C_DIM);
+    {
+        int32_t m = y + 13 + (int32_t)RT_NV * 15;   /* (MASTER under the sources) */
+        cv_rect(0, m, 240, 1, C_BLOCK);
+        rt_row_draw(RT_MASTER, m + 2);
+        cv_rect(8, m + 22, 14, 2, C_AMB);
+        cv_text(26, m + 18, &FONT_XS, "WET", C_GRAY);
+        cv_rect(68, m + 22, 14, 2, C_GRAY);
+        cv_text(86, m + 18, &FONT_XS, "DRY", C_GRAY);
+        cv_text(142, m + 18, &FONT_XS, "LEFT TO RIGHT", C_DIM);
+    }
 }
 
 /* LFO knob values: source levels normally; route-row values while SEL is held. */
@@ -322,9 +343,10 @@ static void draw_levels(int32_t y)
         int_text(set.out_db, db);
         text_cat(value, db);
         text_cat(value, " DB");
-        mix_level_row(y + 48, RT_NAME[RT_MASTER], value, out, 0u);
+        mix_level_row(y + 16 * (int32_t)RT_NV, RT_NAME[RT_MASTER], value, out, 0u);
     }
-    cv_text(6, y + 66, &FONT_XS, "K1-K3 SOURCE LEVELS   LFO: ROUTE / GROOVE", C_GRAY);
+    cv_text(6, y + 18 + 16 * (int32_t)RT_NV, &FONT_XS, RT_NV > 3u ? "K1-K4 SOURCE LEVELS   LFO: ROUTE / GROOVE"
+                                                                  : "K1-K3 SOURCE LEVELS   LFO: ROUTE / GROOVE", C_GRAY);
 }
 
 static void draw_groove(int32_t y)
@@ -361,7 +383,7 @@ static void draw_mixer_view(void)
         mix_section(y, SECTION[1], 1u, RT_NAME[ui.rt_row]);
         y += 15;
         rt_picture(y);
-        y += 92;
+        y += RT_NV > 3u ? 103 : 92;
         mix_section(y, SECTION[2], 0u, "SWING");
     } else {
         mix_section(y, SECTION[0], 0u, "LEVELS");

@@ -24,6 +24,11 @@
 #define APP_SPLASH                       /* the first screen at power-on is the app's (app_splash) */
 void app_splash(void);
 #define APP_PALETTE 1u                   /* gfx.c's amber */
+#ifndef CH_BASS_SUBWAY
+#define CH_BASS_SUBWAY 1                 /* the feature flag for EDIT's SUBWAY bass (docs/PRD_BASS.md v2): its screen,
+                                          * sections, recall, the bass as ROUTE's source 1, MIXER's BASS, the duck.
+                                          * 0: v1's compact page, the bass dry after the chain */
+#endif
 #define APP_BLOCK 128u                   /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */
 #define APP_CANVAS_PX (240u * 60u)       /* draw in strips of 60 rows at most: the pool goes to the breaks (and the

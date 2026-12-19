@@ -21,7 +21,7 @@ shot x_levels2.png
 tap LFO
 wait 200
 expect mpage 1
-turn SELECT 4 10
+turn SELECT 5 10
 press SEL
 turn K1 -20 10
 release SEL

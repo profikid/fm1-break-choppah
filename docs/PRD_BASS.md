@@ -1,56 +1,162 @@
-# EDIT — six-engine bass instrument
+# EDIT — the bass, SUBWAY
 
-**Status:** firmware integration in review · PR #270  
-**SDK:** `profikid/choppah-sdk`, optional `choppah::synth` component  
-**Scope:** one monophonic bass voice, played directly from EDIT
+**Spec v2** · 19 Dec 2026 · Status: in build (see `docs/STATUS.md`, BS-*) · Design: the "Bass EDIT redesign — three
+directions" canvas, direction A **SUBWAY** (Laurens's pick, 18 Dec 2026, over RIDGE and CONE)
+**SDK:** `profikid/choppah-sdk`, `choppah::synth` (`choppah/synth/bass.h`), with the additive `bass_mod_t` (BS-20)
+**Feature flag:** `CH_BASS_SUBWAY` (`app/app.h`, on by default). Off, the firmware builds v1's compact bass page: no
+sections, the bass after the chain, no MIXER row, no duck. The settings' bass bytes are there either way.
 
-## Engines
+v1 (PR #270) put one mono voice with six engines on EDIT: K1 the engine, three bars, ALGORITHM a MAIN / MORE bank,
+nothing saved, mixed dry after the chain. v2 makes it an instrument: a screen you play into, the controls a bass
+needs, per-engine sounds that are kept, and a place in the mix.
 
-| Engine | Character | Main controls |
+## 1. What changes
+
+- **The screen is SUBWAY** (§3): a tunnel you fly down at the tempo. Every ring is born from the bass you just
+  played (its waveform, pitch-synced), so the tunnel is the sound's own history. It bends toward the note, fogs
+  with the tone, closes in on the break's kicks (the duck), and a new engine flies at you through a portal.
+- **Five sections**, the design system's accordion grammar (§2): ENGINE · TONE · ENV · MOD · MIX.
+- **Per-engine recall**: each engine keeps its own TONE, ENV and MOD; turning to another engine and back finds it
+  as you left it. Saved with the settings (SAVE), reset by RESET ALL.
+- **Scale and octave**: the sixteen white keys play a scale (MINOR, PHRYGIAN, DORIAN, CHROMATIC) from C1 to C4;
+  OCT− / OCT+ move it (they don't touch the break's pitch on EDIT).
+- **Legato glide**: a key pressed while another is held glides there without a new attack (GLIDE > 0).
+- **A real envelope**: ATTACK, DECAY, SUSTAIN, RELEASE (v1's attack hung on the tone).
+- **A tempo-synced wobble**: MOD's LFO, 1/1 to 1/32 with triplets, on the TONE, PITCH or AMP.
+- **An OCT SUB**: a sine an octave below, on SUB, FM and FOLD.
+- **In the mix**: the bass is a ROUTE source (BASS, the engine's source 1, FILLS' old place): its LEVEL is MIXER
+  LEVELS K4 (inactive until now), it has its own ROUTE row (LEVEL, WET, SEND, DJ; PRESETS: IN AT), so it can go
+  through the FX chain or around it, and throw into DELAY / REVERB.
+- **The DUCK**: the bass is pulled down on every kick slice of the break (the Slice Map's K), recovering in ~150 ms.
+
+## 2. Controls
+
+| Control | Job on EDIT |
+| --- | --- |
+| **SELECT** | Walks the sections ENGINE → TONE → ENV → MOD → MIX, stopping at the ends |
+| **EDIT** (again) | The next section, round to ENGINE (a page button again: its next part). HOME, or any other page button, leaves |
+| **PRESETS** | The engine (as FX's PRESETS is the slot's effect), on every section; SEL + PRESETS the pattern, as everywhere |
+| **ALGORITHM** | The break, as on every page (v1's MAIN / MORE bank is gone: the sections replace it) |
+| **K1–K4** | The section's four (§2.1) |
+| **White keys** | The scale's notes, mono, last note priority; held keys lit |
+| **OCT− / OCT+** | The scale's octave, C1..C4 |
+| **Black keys** | The pads, as on every page |
+| **SEL alone** | The page's SEL combinations (B-47) |
+
+### 2.1 The knob map (the design system's registry, §5)
+
+| Section | K1 | K2 | K3 | K4 |
+| --- | --- | --- | --- | --- |
+| ENGINE | ENGINE (SUB · 808 · REESE · ACID · FM · FOLD) | OCTAVE (C1..C4) | SCALE (MINOR · PHRYGIAN · DORIAN · CHROMATIC) | GLIDE (OFF, 4..400 MS; legato) |
+| TONE | the engine's first | its second | its third | DRIVE |
+| ENV | ATTACK (2 MS..0.5 S) | DECAY (25 MS..1.4 S) | SUSTAIN (%) | RELEASE (8 MS..1.1 S) |
+| MOD | RATE (1/1 · 1/2 · 1/4 · 1/8 · 1/8T · 1/16 · 1/16T · 1/32) | DEPTH (OFF, %) | TARGET (TONE · PITCH · AMP) | SHAPE (SINE · SAW · SQUARE · RANDOM) |
+| MIX | LEVEL (= MIXER LEVELS K4) | WET (AROUND, %: = ROUTE BASS K2) | SEND (= ROUTE BASS K3) | DUCK (OFF, %) |
+
+TONE, by engine:
+
+| Engine | K1 | K2 | K3 |
+| --- | --- | --- | --- |
+| SUB | SHAPE (sine → triangle) | OCT SUB | PUNCH (a pitch blip on the attack) |
+| 808 | DROP (the pitch fall's depth) | DROP TIME | CLICK (the attack's overtone) |
+| REESE | CUTOFF | DETUNE | RES |
+| ACID | CUTOFF | RES | ENV (the filter envelope's depth) |
+| FM | RATIO (x1.0..x4.0) | INDEX | OCT SUB |
+| FOLD | FOLD | FOLD MOD | OCT SUB |
+
+- MOD's RATE, TARGET and SHAPE are greyed while DEPTH is OFF (§3.1.2: still editable). MIX's SEND is greyed while
+  WET is AROUND and SEND is 0 (it still throws when set: a send is taken before the chain).
+- Every value is the setting itself (the MIX row's are the MIXER's own bytes): turning one on EDIT changes the
+  MIXER, and the other way round.
+- Steps: % controls 2 % a detent; enums one a detent, stopping at the ends (ENGINE, SCALE, TARGET, SHAPE round).
+
+## 3. The screen: SUBWAY
+
+The whole 240 × 240 screen, drawn in bands of 60 rows like HIGHWAY (`app_frame` gives it the screen; ~30 frames a
+second), so there is no shared header or foot: SUBWAY draws its own, over the tunnel.
+
+| Rows | What |
+| --- | --- |
+| 0–36 | The engine's name (amber, big); a knob turned or a control's message in its place for ~1 s; right: the note sounding and the tempo (`BPM` / `EXT`); under it the crumb `EDIT > BASS > TONE`, the section amber. A dark fade under them, the tunnel behind |
+| 0–189 | **The tunnel** (below) |
+| 190–203 | The five sections as tabs, the open one filled amber |
+| 205–239 | K1–K4: name (amber; greyed off) and value (white; greyed off) |
+
+The tunnel:
+- **Rings** come from the far end every 16th at the tempo and fly at you (stopped: they still drift, at the tempo set).
+  A ring is drawn from the bass's output at the moment it is born: one or two periods of the waveform, pitch-synced
+  (the firmware keeps the last 128 samples of the bass, `bass_scope`), wrapped round the circle. Silence: a plain,
+  dim blue ring. Lit rings are amber, toward orange with the DRIVE; their jaggedness grows with DRIVE.
+- **Rails** (8) join the rings lengthwise; **stars** stream past.
+- **The note bends the tunnel**: higher notes pull the far end up and round; GLIDE sets how slowly it follows.
+  Lower notes make the lit rings wider.
+- **The fog** is the tone (the engine's brightness: CUTOFF, RATIO, FOLD…): darker, you see less far.
+- **REESE** draws each lit ring twice, the second turned by the DETUNE. **RES** (REESE, ACID) adds a white inner ring.
+- **The duck**: on each kick slice the walls close in (the lit rings shrink by the DUCK) and the edges flush orange.
+- **A new engine** (K1, PRESETS): a gate with its name flies at you down the tunnel; passing it flashes the screen.
+- Colours: the theme's (a pack's theme recolours the amber), the blue rails and stars CHOPPAH's ice (`C_ICE`).
+- SEL's help takes the screen as on every page. A pad pressed is said in the header for a moment; the tunnel stays.
+
+## 4. Audio
+
+- **The voice** (SDK): one `bass_context_t` (256 B, in the pool). The sound goes to the render through one
+  seqlocked slot (`bass_cfg`: the engine set again only when it changes, so a knob never resets the filter), the
+  notes through v1's bounded queue (8); `bass_render` in `app_render` before the chain.
+- **`bass_mod_t`** (SDK, additive, BS-20): `attack` (an explicit ATTACK; v1's attack-on-tone stays for a consumer
+  that never calls `bass_set_mod`), `sub_octave`, `lfo_hz`, `lfo_depth`, `lfo_target` (TONE / PITCH / AMP),
+  `lfo_shape` (SINE / SAW / SQUARE / RANDOM), `legato`; `bass_set_lfo_phase` locks the wobble to the bar.
+  The firmware sends the LFO's rate in Hz from the tempo and its phase from the transport at each block, so the
+  wobble sits on the beat, follows tempo changes and an outside clock, and runs free while stopped.
+- **The route**: the bass is ROUTE's source 1 (`brk_fx_sources_ctx`'s first bus, unused since the fills went): in at
+  `rt_at[1]` (default slot 1), `rt_wet[1]` through (default 0: AROUND, as v1 sounded), `rt_send[1]` into the chain's
+  DELAY / REVERB (default 0), `rt_dj` bit 1 the DJ filter (default off). Its level `bass_level` (default 80 %).
+- **The duck**: `brk_role_events_ctx`'s slices begun in the block; a kick bit starts the duck at its sample: the gain
+  goes to `1 - 0.9 × DUCK` over 2 ms, holds 25 ms, recovers in ~120 ms. Only while the break plays.
+- **The meter**: `meter_bass`, the bass after its fader and the duck (the scenarios' `bass_meter`).
+- Not recorded: bass notes don't go into patterns (§7), and the bass's settings are outside `rc_musical`.
+
+## 5. Settings (appended, `settings_t`, CHP7)
+
+`bass_engine`, `bass_oct`, `bass_scale`, `bass_glide`, `bass_level`, `bass_duck`, `bass_sec` (the open section),
+`bass_rsv`, then `bass_p[6]` (one 12-byte patch per engine: the TONE three and DRIVE, A D S R, RATE, DEPTH, TARGET,
+SHAPE, as bytes 0..100 or indexes). An older save gets the defaults (each engine's v1 starting sound, the wobble OFF at
+1/8 on its TONE), `rt_dj` bit 1 cleared. RESET ALL: the defaults. A snapshot carries them (the
+settings object). Packs don't (yet).
+
+## 6. MIXER
+
+- **LEVELS**: BREAK, LOOPS, SHOTS, **BASS**, MASTER. K4 is BASS (it was inactive).
+- **ROUTE**: rows BREAK, LOOPS, SHOTS, **BASS**, MASTER; BASS's K1 LEVEL, K2 WET, K3 SEND, K4 DJ, PRESETS its IN AT,
+  exactly as the other sources. (The FX page's slot lines keep naming B L S: no room for a fourth letter there.)
+
+## 7. Out of scope (v2)
+
+- Recording bass notes into patterns / the session, a bass lane on SEQ, MIDI notes to the bass (MIDI 48–63 stay
+  the slices). The bass stays played by hand, as the PRD's sample-first rule says.
+- Polyphony, presets of its own, a pack's bass sound.
+
+## 8. Requirements
+
+| ID | Requirement | P |
 | --- | --- | --- |
-| SUB | Fundamental-first sub bass | Tone, decay, sub blend |
-| 808 | Tuned 808-style bass/kick note | Pitch drop, decay, drive |
-| REESE | Detuned dual-saw bass | Cutoff, detune, drive |
-| ACID | Resonant saw bass | Cutoff, resonance, envelope depth |
-| FM | Two-operator phase modulation | Ratio, FM index, decay |
-| FOLD | Folded triangle bass | Fold, fold modulation, drive |
+| BS-01 | SUBWAY on EDIT behind `CH_BASS_SUBWAY`: the tunnel, header, tabs, foot of §3; whole screen in 60-row bands | P0 |
+| BS-02 | Sections and controls of §2; SELECT stops at the ends; EDIT again the next section; PRESETS the engine; ALGORITHM the break | P0 |
+| BS-03 | The knob map of §2.1, greyed states as §3.1.2 | P0 |
+| BS-04 | Per-engine recall and the settings of §5, saved; RESET ALL | P0 |
+| BS-05 | Scale and octave on the white keys; OCT− / OCT+ the octave on EDIT | P0 |
+| BS-06 | The bass as ROUTE source 1; MIXER LEVELS K4 and the ROUTE BASS row | P0 |
+| BS-07 | The duck on the break's kick slices | P0 |
+| BS-08 | The tempo-synced LFO (rate from the tempo, phase from the transport) | P1 |
+| BS-09 | The rings from the bass's own output (`bass_scope`), the portal, the duck on screen | P1 |
+| BS-10 | The screen reader: the section, the knobs, the engine and the note said; `sr_audit.sh` clean | P1 |
+| BS-20 | SDK `bass_mod_t`, `bass_set_mod`, `bass_set_lfo_phase`: attack, legato, sub octave, LFO; component tests | P0 |
 
-Each engine also has a contextual MORE bank for sustain, release and its remaining engine-specific controls. Controls are normalized in the SDK; the firmware owns their presentation and mapping.
+## 9. Validation
 
-## EDIT interaction
+Host: `tests/scenarios/bass.txt` (sections, SELECT's ends, EDIT round, PRESETS the engine, recall across engines,
+a note heard, the scale and octave, the duck pulling the bass down on kicks, LEVELS K4 and the ROUTE row, a save
+and reload keeping it, screenshots of every section and the portal); `tests/scenarios/route.txt` (the BASS row);
+the SDK's component test (attack, legato without a new attack, the sub octave, the LFO on each target).
 
-- EDIT opens the bass editor. Press EDIT again to return to PERFORM.
-- K1 selects the engine.
-- K2-K4 edit the selected engine's MAIN controls.
-- Turn ALGORITHM to switch between MAIN and MORE control banks.
-- The sixteen white keys audition diatonic notes C2 through D4. Releasing the last held key sends note-off.
-- The session editor remains on SEQ. Opening EDIT does not change the selected pattern or edit position.
-- The bass voice is monophonic; pressing another key retriggers the voice. Releasing a held key returns to the most recently pressed key that is still held.
-- Switching engines loads that engine's defaults; per-engine parameter recall is not included in this first integration.
-- Bass engine and parameter settings are not saved and reset on reboot.
-
-## Audio and real-time boundary
-
-The SDK is portable C99 and exposes one caller-owned context per mono voice. It has no UI, MIDI transport, storage or hardware dependencies. The firmware owns the context and applies UI changes and note events on the audio thread through a bounded single-producer/single-consumer command queue; SDK control and render calls therefore remain serialized.
-
-The bass voice is mixed independently into the stereo master output after the break FX chain. It does not consume a sample lane, alter the SEQ event model, or change the break playback/FX context API.
-
-## Scope exclusions
-
-- No bass sequencer, note lane, arpeggiator or MIDI note-instrument mode in this change.
-- No synthesized kick, snare, hi-hat, percussion or lead engines.
-- No polyphony or sample/wavetable assets.
-- No copied or ported DSP source; the six SDK engines are original CHOPPAH implementation code.
-
-## Validation and release gates
-
-Host CI must compile the SDK source in the firmware build, run the existing regression suite, and exercise the EDIT page scenario. The SDK component tests cover engine selection, note rendering, independent contexts and finite output.
-
-The following are not claimed by host CI and remain device acceptance work:
-
-- Actual FM-1 CPU cost with the break engine and full FX chain active.
-- RAM and firmware image budget after linking the synth.
-- Audible output level, aliasing, note response and control zippering on hardware.
-- Long-soak stability and interaction with maximum representative break/FX load.
-
-Record the exact firmware SHA, build budget, device/flash variant and audio/CPU measurements in `docs/HARDWARE_CHECK.md` before making a physical-device performance claim.
+Device acceptance (not claimed by host CI, `docs/HARDWARE_CHECK.md`): the render's load with the break, the full
+chain and the bass through it; the tunnel's frame time with audio running; the duck by ear on AMEN at 172 BPM.
