@@ -114,14 +114,15 @@ static void roll_decay_text(float dc, char *t)
 static void pad_knob_value(int pad, int k, char *t)
 {
     const brk_padset_t *p = &set.pads;
+    const brk_roll_params_t *rp = &p->roll[pad <= PAD_ROLL32 ? pad : 0];
     const brk_fx_t *f = &set.fx;
     t[0] = 0;
     switch (pad <= PAD_ROLL32 ? 0 : pad) {
     case 0:
         if (k == 0) text_cat(t, BRK_ROLL_DIV_NAME[p->roll_div[pad] % BRK_ROLL_DIVS]);
-        else if (k == 1) roll_decay_text(p->roll_decay, t);
-        else if (k == 2) signed_tenths(p->roll_pitch, "ST", t);
-        else pct_text((float)(p->roll_level ? p->roll_level : 100u) * 0.01f, t);
+        else if (k == 1) roll_decay_text(rp->decay, t);
+        else if (k == 2) signed_tenths(rp->pitch, "ST", t);
+        else pct_text((float)(rp->level ? rp->level : 100u) * 0.01f, t);
         break;
     case PAD_REVERSE: times_text(p->rev_speed, t); break;
     case PAD_GLITCH:
@@ -197,6 +198,7 @@ static void pad_knob_value(int pad, int k, char *t)
 static void pad_knob_turn(int pad, int k, int32_t d)
 {
     brk_padset_t *p = &set.pads;
+    brk_roll_params_t *rp = &p->roll[pad <= PAD_ROLL32 ? pad : 0];
     brk_fx_t *f = &set.fx;
     char t[16];
     if (!pad_knob_name(pad, k))
@@ -214,17 +216,17 @@ static void pad_knob_turn(int pad, int k, int32_t d)
             at = clamp(at + d, 0, BRK_ROLL_DIVS - 1);
             p->roll_div[pad] = ROLL_DIV_ORDER[at];
         }
-        else if (k == 1) p->roll_decay = knob_f(p->roll_decay, d, 0.02f, -0.9f, 0.9f);
+        else if (k == 1) rp->decay = knob_f(rp->decay, d, 0.02f, -0.9f, 0.9f);
         else if (k == 2) {               /* 0.1 a detent, 0.5 turned fast (a run of detents < 40 ms apart) */
             static uint32_t last, run;
             uint32_t now = plat_ms();
             float v;
             run = now - last < 40u ? run + 1u : 0u;
             last = now;
-            v = knob_f(p->roll_pitch, d, run >= 3u || d > 2 || d < -2 ? 0.5f : 0.1f, -12.0f, 12.0f);
-            p->roll_pitch = (float)(int32_t)(v * 10.0f + (v < 0.0f ? -0.5f : 0.5f)) * 0.1f;   /* (on the tenth) */
+            v = knob_f(rp->pitch, d, run >= 3u || d > 2 || d < -2 ? 0.5f : 0.1f, -12.0f, 12.0f);
+            rp->pitch = (float)(int32_t)(v * 10.0f + (v < 0.0f ? -0.5f : 0.5f)) * 0.1f;   /* (on the tenth) */
         }
-        else p->roll_level = (uint8_t)clamp((int32_t)(p->roll_level ? p->roll_level : 100u) + d * 5, 5, 100);
+        else rp->level = (uint8_t)clamp((int32_t)(rp->level ? rp->level : 100u) + d * 5, 5, 100);
         break;
     case PAD_REVERSE: p->rev_speed = knob_f(p->rev_speed, d, 0.05f, 0.5f, 2.0f); break;
     case PAD_GLITCH:                     /* (the next part plays the new pattern) */
@@ -946,6 +948,7 @@ static void draw_tunnel(void)            /* in the view's own rows: always the w
 static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t top)
 {
     const brk_padset_t *p = &set.pads;
+    const brk_roll_params_t *rp = &p->roll[pad <= PAD_ROLL32 ? pad : 0];
     const brk_fx_t *f = &set.fx;
     char t[24];
     int32_t i, s = st->slice >= 0 ? st->slice : 0;
@@ -972,10 +975,10 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
     case 0: {                            /* ROLL: the caught slice again and again at its level, fading or
                                           * swelling, the hit lit */
         int32_t rs = st->roll_slice >= 0 ? st->roll_slice : s, cur = (int32_t)(st->roll_n % 8u);
-        float g = (float)(p->roll_level ? p->roll_level : 100u) * 0.01f;
+        float g = (float)(rp->level ? rp->level : 100u) * 0.01f;
         for (i = 0; i < 8; i++) {
             fx_slice(rs, 4 + i * 29, 27, g, i == cur ? C_HI : C_DIM);
-            g = p->roll_decay >= 0.0f ? g * (1.0f - p->roll_decay) : g + (1.0f - g) * -p->roll_decay;
+            g = rp->decay >= 0.0f ? g * (1.0f - rp->decay) : g + (1.0f - g) * -rp->decay;
             if (g < 0.02f)
                 g = 0.02f;
         }
