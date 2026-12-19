@@ -238,8 +238,8 @@ for (const faults of [{ proto: 3, name: "CHOPPAH 1.7.0" },
   assert.equal(s.fxch.length, P.FXCH_BYTES);
   assert.equal(s.slce.length, P.SLCE_BYTES);
   assert.deepEqual([...F.snd.subarray(0, 852)], [...s.fxch.subarray(0, 852)], "GETSND's first 852 bytes: the 1.11 FXCH");
-  assert.deepEqual([...F.snd.subarray(852, 1028)], [...s.slce], "SLCE where an INFO 10-12 client reads it (852)");
-  assert.deepEqual([...F.snd.subarray(1028)], [...s.fxch.subarray(852)], "the DUB extension after them, back into FXCH");
+  assert.deepEqual([...F.snd.subarray(852, 852 + P.SLCE_BYTES)], [...s.slce], "expanded SLCE follows the legacy FXCH prefix");
+  assert.deepEqual([...F.snd.subarray(852 + P.SLCE_BYTES)], [...s.fxch.subarray(852)], "the DUB extension follows expanded SLCE");
   link.close();
   const pk = pack(["AMEN"], 20000, { overlay: false, name: "DUB EXTENSION" });
   const withSound = P.parsePack(P.buildPack({ meta: pk.meta, bank: pk.bank, fxchChunk: s.fxch, slceChunk: s.slce }));
