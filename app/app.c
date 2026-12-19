@@ -332,6 +332,8 @@ typedef struct {
     uint8_t seq_hold;                     /* ED_LOOP_*: what a held pattern key loops at 128 bars (K3 HOLD) */
     uint8_t seq_chain_len;                /* CHAIN: how many of seq_chain, in tap order */
     uint8_t seq_chain[16];                /* (NPAT) */
+    uint8_t usb_audio_fixed;              /* pre-MASTER USB capture; older saves follow MASTER */
+    uint8_t usb_audio_rsv[3];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 enum { SBF_OFF, SBF_B, SBF_A, SBF_N };     /* the split's bass (PRD_BASS 10): the break it follows */
@@ -722,6 +724,7 @@ static int8_t slot_pitch;                /* the break playing's own pitch and sw
 static uint8_t slot_swing;
 static void settings_apply(void)
 {
+    plat_usb_audio_full(set.usb_audio_fixed == 1u);
     dub_sanitize(1);                   /* the DUB snapshots, with what changed in their legacy CORE fields */
     set.glt_mode = set.glt_mode ? 1u : 0u;
     set.glt_root %= 12u;

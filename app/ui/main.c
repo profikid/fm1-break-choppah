@@ -2248,7 +2248,7 @@ static const char *foot_knob(uint32_t i, char *t)
                                               {"P1", "P2", "P3", "MIX"},
                                               {"MODE", "BREAK B", "BAR A", "BAR B"}};
     static const char *const KN_PITCH[4] = {"PITCH", "", "SNAP", ""}   /* (the grains: STRETCH's GRAIN) */;
-    static const char *const KN_SYS[4] = {"PITCH RANGE", "DEBUG", "", "RESET ALL"};
+    static const char *const KN_SYS[4] = {"PITCH RANGE", "DEBUG", "USB AUDIO", "RESET ALL"};
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
     static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};

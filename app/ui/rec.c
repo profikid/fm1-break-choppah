@@ -112,7 +112,8 @@ static int rc_musical(uint32_t o)
         {RC_OFF(rec_src), RC_OFF(rec_count) + 1u}, {RC_OFF(link_auto), RC_OFF(clk_x2) + 1u},
         {RC_OFF(play_mode), RC_OFF(play_rsv) + 3u},
         {RC_OFF(bass_engine), RC_OFF(sbass_under) + 1u},
-        {RC_OFF(seq_launch), RC_OFF(seq_chain) + 16u}};   /* (REC's item: how you record, not the
+        {RC_OFF(seq_launch), RC_OFF(seq_chain) + 16u},
+        {RC_OFF(usb_audio_fixed), RC_OFF(usb_audio_rsv) + 3u}};   /* (REC's item: how you record, not the
                                           * sound; the bass: played by hand, not recorded, PRD_BASS 7) */
     uint32_t k;
     for (k = 0; k < sizeof X / sizeof X[0]; k++)
