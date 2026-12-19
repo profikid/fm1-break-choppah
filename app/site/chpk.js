@@ -1106,7 +1106,8 @@ export const BANK_PROTOS = [13, 11, 10, 5, 3, 2, 1];
 export const bankProto = (proto) => BANK_PROTOS.find((v) => proto >= v) || 0;
 
 /* what an FM-1 is sent for a pack (parsePack's), by the break manager's version INFO tells (proto): 10 (CHOPPAH 1.11)
- * also its sound and patterns (FXCH, SLCE, PATN), with the DUB extension at 13; 7 (CHOPPAH 2.0) the
+ * also its sound and patterns (FXCH, SLCE, PATN), with the DUB extension at 13 and independent roll settings at 14;
+ * 7 (CHOPPAH 2.0) the
  * v2 banks, with the theme, the LOOP settings and the overlay (2.0's fills and MATHCORE went on 6 Dec 2026); 5 (1.8) the
  * layer; 3 (CHOPPAH 1.7 on) the v2 banks, with the theme, the LOOP settings and the overlay; 2 (1.6) the breaks
  * alone, in v1 banks; 1 (1.4-1.5) can't take a pack. -> [bank 1, bank 2 or null], bank 2 nudged off "AT" (the hub's
