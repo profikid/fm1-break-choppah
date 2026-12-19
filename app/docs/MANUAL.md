@@ -1080,7 +1080,7 @@ sections keep their folded summaries and live views. PACK uses the full content 
 | --- | --- | --- |
 | **CONNECT** | MIDI · CHANNEL · LINK | The ports and the clock, the MIDI channel and what goes out (with the whole [MIDI map](#midi-map)), [another CHOPPAH over Bluetooth](#link). Folded, its line lights USB, BT and TRS as MIDI passes, and says LINKED or FOLLOWING |
 | **PLAY** | PITCH · VOICES | Keep length or speed, the grain and the snap; the pack's layer voices. Folded: the pitch mode and the pitch now |
-| **SYSTEM** | | PITCH RANGE, RESET ALL, the version, this FM-1's Bluetooth name, the bars it has played. Folded: the version |
+| **SYSTEM** | | PITCH RANGE, DEBUG, USB AUDIO, RESET ALL, the version, this FM-1's Bluetooth name, the bars it has played. Folded: the version |
 | **PACK** | pack sections and items | The pack's pages and settings; SELECT walks items and SEL + SELECT changes the selected item's part |
 
 **SELECT** walks every part in that order (MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM, PACK) and stops at the ends;
@@ -1342,6 +1342,8 @@ first the effects only the break should get, and last the ones everything shares
 | K2 WET | How much goes through the chain (100 %: all; 0 %: AROUND, none) |
 | K3 SEND | How much is thrown into the chain's DELAY and REVERB (or the DUB pad's delay without a DUB in the chain) |
 | K4 DJ | The DJ filter on it, or not (at first on BREAK) |
+
+For USB recording, **GLO → SYSTEM → K3 USB AUDIO** selects **FOLLOW MASTER** (turn left; default) or **FIXED** (turn right). FIXED sends the stereo mix to USB before the MASTER knob, so you can turn down analog monitoring without changing the recording level. Press **SAVE** to keep the mode.
 
 **MASTER** is what comes after slot 6: the black keys' effect pads, then the limiter and the MASTER pot. **K1 FX** is
 the chain against the dry sound (also HOME's K3), **K2 PADS** the black keys' effects, **K3 CLICK** the metronome and

@@ -325,6 +325,8 @@ typedef struct {
     uint8_t sbass_plays;                  /* SBP_*: KICKS, HITS, HOLD, LINE */
     uint8_t sbass_note;                   /* the root, 0..11 semitones from C on EDIT's OCTAVE */
     uint8_t sbass_under;                  /* SBU_*: what that break does while the bass plays: FULL, DUCK, OUT */
+    uint8_t usb_audio_fixed;              /* pre-MASTER USB capture; older saves follow MASTER */
+    uint8_t usb_audio_rsv[3];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 enum { SBF_OFF, SBF_B, SBF_A, SBF_N };     /* the split's bass (PRD_BASS 10): the break it follows */
@@ -713,6 +715,7 @@ static int8_t slot_pitch;                /* the break playing's own pitch and sw
 static uint8_t slot_swing;
 static void settings_apply(void)
 {
+    plat_usb_audio_full(set.usb_audio_fixed == 1u);
     dub_sanitize(1);                   /* the DUB snapshots, with what changed in their legacy CORE fields */
     set.glt_mode = set.glt_mode ? 1u : 0u;
     set.glt_root %= 12u;

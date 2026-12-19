@@ -536,11 +536,13 @@ static void global_value(int i, char *t)
         link_value(i, t);
         return;
     }
-    if (ui.gpage == GP_SYS) {            /* SYSTEM: K1 pitch range, K2 debug, K4 RESET ALL */
+    if (ui.gpage == GP_SYS) {            /* SYSTEM: PITCH RANGE, DEBUG, USB AUDIO, RESET ALL */
         if (i == 0)
             pitch_range_text(t);
         else if (i == 1)
             text_cat(t, set.play_rsv[0] ? "ON" : "OFF");
+        else if (i == 2)
+            text_cat(t, set.usb_audio_fixed == 1u ? "FIXED" : "FOLLOW MASTER");
         else if (i == 3)
             text_cat(t, ui.reset_t && plat_ms() - ui.reset_t < 3000u ? "AGAIN!" : "TURN 2X");
         return;
@@ -603,6 +605,13 @@ static void global_turn(int i, int32_t d)
             set.play_rsv[0] = (uint8_t)!set.play_rsv[0];
             app_say("DEBUG MODE", set.play_rsv[0] ? "ON" : "OFF");
             ui.redraw |= RG_HEAD | RG_BLOCKS;
+            changed();
+            return;
+        }
+        if (i == 2) {
+            set.usb_audio_fixed = (uint8_t)(d > 0);
+            app_say("USB AUDIO", set.usb_audio_fixed ? "FIXED" : "FOLLOW MASTER");
+            ui.redraw |= RG_BLOCKS;
             changed();
             return;
         }
@@ -1140,14 +1149,13 @@ static void glo_system(int32_t y)
     int_text((int32_t)xruns, t);
     cv_text(229 - text_w(&FONT_T, t), y + 55, &FONT_T, t, xruns ? C_HI : C_WHITE);
 
-    /* USB audio capture is automatic: the computer receives CHOPPAH's stereo master output. */
+    /* The USB tap is before or after the physical MASTER knob. */
     cv_rect(6, y + 77, 228, 13, C_BLOCK);
     cv_rect(6, y + 77, 2, 13, C_HI);
     cv_text(13, y + 79, &FONT_XS, "USB AUDIO", C_GRAY);
     {
-        const char *debug = set.play_rsv[0] ? "DEBUG ON" : "DEBUG OFF";
-        cv_text(229 - text_w(&FONT_XS, debug), y + 79, &FONT_XS, debug,
-                set.play_rsv[0] ? C_HI : C_DIM);
+        const char *mode = set.usb_audio_fixed == 1u ? "FIXED" : "FOLLOW MASTER";
+        cv_text(229 - text_w(&FONT_XS, mode), y + 79, &FONT_XS, mode, C_WHITE);
     }
 
     cv_rect(6, y + 93, 228, 10, armed ? C_HI : C_BLOCK);
