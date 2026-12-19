@@ -1103,7 +1103,7 @@ export function noAt(img) {
 
 /* the INFO versions at which what an FM-1 is sent changes (installImages); bankProto: the one a version takes, to keep
    built images by. A version that adds a chunk goes in here, in installImages and nowhere else */
-export const BANK_PROTOS = [13, 11, 10, 5, 3, 2, 1];
+export const BANK_PROTOS = [14, 13, 11, 10, 5, 3, 2, 1];
 export const bankProto = (proto) => BANK_PROTOS.find((v) => proto >= v) || 0;
 
 /* what an FM-1 is sent for a pack (parsePack's), by the break manager's version INFO tells (proto): 10 (CHOPPAH 1.11)
