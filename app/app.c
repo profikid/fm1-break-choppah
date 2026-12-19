@@ -230,6 +230,8 @@ typedef struct {
     /* (appended 15 Dec 2026: STRETCH's TIME; older saves: OFF, at its RATE at once, as it was) */
     uint8_t stretch_time;                 /* STRETCH_TIME's index: OFF, 1/16 .. 4 BARS */
     uint8_t stretch_time_rsv[3];          /* R, L, 1 marks the expanded settings layout */
+    uint8_t usb_audio_fixed;              /* pre-MASTER USB capture; older saves follow MASTER */
+    uint8_t usb_audio_rsv[3];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 #define SET_SIZE_MIN 524u                 /* the legacy CHP7 minimum; store_load migrates the expanded pad layout */
@@ -572,6 +574,7 @@ static int8_t slot_pitch;                /* the break playing's own pitch and sw
 static uint8_t slot_swing;
 static void settings_apply(void)
 {
+    plat_usb_audio_full(set.usb_audio_fixed == 1u);
     dub_sanitize(1);                   /* the DUB snapshots, with what changed in their legacy CORE fields */
     set.glt_mode = set.glt_mode ? 1u : 0u;
     set.glt_root %= 12u;
