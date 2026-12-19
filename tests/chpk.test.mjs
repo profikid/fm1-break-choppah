@@ -300,6 +300,9 @@ console.log("chpk: all good");
     const expanded = P.slicesChunk(legacy, old);
     assert.equal(expanded.length, P.SLCE_BYTES);
     assert.deepEqual(P.readSlices(expanded).pads.roll, legacy.pads.roll, "legacy SLCE expands without losing roll values");
+    const oldPack = P.parsePack(P.buildPack({ meta, bank, slceChunk: old }));
+    assert.equal(oldPack.slceChunk.length, P.SLCE_LEGACY_BYTES);
+    assert.deepEqual(oldPack.slices.pads.roll, legacy.pads.roll, "legacy SLCE pack remains readable");
     for (const size of [P.SOUND_LEGACY_BYTES, P.SOUND_OLD_EXTENDED_BYTES]) {
       const image = P.soundChunks(new Uint8Array(size));
       assert.equal(image.slce.length, P.SLCE_LEGACY_BYTES, "old GETSND image retains its legacy SLCE length");
