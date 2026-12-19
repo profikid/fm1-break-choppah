@@ -88,7 +88,7 @@ Device build (host toolchain, 19 Dec 2026): image 549,248 of 581,564 B (+8,104 a
 | BS-07 | P0 | The duck on the break's kick slices | HOST | `bass.txt` (`bass_ducking` > 40 % playing AMEN); by ear: OPEN (device) |
 | BS-08 | P1 | The tempo-synced LFO, phase on the 16ths | SRC | SDK component test holds the LFO (`bass_set_lfo_phase`); the firmware's lock by ear: OPEN |
 | BS-09 | P1 | Rings from the bass's own output, the portal, the duck on screen | HOST | `bass.txt` (`sw_lit` > 2 with a note held); 19 Dec 2026 |
-| BS-10 | P1 | The screen reader: section, knobs, engine, note | SRC | `foot_knob` / `app_say`; `sr_audit.sh` not run in this branch |
+| BS-10 | P1 | The screen reader: section, knobs, engine, note | SRC | `foot_knob` / `app_say`; `sr_audit.sh` 0 errors, 1 warning (main's own "debug"), 20 Dec 2026 |
 | BS-20 | P0 | SDK `bass_mod_t`: attack, legato, sub octave, LFO | HOST | choppah-sdk `choppah_sdk_synth_component` (PR #187) |
 
 ## ROUTE (PRD.md 8.5)
