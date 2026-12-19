@@ -229,11 +229,11 @@ typedef struct {
     uint8_t play_rsv[3];                  /* byte 0: GLOBAL > SYSTEM's persistent DEBUG MODE preference */
     /* (appended 15 Dec 2026: STRETCH's TIME; older saves: OFF, at its RATE at once, as it was) */
     uint8_t stretch_time;                 /* STRETCH_TIME's index: OFF, 1/16 .. 4 BARS */
-    uint8_t stretch_time_rsv[3];
+    uint8_t stretch_time_rsv[3];          /* R, L, 1 marks the expanded settings layout */
 } settings_t;
 enum { PM_SONG, PM_PLAY };
-#define SET_SIZE_MIN offsetof(settings_t, rsv2)   /* the shortest save that loads: CHP7's first size */
-_Static_assert(offsetof(settings_t, rsv2) == 524u && offsetof(settings_t, mbc) == 552u,
+#define SET_SIZE_MIN 524u                 /* the legacy CHP7 minimum; store_load migrates the expanded pad layout */
+_Static_assert(offsetof(settings_t, rsv2) == 560u && offsetof(settings_t, mbc) == 588u,
                "the drums' bytes keep their room: older saves load into the same places");
 _Static_assert(sizeof(settings_t) <= 3840u, "a store object holds 3840 bytes");
 static settings_t set;
@@ -485,6 +485,9 @@ static void settings_defaults(void)
     set.tempo_x10 = APP_DEFAULT_TEMPO_X10;
     set.swing = 50u;
     set.stretch_ratio = 8.0f;              /* legacy STRETCH's former maximum */
+    set.stretch_time_rsv[0] = 0x52u;       /* settings layout marker: R L 1 */
+    set.stretch_time_rsv[1] = 0x4Cu;
+    set.stretch_time_rsv[2] = 0x31u;
     set.gen.anchor = 0.7f;
     set.gen.roll = 0.3f;
     set.gen.fill = 0.5f;
@@ -2468,12 +2471,47 @@ static void store_load(void)
     int legacy_break_schema = 0;
     settings_defaults();                 /* (what a shorter, older save doesn't reach keeps these) */
     {
-        int sz = plat_store_size(OBJ_SETTINGS);
-        if (sz < (int)SET_SIZE_MIN || sz > (int)sizeof set || plat_store_load(OBJ_SETTINGS, &set, (uint32_t)sz) != sz)
+        uint8_t raw[sizeof set];
+        int sz = plat_store_size(OBJ_SETTINGS), expanded = 0;
+        if (sz < (int)SET_SIZE_MIN || sz > (int)sizeof set || plat_store_load(OBJ_SETTINGS, raw, (uint32_t)sz) != sz)
             set.magic = 0u;
-        else if (sz <= (int)offsetof(settings_t, rt_at) && set.ov_route)   /* (a save from before ROUTE: its layer
+        else {
+            const uint32_t marker = (uint32_t)offsetof(settings_t, stretch_time_rsv);
+            expanded = sz >= (int)(marker + 3u) && raw[marker] == 0x52u && raw[marker + 1u] == 0x4Cu &&
+                       raw[marker + 2u] == 0x31u;
+            if (expanded)
+                memcpy(&set, raw, (uint32_t)sz);
+            else {
+                const uint32_t pad_at = (uint32_t)offsetof(settings_t, pads);
+                const uint32_t keys_at = (uint32_t)offsetof(settings_t, keys);
+                const uint32_t slx_at = (uint32_t)offsetof(settings_t, slx);
+                const uint32_t tail_at = (uint32_t)offsetof(settings_t, rsv_kick);
+                const uint32_t legacy_keys = keys_at - 36u, legacy_slx = slx_at - 36u, legacy_tail = tail_at - 36u;
+                uint32_t count, i;
+                memcpy(&set, raw, pad_at);
+                memcpy(&set.pads, raw + pad_at, 48u);
+                for (i = 0; i < 3u; i++) {
+                    set.pads.roll[i].level = set.pads.roll_level ? set.pads.roll_level : 100u;
+                    set.pads.roll[i].rsv[0] = set.pads.roll[i].rsv[1] = set.pads.roll[i].rsv[2] = 0u;
+                    set.pads.roll[i].decay = set.pads.roll_decay;
+                    set.pads.roll[i].pitch = set.pads.roll_pitch;
+                }
+                count = sz > (int)legacy_keys ? (uint32_t)sz - legacy_keys : 0u;
+                if (count > sizeof set.keys) count = sizeof set.keys;
+                if (count) memcpy(&set.keys, raw + legacy_keys, count);
+                count = sz > (int)legacy_slx ? (uint32_t)sz - legacy_slx : 0u;
+                if (count > sizeof set.slx) count = sizeof set.slx;
+                if (count) memcpy(&set.slx, raw + legacy_slx, count);
+                count = sz > (int)legacy_tail ? (uint32_t)sz - legacy_tail : 0u;
+                if (count > sizeof set - tail_at) count = sizeof set - tail_at;
+                if (count) memcpy((uint8_t *)&set + tail_at, raw + legacy_tail, count);
+                sz += 36;                /* subsequent size gates now refer to the migrated layout */
+                set_dirty = 1u;
+            }
+            if (sz <= (int)offsetof(settings_t, rt_at) && set.ov_route)   /* (a save from before ROUTE: its layer
                                           * AROUND is LOOPS and SHOTS at WET 0) */
-            set.rt_wet[2] = set.rt_wet[3] = 0u;
+                set.rt_wet[2] = set.rt_wet[3] = 0u;
+        }
         if (set.magic == SET_MAGIC) {
             uint32_t k;
             if (sz < (int)offsetof(settings_t, stretch_ratio))
