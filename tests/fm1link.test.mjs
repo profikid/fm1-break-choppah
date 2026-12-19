@@ -230,26 +230,41 @@ for (const faults of [{ proto: 3, name: "CHOPPAH 1.7.0" },
   link.close();
 }
 
-/* INFO 13 carries the independent DUB snapshots; installation downgrades to the legacy chain for INFO 12 */
+/* INFO 14 carries independent roll settings; INFO 13 and 12 retain their earlier SLCE layouts */
 {
-  let F = fm1({ proto: 13, name: "CHOPPAH 2.2", seed: 17 });
+  let F = fm1({ proto: 14, name: "CHOPPAH 2.3", seed: 17 });
   let link = await FM1Link.open(); await link.info();
   const s = await link.packSound();
   assert.equal(s.fxch.length, P.FXCH_BYTES);
   assert.equal(s.slce.length, P.SLCE_BYTES);
-  assert.deepEqual([...F.snd.subarray(0, 852)], [...s.fxch.subarray(0, 852)], "GETSND's first 852 bytes: the 1.11 FXCH");
-  assert.deepEqual([...F.snd.subarray(852, 1028)], [...s.slce], "SLCE where an INFO 10-12 client reads it (852)");
-  assert.deepEqual([...F.snd.subarray(1028)], [...s.fxch.subarray(852)], "the DUB extension after them, back into FXCH");
+  assert.deepEqual([...F.snd.subarray(0, 852)], [...s.fxch.subarray(0, 852)], "GETSND's first 852 bytes: the FXCH prefix");
+  assert.deepEqual([...F.snd.subarray(852, 852 + P.SLCE_BYTES)], [...s.slce], "expanded SLCE follows the legacy FXCH prefix");
+  assert.deepEqual([...F.snd.subarray(852 + P.SLCE_BYTES)], [...s.fxch.subarray(852)], "the DUB extension follows expanded SLCE");
   link.close();
   const pk = pack(["AMEN"], 20000, { overlay: false, name: "DUB EXTENSION" });
   const withSound = P.parsePack(P.buildPack({ meta: pk.meta, bank: pk.bank, fxchChunk: s.fxch, slceChunk: s.slce }));
+  const legacy = Uint8Array.from(s.slce.subarray(0, P.SLCE_LEGACY_BYTES));
+  const roll = P.readSlices(s.slce).pads.roll[0], ldv = new DataView(legacy.buffer);
+  legacy[133] = roll.level >= 100 ? 0 : roll.level;
+  ldv.setFloat32(136, roll.decay, true); ldv.setFloat32(140, roll.pitch, true);
+  F = fm1({ proto: 13, name: "CHOPPAH 2.2" });
+  link = await FM1Link.open(); await link.info();
+  const info13 = await link.packSound();
+  assert.equal(info13.slce.length, P.SLCE_LEGACY_BYTES, "INFO 13 still exposes the legacy SLCE");
+  await link.install(P.installImages(withSound, 13));
+  const downgraded13 = new Uint8Array(P.SOUND_OLD_EXTENDED_BYTES);
+  downgraded13.set(s.fxch.subarray(0, P.FXCH_LEGACY_BYTES), 0);
+  downgraded13.set(legacy, P.FXCH_LEGACY_BYTES);
+  downgraded13.set(s.fxch.subarray(P.FXCH_LEGACY_BYTES), P.FXCH_LEGACY_BYTES + P.SLCE_LEGACY_BYTES);
+  assert.deepEqual([...F.snd], [...downgraded13], "INFO 13 receives legacy SLCE and keeps its DUB extension");
+  link.close();
   F = fm1({ proto: 12, name: "CHOPPAH 2.1" });
   link = await FM1Link.open(); await link.info();
   await link.install(P.installImages(withSound, 12));
-  const downgraded = new Uint8Array(P.SOUND_LEGACY_BYTES);
-  downgraded.set(s.fxch.subarray(0, P.FXCH_LEGACY_BYTES), 0);
-  downgraded.set(s.slce, P.FXCH_LEGACY_BYTES);
-  assert.deepEqual([...F.snd], [...downgraded], "INFO 12 gets the legacy 852-byte FXCH layout");
+  const downgraded12 = new Uint8Array(P.SOUND_LEGACY_BYTES);
+  downgraded12.set(s.fxch.subarray(0, P.FXCH_LEGACY_BYTES), 0);
+  downgraded12.set(legacy, P.FXCH_LEGACY_BYTES);
+  assert.deepEqual([...F.snd], [...downgraded12], "INFO 12 receives the legacy 852-byte FXCH and SLCE");
   link.close();
 }
 

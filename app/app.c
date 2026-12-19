@@ -229,11 +229,11 @@ typedef struct {
     uint8_t play_rsv[3];                  /* byte 0: GLOBAL > SYSTEM's persistent DEBUG MODE preference */
     /* (appended 15 Dec 2026: STRETCH's TIME; older saves: OFF, at its RATE at once, as it was) */
     uint8_t stretch_time;                 /* STRETCH_TIME's index: OFF, 1/16 .. 4 BARS */
-    uint8_t stretch_time_rsv[3];
+    uint8_t stretch_time_rsv[3];          /* R, L, 1 marks the expanded settings layout */
 } settings_t;
 enum { PM_SONG, PM_PLAY };
-#define SET_SIZE_MIN offsetof(settings_t, rsv2)   /* the shortest save that loads: CHP7's first size */
-_Static_assert(offsetof(settings_t, rsv2) == 524u && offsetof(settings_t, mbc) == 552u,
+#define SET_SIZE_MIN 524u                 /* the legacy CHP7 minimum; store_load migrates the expanded pad layout */
+_Static_assert(offsetof(settings_t, rsv2) == 560u && offsetof(settings_t, mbc) == 588u,
                "the drums' bytes keep their room: older saves load into the same places");
 _Static_assert(sizeof(settings_t) <= 3840u, "a store object holds 3840 bytes");
 static settings_t set;
@@ -485,6 +485,9 @@ static void settings_defaults(void)
     set.tempo_x10 = APP_DEFAULT_TEMPO_X10;
     set.swing = 50u;
     set.stretch_ratio = 8.0f;              /* legacy STRETCH's former maximum */
+    set.stretch_time_rsv[0] = 0x52u;       /* settings layout marker: R L 1 */
+    set.stretch_time_rsv[1] = 0x4Cu;
+    set.stretch_time_rsv[2] = 0x31u;
     set.gen.anchor = 0.7f;
     set.gen.roll = 0.3f;
     set.gen.fill = 0.5f;
@@ -1121,7 +1124,8 @@ static const bank_ovly_t *pk_ovly;
 static const uint8_t *pk_loop, *pk_shot, *pk_shex, *pk_pads;   /* the layer (1.8): LOOP, SHOT, SHEX, PADS */
 static uint32_t pk_shex_len;
 static const uint8_t *pk_kmap;           /* KMAP (1.9): what ARP's black keys play; 0: each its effect pad */
-static const uint8_t *pk_fxch, *pk_slce, *pk_patn;   /* (1.11) the pack's FX chain, slices and patterns: set when it
+static const uint8_t *pk_fxch, *pk_slce, *pk_patn;
+static uint32_t pk_slce_len;   /* (1.11) the pack's FX chain, slices and patterns: set when it
                                           * comes in (snd_from_pack) */
 static uint32_t pk_fxch_len;
 static const uint8_t *pk_midi;           /* (INFO 11) flash-backed MIDI arrangement: 16-byte header, 8-byte events */
@@ -1135,10 +1139,11 @@ static uint32_t pk_patn_len;
                                         sizeof set.mbc_ext + sizeof set.fxx_ext)) /* the original 852-byte FXCH */
 #define SND_DUB_BYTES (8u + BRK_DUB_PARAM_INSTANCES * (uint32_t)sizeof(brk_dub_params_t))   /* schema, IDs, snapshots */
 #define SND_FX_BYTES (SND_FX_LEGACY_BYTES + SND_DUB_BYTES)
+#define SND_SL_LEGACY_BYTES ((uint32_t)(sizeof set.keys + sizeof set.slx + 48u))
 #define SND_SL_BYTES ((uint32_t)(sizeof set.keys + sizeof set.slx + sizeof(brk_padset_t)))
 _Static_assert(sizeof(brk_fx_t) == 116u && sizeof set.mbc == 320u && sizeof set.fxx == 144u && sizeof set.fx_ext == 40u &&
                sizeof set.mbc_ext == 160u && sizeof set.fxx_ext == 72u && sizeof set.keys == 64u && sizeof set.slx == 64u &&
-               sizeof(brk_padset_t) == 48u && SND_DUB_BYTES == 372u && sizeof(dub_q_t) == 16u,
+               sizeof(brk_padset_t) == 84u && SND_DUB_BYTES == 372u && sizeof(dub_q_t) == 16u,
                "legacy FXCH 852, DUB extension and SLCE 176 bytes: chpk.js reads them");
 static uint32_t pk_loop_len, pk_shot_len, pk_layer;
 static uint32_t pk_tag;                  /* pk_tag: the pack's id, hashed (0: no pack of v2) */
@@ -1191,8 +1196,10 @@ static void pk_chunks(const uint8_t *p, uint32_t size)
             pk_fxch = d;
             pk_fxch_len = len;
         }
-        else if (tag == CHK_SLCE && len == SND_SL_BYTES)
+        else if (tag == CHK_SLCE && (len == SND_SL_BYTES || len == SND_SL_LEGACY_BYTES)) {
             pk_slce = d;
+            pk_slce_len = len;
+        }
         else if (tag == CHK_PATN && len >= sizeof pats && len <= sizeof pats + sizeof rc_ev) {
             pk_patn = d;
             pk_patn_len = len;
@@ -1231,7 +1238,7 @@ static void pk_scan(void)
     pk_pack = 0; pk_sset = 0; pk_them = 0; pk_ovly = 0;
     pk_loop = pk_shot = pk_shex = pk_pads = pk_kmap = 0;
     pk_fxch = pk_slce = pk_patn = pk_midi = 0;
-    pk_fxch_len = 0u;
+    pk_fxch_len = pk_slce_len = 0u;
     pk_patn_len = pk_midi_len = 0u;
     pk_midi_invalid = 0u;
     pk_midi_tracks = 0u;
@@ -1672,8 +1679,19 @@ BRK_COLD static int snd_from_pack(void)
             ((uint8_t *)set.keys)[k] = *q++;
         for (k = 0; k < sizeof set.slx; k++)
             ((uint8_t *)set.slx)[k] = *q++;
-        for (k = 0; k < sizeof set.pads; k++)
-            ((uint8_t *)d)[k] = *q++;
+        if (pk_slce_len == SND_SL_LEGACY_BYTES) {
+            for (k = 0; k < 48u; k++)
+                ((uint8_t *)d)[k] = *q++;
+            for (i = 0; i < 3u; i++) {
+                d->roll[i].level = d->roll_level ? d->roll_level : 100u;
+                d->roll[i].rsv[0] = d->roll[i].rsv[1] = d->roll[i].rsv[2] = 0u;
+                d->roll[i].decay = d->roll_decay;
+                d->roll[i].pitch = d->roll_pitch;
+            }
+        } else {
+            for (k = 0; k < sizeof set.pads; k++)
+                ((uint8_t *)d)[k] = *q++;
+        }
         for (i = 0; i < BRK_KEYS; i++) {
             brk_keyset_t *e = &set.keys[i];
             brk_slicefx_t *x = &set.slx[i];
@@ -1692,6 +1710,11 @@ BRK_COLD static int snd_from_pack(void)
         d->dbl_mode = (uint8_t)(d->dbl_mode < BRK_DBL_MODES ? d->dbl_mode : DBL_CHOP);
         d->gate_div = (uint8_t)(d->gate_div < BRK_GATE_DIVS ? d->gate_div : 1u);
         d->roll_level = (uint8_t)(d->roll_level >= 5u && d->roll_level <= 100u ? d->roll_level : 100u);
+        for (i = 0; i < 3u; i++) {
+            d->roll[i].level = (uint8_t)(d->roll[i].level >= 5u && d->roll[i].level <= 100u ? d->roll[i].level : 100u);
+            d->roll[i].decay = snd_f(d->roll[i].decay, -0.9f, 0.9f);
+            d->roll[i].pitch = snd_f(d->roll[i].pitch, -12.0f, 12.0f);
+        }
         d->dbl_rate = (uint8_t)(d->dbl_rate < BRK_DBL_RATES ? d->dbl_rate : 0u);
         d->stop_mode = (uint8_t)(d->stop_mode < BRK_STOP_MODES ? d->stop_mode : STOP_TAPE);
         d->roll_decay = snd_f(d->roll_decay, -0.9f, 0.9f);
@@ -2448,12 +2471,47 @@ static void store_load(void)
     int legacy_break_schema = 0;
     settings_defaults();                 /* (what a shorter, older save doesn't reach keeps these) */
     {
-        int sz = plat_store_size(OBJ_SETTINGS);
-        if (sz < (int)SET_SIZE_MIN || sz > (int)sizeof set || plat_store_load(OBJ_SETTINGS, &set, (uint32_t)sz) != sz)
+        uint8_t raw[sizeof set];
+        int sz = plat_store_size(OBJ_SETTINGS), expanded = 0;
+        if (sz < (int)SET_SIZE_MIN || sz > (int)sizeof set || plat_store_load(OBJ_SETTINGS, raw, (uint32_t)sz) != sz)
             set.magic = 0u;
-        else if (sz <= (int)offsetof(settings_t, rt_at) && set.ov_route)   /* (a save from before ROUTE: its layer
+        else {
+            const uint32_t marker = (uint32_t)offsetof(settings_t, stretch_time_rsv);
+            expanded = sz >= (int)(marker + 3u) && raw[marker] == 0x52u && raw[marker + 1u] == 0x4Cu &&
+                       raw[marker + 2u] == 0x31u;
+            if (expanded)
+                memcpy(&set, raw, (uint32_t)sz);
+            else {
+                const uint32_t pad_at = (uint32_t)offsetof(settings_t, pads);
+                const uint32_t keys_at = (uint32_t)offsetof(settings_t, keys);
+                const uint32_t slx_at = (uint32_t)offsetof(settings_t, slx);
+                const uint32_t tail_at = (uint32_t)offsetof(settings_t, rsv_kick);
+                const uint32_t legacy_keys = keys_at - 36u, legacy_slx = slx_at - 36u, legacy_tail = tail_at - 36u;
+                uint32_t count, i;
+                memcpy(&set, raw, pad_at);
+                memcpy(&set.pads, raw + pad_at, 48u);
+                for (i = 0; i < 3u; i++) {
+                    set.pads.roll[i].level = set.pads.roll_level ? set.pads.roll_level : 100u;
+                    set.pads.roll[i].rsv[0] = set.pads.roll[i].rsv[1] = set.pads.roll[i].rsv[2] = 0u;
+                    set.pads.roll[i].decay = set.pads.roll_decay;
+                    set.pads.roll[i].pitch = set.pads.roll_pitch;
+                }
+                count = sz > (int)legacy_keys ? (uint32_t)sz - legacy_keys : 0u;
+                if (count > sizeof set.keys) count = sizeof set.keys;
+                if (count) memcpy(&set.keys, raw + legacy_keys, count);
+                count = sz > (int)legacy_slx ? (uint32_t)sz - legacy_slx : 0u;
+                if (count > sizeof set.slx) count = sizeof set.slx;
+                if (count) memcpy(&set.slx, raw + legacy_slx, count);
+                count = sz > (int)legacy_tail ? (uint32_t)sz - legacy_tail : 0u;
+                if (count > sizeof set - tail_at) count = sizeof set - tail_at;
+                if (count) memcpy((uint8_t *)&set + tail_at, raw + legacy_tail, count);
+                sz += 36;                /* subsequent size gates now refer to the migrated layout */
+                set_dirty = 1u;
+            }
+            if (sz <= (int)offsetof(settings_t, rt_at) && set.ov_route)   /* (a save from before ROUTE: its layer
                                           * AROUND is LOOPS and SHOTS at WET 0) */
-            set.rt_wet[2] = set.rt_wet[3] = 0u;
+                set.rt_wet[2] = set.rt_wet[3] = 0u;
+        }
         if (set.magic == SET_MAGIC) {
             uint32_t k;
             if (sz < (int)offsetof(settings_t, stretch_ratio))

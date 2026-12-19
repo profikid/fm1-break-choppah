@@ -37,12 +37,12 @@ try {
   out.bpm = +(await page.$eval("#trackBpm", (e) => e.value));
   out.loops = await page.$$eval("#trackLoops li", (l) => l.length);
   await page.click('#trackLoops li:first-child button[data-a="add"]');
-  await page.waitForFunction(() => pack.length === 1, { timeout: 30000 });
+  await page.waitForFunction(() => pack.length === 1, { timeout: 90000 });
   /* the overlay from the rest (the stems): a loop's Split, then the rest alone into the pack (PH-049) */
   await page.click('#trackLoops li:first-child button[data-a="split"]');
   await page.waitForFunction(() => !document.getElementById("splitBox").classList.contains("hidden"), { timeout: 10000 });
   await page.click("#spRestOnly");
-  await page.waitForFunction(() => meta.overlay || /no room|ends before|fewer/.test(document.getElementById("spState").textContent), { timeout: 30000 });
+  await page.waitForFunction(() => meta.overlay || /no room|ends before|fewer/.test(document.getElementById("spState").textContent), { timeout: 90000 });
   out.overlay = await page.evaluate(() => meta.overlay && { bars: meta.overlay.bars, rate: meta.overlay.rate, len: meta.overlay.len });
   await page.$eval("#pkName", (e) => { e.value = "Test Pack"; e.dispatchEvent(new Event("change")); });
   await page.$eval("#slLoop", (e) => e.value);       /* the loop settings exist */

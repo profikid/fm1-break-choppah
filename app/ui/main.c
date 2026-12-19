@@ -3104,7 +3104,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
         cu_reply(p[3], 0u, (const uint8_t *)v, sizeof v);
         return 1;
     }
-    if (cmd == 15u) {                    /* GETSND (INFO version 13, docs/PRD_PACKS.md §3.5) {offset, count <= 256} ->
+    if (cmd == 15u) {                    /* GETSND (INFO version 14, docs/PRD_PACKS.md §3.5) {offset, count <= 256} ->
                                           * {offset, bytes}: the sound a pack carries, FXCH's 852 bytes, SLCE, then
                                           * FXCH's DUB extension (INFO 13), as the user has
                                           * them (a take playing back: theirs, not the take's), any time */
@@ -3220,7 +3220,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
         if (cmd == 1u) {
             const bank_header_t *h0 = (const bank_header_t *)plat_data(PK_BASE[0]);
             const bank_header_t *h1 = (const bank_header_t *)plat_data(PK_BASE[1]);
-            uint32_t v[6] = {13u | (uint32_t)playing_now() << 8 | n_user << 16 | PK_SECT[0] << 24, PK_CAP(0),
+            uint32_t v[6] = {14u | (uint32_t)playing_now() << 8 | n_user << 16 | PK_SECT[0] << 24, PK_CAP(0),
                              pk_n[0] ? 16u + h0->data_size : 0u, PK_BANKS | pk_n[0] << 8 | pk_n[1] << 16, PK_CAP(1),
                              pk_n[1] ? 16u + h1->data_size : 0u};
             cu_reply(p[3], 0u, (const uint8_t *)v, 24u);
@@ -3655,7 +3655,7 @@ int app_expect(const char *what, int *got)
     v[14] = (int)pfx_on();
     v[15] = pfx_sel;
     v[16] = pfx_latched;
-    v[17] = (int)(set.pads.roll_pitch * 10.0f + (set.pads.roll_pitch < 0.0f ? -0.5f : 0.5f));
+    v[17] = (int)(set.pads.roll[0].pitch * 10.0f + (set.pads.roll[0].pitch < 0.0f ? -0.5f : 0.5f));
     v[18] = demo.on;
     v[19] = FXPG;
     v[20] = (*chm(ui.fx_focus % BRK_FX_SLOTS)).solo;

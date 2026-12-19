@@ -26,14 +26,14 @@ def pack7(b):
     return o
 u32 = lambda v: [v & 255, v >> 8 & 255, v >> 16 & 255, v >> 24 & 255]
 def fr(cmd, d): print("sysex " + " ".join("%02X" % x for x in [0xF0, 0x7D, 0x43, 0x48, cmd] + pack7(d) + [0xF7])); print("wait 5")
-for off in range(0, 1400, 256): fr(15, u32(off) + u32(min(256, 1400 - off)))
+for off in range(0, 1436, 256): fr(15, u32(off) + u32(min(256, 1436 - off)))
 for off in range(0, 272 + 7664, 256): fr(12, u32(off) + u32(min(256, 272 + 7664 - off)))
 P
 }
-read() {   # a sysex log -> the sound (1400 B, INFO 13) and the recordings' image
+read() {   # a sysex log -> the sound (1436 B, INFO 13) and the recordings' image
 python3 - "$1" "$2" "$3" <<'P'
 import sys
-raw = open(sys.argv[1], "rb").read(); snd = bytearray(1400); img = bytearray(272 + 7664); i = 0
+raw = open(sys.argv[1], "rb").read(); snd = bytearray(1436); img = bytearray(272 + 7664); i = 0
 def unpack7(p):
     o = []
     for k in range(0, len(p), 8):
