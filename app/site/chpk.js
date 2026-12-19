@@ -213,7 +213,7 @@ export function parsePack(bytes) {
   const midi = midiB ? readMidiChunk(midiB) : null;
   if (fxchB && fxchB.length !== FXCH_BYTES && fxchB.length !== FXCH_LEGACY_BYTES)
     fail(`FXCH: the FX chain, ${FXCH_LEGACY_BYTES} or ${FXCH_BYTES} bytes`);
-  if (slceB && slceB.length !== SLCE_BYTES) fail(`SLCE: the slices, ${SLCE_BYTES} bytes`);
+  if (slceB && slceB.length < SLCE_LEGACY_BYTES) fail(`SLCE: at least ${SLCE_LEGACY_BYTES} bytes`);
   if (patnB) readPatterns(patnB);
   const loops = loopB ? readLoops(loopB, overlay) : [], shots = shotB ? readShots(shotB) : [];
   const shotExtensions = shexB ? readShotExtChunk(shexB, shots.length) : shots.map(() => ({ ...SHEX_DEFAULTS }));
@@ -369,7 +369,7 @@ export function buildPack(p) {
   if (p.keysChunk) { if (p.keysChunk.length !== KMAP_BYTES) throw new Error(`KMAP: ${KMAP_BYTES} bytes`); chunks.push({ tag: "KMAP", data: p.keysChunk }); }
   if (p.fxchChunk) { if (p.fxchChunk.length !== FXCH_BYTES && p.fxchChunk.length !== FXCH_LEGACY_BYTES)
     throw new Error(`FXCH: ${FXCH_LEGACY_BYTES} or ${FXCH_BYTES} bytes`); chunks.push({ tag: "FXCH", data: p.fxchChunk }); }
-  if (p.slceChunk) { if (p.slceChunk.length !== SLCE_BYTES) throw new Error(`SLCE: ${SLCE_BYTES} bytes`); chunks.push({ tag: "SLCE", data: p.slceChunk }); }
+  if (p.slceChunk) { if (p.slceChunk.length < SLCE_LEGACY_BYTES) throw new Error(`SLCE: at least ${SLCE_LEGACY_BYTES} bytes`); chunks.push({ tag: "SLCE", data: p.slceChunk }); }
   if (p.patnChunk) chunks.push({ tag: "PATN", data: patternsChunk(p.patnChunk) });
   if (p.midiChunk) { readMidiChunk(p.midiChunk); chunks.push({ tag: "MIDI", data: p.midiChunk }); }
   if (p.thumb) chunks.push({ tag: "THMB", data: p.thumb });
