@@ -1123,7 +1123,7 @@ export function installImages(pk, proto, caps = BANK_CAPS) {
   const [k0] = L;
   const fxchChunk = sn && proto < 13 && pk.fxchChunk && pk.fxchChunk.length === FXCH_BYTES
     ? pk.fxchChunk.subarray(0, FXCH_LEGACY_BYTES) : pk.fxchChunk;
-  const slceChunk = sn && proto < 14 && pk.slceChunk && pk.slceChunk.length >= SLCE_BYTES
+  const slceChunk = sn && proto < 14 && pk.slceChunk && pk.slceChunk.length > SLCE_LEGACY_BYTES
     ? (() => {
       const legacy = Uint8Array.from(pk.slceChunk.subarray(0, SLCE_LEGACY_BYTES));
       const roll = readSlices(pk.slceChunk).pads.roll[0], dv = new DataView(legacy.buffer);
