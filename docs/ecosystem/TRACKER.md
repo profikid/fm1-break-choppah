@@ -240,3 +240,27 @@ At least four further distinct requests are included in the prior ≥8 total but
 - **Feature-request audit:** no new independent request identified. Preserve prior statuses: TRS MIDI clock input Complete / shipped 1.3; 3/16 slice-loop Complete / shipped 1.3.1; bassline creator Not implemented; LOAF-style build/drop transitions Partially implemented / partially shipped 1.6; TRS MIDI OUT Not implemented and hardware constrained. Historical unitemized request records remain Unverified. Development-source changes are not shipped until included in a public installable release and physical acceptance remains a separate gate.
 - **Source families queried:** seven: GitHub/public repositories, fm1-editor firmware directory, Firmware Hub/indexed catalogue references, Reddit/r/MVaveFM1, YouTube search, public indexed Instagram search, and forums/general public web. The Reddit post above is an adjacent-community lead only.
 - **Retrieval limits:** public web search result sets are bounded; repository pages expose only snapshots and do not enumerate all branches, comments or watchers. GitHub star counts conflict by provider. fm1-editor lists 676 firmwares, but this is catalogue breadth, not 676 active projects or users. Instagram is limited to publicly indexed content; private accounts, Stories, unindexed Reels and many comments are inaccessible. YouTube comments are not exhaustively searchable. No private Discord/Facebook coverage. Zero results do not prove zero activity.
+
+
+## Daily watch — 19 December 2026
+
+Reporting window: 18 Dec 08:51–19 Dec 08:51 CET.
+
+### New independent mention
+- **M-011 — YouTube Short:** Thiago Adamo / Game Audio Academy, “FM-1 CHOPPAH: The AMEN BREAK firmware #shorts”, published 17 Dec 2026. Positive creator coverage; says CHOPPAH made him buy his third FM-1 and points viewers to @DECIMA1. Link: https://www.youtube.com/watch?v=k6hyQFhax6E
+- Counted as one new unique media mention. The 18 Dec Reddit comment below is activity on an existing Reddit discussion, not a new mention record.
+
+### Repeat activity / feature-request evidence
+- **Existing MIDI clock stability request gained new activity on 18 Dec 2026.** A participant in the original CHOPPAH Reddit thread reported that CHOPPAH drifts off beat when synced with another FM-1 and an Arturia Keystep over TRS MIDI, requiring the clock to be restarted every 5–10 minutes. Link: https://www.reddit.com/r/MVaveFM1/comments/1xk6sm2/choppah_a_free_amen_break_chopper_firmware_for/
+- This is repeat evidence for the existing external MIDI clock stability concern, not a new independent feature request. The earlier comment (25 Nov) suggested a BPM override in EXT mode as a possible remedy. Preserve that as the user's proposed solution, not as a confirmed implementation requirement.
+- A separate 12 Dec comment in the same thread asks why MIDI OUT is not available through TRS. Keep distinct from MIDI clock input/stability.
+
+### Excluded / wider ecosystem
+- The two-FM-1 synchronization question (https://www.reddit.com/r/MVaveFM1/comments/1y8l2am/how_to_connect_3_fm1_to_sync_play/) is older than this reporting window and does not directly request a CHOPPAH change.
+- Current firmware catalogue indexing and derivative activity are not counted as independent CHOPPAH mentions unless a new authored source explicitly discusses CHOPPAH.
+
+### Coverage and limitations
+- Search covered Reddit, YouTube, publicly indexed Instagram, GitHub, firmware catalogues, forums, and broader public web.
+- No qualifying Instagram post or other new platform-specific CHOPPAH record was confirmed. Instagram coverage is limited to publicly accessible/indexed content and is not exhaustive. YouTube comment indexing is incomplete.
+- Cumulative counts remain lower bounds because older tracker history contains unitemized records.
+
