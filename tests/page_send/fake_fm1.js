@@ -36,7 +36,7 @@
   const recBuf = new Uint8Array(RMAX);
   /* (proto 10) the sound GETSND reads (FXCH's 852 bytes, SLCE, then proto 13's DUB extension); a pack's FXCH, SLCE and
      PATN set as its bank 1 commits */
-  let snd = Uint8Array.from({ length: F.proto >= 13 ? 1400 : 1028 }, (_, i) => (i * 11 + 3) & 255);
+  let snd = Uint8Array.from({ length: F.proto >= 13 ? 1436 : 1028 }, (_, i) => (i * 11 + 3) & 255);
   if (F.proto >= 13) {
     const dv = new DataView(snd.buffer), floats = [0.88, 0.78, 0.85, 0.25, 1, 0.5, 0.5, 0.18, 0.05, 0.6, 0.52, 0];
     snd[1028] = 1;
