@@ -39,10 +39,10 @@
   let snd = Uint8Array.from({ length: F.proto >= 13 ? 1436 : 1028 }, (_, i) => (i * 11 + 3) & 255);
   if (F.proto >= 13) {
     const dv = new DataView(snd.buffer), floats = [0.88, 0.78, 0.85, 0.25, 1, 0.5, 0.5, 0.18, 0.05, 0.6, 0.52, 0];
-    snd[1028] = 1;
+    snd[1064] = 1;
     for (let i = 0; i < 7; i++) {
-      snd[1029 + i] = 0;
-      const o = 1036 + 52 * i;
+      snd[1065 + i] = 0;
+      const o = 1072 + 52 * i;
       snd[o] = 2; snd[o + 1] = 1; snd[o + 3] = 1;
       floats.forEach((v, j) => dv.setFloat32(o + 4 + 4 * j, v, true));
     }
@@ -56,8 +56,8 @@
     const n = rd32(f, at); at += 4;
     for (let i = 0; i < n && at + 8 <= f.length; i++) {
       const tag = String.fromCharCode(f[at], f[at + 1], f[at + 2], f[at + 3]), len = rd32(f, at + 4), d = f.slice(at + 8, at + 8 + len);
-      if (tag === "FXCH" && (len === 852 || len === 1224)) { snd.set(d.subarray(0, 852), 0); if (len === 1224) snd.set(d.subarray(852), 1028); }
-      else if (tag === "SLCE" && len === 176) snd.set(d, 852);
+      if (tag === "FXCH" && (len === 852 || len === 1224)) { snd.set(d.subarray(0, 852), 0); if (len === 1224) snd.set(d.subarray(852), 1064); }
+      else if (tag === "SLCE" && (len === 176 || len === 212)) snd.set(d, 852);
       else if (tag === "PATN" && len >= RT) recs = d;
       at += 8 + len + (-len & 3);
     }
