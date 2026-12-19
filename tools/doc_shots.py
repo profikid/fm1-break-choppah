@@ -24,6 +24,9 @@ HOST = os.path.join(ROOT, "app/build/host/choppah_host")
 
 # app/docs/img/<name>.png  <-  app/build/scenarios/<shot>.png (the scenario that takes it in the comment)
 MAP = {
+    "screen-bass-subway": "bass_play_reese",   # bass.txt (EDIT's SUBWAY: REESE held, the rings its sound)
+    "screen-bass-portal": "bass_portal",       # bass.txt (a new engine's gate)
+    "screen-bass-duck": "bass_duck",           # bass.txt (MIX: the duck on the break's kicks)
     "pad-dub": "p_dub_duotone",                  # pads.txt
     "pad-roll-swell": "r_swell",         # pitch.txt
     "pad-roll8": "p_roll8",              # pads.txt

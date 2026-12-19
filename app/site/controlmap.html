@@ -212,11 +212,19 @@
       algo: "The track (FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION)", presets: "Pattern", keys: "view",
       notes: [["White keys", "The sixteen parts of the view: patterns at 128 bars, 16ths in a bar; in SEL EDIT they add, pick and remove slices, one-shots and loops"], ["White key held", "Nudge: its part loops while you hold it, a pattern down to a 16th by the zoom; SELECT takes the part before or after; let go and it plays on"], ["SEL + white key", "128–16 bars: the custom chain; closer: go to the place only"], ["SEL + SELECT", "Walks bars, at SEL EDIT the events"], ["SEQ · SEL + SEQ", "Zoom in · zoom out"], ["ALGORITHM left of 128 bars", "HIGHWAY: the whole session as a road, full screen; SELECT zooms it; ALGORITHM right or SEQ goes back"], ["ALGORITHM left of HIGHWAY", "CHOPPERS, a game: K1 steer and K2 gas are player 1, K3 and K4 player 2; PLAY rides; SELECT on its title: the lives; PRESETS: alone or against the machine"], ["SEL + LFO, LFO again", "Clear what the view shows of the track in focus: asked in red first; let SEL go to keep it"], ["SEL + SAVE", "The last clear back; again: redo"], ["REC · SEL + REC", "Record · punch the selected bar or pattern"], ["MIDI 48–63", "Recorded at their velocity"], ["MIDI 36 · 38 · 42 · 39", "A kick, snare, hat, perc slice (the Slice Map)"]] },
     { id: "lfo", btn: "LFO", name: "MIXER", sub: "Levels, source routing and groove", again: "SELECT walks sections and route rows; LFO cycles sections", subs: [
-      { n: "LEVELS", k: ["BREAK", "LOOPS", "SHOTS", ""], strip: "SOURCE LEVELS · MASTER OUT", note: "K1 BREAK, K2 LOOPS, K3 SHOTS; K4 inactive" },
-      { n: "ROUTE SOURCE", k: ["LEVEL", "WET", "SEND", "DJ"], strip: "BREAK / LOOPS / SHOTS · SIX-SLOT ROUTE", note: "SELECT picks source; PRESETS sets IN AT; SEL + K1–K4 edits the selected route" },
+      { n: "LEVELS", k: ["BREAK", "LOOPS", "SHOTS", "BASS"], strip: "SOURCE LEVELS · MASTER OUT", note: "K1 BREAK, K2 LOOPS, K3 SHOTS, K4 BASS (EDIT's)" },
+      { n: "ROUTE SOURCE", k: ["LEVEL", "WET", "SEND", "DJ"], strip: "BREAK / LOOPS / SHOTS / BASS · SIX-SLOT ROUTE", note: "SELECT picks source; PRESETS sets IN AT; SEL + K1–K4 edits the selected route" },
       { n: "ROUTE MASTER", k: ["FX", "PADS", "CLICK", "OUT"], strip: "MASTER ROUTING AFTER THE FX CHAIN", note: "MASTER controls FX, pads, click and output trim" },
       { n: "GROOVE", k: ["SWING", "", "", ""], strip: "GLOBAL SWING", note: "K1 sets swing; K2–K4 inactive" } ],
-      algo: "LEVELS → ROUTE (BREAK / LOOPS / SHOTS / MASTER) → GROOVE", presets: "ROUTE: IN AT", keys: "slices", notes: [] },
+      algo: "LEVELS → ROUTE (BREAK / LOOPS / SHOTS / BASS / MASTER) → GROOVE", presets: "ROUTE: IN AT", keys: "slices", notes: [] },
+    { id: "edit", btn: "EDIT", name: "BASS · SUBWAY", sub: "One mono bass, six engines, played by hand; the whole screen is a tunnel drawn from its sound", again: "the next section", part: true, subs: [
+      { n: "ENGINE", k: ["ENGINE", "OCTAVE", "SCALE", "GLIDE"], strip: "SUB · 808 · REESE · ACID · FM · FOLD", note: "SCALE: MINOR, PHRYGIAN, DORIAN, CHROMATIC; GLIDE > 0 is legato" },
+      { n: "TONE", k: ["engine's", "engine's", "engine's", "DRIVE"], strip: "THE ENGINE'S THREE", note: "SUB SHAPE / OCT SUB / PUNCH · 808 DROP / DROP TIME / CLICK · REESE CUTOFF / DETUNE / RES · ACID CUTOFF / RES / ENV · FM RATIO / INDEX / OCT SUB · FOLD FOLD / FOLD MOD / OCT SUB" },
+      { n: "ENV", k: ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"], strip: "EACH ENGINE ITS OWN", note: "" },
+      { n: "MOD", k: ["RATE", "DEPTH", "TARGET", "SHAPE"], strip: "A WOBBLE ON THE TEMPO", note: "RATE 1/1 … 1/32 with triplets; TARGET TONE, PITCH, AMP; SHAPE SINE, SAW, SQUARE, RANDOM" },
+      { n: "MIX", k: ["LEVEL", "WET", "SEND", "DUCK"], strip: "THE MIXER'S BASS · THE DUCK", note: "LEVEL / WET / SEND are the MIXER's BASS row; DUCK pulls it down on the break's kick slices" } ],
+      algo: "SELECT walks the sections", presets: "The engine", keys: "the bass's scale",
+      notes: [["White keys", "The bass's scale from its octave; the last held sounds"], ["OCT− / OCT+", "The bass's octave, C1–C4"], ["HOME", "Leave"]] },
     { id: "env", btn: "ENV", name: "TAP TEMPO", sub: "The whole screen", again: "a tap", subs: [
       { n: "TAP TEMPO", k: ["TEMPO", "FINE", "HALF / X2", "CLICK"], strip: "LED BPM · A METRONOME SWINGING IN TIME · TAPS", note: "the whole screen: no waveform, no tabs" } ],
       algo: "—", presets: "Pattern", keys: "taps",
@@ -259,11 +267,11 @@
     let h = "";
     for (let i = 0; i < 16; i++) {
       const lit = p.keys === "taps" ? true : i === 4;
-      h += '<div class="wk' + (lit ? " lit" : "") + '" style="left:calc(' + i + ' * 100% / 16 + 1px)">' + (p.keys === "view" ? i + 1 : "S" + (i + 1)) + "</div>";
+      h += '<div class="wk' + (lit ? " lit" : "") + '" style="left:calc(' + i + ' * 100% / 16 + 1px)">' + (p.keys === "view" ? i + 1 : p.keys === "the bass's scale" ? "N" + (i + 1) : "S" + (i + 1)) + "</div>";
     }
     [0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 14].forEach((g, j) => { h += '<div class="bk" style="left:calc(' + (g + 1) + ' * 100% / 16 - 100% / 16 * .31)">' + PADS[j] + "</div>"; });
     $("kbd").innerHTML = h;
-    $("keyrole").innerHTML = "<span>White keys: <b>" + (p.keys === "taps" ? "EVERY KEY TAPS THE TEMPO" : p.keys === "view" ? "A 16TH OF THE VIEW EACH" : "SLICES 1–16 (hold to loop)") +
+    $("keyrole").innerHTML = "<span>White keys: <b>" + (p.keys === "taps" ? "EVERY KEY TAPS THE TEMPO" : p.keys === "view" ? "A 16TH OF THE VIEW EACH" : p.keys === "the bass's scale" ? "THE BASS'S NOTES, IN ITS SCALE" : "SLICES 1–16 (hold to loop)") +
       "</b></span><span>Black keys: <b>" + (p.black === "fx" ? "EFFECTS (held; SEL + key: hold on)" : "PADS (momentary, any page)") + "</b></span>";
     $("notes").innerHTML = p.notes.map(([a, b]) => '<div class="note"><span>' + a + "</span>" + b + "</div>").join("") ||
       '<div class="note"><span>No combinations</span>Only the controls every page shares.</div>';

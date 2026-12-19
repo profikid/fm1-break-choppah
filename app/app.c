@@ -25,21 +25,36 @@
 static brk_engine_context_t *ch_engine;
 static brk_fx_context_t *ch_fx;
 static bass_context_t *ch_bass;
-static union { uint64_t align; uint8_t bytes[128]; } ch_bass_storage __attribute__((aligned(8)));
-typedef struct { uint8_t type, engine, note, velocity; bass_params_t params; } bass_command_t;
-#define BASS_COMMAND_CAP 4u
+static union { uint64_t align; uint8_t bytes[256]; } ch_bass_storage PLAT_POOL __attribute__((aligned(8)));
+typedef struct { uint8_t type, note, velocity, rsv; } bass_command_t;   /* notes, in order */
+#define BASS_COMMAND_CAP 8u
 static bass_command_t bass_commands[BASS_COMMAND_CAP];
 static volatile uint8_t bass_command_write, bass_command_read;
-enum { BASS_CMD_CONFIG = 1, BASS_CMD_NOTE_ON, BASS_CMD_NOTE_OFF };
+enum { BASS_CMD_NOTE_ON = 1, BASS_CMD_NOTE_OFF };
+/* the sound: one slot, the main loop's last word (a seqlock: odd while it is written; the render takes it whole or
+ * waits a block). The engine is set again only when it changes, so a knob never resets the voice's filter */
+typedef struct { uint8_t engine, has_mod, rsv[2]; float lfo_beats; bass_params_t params; bass_mod_t mod; } bass_cfg_t;
+static bass_cfg_t bass_cfg PLAT_POOL;
+static volatile uint16_t bass_cfg_seq;
+static uint16_t bass_cfg_seen;
+static uint8_t bass_engine_now = 0xFFu;
+static float bass_lfo_beats;             /* (the render's: beats a cycle of the LFO, 0 off) */
 static void bass_ui_init(void);
-static void bass_command_config(bass_engine_t engine, const bass_params_t *params)
+static void bass_command_cfg(bass_engine_t engine, const bass_params_t *params, const bass_mod_t *mod, float beats)
 {
-    uint8_t next = (uint8_t)((bass_command_write + 1u) & (BASS_COMMAND_CAP - 1u));
-    bass_command_t *cmd;
-    if (next == bass_command_read) return;
-    cmd = &bass_commands[bass_command_write];
-    cmd->type = BASS_CMD_CONFIG; cmd->engine = (uint8_t)engine; cmd->params = *params;
-    BASS_QUEUE_BARRIER(); bass_command_write = next;
+    bass_cfg_seq++;                      /* (odd: being written) */
+    BASS_QUEUE_BARRIER();
+    bass_cfg.engine = (uint8_t)engine;
+    bass_cfg.params = *params;
+    bass_cfg.has_mod = mod ? 1u : 0u;
+    if (mod) bass_cfg.mod = *mod;
+    bass_cfg.lfo_beats = beats;
+    BASS_QUEUE_BARRIER();
+    bass_cfg_seq++;
+}
+static void bass_command_config(bass_engine_t engine, const bass_params_t *params)   /* (v1's page) */
+{
+    bass_command_cfg(engine, params, 0, 0.0f);
 }
 static void bass_command_note(uint8_t note, uint8_t velocity)
 {
@@ -51,16 +66,31 @@ static void bass_command_note(uint8_t note, uint8_t velocity)
     cmd->note = note; cmd->velocity = velocity;
     BASS_QUEUE_BARRIER(); bass_command_write = next;
 }
-static void bass_commands_apply(void)
+static void bass_commands_apply(void)   /* (the render) */
 {
+    uint16_t sq = bass_cfg_seq;
+    if (sq != bass_cfg_seen && !(sq & 1u)) {
+        static bass_cfg_t c;             /* (a copy, so a write that comes in meanwhile is seen and dropped) */
+        BASS_QUEUE_BARRIER();
+        c = bass_cfg;
+        BASS_QUEUE_BARRIER();
+        if (bass_cfg_seq == sq) {
+            bass_cfg_seen = sq;
+            if (c.engine != bass_engine_now) {
+                bass_set_engine(ch_bass, (bass_engine_t)c.engine);
+                bass_engine_now = c.engine;
+            }
+            bass_set_params(ch_bass, &c.params);
+            if (c.has_mod)
+                bass_set_mod(ch_bass, &c.mod);
+            bass_lfo_beats = c.has_mod && c.mod.lfo_depth > 0.0005f ? c.lfo_beats : 0.0f;
+        }
+    }
     while (bass_command_read != bass_command_write) {
         bass_command_t cmd;
         BASS_QUEUE_BARRIER(); cmd = bass_commands[bass_command_read];
         bass_command_read = (uint8_t)((bass_command_read + 1u) & (BASS_COMMAND_CAP - 1u));
-        if (cmd.type == BASS_CMD_CONFIG) {
-            bass_set_engine(ch_bass, (bass_engine_t)cmd.engine);
-            bass_set_params(ch_bass, &cmd.params);
-        } else if (cmd.type == BASS_CMD_NOTE_ON) bass_note_on(ch_bass, cmd.note, cmd.velocity);
+        if (cmd.type == BASS_CMD_NOTE_ON) bass_note_on(ch_bass, cmd.note, cmd.velocity);
         else if (cmd.type == BASS_CMD_NOTE_OFF) bass_note_off(ch_bass);
     }
 }
@@ -230,6 +260,21 @@ typedef struct {
     /* (appended 15 Dec 2026: STRETCH's TIME; older saves: OFF, at its RATE at once, as it was) */
     uint8_t stretch_time;                 /* STRETCH_TIME's index: OFF, 1/16 .. 4 BARS */
     uint8_t stretch_time_rsv[3];          /* R, L, 1 marks the expanded settings layout */
+    /* (appended 19 Dec 2026: EDIT's bass, docs/PRD_BASS.md v2; older saves: each engine's v1 sound, the bass around
+     * the chain at 80 %, no duck) */
+    uint8_t bass_engine;                  /* BASS_ENGINE_*: SUB, 808, REESE, ACID, FM, FOLD */
+    uint8_t bass_oct;                     /* the white keys' octave: 0..3, C1..C4 */
+    uint8_t bass_scale;                   /* BSC_*: MINOR, PHRYGIAN, DORIAN, CHROMATIC */
+    uint8_t bass_glide;                   /* 0..100 %: 0 OFF, else legato with glide */
+    uint8_t bass_level;                   /* the MIXER's BASS fader (ROUTE's source 1), 0..100 % */
+    uint8_t bass_duck;                    /* the duck on the break's kick slices, 0..100 % */
+    uint8_t bass_sec;                     /* EDIT's open section (BSEC_*) */
+    uint8_t bass_rsv;
+    struct {                              /* each engine's own sound, kept as it was left (bytes 0..100, or indexes) */
+        uint8_t tone[4];                  /* TONE's three (by engine, PRD_BASS 2.1) and DRIVE */
+        uint8_t env[4];                   /* ATTACK, DECAY, SUSTAIN, RELEASE */
+        uint8_t rate, depth, target, shape;   /* MOD: RATE (BASS_RATES' index), DEPTH, TARGET, SHAPE */
+    } bass_p[BASS_ENGINE_COUNT];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 #define SET_SIZE_MIN 524u                 /* the legacy CHP7 minimum; store_load migrates the expanded pad layout */
@@ -474,6 +519,44 @@ static uint32_t rnd_word(void)           /* RANDOM's MODE as the engine's word (
            (uint32_t)(set.rnd_twist > 100u ? 100u : set.rnd_twist) << 16;
 }
 
+/* the bass's starting sounds (PRD_BASS 5): v1's for each engine, with an envelope that holds where a bass wants it */
+static void bass_defaults(void)
+{
+    static const uint8_t TONE[BASS_ENGINE_COUNT][4] = {
+        {65u, 0u, 25u, 12u},             /* SUB: SHAPE, OCT SUB, PUNCH; DRIVE */
+        {35u, 75u, 20u, 12u},            /* 808: DROP, DROP TIME, CLICK */
+        {52u, 42u, 25u, 28u},            /* REESE: CUTOFF, DETUNE, RES */
+        {42u, 72u, 68u, 12u},            /* ACID: CUTOFF, RES, ENV */
+        {50u, 48u, 0u, 12u},             /* FM: RATIO, INDEX, OCT SUB */
+        {62u, 35u, 0u, 20u}};            /* FOLD: FOLD, FOLD MOD, OCT SUB */
+    static const uint8_t ENV[BASS_ENGINE_COUNT][4] = {
+        {2u, 72u, 70u, 18u}, {0u, 62u, 0u, 30u}, {2u, 48u, 80u, 18u},
+        {0u, 35u, 0u, 12u}, {0u, 55u, 30u, 18u}, {1u, 48u, 60u, 18u}};
+    uint32_t e, k;
+    set.bass_engine = BASS_ENGINE_SUB;
+    set.bass_oct = 1u;                   /* C2 */
+    set.bass_scale = 0u;                 /* MINOR */
+    set.bass_glide = 0u;
+    set.bass_level = 80u;
+    set.bass_duck = 0u;
+    set.bass_sec = 1u;                   /* TONE */
+    set.bass_rsv = 0u;
+    for (e = 0; e < BASS_ENGINE_COUNT; e++) {
+        for (k = 0; k < 4u; k++) {
+            set.bass_p[e].tone[k] = TONE[e][k];
+            set.bass_p[e].env[k] = ENV[e][k];
+        }
+        set.bass_p[e].rate = 3u;         /* 1/8 */
+        set.bass_p[e].depth = 0u;
+        set.bass_p[e].target = 0u;       /* TONE */
+        set.bass_p[e].shape = 0u;        /* SINE */
+    }
+    set.rt_at[1] = 0u;                   /* ROUTE's source 1, the bass: around the chain (as v1 sounded), no send, */
+    set.rt_wet[1] = 0u;                  /* no DJ filter */
+    set.rt_send[1] = 0u;
+    set.rt_dj &= (uint8_t)~2u;
+}
+
 static void settings_defaults(void)
 {
     uint32_t k;
@@ -520,7 +603,8 @@ static void settings_defaults(void)
     set.rnd_twist = 50u;
     for (k = 0; k < BRK_SRC; k++)        /* ROUTE: all in at slot 1, all through (as before ROUTE) */
         set.rt_wet[k] = 100u;
-    set.rt_dj = 3u;                      /* (the DJ filter on the break and its fills, as before) */
+    set.rt_dj = 1u;                      /* (the DJ filter on the break; source 1, the bass's since PRD_BASS v2: off) */
+    bass_defaults();
     set.pads_level = 100u;
     brk_padset_defaults(&set.pads);
     for (k = 0; k < BRK_KEYS; k++) {
@@ -2511,6 +2595,8 @@ static void store_load(void)
             if (sz <= (int)offsetof(settings_t, rt_at) && set.ov_route)   /* (a save from before ROUTE: its layer
                                           * AROUND is LOOPS and SHOTS at WET 0) */
                 set.rt_wet[2] = set.rt_wet[3] = 0u;
+            if (sz < (int)(offsetof(settings_t, bass_p) + sizeof set.bass_p))
+                bass_defaults();         /* (a save from before the bass's v2: source 1 was the fills', at WET 100) */
         }
         if (set.magic == SET_MAGIC) {
             uint32_t k;
@@ -2978,6 +3064,58 @@ static float meter(const float *x, uint32_t n, float last)
     return pk > last ? pk : last;
 }
 
+#if CH_BASS_SUBWAY
+/* the bass's block (the render): its sound in, the LFO locked to the 16ths, the voice, its fader and the duck; its last
+ * samples kept for SUBWAY's rings (one in eight, x 100) */
+static float bass_buf[APP_BLOCK] PLAT_POOL;
+#define BASS_SCOPE 128u
+static int8_t bass_scope[BASS_SCOPE] PLAT_POOL;
+static volatile uint8_t bass_scope_w;
+static volatile float bass_duck_now, bass_duck_peak, meter_bass;   /* (the screen's: how far the duck holds the bass
+                                          * down; its peak since the scenarios last asked) */
+static void bass_block(uint32_t m, uint32_t playing, const uint16_t *so, const uint8_t *si, uint32_t ns,
+                       const uint16_t *ro, const uint8_t *rb, uint32_t nr)
+{
+    static float lvl = 0.8f, g = 1.0f;
+    static uint32_t hold, dec;
+    float want = (float)set.bass_level * 0.01f, low = 1.0f - 0.9f * (float)set.bass_duck * 0.01f;
+    uint32_t i, j = 0u;
+    bass_commands_apply();
+    if (bass_lfo_beats > 0.0f && playing && ns) {   /* the wobble on the bar: its phase at this block's start */
+        float spb = (float)BRK_SR * 600.0f / (float)set.tempo_x10;   /* (samples a beat) */
+        float ph = ((float)si[0] * 0.25f - (float)so[0] / spb) / bass_lfo_beats;
+        bass_set_lfo_phase(ch_bass, ph - (float)(int32_t)ph + (ph < 0.0f ? 1.0f : 0.0f));
+    }
+    bass_render(ch_bass, bass_buf, m);
+    if (!playing || !set.bass_duck)
+        nr = 0u, hold = 0u;
+    for (i = 0; i < m; i++) {
+        while (j < nr && ro[j] <= i) {
+            if (rb[j] & 1u << ROLE_KICK)
+                hold = 1100u;            /* (25 ms held down) */
+            j++;
+        }
+        if (hold) {
+            hold--;
+            g += (low - g) * 0.02f;      /* (down in ~2 ms) */
+        } else
+            g += (1.0f - g) * 0.0005f;   /* (back in ~150 ms) */
+        lvl += (want - lvl) * 0.002f;
+        bass_buf[i] *= lvl * g;
+        if (++dec >= 8u) {
+            float x = bass_buf[i] * 100.0f;
+            dec = 0u;
+            bass_scope[bass_scope_w % BASS_SCOPE] = (int8_t)(x > 127.0f ? 127.0f : x < -127.0f ? -127.0f : x);
+            bass_scope_w = (uint8_t)(bass_scope_w + 1u);
+        }
+    }
+    bass_duck_now = 1.0f - g;
+    if (bass_duck_now > bass_duck_peak)
+        bass_duck_peak = bass_duck_now;
+    meter_bass = meter(bass_buf, m, meter_bass);
+}
+#endif
+
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     static float mono[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK];
@@ -3057,17 +3195,33 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             uint8_t si[8], rb[8];
             uint32_t ns = brk_step_events_ctx(ch_engine, so, si, 8u), nr = brk_role_events_ctx(ch_engine, ro, rb, 8u);
             brk_fx_hits_ctx(ch_fx, so, si, ns, ro, rb, nr);
+#if CH_BASS_SUBWAY
+            if (ch_bass)                 /* the bass: ROUTE's source 1, ducked on the break's kicks (PRD_BASS 4) */
+                bass_block(m, st.playing, so, si, ns, ro, rb, nr);
+#endif
         }
+#if CH_BASS_SUBWAY
+        brk_fx_sources_ctx(ch_fx, ch_bass ? bass_buf : 0, ovl, rt_shots);
+        if (ch_bass && set.rt_send[1])   /* its SEND into the DELAY and the REVERB */
+            for (i = 0; i < m; i++) {
+                float t = bass_buf[i] * (float)set.rt_send[1] * 0.01f;
+                echo[i] += t;
+                verb[i] += t;
+            }
+#else
         /* the break through the DJ filter into the chain (the drum lanes play the break itself) */
-        brk_fx_sources_ctx(ch_fx, 0, ovl, rt_shots);   /* ROUTE: each source in at its slot, its share around (PRD 8.5;
+        brk_fx_sources_ctx(ch_fx, 0, ovl, rt_shots);
+#endif   /* ROUTE: each source in at its slot, its share around (PRD 8.5;
                                           * route_push sets where); a pad's LAYER is the loops and the shots */
         /* The SDK consumes each input sample before writing its left output: mono doubles as that output (1 KB saved). */
         brk_fx_process_ctx(ch_fx, mono, 0, echo, verb, 0, mono, r, m, st.pads);
+#if !CH_BASS_SUBWAY
         if (ch_bass) {
             bass_commands_apply();
             bass_render(ch_bass, echo, m);   /* FX input scratch is free after the chain has consumed it */
             for (i = 0; i < m; i++) { mono[i] += echo[i]; r[i] += echo[i]; }
         }
+#endif
         if (nclick || click_env > 1e-3f) {   /* the metronome's click: dry, over everything, both sides */
             uint32_t j = 0u;
             for (i = 0; i < m; i++) {

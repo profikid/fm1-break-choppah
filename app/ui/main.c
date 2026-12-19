@@ -129,9 +129,9 @@ static void knob_turn(int k, int32_t d)
             say_int("SWING", set.swing, "%");
             changed();
         }
-        else if (k == EN_K4 || (k == EN_K2 && !ly_nl) || (k == EN_K3 && !ly_ns))
-            return;                      /* (K4: nothing; no loops, no shots in the pack) */
-        else {                           /* a source's fader (ROUTE's LEVEL): K1 BREAK, K2 LOOPS, K3 SHOTS */
+        else if ((k == EN_K4 && RT_NV < 4u) || (k == EN_K2 && !ly_nl) || (k == EN_K3 && !ly_ns))
+            return;                      /* (K4: nothing without the bass; no loops, no shots in the pack) */
+        else {                           /* a source's fader (ROUTE's LEVEL): K1 BREAK, K2 LOOPS, K3 SHOTS, K4 BASS */
             uint32_t r = RT_VIS[k - EN_K1];
             uint8_t *lv = rt_level(r);
             *lv = (uint8_t)clamp((int32_t)*lv + d * 2, 0, 100);
@@ -630,8 +630,13 @@ static void draw_guide(void)
 
     switch (page) {
     case PG_BASS:
+#if CH_BASS_SUBWAY
+        a = "SUBWAY: white keys play the bass in its scale.";
+        b = "SELECT / EDIT: sections; PRESETS: the engine.";
+#else
         a = "Six compact bass engines: SUB to FOLD.";
         b = "White keys audition; ALGORITHM switches MAIN / MORE.";
+#endif
         break;
     case PG_HOME:
         a = "White keys play break slices.";
@@ -1281,9 +1286,16 @@ static void input(void)
     if (bdn & 1u << B_GLO)               /* GLOBAL: CONNECT, PLAY, SYSTEM, PACK (its accordion's sections) */
         global_button();
     if (bdn & 1u << B_EDIT) {
+#if CH_BASS_SUBWAY
+        if (ui.page == PG_BASS)          /* EDIT again: the next section (PRD_BASS 2) */
+            bass_ui_edit();
+        else { slices_let_go(keys); ui.page = PG_BASS; page_say(); }
+        ui.redraw |= RG_ALL;
+#else
         if (ui.page == PG_BASS) { bass_ui_release_all(); ui.page = PG_HOME; }
         else { slices_let_go(keys); ui.page = PG_BASS; }
         ui.redraw |= RG_ALL; page_say();
+#endif
     }
     if (bdn & 1u << B_SEQ) {             /* SEQ: the session editor (ui/edit.c); again: zoom in, SEL + SEQ: out */
         if (ui.page == PG_SEQ) {
@@ -1472,7 +1484,13 @@ static void input(void)
         int saved = bu_held ? -2 : save_all();   /* (a backup streaming: it sends what is saved; SAVE after it) */
         app_say("SAVE", saved == 1 ? "DONE" : saved == 0 ? "FAILED" : saved == -1 ? "LAYER BUSY" : "BACKUP BUSY");
     }
-    /* OCT- / OCT+: pitch in semitones, repeating faster while held; both: back to 0 */
+    /* OCT- / OCT+: pitch in semitones, repeating faster while held; both: back to 0 (EDIT: the bass's octave) */
+#if CH_BASS_SUBWAY
+    if (ui.page == PG_BASS) {
+        if (bdn & (1u << B_OCTDN | 1u << B_OCTUP))
+            bass_ui_oct(bdn & 1u << B_OCTUP ? 1 : -1);
+    } else
+#endif
     if ((btn & (1u << B_OCTDN | 1u << B_OCTUP)) == (1u << B_OCTDN | 1u << B_OCTUP)) {
         if (bdn & (1u << B_OCTDN | 1u << B_OCTUP) && set.pitch) {
             set.pitch = 0;
@@ -1512,8 +1530,10 @@ static void input(void)
             ui.fx_turned = 1u;           /* (FX + a knob: not the next slot) */
         if (ui.env_hold && k == EN_ALGO)
             tempo_adjust(d, 1);
+#if !CH_BASS_SUBWAY
         else if (k == EN_ALGO && ui.page == PG_BASS)
             bass_ui_bank_turn(d);        /* EDIT: ALGORITHM switches the contextual MORE bank */
+#endif
         else if (k == EN_ALGO && ui.page == PG_SEQ)
             ed_zoom_turn(d);             /* SEQ repurposes ALGORITHM as the horizontal timeline zoom */
         else if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
@@ -1539,6 +1559,10 @@ static void input(void)
                 fx_walk(d);              /* the list: CHAIN, each slot and its parts (A-49c) */
             else if (ui.page == PG_MIX)
                 mix_walk(d);             /* the list: LEVELS, each route row, GROOVE */
+#if CH_BASS_SUBWAY
+            else if (ui.page == PG_BASS)
+                bass_ui_walk(d);         /* EDIT: the bass's sections */
+#endif
             else if (ui.page == PG_ARP)  /* ARP: the black key shown (and edited) */
                 arp_select(d);
             else if (home_page())        /* HOME: its parts and their items (SPLIT's MAIN, B) */
@@ -1558,6 +1582,10 @@ static void input(void)
             fx_type_turn(d, 0);          /* the focused slot's effect */
         else if (k == EN_PRESET && ui.page == PG_MIX)
             rt_in_at(d);                 /* ROUTE: IN AT, the slot the row's source goes in at */
+#if CH_BASS_SUBWAY
+        else if (k == EN_PRESET && ui.page == PG_BASS)
+            bass_ui_engine_turn(d);      /* EDIT: the bass's engine */
+#endif
         else if (k == EN_PRESET)
             pattern_pick(d);             /* elsewhere: the pattern */
         else if (key_tuned() >= 0)       /* a white key held: K1-K4 tune its loop */
@@ -2208,7 +2236,7 @@ static const char *foot_knob(uint32_t i, char *t)
                                               {"P1", "P2", "P3", "MIX"},
                                               {"CLOCK IN", "CLOCK OUT", "BLUETOOTH", "MIDI TO"},
                                               {"", "", "", ""},
-                                              {"BREAK", "LOOPS", "SHOTS", ""},
+                                              {"BREAK", "LOOPS", "SHOTS", CH_BASS_SUBWAY ? "BASS" : ""},
                                               {"", "", "", ""},
                                               {"LENGTH", "FROM", "PITCH", "GAIN"},
                                               {"TEMPO", "FINE", "HALF / X2", "CLICK"},
@@ -2221,6 +2249,10 @@ static const char *foot_knob(uint32_t i, char *t)
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
     if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
         return 0;                       /* LINK is button-driven: SEL link/approve, HOME decline */
+#if CH_BASS_SUBWAY
+    if (ui.page == PG_BASS)
+        return bass_ui_knob(i, t);      /* EDIT: the bass's section */
+#endif
     const char *name = ui.page == PG_GLOBAL && ui.gpage == GP_PACK ? arp_pack_knob_name(i)
                        : ui.page == PG_MIX && ui.mpage == 2u && !(ui.btn & 1u << B_SEL) ? KN_MIX_GROOVE[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? KN_SYS[i]
@@ -2662,6 +2694,19 @@ void app_frame(void)
         }
         road_was = (uint8_t)hw_on();
     }
+#if CH_BASS_SUBWAY
+    {                                    /* SUBWAY left: the page as it was */
+        static uint8_t sub_was;
+        bass_ui_poll();                  /* (the bass's settings to the voice, on any page) */
+        if (sub_was && !sw_on()) {
+            sw_off();
+            lcd_fill(0, 0, 240, 240, C_BLACK);
+            ui.redraw = RG_ALL;
+            ui.shown = -1;
+        }
+        sub_was = (uint8_t)sw_on();
+    }
+#endif
     if (th_dirty) {                      /* a pack's theme in or out: the whole screen in its colours */
         th_dirty = 0u;
         lcd_fill(0, 0, 240, 240, C_BLACK);
@@ -2865,6 +2910,15 @@ void app_frame(void)
         ui.guide_redraw = ui.redraw = 0u;
         return;
     }
+#if CH_BASS_SUBWAY
+    if (sw_on()) {                       /* EDIT's SUBWAY: the whole screen too (PRD_BASS 3) */
+        sw_draw(now);
+        if (ui.guide && (ui.guide_redraw || ui.redraw & RG_HEAD))
+            draw_guide();
+        ui.guide_redraw = ui.redraw = 0u;
+        return;
+    }
+#endif
     if (ui.redraw & RG_HEAD)
         draw_head(&st, b, now);
     /* The guide replaces the header and tabs while staying over the live page. */
@@ -2908,9 +2962,11 @@ void app_frame(void)
         } else if (ui.page == PG_SEQ) {
             draw_edit(&st);
             ui.panel_drawn = now;
+#if !CH_BASS_SUBWAY
         } else if (ui.page == PG_BASS) {
             bass_ui_draw();
             ui.panel_drawn = now;
+#endif
         } else if (ui.page == PG_GLOBAL) {
             draw_global(&st);
             ui.panel_drawn = now;
@@ -3634,8 +3690,10 @@ int app_expect(const char *what, int *got)
                                     "play_mode", "song_run", "ed_road", "road_zoom", "ed_ask", "ed_done", "ed_ask_n", "rec_bin",
                                     "gm_mode", "gm_two", "gm_p1", "gm_p2", "gm_lane1", "gm_lane2", "gm_gas1", "gm_duck",
                                     "gm_off2", "gm_rode", "gm_l1", "gm_l2", "gm_level", "gm_limit",
-                                    "bars", "bars_saved"};
-    int v[212];
+                                    "bars", "bars_saved", "bass_sec", "bass_engine", "bass_oct", "bass_scale",
+                                    "bass_note", "bass_level", "bass_duck", "bass_ducking", "bass_tone0", "bass_depth",
+                                    "bass_rt_wet", "bass_meter", "sw_rings", "sw_lit"};
+    int v[226];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3883,6 +3941,32 @@ int app_expect(const char *what, int *got)
     v[209] = GM_LIVES[gm.limit];
     v[210] = (int)bars.n;                /* the bars played (R-11), and those in the flash */
     v[211] = (int)bars_saved;
+#if CH_BASS_SUBWAY                       /* EDIT's bass (PRD_BASS v2) */
+    v[212] = set.bass_sec;
+    v[213] = set.bass_engine;
+    v[214] = set.bass_oct;
+    v[215] = set.bass_scale;
+    v[216] = bsu.note;
+    v[217] = set.bass_level;
+    v[218] = set.bass_duck;
+    v[219] = (int)(bass_duck_peak * 100.0f + 0.5f);   /* how far the duck held it down at most since asked, % */
+    if (!strcmp(what, "bass_ducking"))
+        bass_duck_peak = 0.0f;
+    v[220] = set.bass_p[set.bass_engine % BASS_ENGINE_COUNT].tone[0];
+    v[221] = set.bass_p[set.bass_engine % BASS_ENGINE_COUNT].depth;
+    v[222] = set.rt_wet[1];
+    v[223] = (int)(meter_bass * 1000.0f);
+    v[224] = sw.nr;
+    {
+        uint32_t k, n = 0u;
+        for (k = 0; k < sw.nr; k++)
+            n += swr.has[k] && swr.lit[k] > 12u;
+        v[225] = (int)n;                  /* the rings born from a sound */
+    }
+#else
+    for (i = 212; i < 226u; i++)
+        v[i] = 0;
+#endif
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

@@ -95,12 +95,13 @@ The tunnel:
 - **The duck**: on each kick slice the walls close in (the lit rings shrink by the DUCK) and the edges flush orange.
 - **A new engine** (K1, PRESETS): a gate with its name flies at you down the tunnel; passing it flashes the screen.
 - Colours: the theme's (a pack's theme recolours the amber), the blue rails and stars CHOPPAH's ice (`C_ICE`).
-- A held pad or key view and SEL's help take the screen as on every page.
+- SEL's help takes the screen as on every page. A pad pressed is said in the header for a moment; the tunnel stays.
 
 ## 4. Audio
 
-- **The voice** (SDK): one `bass_context_t` (now 256 B, in the pool), commands from the main loop through the
-  bounded queue (v1's), `bass_render` in `app_render` before the chain.
+- **The voice** (SDK): one `bass_context_t` (256 B, in the pool). The sound goes to the render through one
+  seqlocked slot (`bass_cfg`: the engine set again only when it changes, so a knob never resets the filter), the
+  notes through v1's bounded queue (8); `bass_render` in `app_render` before the chain.
 - **`bass_mod_t`** (SDK, additive, BS-20): `attack` (an explicit ATTACK; v1's attack-on-tone stays for a consumer
   that never calls `bass_set_mod`), `sub_octave`, `lfo_hz`, `lfo_depth`, `lfo_target` (TONE / PITCH / AMP),
   `lfo_shape` (SINE / SAW / SQUARE / RANDOM), `legato`; `bass_set_lfo_phase` locks the wobble to the bar.
@@ -111,7 +112,7 @@ The tunnel:
   DELAY / REVERB (default 0), `rt_dj` bit 1 the DJ filter (default off). Its level `bass_level` (default 80 %).
 - **The duck**: `brk_role_events_ctx`'s slices begun in the block; a kick bit starts the duck at its sample: the gain
   goes to `1 - 0.9 × DUCK` over 2 ms, holds 25 ms, recovers in ~120 ms. Only while the break plays.
-- **The meter**: the MIXER's BASS row has a meter like the others.
+- **The meter**: `meter_bass`, the bass after its fader and the duck (the scenarios' `bass_meter`).
 - Not recorded: bass notes don't go into patterns (§7), and the bass's settings are outside `rc_musical`.
 
 ## 5. Settings (appended, `settings_t`, CHP7)
@@ -143,7 +144,7 @@ settings object). Packs don't (yet).
 | BS-03 | The knob map of §2.1, greyed states as §3.1.2 | P0 |
 | BS-04 | Per-engine recall and the settings of §5, saved; RESET ALL | P0 |
 | BS-05 | Scale and octave on the white keys; OCT− / OCT+ the octave on EDIT | P0 |
-| BS-06 | The bass as ROUTE source 1; MIXER LEVELS K4 and the ROUTE BASS row; its meter | P0 |
+| BS-06 | The bass as ROUTE source 1; MIXER LEVELS K4 and the ROUTE BASS row | P0 |
 | BS-07 | The duck on the break's kick slices | P0 |
 | BS-08 | The tempo-synced LFO (rate from the tempo, phase from the transport) | P1 |
 | BS-09 | The rings from the bass's own output (`bass_scope`), the portal, the duck on screen | P1 |

@@ -43,7 +43,7 @@ The FM-1 extension maps the shared instrument language to its physical panel and
 - Keep slice triggering and other performance gestures direct on the FM-1's physical keys.
 - Use the firmware's theme system and hardware colors to express the shared semantic roles described by the Hub-hosted system.
 - Respect the device's audio, memory, CPU and partial-redraw constraints.
-- Every musical voice is sample-derived. The sequencer schedules and transforms sample events; nothing in the firmware is a synthesizer, a synthesized drum voice or a generic MIDI-note instrument.
+- Every voice the sequencer plays is sample-derived. The sequencer schedules and transforms sample events; there is no synthesized drum voice and no generic MIDI-note instrument. The one synthesized voice is EDIT's mono bass (4.7, `docs/PRD_BASS.md`), played by hand from the white keys and not sequenced.
 - Do not use the removed MATHCORE feature set or its terminology as current identity, navigation, UI language or feature rationale. It stays in `docs/archive/` as history. The Slice Map is sample analysis, not a remnant of it.
 
 ---
@@ -96,9 +96,9 @@ When a feature or module is OFF, every knob that controls that feature must be v
 ### 3.2 SELECT, ALGORITHM, PRESETS and page buttons
 
 - **SELECT** walks the current page's menu, accordion sections and items. It stops at the ends; it does not wrap unexpectedly. On SEQ, SELECT navigates session items at overview zoom; once the selected pattern timeline is open, it selects the next event in the focused track, the view turning to that event's page. The footer identifies `SEL NAV` / `SEL EDIT`.
-- **ALGORITHM** changes to the next / previous break on every page except SEQ, where it zooms the session timeline through SUPERZOOM. SUPERZOOM removes header, tabs and effect pads, leaving the full-screen editor and compact knob labels. Break changes are quantised to the next bar while playing and immediate while stopped; the selected break is identified in the header. While the **SCRATCH effect pad** is held outside SEQ, ALGORITHM temporarily becomes the scratch jog instead.
+- **ALGORITHM** changes to the next / previous break on every page (EDIT's bass page included) except SEQ, where it zooms the session timeline through SUPERZOOM. SUPERZOOM removes header, tabs and effect pads, leaving the full-screen editor and compact knob labels. Break changes are quantised to the next bar while playing and immediate while stopped; the selected break is identified in the header. While the **SCRATCH effect pad** is held outside SEQ, ALGORITHM temporarily becomes the scratch jog instead.
 - Tempo is set on the dedicated **TAP page**. When the shared header is shown, the current numeric tempo stays visible at its top right, labeled **BPM** or **EXT** when an outside clock owns it.
-- **PRESETS** never changes the break. It retains the page task: FX type / shape, route IN AT, or pattern selection; with SEL held it selects the pattern, except on ARP where it selects the shown effect, loop or shot.
+- **PRESETS** never changes the break. It retains the page task: FX type / shape, route IN AT, EDIT's bass engine, or pattern selection; with SEL held it selects the pattern, except on ARP where it selects the shown effect, loop or shot.
 - A page button opens its page; pressing it again may cycle its documented sections/parts.
 - HOME's parts, FX's chain/parts, MIXER's sections and GLOBAL's accordion should share the same navigation grammar: SELECT walks; the page button advances its documented section.
 - Navigation must stop at boundaries unless wrapping is explicitly part of the task (for example a cyclic effect library).
@@ -184,9 +184,9 @@ Purpose: inspect and configure the loaded pack without interrupting the ARP perf
 
 Purpose: make signal flow and levels understandable and controllable.
 
-Sections: **LEVELS → ROUTE (BREAK / LOOPS / SHOTS / MASTER) → GROOVE**.
+Sections: **LEVELS → ROUTE (BREAK / LOOPS / SHOTS / BASS / MASTER) → GROOVE**.
 
-- LEVELS: K1 BREAK, K2 LOOPS, K3 SHOTS; K4 is reserved/inactive in the current implementation. The view also displays FX as a signal path element.
+- LEVELS: K1 BREAK, K2 LOOPS, K3 SHOTS, K4 BASS (EDIT's bass, ROUTE's source 1; behind `CH_BASS_SUBWAY`, inactive without it). The view also displays FX as a signal path element.
 - ROUTE source row: K1 LEVEL, K2 WET, K3 SEND, K4 DJ filter.
 - ROUTE MASTER row: K1 FX, K2 PADS, K3 CLICK, K4 OUT.
 - GROOVE: K1 SWING; K2–K4 inactive in the current implementation.
@@ -233,9 +233,16 @@ Clearing (TE-15): **SEL + LFO** asks to clear what the view shows of the track i
 
 The knob map is level- and event-specific; see [PRD_TAKE_EDITOR.md](PRD_TAKE_EDITOR.md). SESSION K3 is intentionally unassigned in the current firmware. MIDI session playback output remains future scope in that PRD and must not be presented as a working control until implemented and tested. Do not flatten the editor into one universal four-knob map.
 
-### 4.7 EDIT — unassigned
+### 4.7 EDIT — the bass (SUBWAY)
 
-Nothing is on EDIT since 16 Dec 2026. The press says so (`EDIT / NOTHING ON IT`) and leaves the page as it is. SEQ's own page before that (HITS and the KICK, SNARE and HAT lanes) is gone; its lanes are not to come back as a second sequencer beside 4.6.
+Purpose: play and shape the one synthesized voice, a mono bass, by hand (`docs/PRD_BASS.md` v2, behind `CH_BASS_SUBWAY`). SEQ's old page (HITS and the KICK, SNARE and HAT lanes) is gone; its lanes are not to come back as a second sequencer beside 4.6, and the bass is not sequenced.
+
+- The whole screen is SUBWAY: a tunnel drawn from the bass's own output, its own header (engine, note, tempo, crumb), the sections as tabs and the K1–K4 foot over it, in 60-row bands like HIGHWAY.
+- Sections **ENGINE → TONE → ENV → MOD → MIX**: SELECT walks them and stops at the ends; EDIT again advances, round. HOME (or any other page button) leaves.
+- PRESETS: the engine (SUB, 808, REESE, ACID, FM, FOLD), on every section; SEL + PRESETS the pattern. ALGORITHM: the break.
+- White keys: the scale's notes (MINOR, PHRYGIAN, DORIAN, CHROMATIC) from the octave; OCT− / OCT+ the octave (not the break's pitch here). Black keys: the pads.
+- Each engine keeps its own TONE, ENV and MOD. MIX's LEVEL, WET and SEND are the MIXER's own BASS bytes.
+- Off-state: MOD's RATE / TARGET / SHAPE greyed while DEPTH is OFF; MIX's SEND greyed while WET is AROUND and SEND is 0.
 
 ### 4.8 TAP — tempo entry
 
@@ -276,8 +283,8 @@ The following registry is the current as-built baseline, not a claim that every 
 | ARP / effect pad MAIN | PARAM 1 | PARAM 2 | PARAM 3 | MIX | Same parameter semantics as FX |
 | ARP / effect pad MORE / MOD | effect-specific | effect-specific | effect-specific | effect-specific / MIX | Must match FX page |
 | ARP / loop or shot | object-specific | object-specific | object-specific | object-specific | Live performance controls; pack settings are in GLO > PACK |
-| MIXER / LEVELS | BREAK LEVEL | LOOPS LEVEL | SHOTS LEVEL | inactive | FX is shown in the mix picture |
-| MIXER / ROUTE source | LEVEL | WET | SEND | DJ FILTER | PRESETS = IN AT |
+| MIXER / LEVELS | BREAK LEVEL | LOOPS LEVEL | SHOTS LEVEL | BASS LEVEL | FX is shown in the mix picture; K4 inactive without `CH_BASS_SUBWAY` |
+| MIXER / ROUTE source | LEVEL | WET | SEND | DJ FILTER | PRESETS = IN AT; sources BREAK, LOOPS, SHOTS, BASS |
 | MIXER / ROUTE MASTER | FX | PADS | CLICK | OUT | Master after FX chain |
 | MIXER / GROOVE | SWING | inactive | inactive | inactive | K1 only |
 | GLOBAL / MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO | CLOCK IN: OFF / FOLLOW / FOLLOW X2 (M-008) |
@@ -299,6 +306,11 @@ The following registry is the current as-built baseline, not a claim that every 
 | SEQ / EVENT LOOP | SOUND | NUDGE | LENGTH (beats) | DEL/COPY | SEL + K4 acts; a copy goes in after the loop itself |
 | SEQ / SHOTS / LOOPS, empty place | SOUND | — | — | — | K1 picks what a white key puts there; nothing is added |
 | SEQ / EVENT MOVE | — | SHIFT | — | VALUE | K1 and K3 are unassigned until implemented |
+| EDIT / ENGINE | ENGINE | OCTAVE | SCALE | GLIDE | PRESETS = ENGINE on every section; GLIDE > 0 is legato |
+| EDIT / TONE | engine-specific | engine-specific | engine-specific | DRIVE | SUB SHAPE / OCT SUB / PUNCH; 808 DROP / DROP TIME / CLICK; REESE CUTOFF / DETUNE / RES; ACID CUTOFF / RES / ENV; FM RATIO / INDEX / OCT SUB; FOLD FOLD / FOLD MOD / OCT SUB |
+| EDIT / ENV | ATTACK | DECAY | SUSTAIN | RELEASE | Per engine |
+| EDIT / MOD | RATE | DEPTH | TARGET | SHAPE | Tempo-synced LFO; RATE / TARGET / SHAPE greyed while DEPTH is OFF |
+| EDIT / MIX | LEVEL | WET | SEND | DUCK | LEVEL / WET / SEND = MIXER's BASS; DUCK on the break's kick slices |
 | TAP | TEMPO | FINE | HALF / DOUBLE | CLICK LEVEL | External clock locks tempo editing |
 | Held white key / loop | LENGTH | PITCH | START | MODE | SEL resets |
 | Held white key + FX | EFFECT | AMOUNT | TONE | LEVEL | Per-slice effect |
