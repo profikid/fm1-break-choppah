@@ -208,7 +208,7 @@ Accordion: **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTE
 | LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
 | PITCH | PITCH MODE (KEEP LENGTH / SPEED) | inactive | SNAP | inactive |
 | VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive |
-| SYSTEM | PITCH RANGE (±12 / 24 / 36 / 48 semitones) | inactive | inactive | RESET ALL confirmation |
+| SYSTEM | PITCH RANGE (±12 / 24 / 36 / 48 semitones) | DEBUG | USB AUDIO: FOLLOW MASTER / FIXED | RESET ALL confirmation |
 | PACK | ACTIVE | THEME | AUTO | Changes with the selected pack item |
 
 LINK has no K1–K4 actions. Discovery does not auto-connect; the sender selects a nearby CHOPPAH with SEL, the receiver explicitly approves with SEL or declines with HOME, and either side disconnects with SEL. The body shows request, connecting, linked, nearby and no-device-found states. The Bluetooth radio supports one peer at a time.
@@ -298,7 +298,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | GLOBAL / LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
 | GLOBAL / PITCH | PITCH MODE | inactive | SNAP | inactive | GRAIN is the STRETCH pad's |
 | GLOBAL / VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive | |
-| GLOBAL / SYSTEM | PITCH RANGE | inactive | inactive | RESET ALL | K4 requires two-turn confirmation |
+| GLOBAL / SYSTEM | PITCH RANGE | DEBUG | USB AUDIO | RESET ALL | K4 requires two-turn confirmation |
 | GLOBAL / PACK | ACTIVE | THEME | AUTO | Item-specific settings in the selected pack section |
 | SEQ / SESSION REC | SOURCE | MODE | LANES | COUNT-IN | |
 | SEQ / SESSION | LAUNCH | ROUTE | HOLD | FX | SEL + K3 picks a tool, SEL + K4 runs it; LAUNCH, ROUTE, HOLD and the CHAIN are kept with the settings |

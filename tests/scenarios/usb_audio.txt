@@ -1,0 +1,27 @@
+# USB capture follows MASTER unless SYSTEM K3 selects FIXED.
+wait 2600
+expect usb_audio_full 0
+tap GLO
+tap GLO
+tap GLO
+expect gpage 4
+turn K3 1 10
+expect usb_audio_full 1
+tap SAVE
+wait 300
+reboot
+wait 2600
+expect usb_audio_full 1
+tap HOME
+tap GLO
+tap GLO
+tap GLO
+expect gpage 4
+turn K3 -1 10
+expect usb_audio_full 0
+turn K3 1 10
+expect usb_audio_full 1
+turn K4 1 10
+wait 300
+turn K4 1 10
+expect usb_audio_full 0
