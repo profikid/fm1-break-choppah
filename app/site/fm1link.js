@@ -22,7 +22,7 @@
 // pack carries (chpk.js soundChunks: FXCH's 852 bytes, SLCE, then INFO 13's DUB extension), any time. A pack's FXCH, SLCE and PATN are set as it comes in.
 // The screen reader's HELLO (F0 7D 53 52 01 01 F7) names the firmware.
 
-import { SOUND_BYTES, SOUND_LEGACY_BYTES, soundChunks } from "./chpk.js";
+import { SOUND_BYTES, SOUND_LEGACY_BYTES, SOUND_OLD_EXTENDED_BYTES, soundChunks } from "./chpk.js";
 
 export const ERR = { 1: "CHOPPAH is playing: stop it (PLAY) and try again.", 2: "The pack doesn't fit.",
   3: "The flash could not be written.", 4: "The pack as written doesn't check: send it again." };
@@ -230,15 +230,23 @@ export class FM1Link {
   get sound() { return !!this.dev && this.dev.proto >= 10; }
   async getSound() {
     if (!this.sound) throw new Error("this CHOPPAH can't give its sound to a pack: update it (CHOPPAH 1.11, INFO version 10)");
-    const size = this.dev.proto >= 13 ? SOUND_BYTES : SOUND_LEGACY_BYTES;
-    const out = new Uint8Array(size);
-    for (let at = 0; at < size; at += 256) {
-      const n = Math.min(256, size - at);
-      const r = await this.must(15, [...u32(at), ...u32(n)], 3000, (a) => a.data.length >= 4 && word(a.data, 0) === at);
-      if (r.code) throw new Error("GETSND " + r.code);
-      out.set(r.data.subarray(4, 4 + n), at);
+    const read = async (size) => {
+      const out = new Uint8Array(size);
+      for (let at = 0; at < size; at += 256) {
+        const n = Math.min(256, size - at);
+        const r = await this.must(15, [...u32(at), ...u32(n)], 3000, (a) => a.data.length >= 4 && word(a.data, 0) === at);
+        if (r.code) throw new Error("GETSND " + r.code);
+        out.set(r.data.subarray(4, 4 + n), at);
+      }
+      return out;
+    };
+    if (this.dev.proto < 13) return read(SOUND_LEGACY_BYTES);
+    try {
+      return await read(SOUND_BYTES);
+    } catch (e) {
+      if (!String(e?.message || e).includes("GETSND 2")) throw e;
+      return read(SOUND_OLD_EXTENDED_BYTES); /* INFO 13 before independent roll settings */
     }
-    return out;
   }
   /* what a pack takes from this FM-1 (chpk.js buildPack's fxchChunk, slceChunk, patnChunk): its FX chain, its slices,
      its patterns (patn null when nothing is recorded or drummed) */
