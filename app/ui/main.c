@@ -2210,11 +2210,11 @@ static void draw_help(void)
             cv_rect(8, 42, 224, 1, C_LINE);
         }
         for (i = 0; i < 11u; i++) {
-            int32_t y = 45 + (int32_t)i * 15;   /* (no row across two bands) */
+            int32_t y = 45 + (int32_t)i * (left[10][0] ? 14 : 15);   /* (eleven rows: closer, above the foot's line) */
             if (!left[i][0])
                 continue;
-            if (y < top || y + 14 > top + 60)
-                continue;
+            if (y + 14 <= top || y >= top + 60)
+                continue;                /* (a row across two bands: drawn in both, each its part) */
             cv_rect(8, y - top, 224, 14, i & 1u ? C_BLACK : C_BLOCK);
             cv_text(13, y - top + 2, &FONT_XS, left[i], C_HI);
             cv_text(112, y - top + 2, &FONT_XS, right[i], C_WHITE);
@@ -3494,6 +3494,22 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         int32_t x100 = (int32_t)(brk_get_tempo_ctx(ch_engine) * 100.0f + 0.5f), bad = x100 < atoi(a) * 100 || x100 > atoi(b) * 100;
         host_fails += bad ? 1 : 0;
         printf("%s tempo %d.%02d BPM (%s..%s)\n", bad ? "FAIL" : "  ok", (int)(x100 / 100), (int)(x100 % 100), a, b);
+        return 1;
+    }
+    if (!strcmp(cmd, "expect_heard")) {  /* expect_heard SLICE TICK TOL: slice SLICE began within TOL ticks of the
+                                          * pattern's tick TICK (heard_clear: from now on) */
+        int32_t s = atoi(a), t = atoi(b), tol = atoi(c), best = 99999;
+        uint32_t i;
+        for (i = 0; i < heard.n; i++)
+            if (heard.s[i] == s && abs(heard.t[i] - t) < abs(best))
+                best = heard.t[i] - t;
+        host_fails += abs(best) > tol;
+        printf("%s slice %d heard at tick %d%+d (within %d)\n", abs(best) > tol ? "FAIL" : "  ok", (int)s, (int)t,
+               (int)(best == 99999 ? 0 : best), (int)tol);
+        return 1;
+    }
+    if (!strcmp(cmd, "heard_clear")) {
+        heard.n = 0u;
         return 1;
     }
     if (!strcmp(cmd, "seq_now")) {       /* the step and the slice sounding, for a script to compare (tests/stretch.sh) */

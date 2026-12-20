@@ -98,12 +98,16 @@ static void ed_on(int32_t i)             /* event i framed (-1 none: the place s
 }
 /* events in and out while their pattern plays: the playback's next event stays the one it was */
 static int ed_live(uint32_t p) { return rp.run && rp.on && set.pattern % NPAT == p; }
+static int32_t ed_play_at(void);
 static int ed_ins(uint32_t p, uint32_t at, rc_ev_t e)
 {
     if (!rc_insert(p, at, e))
         return 0;
     if (ed_live(p) && at < rp.i)
         rp.i++;
+    else if (ed_live(p) && (e.op == RC_KEY_DN || e.op == RC_KEY_UP) && pat_exact(p) && e.t < rp.ka &&
+             (int32_t)e.t >= ed_play_at())
+        (void)rp_key_at(&e, rp.t0 + e.t);   /* (in what was sent ahead already: sent now) */
     return 1;
 }
 static void ed_rem(uint32_t p, uint32_t at, uint32_t n)
@@ -287,6 +291,7 @@ static int ed_add(uint32_t p, uint32_t op, uint32_t a, uint32_t t, uint32_t len)
         rc_cut(p);
         q->bars = (uint8_t)rc_break_bars();
     }
+    rc_exact(p);                         /* (its keys where they are put: PF_EXACT) */
     d.t = (uint16_t)t;
     d.op = (uint8_t)op;
     d.a = (uint8_t)a;
@@ -555,6 +560,7 @@ static void ed_open(void)                /* SEQ from another page: SESSION, the 
     ed.ev = -1;
     ed.hold = 0u;
     ed.tool = 1u;                        /* CLEAR TRACK is ready on K4 when SEQ opens */
+    rc_exact_all();                      /* (what it shows is where it sounds: the older takes' downs moved there once) */
     ui.page = PG_SEQ;
 }
 static void ed_say(void)                 /* where you are, said */
@@ -1307,7 +1313,7 @@ static const char *ed_knob(uint32_t i)   /* the knob's name */
                (const char *const[]) {"LAUNCH", "ROUTE", "LOOP", "FX"}[i & 3u];
     if (ed.lvl == ED_PATTERN)
         return (const char *const[]) {"BARS", "NEXT", "QUANT", "TOOLS"}[i & 3u];
-    return i == 0u ? "SHIFT" : i == 2u && sel ? "CLEAR/COPY" : "";   /* (BAR: an event is above) */
+    return i == 0u ? "SHIFT" : i == 2u ? "CLEAR/COPY" : "";   /* (BAR: an event is above) */
 }
 static void ed_value(int i, char *t)     /* the knob's value */
 {
@@ -1360,11 +1366,11 @@ static void ed_value(int i, char *t)     /* the knob's value */
             text_cat(t, ED_TOOL_P[ed.tool % 5u]);
         return;
     }
-    if (ed.lvl == ED_BAR && !ed_event_edit()) {
+    if (ed.lvl == ED_BAR && !ed_event_edit()) {   /* (what a detent does, not "L R") */
         if (i == 0)
-            text_cat(t, "L R");
+            text_cat(t, "1/12 16TH");
         else if (i == 2)
-            text_cat(t, "SEL: L R");
+            text_cat(t, ui.btn & 1u << B_SEL ? "DEL / COPY" : "WITH SEL");
         return;
     }
     if (!ed_ev_ok()) {
@@ -1914,6 +1920,7 @@ static void ed_turn(int i, int32_t d)
                 e->t = (uint16_t)clamp((int32_t)e->t + dt, 0, ed_lim(p));
             }
             ed_sort(p);
+            rp_resync(p);                /* (playing: on from after now, nothing sent ahead twice) */
         } else if (i == 2 && sel) {
             ed_bar_tool(d);
             ui.redraw |= RG_BLOCKS | RG_FOOT;
@@ -2163,6 +2170,10 @@ static void ed_slice_label(int32_t x, int32_t y, uint32_t slice)
     static const char *const NAME[N_ROLES] = {"KICK", "SNARE", "HAT", "PERC"};
     static const char TAG[N_ROLES] = {'K', 'S', 'H', 'P'};
     uint32_t r, roles = ed_slice_roles(slice), n = 0u, only = 0u;
+    char num[4];
+    int_text((int32_t)slice + 1, num);   /* (its number, as the foot's SLICE says it: rows of one role told apart) */
+    ed_micro_text(x, y, num, C_GRAY);
+    x += 4 * (int32_t)text_len(num) + 3;
     for (r = 0; r < N_ROLES; r++)
         if (roles >> r & 1u) {
             n++;
@@ -2477,8 +2488,13 @@ static void ed_draw_time_base(const brk_status_t *st, uint32_t p, int32_t body_y
     if (ed.loop_pat == (int8_t)ed.pat) { /* a nudge: an amber line over its part */
         int32_t x0 = ed_x_at((int32_t)(ed.loop_lo < *lo ? *lo : ed.loop_lo), *lo, *span), hi = ed.loop_lo + ed.loop_len;
         int32_t x1 = ed_x_at(hi > (int32_t)(*lo + *span) ? (int32_t)(*lo + *span) : hi, *lo, *span);
-        if (x1 > x0 && ed.loop_lo < *lo + *span)
+        if (x1 > x0 && ed.loop_lo < *lo + *span) {
             cv_rect(x0, *grid_y, x1 - x0, 3, C_HI);
+            if (ed.loop_lo >= *lo)       /* (and its edges down the tracks: where it goes round) */
+                cv_rect(x0, *grid_y, 1, *grid_h, C_HI);
+            if (hi <= (int32_t)(*lo + *span))
+                cv_rect(x1 - 1, *grid_y, 1, *grid_h, C_HI);
+        }
     }
 }
 static void ed_draw_playhead(const brk_status_t *st, uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
@@ -2538,9 +2554,45 @@ static void ed_draw_pads(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
             cv_rect(x0 + 1, yy + 1, 1, rh > 3 ? rh - 2 : 1, C_BLACK);
     }
 }
+/* a hit's sound d ticks after its down, as the key plays it held (brk_keyset): its LENGTH from its START, round
+ * again every LENGTH (PINGPONG back every other time, REVERSE backwards, ONE SHOT once, then quiet), at the break's own
+ * time: the peak there (blk_px), -1 the loop's seam. Drawn at the timeline's scale, not the slice stretched over the
+ * hit (20 Dec 2026) */
+static int32_t ed_hit_wave(uint32_t s, int32_t d, int32_t px)   /* (px: the ticks a column) */
+{
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
+    const brk_keyset_t *k = &set.keys[s % BRK_KEYS];
+    float steps, at, ns;
+    uint32_t n, x, pos;
+    if (!b || !b->nslices || !b->bars || s >= b->nslices || d < 0)
+        return 0;
+    steps = BRK_KEY_SLICES[k->len % BRK_KEY_LENS] * (float)(b->bars * 16u) / (float)b->nslices;   /* its loop, in 16ths */
+    at = (float)d / (float)RC_TPS;
+    n = (uint32_t)(at / steps);
+    at -= (float)n * steps;
+    if (n && at * (float)RC_TPS < (float)px)
+        return -1;
+    if (n && k->mode == KEY_ONESHOT)
+        return 0;
+    if (k->mode == KEY_REVERSE || (k->mode == KEY_PINGPONG && (n & 1u)))
+        at = steps - at;
+    ns = (float)b->len / (float)(b->bars * 16u);   /* a 16th in the break's samples */
+    pos = b->slice[s] + (uint32_t)(k->start & 15u) * (b->slice[s + 1u] - b->slice[s]) / 16u + (uint32_t)(at * ns);
+    if (pos >= b->len)
+        return 0;
+    for (x = s; x + 1u < b->nslices && b->slice[x + 1u] <= pos; x++)
+        ;
+    if (x >= blk_n || b->slice[x + 1u] <= b->slice[x])
+        return 0;
+    {                                    /* (between two of its BLK_W peaks: so a close view isn't in steps) */
+        uint32_t f = (pos - b->slice[x]) * (BLK_W * 16u) / (b->slice[x + 1u] - b->slice[x]), c = f / 16u % BLK_W;
+        int32_t a0 = blk_px[x][c], a1 = c + 1u < BLK_W ? blk_px[x][c + 1u] : x + 1u < blk_n ? blk_px[x + 1u][0] : 0;
+        return a0 + (a1 - a0) * (int32_t)(f % 16u) / 16;
+    }
+}
 static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
 {
-    uint8_t wave_max[BLK_N];
+    uint8_t wave_max[BLK_N], wave_top = 1u;
     uint8_t row_of[16], row_slice[16];
     uint32_t i, visible = 0u, active = 0u, rows = 0u;
     int32_t row_h, y;
@@ -2578,11 +2630,19 @@ static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint
         for (c = 0; i < blk_n && c < BLK_W; c++)
             if (blk_px[i][c] > wave_max[i])
                 wave_max[i] = blk_px[i][c];
+        if (wave_max[i] > wave_top)
+            wave_top = wave_max[i];     /* (one scale for all: a key's loop runs on into the slices after it) */
     }
     for (i = 0; i < rows; i++) {
         uint32_t slice = row_slice[i];
         ed_row_geo(gy, gh, i, rows, &y, &row_h);
-        ed_slice_label(3, y + (row_h - 5) / 2, slice);
+        if (row_h >= 7)                  /* (thinner: the labels would run into each other) */
+            ed_slice_label(1, y + (row_h - 5) / 2, slice);
+    }
+    if (active == 0xFFFFu && !visible) { /* nothing here: what a key does, not sixteen rows of names */
+        const char *w = ed_event_edit() ? "EMPTY - A WHITE KEY ADDS A SLICE" : "EMPTY";
+        cv_rect(ED_GRID_X + 2, gy + gh / 2 - 4, 4 * (int32_t)text_len(w) + 3, 9, C_BLACK);
+        ed_micro_text(ED_GRID_X + 4, gy + gh / 2 - 2, w, C_GRAY);
     }
     for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
         const rc_ev_t *e = ed_at(p, i);
@@ -2613,11 +2673,14 @@ static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint
         if (span <= ED_BAR_T && x1 - x0 >= 8 && row_h >= 4 && slice < blk_n) {
             wave_ink = ed_wave_ink(ed_slice_color(slice)); /* complement of the brand-color bar, clear over black */
             for (int32_t wx = x0 + 1; wx < x1 - 1; wx++) {
-                uint32_t qx = (uint32_t)(wx - x0) * BLK_W / (uint32_t)(x1 - x0);
-                int32_t amp = (int32_t)blk_px[slice][qx] * (row_h - 2) / wave_max[slice];
-                if (amp < 1)
-                    amp = 1;
-                cv_rect(wx, row_y + (row_h - amp) / 2, 1, amp, wave_ink);
+                int32_t amp = ed_hit_wave(slice, (int32_t)lo + (wx - ED_GRID_X) * (int32_t)span / ED_GRID_W - (int32_t)e->t,
+                                          (int32_t)span / ED_GRID_W + 1);
+                if (amp < 0) {           /* the key's loop going round: its seam */
+                    cv_rect(wx, row_y + 1, 1, row_h > 2 ? row_h - 1 : 1, C_BLACK);
+                    continue;
+                }
+                amp = amp * (row_h - 2) / wave_top;
+                cv_rect(wx, row_y + (row_h - amp) / 2, 1, amp < 1 ? 1 : amp, wave_ink);
             }
         }
     }
@@ -3047,10 +3110,12 @@ static void ed_draw_body(const brk_status_t *st, uint32_t p, uint32_t track)
     int32_t head, by, gy, gh;
     uint32_t lo, span;
     ed_track_geo(track, &head, &by);
-    ed_draw_time_base(st, p, by, ED_TRACK_BODY, &gy, &gh, &lo, &span);
-    if (ed.lvl == ED_SESSION && ed.recit)
+    if (ed.lvl == ED_SESSION && ed.recit) {   /* (the card alone: no bars, grid or playhead under it) */
         ed_draw_rec_card(by, ED_TRACK_BODY);
-    else if (track == EF_PADS)
+        return;
+    }
+    ed_draw_time_base(st, p, by, ED_TRACK_BODY, &gy, &gh, &lo, &span);
+    if (track == EF_PADS)
         ed_draw_pads(p, gy, gh, lo, span);
     else if (track == EF_SLICES)
         ed_draw_slices(p, gy, gh, lo, span);
@@ -3062,8 +3127,7 @@ static void ed_draw_body(const brk_status_t *st, uint32_t p, uint32_t track)
 #endif
     else
         ed_draw_auto(p, gy, gh, lo, span);
-    if (!(ed.lvl == ED_SESSION && ed.recit))
-        ed_draw_playhead(st, p, gy, gh, lo, span);
+    ed_draw_playhead(st, p, gy, gh, lo, span);
     (void)head;
 }
 static void ed_scene(const brk_status_t *st)

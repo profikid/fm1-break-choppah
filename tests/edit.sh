@@ -4,7 +4,8 @@
 # walks it level by level (SESSION, PATTERN, BAR, EVENT), edits a hit, adds one, copies a bar, doubles the pattern and
 # copies it into the next empty one; recording on SEQ (record.txt: the REC item, a count-in, MIDI at its velocity,
 # MERGE, REPLACE, a punch); the pages that open SEQ (pages.txt, controls.txt, seq.txt) with it;
-# the white keys at every zoom (edit_keys.txt), held: the nudge (edit_loop.txt); ORDER
+# the white keys at every zoom (edit_keys.txt), held: the nudge (edit_loop.txt); every hit where it is put
+# (edit_timing.txt); ORDER
 # through every bar (edit_order.txt); HIGHWAY, left of SESSION (edit_highway.txt); CHOPPERS, the game left of that
 # (chopper.txt); the clears and their undo (edit_clear.txt, edit_clear_tools.txt); SEL + PLAY, SONG or PLAY mode
 # (play_mode.txt).
@@ -16,7 +17,7 @@ O=app/build/edit
 H=app/build/host/choppah_host
 mkdir -p "$O"
 fail=0
-for s in edit record record_focus_automation pages controls seq edit_128 edit_keys edit_loop edit_order edit_highway chopper edit_clear edit_clear_tools play_mode; do
+for s in edit record record_focus_automation pages controls seq edit_128 edit_keys edit_loop edit_timing edit_order edit_highway chopper edit_clear edit_clear_tools play_mode; do
     D="$O/$s"
     mkdir -p "$D"
     if ! "$H" "tests/scenarios/$s.txt" "$D" > "$D/$s.log" 2>&1 || grep -q "^FAIL" "$D/$s.log"; then

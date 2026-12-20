@@ -77,7 +77,12 @@ static struct {
     uint8_t apply, brk;                  /* settings written this pass: apply them; the break or the split changed */
     uint8_t pre;                         /* PLAY put the take's state in place already (rc_play_pressed) */
     uint32_t join;                       /* SONG picked while playing: the bar line its pattern starts on, 0 none */
+    uint16_t ka;                         /* an exact pattern (PF_EXACT): its keys before this tick were sent ahead
+                                          * (rp_ahead) */
 } rp;
+_Static_assert(RC_TPS == BRK_KEY_TPS, "the recorder's ticks are the engine's timed keys'");
+static uint16_t rc_dn_t[16] PLAT_POOL;   /* an overdub into an exact pattern: each key's down, at the tick it sounds on
+                                          * (its up never before it) */
 
 static int32_t rc_tick(const brk_status_t *st)   /* the transport's tick, -1 stopped */
 {
@@ -250,6 +255,120 @@ static void rc_dub_at(uint32_t t, uint32_t op, uint32_t a)   /* an overdub: into
         rp.i++;
     rc.dub_k = (uint16_t)(k + 1u);
 }
+/* --- the keys at their ticks (PF_EXACT, 20 Dec 2026). A hand's key waits for the SNAP's next point (brk_snap); a
+ * pattern's keys are where they sound, each its own hit (brk_key_at_ctx), sent a little ahead (rp_ahead) so that each
+ * begins on its sample. The takes before kept the press: rc_exact moves each down to where the SNAP had it sound. */
+static int pat_exact(uint32_t p) { return (pats.p[p % NPAT].flags & PF_EXACT) != 0u; }
+static uint32_t rc_snap_ticks(void)      /* the keys' SNAP in ticks, 0 OFF */
+{
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
+    float g = b && b->nslices ? SNAP_SL[snap_index()] * (float)(b->bars * 16u) / (float)b->nslices : 0.0f;
+    return g > 0.0f ? (uint32_t)(g * (float)RC_TPS + 0.5f) : 0u;
+}
+static void ed_sort(uint32_t p);         /* (ui/edit.c) */
+static void rp_resync(uint32_t p);
+static void rc_exact(uint32_t p)         /* pattern p's downs where they sound (once), its ups never before them */
+{
+    pat_t *q = &pats.p[p % NPAT];
+    uint32_t i, k, g, lim, moved = 0u;
+    if (q->flags & PF_EXACT)
+        return;
+    q->flags |= PF_EXACT;
+    rc_dirty = 1u;
+    g = rc_snap_ticks();
+    if (!g || !q->n || !q->bars)
+        return;
+    lim = pat_ticks(p) - 1u;
+    for (i = 0; i < q->n; i += rc_len(&rc_ev[q->first + i])) {
+        rc_ev_t *e = &rc_ev[q->first + i];
+        uint32_t t;
+        if ((e->op & (uint8_t)~RC_FRESH) != RC_KEY_DN)
+            continue;
+        t = (e->t / g + 1u) * g;         /* (the next point after the press: the SNAP's, as the engine took it) */
+        t = t > lim ? lim : t;
+        for (k = i + 1u; k < q->n; k += rc_len(&rc_ev[q->first + k])) {
+            rc_ev_t *u = &rc_ev[q->first + k];
+            uint32_t op = u->op & (uint8_t)~RC_FRESH;
+            if ((op == RC_KEY_UP || op == RC_KEY_DN) && (u->a & 15u) == (e->a & 15u)) {
+                if (op == RC_KEY_UP && u->t <= t)
+                    u->t = (uint16_t)(t < lim ? t + 1u : lim);
+                break;
+            }
+        }
+        if (e->t != t) {
+            e->t = (uint16_t)t;
+            moved++;
+        }
+    }
+    if (moved) {
+        ed_sort(p % NPAT);
+        rp_resync(p % NPAT);
+    }
+}
+static void rc_exact_all(void)
+{
+    uint32_t p;
+    for (p = 0; p < NPAT; p++)
+        if (pats.p[p].bars)
+            rc_exact(p);
+}
+static uint32_t rc_t_sound(uint32_t t)   /* a key pressed at tick t (playing): the tick it sounds on, the SNAP's */
+{
+    uint32_t g = rc_snap_ticks(), a = rp.t0 + t;
+    if (!g)
+        return t;
+    a = (a / g + 1u) * g - rp.t0;
+    return a >= pat_ticks(set.pattern) ? pat_ticks(set.pattern) - 1u : a;
+}
+static int rp_key_at(const rc_ev_t *e, uint32_t at)   /* a pattern's key at transport tick at; 0: the queue is full */
+{
+    uint32_t a = e->a, s = a & 15u;
+    int dn = (e->op & (uint8_t)~RC_FRESH) == RC_KEY_DN;
+    if (!brk_key_at_ctx(ch_engine, (int)s, dn, dn ? 16u - (a >> 4) : 16u, at))
+        return 0;
+    rp.keys = (uint16_t)(dn ? rp.keys | 1u << s : rp.keys & ~(1u << s));
+    return 1;
+}
+static void rp_key_flush(void)           /* the keys sent ahead and not yet sounding: dropped (a seek, a stop, a launch) */
+{
+    (void)brk_key_at_ctx(ch_engine, -1, 0, 0u, 0u);
+    rp.ka = 0u;
+}
+#define RC_AHEAD_MS 24u                  /* how far ahead a pattern's keys go (a frame drawn, a block) */
+static uint32_t rp_ahead_ticks(void)
+{
+    uint32_t sl = brk_step_len_samples_ctx(ch_engine);
+    return sl ? RC_AHEAD_MS * (BRK_SR / 1000u) * RC_TPS / sl : 0u;
+}
+static int32_t rc_eff(const pat_t *q, const rc_ev_t *e, int fire);
+static int rc_replacing(uint32_t p, const rc_ev_t *e);
+static void rp_ahead(const pat_t *q, int32_t now)   /* an exact pattern's keys of the next RC_AHEAD_MS, sent now */
+{
+    uint32_t i, end = pat_ticks(set.pattern);
+    int32_t h = now - (int32_t)rp.t0 + (int32_t)rp_ahead_ticks();
+    if (h > (int32_t)end)
+        h = (int32_t)end;
+    if (h <= (int32_t)rp.ka)
+        return;
+    for (i = rp.i; i < q->n; i += rc_len(&rc_ev[q->first + i])) {
+        const rc_ev_t *e = &rc_ev[q->first + i];
+        int32_t f;
+        if ((int32_t)e->t >= h + (int32_t)RC_TPS / 2)
+            break;                       /* (QUANT moves a hit at most half a 16th) */
+        if (e->op != RC_KEY_DN && e->op != RC_KEY_UP)
+            continue;                    /* (an overdub's own, RC_FRESH: not played) */
+        f = rc_eff(q, e, 0);
+        if (f < (int32_t)rp.ka || f >= h || rc_replacing(set.pattern % NPAT, e))
+            continue;
+        (void)rc_eff(q, e, 1);
+        if (!rp_key_at(e, rp.t0 + (uint32_t)f)) {
+            h = f;                       /* (full: the rest on the next pass) */
+            break;
+        }
+    }
+    rp.ka = (uint16_t)h;
+}
+
 static void rc_put_at(uint32_t t, uint32_t op, uint32_t a)   /* into the pattern recorded (a take: always the last
                                           * events; an overdub: rc_dub_at) */
 {
@@ -428,6 +547,7 @@ static void rc_end(void)                 /* the take ends: it plays round from i
     }
     rc.back = rc.first;
     pats.p[set.pattern % NPAT].next = rc.first;
+    rc_exact_all();                      /* (the take's downs where they sounded) */
     ui.rec = 0u;
     set_dirty = 1u;
     ui.redraw |= RG_ALL;
@@ -438,6 +558,7 @@ static void rc_end(void)                 /* the take ends: it plays round from i
  * RE-02): the lanes armed only, the take's STATE never changed */
 static void rc_dub_begin(int replace)
 {
+    rc_exact(set.pattern);               /* (what it records goes in where it sounds) */
     rc.on = rc.dub = 1u;
     rc.full = 0u;
     rc.back = RC_SELF;
@@ -504,8 +625,15 @@ static void rc_key_vel(int s, int down, uint32_t vel)   /* vel: 1..16, 16 full (
         chromatic = 1;
     } else brk_key_vel_ctx(ch_engine, s, down, vel);
     if (rc.on && s >= 0 && s < 16 && !chromatic && (down ? rc_wants(RC_KEY_DN) != 0 : (rc.keys >> s & 1u) != 0u)) {
+        uint32_t t = rc_t_now();
         vel = vel < 1u ? 1u : vel > 16u ? 16u : vel;
-        rc_put_at(rc_t_now(), down ? RC_KEY_DN : RC_KEY_UP, (uint32_t)s | (down ? (16u - vel) << 4 : 0u));
+        if (rc.dub && pat_exact(set.pattern)) {   /* (into an exact pattern: where it sounds, its up after it) */
+            if (down)
+                rc_dn_t[s] = (uint16_t)(t = rc_t_sound(t));
+            else if (t <= rc_dn_t[s])
+                t = rc_dn_t[s] + 1u < pat_ticks(set.pattern) ? rc_dn_t[s] + 1u : rc_dn_t[s];
+        }
+        rc_put_at(t, down ? RC_KEY_DN : RC_KEY_UP, (uint32_t)s | (down ? (16u - vel) << 4 : 0u));
         rc.keys = (uint16_t)(down ? rc.keys | 1u << s : rc.keys & ~(1u << s));
     }
 }
@@ -602,6 +730,7 @@ static void rp_loops_off(void)           /* the offs waiting, done */
 static void rp_release(void)             /* what the playback holds, let go */
 {
     uint32_t i;
+    rp_key_flush();
     for (i = 0; i < 16u; i++) {
         if (rp.keys >> i & 1u)
             brk_key_ctx(ch_engine, (int)i, 0);
@@ -732,8 +861,16 @@ static void rp_fire(const rc_ev_t *e)
 {
     uint32_t a = e->a, b = 1u << (a & 15u);
     switch (e->op) {
-    case RC_KEY_DN: brk_key_vel_ctx(ch_engine, (int)(a & 15u), 1, 16u - (a >> 4)); rp.keys |= (uint16_t)b; break;
-    case RC_KEY_UP: brk_key_ctx(ch_engine, (int)(a & 15u), 0); rp.keys &= (uint16_t)~b; break;
+    case RC_KEY_DN:
+    case RC_KEY_UP:
+        if (pat_exact(set.pattern) && rp_key_at(e, (uint32_t)rp.last))
+            break;                       /* (now: at its tick, not the SNAP's) */
+        if (e->op == RC_KEY_DN)
+            brk_key_vel_ctx(ch_engine, (int)(a & 15u), 1, 16u - (a >> 4));
+        else
+            brk_key_ctx(ch_engine, (int)(a & 15u), 0);
+        rp.keys = (uint16_t)(e->op == RC_KEY_DN ? rp.keys | b : rp.keys & ~b);
+        break;
     case RC_PAD_DN: if (a < NPFX && !gm_shut(set.pattern % NPAT, e)) { brk_pad_ctx(ch_engine, (int)a, 1); rp.pads |= (uint16_t)b; } break;
     case RC_PAD_UP: if (a < NPFX) { brk_pad_ctx(ch_engine, (int)a, 0); rp.pads &= (uint16_t)~b; } break;
     case RC_SHOT_DN: brk_ly_hit_ctx(ch_engine, a & 15u, 1); rp.shots |= (uint16_t)b; break;
@@ -849,6 +986,7 @@ static void rp_begin(uint32_t p, int fresh)   /* pattern p from its start; fresh
 {
     const pat_t *q = &pats.p[p % NPAT];
     rp.i = 0u;
+    rp_key_flush();
     rp.on = (uint8_t)(q->bars && q->n);
     if (!rp.on)
         return;
@@ -871,7 +1009,20 @@ static void rp_seek(uint32_t p, uint32_t t)
             rp_fire(e);
         rp.i = (uint16_t)(rp.i + rc_len(e));
     }
+    rp.ka = (uint16_t)t;                 /* (an exact pattern's keys from here, sent ahead again) */
     rp_settle();
+}
+static void rp_resync(uint32_t p)        /* pattern p's events moved while it plays: the next one is the first after now */
+{
+    brk_status_t st;
+    int32_t t;
+    if (!rp.run || !rp.on || set.pattern % NPAT != p % NPAT)
+        return;
+    brk_status_ctx(ch_engine, &st);
+    t = rc_tick(&st) - (int32_t)rp.t0;
+    rp_key_flush();
+    rp.i = (uint16_t)rc_slot_for(p % NPAT, t < 0 ? 0u : (uint32_t)t);
+    rp.ka = (uint16_t)(t < 0 ? 0 : t + 1);
 }
 /* PLAY pressed (stopped): the pattern's take's state in place before the transport runs, so the break it was played
  * on is loaded at once (stopped, a break comes in at once; playing, at the bar's end) */
@@ -960,6 +1111,10 @@ static void play_mode_turn(void)
 }
 
 /* main loop, every pass (app_loop): the pattern's clock, the takes, the events due */
+#ifdef PLAT_HOST
+static struct { int16_t t[48]; int8_t s[48]; uint8_t n; int8_t last; } heard = {{0}, {0}, 0u, -1};   /* the slices
+                                          * begun while a pattern plays, at its tick (expect_heard) */
+#endif
 static void rc_poll(void)
 {
     static uint32_t seg_at;              /* the pattern's tick at the pass before */
@@ -969,6 +1124,17 @@ static void rc_poll(void)
     brk_status_ctx(ch_engine, &st);
     bars_count(&st);                     /* (SONG or PLAY: every bar that sounds) */
     now = rc_tick(&st);
+#ifdef PLAT_HOST
+    if (now < 0 || !rp.run || !rp.on)
+        heard.last = -2;                 /* (the first slice once it plays counts as begun) */
+    else if (st.slice != heard.last) {
+        if (heard.n < 48u) {
+            heard.t[heard.n] = (int16_t)(now - (int32_t)rp.t0);
+            heard.s[heard.n++] = (int8_t)st.slice;
+        }
+        heard.last = (int8_t)st.slice;
+    }
+#endif
 #if CH_BASS_SESSION
     if (now < 0 || set.play_mode == PM_PLAY || !rc.on)
         sb_rec_r = sb_rec_w;             /* (the split's notes: only a take keeps them) */
@@ -1075,10 +1241,22 @@ static void rc_poll(void)
                 rc_remove(set.pattern % NPAT, rp.i, rc_len(e));
                 continue;
             }
+            if ((e->op == RC_KEY_DN || e->op == RC_KEY_UP) && pat_exact(set.pattern)) {
+                int32_t f = rc_eff(q, e, 0);
+                if (f >= (int32_t)rp.ka) {   /* (else: sent ahead already) */
+                    (void)rc_eff(q, e, 1);
+                    if (!rp_key_at(e, rp.t0 + (uint32_t)f))
+                        break;           /* (the engine's queue full: the next pass) */
+                }
+                rp.i++;
+                continue;
+            }
             (void)rc_eff(q, e, 1);
             rp_fire(e);
             rp.i = (uint16_t)(rp.i + rc_len(e));
         }
+    if (rp.on && (!rc.on || rc.dub) && pat_exact(set.pattern))
+        rp_ahead(q, now);
     rp_settle();
     if (rp.loff && (uint32_t)(now - rp.loff_at) > 3u && ++rp.loff_n > 3u)
         rp_loops_off();

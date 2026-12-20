@@ -512,7 +512,9 @@ when it began (the break, the FX, the pads, the filter ...), so it plays back as
 since; STOP gives you your own settings back. A take records over the patterns it runs into.
 
 What you hear back is what you played: each event lands on the same audio block (5.8 ms) it landed on when you played
-it, the finest the FM-1 has. **QUANT** (SEQ, on PATTERN: K3) moves the hits that much of the way to the nearest 16th as they play;
+it, the finest the FM-1 has. A slice key goes in where it sounded (the SNAP point after your press), so SEQ shows each
+hit where you heard it, and a pattern plays its hits at their own ticks: a hit you put in on SEQ sounds where it is,
+however close to the next one, never waiting for the SNAP. **QUANT** (SEQ, on PATTERN: K3) moves the hits that much of the way to the nearest 16th as they play;
 the recording keeps your timing, so turning it back gives it back. 16 patterns share room for about 1,900 events
 (a key is two, a knob turn a few a second while it moves); SAVE keeps them all.
 
@@ -527,7 +529,11 @@ On SEQ, **ALGORITHM zooms the horizontal timeline**: the session overview narrow
 opens **SUPERZOOM**, which removes the page header, tabs, effect pads and their padding; the editor fills the display
 above a compact K1–K4 label strip. The selected lane header adds `EDIT` so event-edit mode stays visible there.
 The ruler labels bars at the visible scale, and slice events show their waveforms
-once the view is at one bar or closer. Each waveform uses a bright complementary accent against its slice bar, so it
+once the view is at one bar or closer, at the timeline's own scale: a hit shows what it plays, in time. A hit held
+long shows its key's loop going round (the key's LENGTH and MODE, §3), a dark seam each time it starts again; a short
+one shows only what sounds before it is let go. A white key held (the nudge) marks the part going round with amber
+edges down the tracks. Each slice row is named by its number and its role (`5 HAT`); an empty view says what a
+white key does there. Each waveform uses a bright complementary accent against its slice bar, so it
 stays distinct from both the fill and the black grid. The playhead stays in view when the active pattern is playing. On every other
 page ALGORITHM keeps its break-selection job.
 

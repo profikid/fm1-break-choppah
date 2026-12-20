@@ -1,0 +1,52 @@
+# CHOPPAH: SEQ's hits play where they are put, every one (20 Dec 2026). They used to be handed to the engine as a
+# hand's keys: each waited for the SNAP's next point (1 slice: two 16ths), so a hit on a 16th sounded a slice late,
+# and a second hit before that point took the first one's place. Now a pattern's keys play at their own ticks
+# (PF_EXACT, brk_key_at_ctx, sent a little ahead). Hits put in at two zooms of a 2-bar pattern: 16ths and 32nds, two
+# of them a 32nd apart inside one SNAP. expect_heard SLICE TICK TOL: when it began.
+wait 2600
+tap SEQ
+wait 100
+turn ALGO 4 10
+wait 50
+tapkey w0
+wait 50
+turn ALGO 1 10
+wait 50
+expect ed_zoom 5
+tapkey w0
+wait 50
+turn K1 9 10
+wait 50
+expect ed_place 0
+expect ed_slice 9
+tapkey w5
+wait 50
+turn K1 3 10
+wait 50
+expect ed_place 600
+expect ed_slice 12
+turn ALGO 1 10
+wait 50
+expect ed_zoom 6
+tapkey w11
+wait 50
+turn K1 2 10
+wait 50
+expect ed_place 660
+expect ed_slice 14
+tapkey w13
+wait 50
+turn K1 -7 10
+wait 50
+expect ed_place 780
+expect ed_slice 7
+expect ed_n 8
+heard_clear
+tap PLAY
+wait 1500
+tap PLAY
+wait 100
+expect_heard 9 0 12
+expect_heard 12 600 12
+expect_heard 14 660 12
+expect_heard 7 780 12

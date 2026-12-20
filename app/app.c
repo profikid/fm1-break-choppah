@@ -789,12 +789,15 @@ static void changed(void)
 #define RC_TPS 120u                      /* ticks a 16th */
 #define RC_SELF 0xFFu                    /* a pattern's next: itself */
 #define PF_TAKE 1u                       /* a take begins in this pattern: its STATE at tick 0 */
+#define PF_EXACT 2u                      /* its keys play at their ticks (rp_key_at), not again at the SNAP: each down at
+                                          * the tick it sounds on (rc_exact). Without it (the takes before 20 Dec 2026)
+                                          * a down is where the hand pressed, and the playback snaps it as a hand's */
 #define RC_BARS_MAX 8u
 typedef struct {
     uint16_t first, n;                   /* its events: rc_ev[first .. first + n), in time order */
     uint8_t bars;                        /* its length, 1..8 bars (0: nothing recorded: the break plays as it is) */
     uint8_t next;                        /* the pattern after it, 0..15, or RC_SELF (round again) */
-    uint8_t flags;                       /* PF_TAKE */
+    uint8_t flags;                       /* PF_TAKE, PF_EXACT */
     uint8_t quant;                       /* QUANT: 0..100 % of the way to the 16th, as it plays (the times stay) */
     uint16_t rsv[4];                     /* ([0..2]: SEQ's KICK, SNARE and HAT lanes until 16 Dec 2026: kept, not played) */
 } pat_t;                                 /* 16 bytes */
@@ -1114,7 +1117,7 @@ static void bars_count(const brk_status_t *st)   /* every pass of the main loop 
 /* ------------------------------------------------------------------- engine --- */
 /* Caller-owned SDK state replaces the legacy SDK singleton storage. These are conservative
  * host-ABI upper bounds; init checks the actual target ABI sizes before accepting them. */
-#define CH_ENGINE_CONTEXT_BYTES 6016u
+#define CH_ENGINE_CONTEXT_BYTES 6096u
 #define CH_FX_CONTEXT_BYTES 48736u
 #define CH_CONTEXT_ALIGN 8               /* said outright: PI32V2 aligns a uint64_t to 4, so the union alone left the FX
                                           * context at 4 mod 8; the SDK refuses that and app_init stops half-way
