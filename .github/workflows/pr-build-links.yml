@@ -68,7 +68,7 @@ jobs:
               '## CHOPPAH PR build is ready',
               '',
               `- [Open emulator preview](${buildPage}) — open the PR build entry and choose **Run emulator**.`,
-              `- [Install firmware] (${installer})`,
+              `- [Install firmware](${installer})`,
               '',
               `Commit: \`${shortSha}\` (${sha})`,
               '',
