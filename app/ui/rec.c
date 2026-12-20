@@ -111,7 +111,8 @@ static int rc_musical(uint32_t o)
         {RC_OFF(midi_ch), RC_OFF(split)}, {RC_OFF(ly_lv), RC_OFF(ly_sv) + 1u}, {RC_OFF(rsv_mc2), RC_OFF(rsv_mc2) + 4u},
         {RC_OFF(rec_src), RC_OFF(rec_count) + 1u}, {RC_OFF(link_auto), RC_OFF(clk_x2) + 1u},
         {RC_OFF(play_mode), RC_OFF(play_rsv) + 3u},
-        {RC_OFF(bass_engine), RC_OFF(sbass_under) + 1u}};   /* (REC's item: how you record, not the
+        {RC_OFF(bass_engine), RC_OFF(sbass_under) + 1u},
+        {RC_OFF(seq_launch), RC_OFF(seq_chain) + 16u}};   /* (REC's item: how you record, not the
                                           * sound; the bass: played by hand, not recorded, PRD_BASS 7) */
     uint32_t k;
     for (k = 0; k < sizeof X / sizeof X[0]; k++)
@@ -461,9 +462,13 @@ static void rc_diff(uint32_t t)          /* every changed word of the sound's se
             was[o + k] = now[o + k];
     }
 }
+static void ed_align(void);              /* (ui/edit.c) */
+static void ed_align_ahead(int32_t now, uint32_t b);
+static int ed_looping(void);
 static void rc_open(uint32_t p)          /* pattern p recorded into from its start: its events cut, at the end */
 {
     pat_t *q = &pats.p[p % NPAT];
+    ed_align();                          /* (recorded over the break from its bar 1, as it plays back) */
     rc_cut(p % NPAT);
     q->bars = (uint8_t)rc_break_bars();
     q->next = RC_SELF;
@@ -547,6 +552,9 @@ static void rc_end(void)                 /* the take ends: it plays round from i
     }
     rc.back = rc.first;
     pats.p[set.pattern % NPAT].next = rc.first;
+    if (rp.run)                          /* (playing: the take again from its first pattern when this one ends, whatever
+                                          * the ROUTE; ORDER walks on from there) */
+        pat_next = (int8_t)rc.first;
     rc_exact_all();                      /* (the take's downs where they sounded) */
     ui.rec = 0u;
     set_dirty = 1u;
@@ -986,6 +994,7 @@ static void rp_begin(uint32_t p, int fresh)   /* pattern p from its start; fresh
 {
     const pat_t *q = &pats.p[p % NPAT];
     rp.i = 0u;
+    ed_align();                          /* (the break from its bar 1 with the pattern) */
     rp_key_flush();
     rp.on = (uint8_t)(q->bars && q->n);
     if (!rp.on)
@@ -1296,6 +1305,7 @@ static void rc_poll(void)
         if (seg_at >= segment)           /* (in the blank bars, and no longer to play them out: its next round's end) */
             segment = (seg_at / own + 1u) * own;
         seg_at = (uint32_t)(now - (int32_t)rp.t0);
+        ed_align_ahead(now, rp.t0 + segment);   /* (the next pattern's first steps from its bar 1: ui/edit.c) */
         if (seg_at >= segment && !ed_looping()) {   /* its end: the next pattern or loop segment */
             uint32_t cur = set.pattern % NPAT, nx;
             int chained;

@@ -193,12 +193,12 @@ turn ALGO 3 10
 wait 400
 expect ed_zoom 3
 tapkey w0
-press SEL
 turn SELECT 16 10
-release SEL
 wait 50
 expect ed_pat 2
+press SEL
 turn SELECT -2 10
+release SEL
 wait 50
 expect ed_focus 0
 expect_rec same
@@ -214,8 +214,10 @@ turn ALGO 2 10
 wait 100
 expect ed_zoom 5
 expect ed_n 0
+press SEL
 turn SELECT 1 10
 turn SELECT -1 10
+release SEL
 tapkey w2
 wait 50
 tapkey w5

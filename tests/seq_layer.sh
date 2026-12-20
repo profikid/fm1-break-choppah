@@ -50,7 +50,9 @@ tap SEQ
 wait 100
 turn ALGO 5 10
 wait 100
+press SEL
 turn SELECT 1 10
+release SEL
 wait 100
 expect ed_focus 3
 tapkey w0
@@ -77,7 +79,9 @@ turn ALGO 4 10
 wait 100
 turn ALGO 1 10
 wait 100
+press SEL
 turn SELECT 1 10
+release SEL
 wait 200
 expect ed_focus 3
 shot sl_empty.png
@@ -137,13 +141,17 @@ turn K1 1 10
 wait 50
 expect pat_evs 6
 # SLICES beside it: its own events
+press SEL
 turn SELECT -1 10
+release SEL
 wait 100
 expect ed_focus 2
 tapkey w2
 wait 100
 expect pat_evs 8
+press SEL
 turn SELECT 1 10
+release SEL
 wait 100
 # the whole pattern, and the overview
 turn ALGO -1 10

@@ -7,8 +7,8 @@ wait 2600
 tap SEQ
 wait 150
 expect page 4
-press SEL
 turn SELECT -1 10
+press SEL
 wait 50
 release SEL
 expect ed_rec 1
@@ -43,8 +43,8 @@ tap PLAY
 wait 200
 expect rec_nev 4
 # into the take: P1, its first bar, the first hit
-press SEL
 turn SELECT 1 10
+press SEL
 wait 50
 release SEL
 expect ed_rec 0
@@ -55,8 +55,8 @@ wait 80
 tap SEQ
 wait 80
 expect ed_lvl 3
-press SEL
 turn SELECT 1 10
+press SEL
 wait 80
 release SEL
 expect ed_vel 9
@@ -64,8 +64,8 @@ shot rec_velocity.png
 turn K4 -2 10
 wait 80
 expect ed_vel 7
-press SEL
 turn SELECT 1 10
+press SEL
 wait 80
 release SEL
 expect ed_vel 16
@@ -77,8 +77,8 @@ tap SEQ
 release SEL
 wait 80
 expect ed_lvl 0
-press SEL
 turn SELECT -5 10
+press SEL
 wait 50
 release SEL
 expect ed_rec 1
@@ -123,8 +123,8 @@ expect rec_nev 2
 # a punch on bar 2: P1 > PATTERN, bar 2, SEL + REC
 turn K2 -1 10
 turn K3 -2 10
-press SEL
 turn SELECT 1 10
+press SEL
 wait 50
 release SEL
 tap SEQ

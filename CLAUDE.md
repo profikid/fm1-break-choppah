@@ -35,7 +35,13 @@ ahead (`rp.ka`: sent up to there; `rp_key_flush` on a begin, seek or release); a
 plays them as a hand's keys, snapped. `rc_exact` moves its downs where the SNAP had them sound and sets it (SEQ opening,
 `rc_end`, `rc_dub_begin`, `ed_add`); an overdub into one records a down at its sounding tick (`rc_t_sound`). Test:
 `edit_timing.txt` (`expect_heard SLICE TICK TOL`, host). A hit's waveform is drawn at the timeline's scale, its key loop
-going round (`ed_hit_wave`, TE-20). Edits change events in place, then `ed_sort` puts the pattern back
+going round (`ed_hit_wave`, TE-20). **The walk and the routes** (TE-21..23, 20 Dec 2026): `ed_select` (SELECT walks,
+SEL + SELECT the track; HIGHWAY / CHOPPERS keep theirs); LAUNCH, ROUTE, HOLD (K3, was LOOP) and the CHAIN are the
+settings' `seq_*` (appended, outside `rc_musical`), the route on from power-on (`ed.route_active` 1); every pattern
+start sets `ed.loop_shift` so the break begins on its bar 1 (`ed_align` in `rp_begin` / `rc_open`, the next start's
+first two steps already by `ed_align_ahead`, `pat_step`); PLAY on SEQ from the bar picked (`ed.start_bar`,
+`ed_loop_begin`); a take ended while playing sets `pat_next` to its first. Host: `seq_state` (a line of where the
+session is), expects `seq_route` .. `brk_shift`. Test: `seq_routes.txt`. Edits change events in place, then `ed_sort` puts the pattern back
 in time order (a setting's value slots stay behind it); a down and its up pair by `ed_up`. A take's STATE (its tick-0
 settings) is never shown (`ed_state`). **HIGHWAY** (TE-14, 16 Dec 2026, `app/ui/highway.c`, `ed.road`, `hw_on()`): the page left of
 SESSION (ALGORITHM left of 128 bars, SEL + SEQ), the session as a road over the whole screen; `app_frame` draws it alone

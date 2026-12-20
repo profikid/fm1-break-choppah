@@ -1554,10 +1554,9 @@ static void input(void)
                 arp_pack_next_part();    /* PACK: SEL + SELECT changes the selected object's part */
             else if (ui.page == PG_GLOBAL)   /* GLOBAL: its parts; PACK: its sections and items */
                 global_walk(d);
-            else if (ui.page == PG_SEQ && btn & 1u << B_SEL && !gm_on())
-                ed_walk(d);              /* SEQ: SEL + SELECT navigates the timeline and its events */
             else if (ui.page == PG_SEQ)
-                ed_lane_turn(d);         /* SEQ: SELECT always cycles the tracks */
+                ed_select(d, !!(btn & 1u << B_SEL));   /* SEQ: SELECT walks the timeline and its events, SEL + SELECT
+                                          * the tracks (HIGHWAY, CHOPPERS: their own) */
             else if (ui.page == PG_FX)
                 fx_walk(d);              /* the list: CHAIN, each slot and its parts (A-49c) */
             else if (ui.page == PG_MIX)
@@ -3508,6 +3507,22 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
                (int)(best == 99999 ? 0 : best), (int)tol);
         return 1;
     }
+    if (!strcmp(cmd, "seq_state")) {     /* where the session is: the pattern, its bar, the view's (route audits) */
+        brk_status_t st;
+        int32_t now;
+        brk_status_ctx(ch_engine, &st);
+        now = rc_tick(&st);
+        {
+            const brk_break_t *bb = brk_get_break_ctx(ch_engine);
+            printf("brk shift=%d src=%d at=%d ", (int)ed.loop_shift, st.slice < 0 || !bb ? -1 : (int)((uint32_t)st.slice * bb->bars * 16u / bb->nslices),
+                   now >= 0 && rp.run ? (int)((now - (int32_t)rp.t0) / (int32_t)RC_TPS % 32) : -1);
+        }
+        printf("seq t=%d pat=%d bar=%d on=%d run=%d step=%d view_pat=%d view_bar=%d lvl=%d zoom=%d route=%d queued=%d next=%d hold=%d\n",
+               (int)now, (int)set.pattern, now >= 0 && rp.run ? (int)((now - (int32_t)rp.t0) / (int32_t)ED_BAR_T) : -1,
+               (int)rp.on, (int)rp.run, (int)st.step, (int)ed.pat, (int)ed.session_bar, (int)ed.lvl, (int)ed.zoom,
+               (int)set.seq_route, (int)ed.queued, (int)pats.p[set.pattern % NPAT].next, (int)ed.hold);
+        return 1;
+    }
     if (!strcmp(cmd, "heard_clear")) {
         heard.n = 0u;
         return 1;
@@ -3737,8 +3752,9 @@ int app_expect(const char *what, int *got)
                                     "bass_rt_wet", "bass_meter", "sw_rings", "sw_lit",
                                     "sb_follow", "sb_plays", "sb_note_set", "sb_under", "sb_in", "sb_note", "sb_hits",
                                     "sb_gain", "sb_from", "sb_view", "sp_part",
-                                    "bass_evs", "bass_exact", "bass_pend", "sb_mute", "rp_bass", "ed_bnote"};
-    int v[243];
+                                    "bass_evs", "bass_exact", "bass_pend", "sb_mute", "rp_bass", "ed_bnote",
+                                    "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift"};
+    int v[249];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -4052,6 +4068,12 @@ int app_expect(const char *what, int *got)
     for (i = 237; i < 243u; i++)
         v[i] = 0;
 #endif
+    v[243] = set.seq_route;              /* SEQ's SESSION knobs, kept (ED_ROUTE_*, ED_LAUNCH_*, ED_LOOP_*) */
+    v[244] = set.seq_launch;
+    v[245] = set.seq_hold;
+    v[246] = set.seq_chain_len;
+    v[247] = ed.hold;                    /* the view held where it was walked to (not following the playhead) */
+    v[248] = ed.loop_shift;              /* the break's steps on from the transport's: its pattern's bar 1 */
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

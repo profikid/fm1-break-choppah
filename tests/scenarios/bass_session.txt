@@ -57,7 +57,7 @@ tap PLAY
 wait 600
 expect rp_bass 0
 expect bass_pend 0
-# SEQ: P1, PATTERN, the BASS track (SELECT from SLICES: SHOTS / LOOPS, AUTOMATION, BASS)
+# SEQ: P1, PATTERN, the BASS track (SEL + SELECT from SLICES: SHOTS / LOOPS, AUTOMATION, BASS)
 tap SEQ
 wait 300
 key w0 down
@@ -68,7 +68,9 @@ shot bass_seq_session.png
 tap SEQ
 wait 200
 expect ed_lvl 1
+press SEL
 turn SELECT 3 10
+release SEL
 wait 200
 expect ed_focus 5
 shot bass_seq_pattern.png

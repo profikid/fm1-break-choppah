@@ -303,7 +303,7 @@ static int32_t gm_bars(void) { return hw.t > gm.t0 + 1.0f ? (int32_t)(hw.t - gm.
 static void gm_end(uint32_t mode, int stop)
 {
     if (gm.mode == GM_RIDE) {
-        ed.route = gm.route;
+        set.seq_route = gm.route;
         if (stop) {
             transport(0, 0);
             set.pattern = gm.first;
@@ -335,8 +335,8 @@ static void gm_start(uint32_t human)
         return;
     }
     gm.first = (uint8_t)(set.pattern % NPAT);
-    gm.route = ed.route;
-    ed.route = ED_ROUTE_ORDER;
+    gm.route = set.seq_route;
+    set.seq_route = ED_ROUTE_ORDER;
     ed.route_active = 1u;
     pat_next = ed.queued = ed.loop_pat = -1;
     set.play_mode = PM_SONG;

@@ -169,7 +169,9 @@ expect ed_n 14
 turn ALGO -5 10
 wait 50
 expect ed_zoom 6
+press SEL
 turn SELECT 1 10
+release SEL
 wait 50
 expect ed_focus 3
 expect ed_on 0
@@ -177,7 +179,9 @@ tapkey w5
 wait 50
 expect ed_n 14
 expect ed_lights 32
+press SEL
 turn SELECT -1 10
+release SEL
 wait 50
 # BAR: a key a 16th (SEL NAV: picked, nothing added)
 turn ALGO -6 10

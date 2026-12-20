@@ -325,6 +325,13 @@ typedef struct {
     uint8_t sbass_plays;                  /* SBP_*: KICKS, HITS, HOLD, LINE */
     uint8_t sbass_note;                   /* the root, 0..11 semitones from C on EDIT's OCTAVE */
     uint8_t sbass_under;                  /* SBU_*: what that break does while the bass plays: FULL, DUCK, OUT */
+    /* (appended 20 Dec 2026: SEQ's SESSION knobs kept, the session walks ORDER from power-on; older saves: BAR, ORDER,
+     * PATTERN, no chain) */
+    uint8_t seq_launch;                   /* ED_LAUNCH_*: NOW, BEAT, BAR */
+    uint8_t seq_route;                    /* ED_ROUTE_*: ORDER, LINKS, CHAIN */
+    uint8_t seq_hold;                     /* ED_LOOP_*: what a held pattern key loops at 128 bars (K3 HOLD) */
+    uint8_t seq_chain_len;                /* CHAIN: how many of seq_chain, in tap order */
+    uint8_t seq_chain[16];                /* (NPAT) */
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 enum { SBF_OFF, SBF_B, SBF_A, SBF_N };     /* the split's bass (PRD_BASS 10): the break it follows */
@@ -661,6 +668,8 @@ static void settings_defaults(void)
     set.sbass_follow = SBF_OFF;          /* (the split's bass: off; turned on, under B's kicks with B ducked) */
     set.sbass_plays = SBP_KICKS;
     set.sbass_note = 0u;
+    set.seq_launch = 2u;                 /* (ED_LAUNCH_BAR, ui/edit.c) */
+    set.seq_hold = 3u;                   /* (ED_LOOP_PATTERN) */
     set.sbass_under = SBU_DUCK;
     set.pads_level = 100u;
     brk_padset_defaults(&set.pads);
@@ -885,23 +894,26 @@ static void pat_load(void)               /* the table and its events (anything e
     rc_seq = 0u;
 }
 static void ed_brk_step(uint32_t k, brk_step_t *s);   /* (ui/edit.c) */
+static void pat_step(uint32_t k)         /* step k of the loop to the engine: the break's own, or SEQ's (its pattern's
+                                          * bar 1 on, a nudge) */
+{
+    brk_step_t e;
+    e.slice = BRK_NO_SLICE;
+    e.on = 1u;
+    e.pitch = 0;
+    e.flags = 0u;
+    e.ratchet = 1u;
+    e.prob = 100u;
+    e.rsv[0] = e.rsv[1] = 0u;
+    ed_brk_step(k, &e);
+    brk_step_set_ctx(ch_engine, k, &e);
+}
 static void pat_apply(void)              /* the pattern playing to the engine: the loop follows the break (or SEQ's
                                           * nudge of it) */
 {
     uint32_t k;
-    brk_step_t s, e;
-    s.slice = BRK_NO_SLICE;
-    s.on = 1u;
-    s.pitch = 0;
-    s.flags = 0u;
-    s.ratchet = 1u;
-    s.prob = 100u;
-    s.rsv[0] = s.rsv[1] = 0u;
-    for (k = 0; k < PAT_STEPS; k++) {
-        e = s;
-        ed_brk_step(k, &e);
-        brk_step_set_ctx(ch_engine, k, &e);
-    }
+    for (k = 0; k < PAT_STEPS; k++)
+        pat_step(k);
 }
 
 /* the events in XDATA0: copy c (0, 1) is two sectors from 0x93000 + 0x2000 c, their bytes 0x000..0xEFF (0xF00..0xFFF
@@ -2736,6 +2748,12 @@ static void store_load(void)
     if (set.half_mode > 2u) { set.half_mode = 0u; set_dirty = 1u; }
     if (set.play_mode > PM_PLAY)
         set.play_mode = PM_SONG;
+    if (set.seq_launch > 2u || set.seq_route > 2u || set.seq_hold > 3u || set.seq_chain_len > 16u) {
+        set.seq_launch = 2u;             /* (SEQ's SESSION knobs out of range: BAR, ORDER, PATTERN, no chain) */
+        set.seq_route = 0u;
+        set.seq_hold = 3u;
+        set.seq_chain_len = 0u;
+    }
     /* A fill that is gone (its pack removed): its id stays in the setting, so the screen says "unavailable" and asks
      * for a new one. Another fill never takes its place. */
     pat_load();

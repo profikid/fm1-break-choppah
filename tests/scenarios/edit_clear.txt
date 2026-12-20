@@ -64,12 +64,12 @@ turn ALGO 3 10
 wait 100
 expect ed_zoom 3
 tapkey w0
-press SEL
 turn SELECT 32 10
-release SEL
 wait 100
 expect ed_session_bar 32
+press SEL
 turn SELECT -1 10
+release SEL
 expect ed_focus 1
 press SEL
 wait 50
@@ -85,7 +85,9 @@ wait 50
 expect_rec same
 release SEL
 # ALL is one of the overview's tracks
+press SEL
 turn SELECT -1 10
+release SEL
 wait 50
 expect ed_focus 0
 press SEL

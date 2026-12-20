@@ -3,8 +3,8 @@
 wait 2600
 tap SEQ
 wait 150
-press SEL
 turn SELECT -1 10
+press SEL
 wait 50
 release SEL
 expect ed_rec 1
@@ -47,7 +47,9 @@ wait 80
 tap SEQ
 wait 80
 expect ed_lvl 2
+press SEL
 turn SELECT 2 10
+release SEL
 wait 80
 expect ed_focus 4
 shot rec_focus_global_automation.png

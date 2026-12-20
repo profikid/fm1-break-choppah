@@ -71,7 +71,7 @@ The slicer view, top to bottom:
 **The rules.** **ALGORITHM changes the break** on every page except SEQ (where it zooms the timeline); while the
 SCRATCH effect pad is held outside SEQ, it becomes the record's jog wheel. Tempo is set on the dedicated **TAP page**;
 its current value stays visible at the header's top right, labeled BPM or EXT when an outside clock owns it.
-**SELECT is the page's menu**: it picks what you edit on the page (an FX slot, a SEQ track,
+**SELECT is the page's menu**: it picks what you edit on the page (an FX slot, SEQ's bars and events,
 GLOBAL's part, HOME's parts, ARP's black keys). **PRESETS never changes the break**: it picks the FX effect,
 the MIXER route's IN AT, or a pattern on the other pages; with SEL held it keeps the pattern action, except on
 ARP where it selects the shown effect, loop or shot.
@@ -507,7 +507,8 @@ on and off, its effect keys held or latched, the split's half latched, MIDI note
 every knob you turn that is the sound (the gate, the DJ filter, the FX chain, a pad's or a key's settings, the tempo,
 the break itself). A pattern is two bars (the break's length; SEQ's BARS changes it); when it ends, **the take runs
 on into the next pattern**, so a long take fills pattern 1, 2, 3 ... **REC** again (or STOP) ends it, and the take's
-last pattern leads back to its first, so **PLAY** plays the whole take round. A take also keeps how CHOPPAH was set
+last pattern leads back to its first: ended while playing, the session goes back to the take's first pattern when the
+one playing ends, so you hear it again at once (ORDER then walks on from there; LINKS goes round the take). A take also keeps how CHOPPAH was set
 when it began (the break, the FX, the pads, the filter ...), so it plays back as it was played whatever you changed
 since; STOP gives you your own settings back. A take records over the patterns it runs into.
 
@@ -649,7 +650,20 @@ recorded. How much depends on the zoom: the pattern at 128 bars, 4, 2 or 1 bars 
 half a bar, a beat, down to a 16th. If the playhead is already there it loops straight away; otherwise it comes in where
 LAUNCH says, or sooner for a short part. **Let go and the session plays on in order**, in time with the bar. Keep the key
 held and turn SELECT to take the part before or after. Stopped, hold a key and press PLAY to start on it. At 128 bars K3
-LOOP sets how much of the pattern loops. An amber line marks the part and its keys stay lit.
+**HOLD** sets how much of the pattern loops. An amber line marks the part, amber edges run down the tracks at its ends,
+and its keys stay lit.
+
+**PLAY on SEQ starts where you are**: at the bar SELECT or a white key picked (bar 40 is bar 40, not its pattern's
+first), a slot's blank bars too; with a punch armed it starts at the pattern's top, for the pre-roll. Walk away while it
+plays and the view stays on the bar you picked until the playhead gets there, then follows it again. At pattern zoom,
+a short pattern's blank bars say where the session is: **BAR 6 OF 8 - THE BREAK ALONE**.
+
+**The ROUTE** (SESSION, K2) is how the session walks, from power-on, whether you've opened SEQ or not: **ORDER** goes
+through bars 1 to 128, a short pattern's blank bars playing the break alone, then round to bar 1; **LINKS** follows
+each pattern's NEXT; **CHAIN** the patterns you tapped with SEL held. LAUNCH, ROUTE, HOLD and the chain are kept with
+your settings (SAVE). **Every pattern starts on the break's first bar**, however it starts: its turn, a launch (on an
+odd bar, NOW or BEAT too), PLAY from a bar (the break where it is under that bar), a take recorded into it. A one-bar
+pattern going round sits on the break's first bar every round.
 
 ![SEQ: one bar nudged at 16 bars](img/screen-edit-loop.png "SEQ: A NUDGE, A WHITE KEY HELD")
 
@@ -661,9 +675,9 @@ without hits in the visible window fold away so the remaining waveform rows can 
 16 slices available. The grids show beat guides without horizontal track gridlines. The open view uses the full track
 body; the other three headers compress.
 
-Slice labels use the Slice Map's KICK, SNARE, HAT or PERC roles instead of numbers; multiple roles get compact K/S/H/P
-tags, and unassigned slices stay blank. Labels and colors follow the active break's Slice Map, refreshing when a
-recorded break change takes effect. SEQ zooms in and SEL + SEQ zooms out. **SELECT** chooses the open track: FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION, BASS.
+Slice labels give each row's number and its Slice Map role (`5 HAT`); multiple roles get compact K/S/H/P tags, and a slice
+without a role shows its number alone. Labels and colors follow the active break's Slice Map, refreshing when a
+recorded break change takes effect. SEQ zooms in and SEL + SEQ zooms out. **SEL + SELECT** chooses the open track: FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION, BASS.
 
 ![SEQ SESSION: compact 128-bar overview layout reference](img/edit-roll-overview.png "SEQ: SESSION OVERVIEW")
 ![SEQ SESSION: queued P5 launch while P1 plays](img/edit-roll-launch.png "SEQ: QUEUED PATTERN LAUNCH")
@@ -726,7 +740,7 @@ On HIGHWAY the bass is a line painted on the road, across it by pitch: low notes
 **Clearing what you see: hold SEL, press LFO, press LFO again.** The first press asks: the part that goes turns red, with
 how many events it is. The second clears it. Let go of SEL, or touch anything else, and everything stays. What goes is
 what the view shows, so the zoom sets how much: 128 bars down to half a bar and closer. Which track goes is the one in focus; turn
-SELECT to change it. From 128 to 16 bars the tracks include **ALL**: every track together. While it
+SEL + SELECT to change it. From 128 to 16 bars the tracks include **ALL**: every track together. While it
 plays the view stands still until you let go of SEL, so you clear what you were asked about. A hit that starts in the
 view goes whole; one that only rings into it stays. Pattern lengths, links and a take's opening state stay too.
 

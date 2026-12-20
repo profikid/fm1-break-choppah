@@ -36,7 +36,8 @@ static struct {
     uint8_t bnote;                       /* what a new bass note gets: the note used last (MIDI) */
     int16_t ev;                          /* EVENT: the event's index in its pattern, -1 an empty 16th */
     uint8_t recit;                       /* SESSION: the REC item framed (its first item, before P1) */
-    uint8_t perf_ready, launch, route, route_active, loop_size, fx_amount, fx_applied, zoom;
+    uint8_t perf_ready, route_active, fx_amount, fx_applied, zoom;   /* (LAUNCH, ROUTE, HOLD and the CHAIN: the
+                                          * settings' seq_*, kept; the route is on from power-on) */
     int8_t queued, loop_pat, press_pat;
     int8_t press_key;                    /* the white key held (-1 none), not yet or in a nudge: the part of pattern */
     uint8_t press_tap;                   /* press_pat under it, press_lo on for press_len ticks; tap: let go soon, it edits */
@@ -45,14 +46,16 @@ static struct {
     uint16_t press_lo, press_len, loop_lo, loop_len;   /* the nudge: in ticks of its pattern loop_pat */
     int16_t loop_ph;                     /* where the pattern's bar lines were on the transport before it */
     uint32_t loop_at;
-    uint8_t press_long, chain_len, chain[NPAT];
+    uint8_t press_long;
+    uint8_t start_bar;                   /* PLAY on SEQ: the bar picked (SELECT, a key) it starts from, in its pattern */
     uint8_t road, road_zoom;             /* 1 HIGHWAY, the page left of SESSION, is open (ui/highway.c), 2 CHOPPERS, left of that; its bars: 128 >> (8, 9: a half, a quarter) */
     uint32_t queue_at, press_at, zoom_at;   /* (zoom_at: ALGORITHM last turned) */
     ed_ask_t ask;                        /* a clear asked (kind 0: none), */
     uint8_t ask_by, ask_hold, done;      /* by LFO (0) or K3, K4 (1, 2); the hold before it; done: cleared (1) or back
                                           * (2), shown until SEL is let go */
     uint32_t ask_at;                     /* when last asked */
-} ed = {.lvl = ED_SESSION, .focus = EF_SLICES, .bnote = 36u, .tool = 1u, .ev = -1, .queued = -1, .loop_pat = -1, .press_pat = -1, .press_key = -1, .road_zoom = 5u};
+} ed = {.lvl = ED_SESSION, .focus = EF_SLICES, .bnote = 36u, .tool = 1u, .ev = -1, .queued = -1, .loop_pat = -1, .press_pat = -1, .press_key = -1, .road_zoom = 5u, .route_active = 1u};
+_Static_assert(sizeof set.seq_chain == NPAT, "the CHAIN's patterns");
 static int ed_superzoom(void);
 static int ed_overview(void);
 static int ed_follows(uint32_t p);
@@ -542,10 +545,6 @@ static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in word
 static void ed_open(void)                /* SEQ from another page: SESSION, the pattern playing framed */
 {
     if (!ed.perf_ready) {
-        ed.launch = ED_LAUNCH_BAR;
-        ed.route = ED_ROUTE_ORDER;
-        ed.route_active = 1u;
-        ed.loop_size = ED_LOOP_PATTERN;
         ed.queued = ed.loop_pat = ed.press_pat = ed.press_key = -1;
         ed.perf_ready = 1u;
     }
@@ -655,7 +654,7 @@ static void ed_zoom(int out)             /* SEQ: in (from EVENT round to SESSION
     }
     ed_say();
 }
-static void ed_walk(int32_t d)           /* SEL + SELECT: session bar, pattern, bar or event (stopping at the ends) */
+static void ed_walk(int32_t d)           /* SELECT: session bar, pattern, bar or event (stopping at the ends) */
 {
     ed.hold = 1u;
     ed.placed = 0u;
@@ -690,9 +689,17 @@ static void ed_walk(int32_t d)           /* SEL + SELECT: session bar, pattern, 
         ed_goto(((uint32_t)ed.bar * 16u + (uint32_t)clamp((int32_t)ed.step + d, 0, 15)) * RC_TPS);
     ed_say();
 }
-static void ed_play_selected(void)       /* PLAY from SEQ starts the pattern SELECT is on, not the last one played */
+static int ed_ordered(void);
+static void ed_play_selected(void)       /* PLAY from SEQ starts the pattern SELECT is on, not the last one played, at the
+                                          * bar picked (20 Dec 2026: bar 40 is bar 40, not 33) */
 {
-    if (ui.page != PG_SEQ || ed.recit || ed.pat >= NPAT || set.pattern % NPAT == ed.pat)
+    ed.start_bar = 0u;
+    if (ui.page != PG_SEQ || ed.recit || ed.pat >= NPAT)
+        return;
+    if (ed.hold && !ui.rec && !rc.punch && ed.bar < (ed_ordered() ? RC_BARS_MAX : pat_bars(ed.pat)))
+        ed.start_bar = ed.bar;           /* (ORDER: a slot's blank bars too; recording or a punch: from the top, its
+                                          * pre-roll) */
+    if (set.pattern % NPAT == ed.pat)
         return;
     set.pattern = ed.pat;
     pat_apply();
@@ -701,10 +708,8 @@ static void ed_play_selected(void)       /* PLAY from SEQ starts the pattern SEL
 }
 static int ed_loop_nudge(int32_t d);
 static int gm_lives(int32_t d);          /* (ui/chopper.c) */
-static void ed_lane_turn(int32_t d)      /* SELECT: the accordion track in focus; a SESSION key held: its loop nudged */
+static void ed_lane_turn(int32_t d)      /* SEL + SELECT: the accordion track in focus (HIGHWAY: SELECT, its zoom) */
 {
-    if (ed_loop_nudge(d))
-        return;
     if (ed.road > 1u && gm_lives(d))
         return;
     if (ed.road) {                       /* HIGHWAY: how much of the road you see */
@@ -725,6 +730,23 @@ static void ed_lane_turn(int32_t d)      /* SELECT: the accordion track in focus
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 
+/* SELECT on SEQ (20 Dec 2026, Laurens's call: as on every page, SELECT walks): the session's bars, a pattern's bars,
+ * the events; with a key held, the nudge's part before or after; SEL + SELECT the track in focus. HIGHWAY and CHOPPERS
+ * keep theirs: SELECT zooms (or the lives), SEL + SELECT moves by bars. */
+static int gm_on(void);                  /* (ui/chopper.c) */
+static void ed_select(int32_t d, int sel)
+{
+    if (ed.road) {                       /* HIGHWAY, CHOPPERS: SELECT zooms (the lives), SEL + SELECT moves by bars */
+        if (sel && !gm_on())
+            ed_walk(d);
+        else if (!ed_loop_nudge(d))
+            ed_lane_turn(d);
+    } else if (sel)
+        ed_lane_turn(d);
+    else if (!ed_loop_nudge(d))
+        ed_walk(d);
+}
+
 static uint8_t ed_cycle(uint8_t value, uint32_t n, int32_t d)
 {
     int32_t next = ((int32_t)value + d) % (int32_t)n;
@@ -734,17 +756,17 @@ static uint8_t ed_cycle(uint8_t value, uint32_t n, int32_t d)
 static void ed_chain_toggle(uint32_t pattern)
 {
     uint32_t i;
-    for (i = 0; i < ed.chain_len && ed.chain[i] != pattern; i++)
+    for (i = 0; i < set.seq_chain_len && set.seq_chain[i] != pattern; i++)
         ;
-    if (i < ed.chain_len) {
-        for (; i + 1u < ed.chain_len; i++)
-            ed.chain[i] = ed.chain[i + 1u];
-        ed.chain_len--;
-    } else if (ed.chain_len < NPAT)
-        ed.chain[ed.chain_len++] = (uint8_t)pattern;
-    ed.route = ED_ROUTE_CUSTOM;
-    ed.route_active = 1u;
-    app_say("CHAIN", ed.chain_len ? "PATTERN ADDED" : "EMPTY");
+    if (i < set.seq_chain_len) {
+        for (; i + 1u < set.seq_chain_len; i++)
+            set.seq_chain[i] = set.seq_chain[i + 1u];
+        set.seq_chain_len--;
+    } else if (set.seq_chain_len < NPAT)
+        set.seq_chain[set.seq_chain_len++] = (uint8_t)pattern;
+    set.seq_route = ED_ROUTE_CUSTOM;
+    set_dirty = 1u;                      /* (the CHAIN: kept) */
+    app_say("CHAIN", set.seq_chain_len ? "PATTERN ADDED" : "EMPTY");
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 static void ed_queue_pattern(uint32_t pattern)
@@ -760,14 +782,14 @@ static void ed_queue_pattern(uint32_t pattern)
         brk_status_ctx(ch_engine, &st);
         now = rc_tick(&st);
         ed.queued = (int8_t)pattern;
-        if (now < 0 || ed.launch == ED_LAUNCH_NOW)
+        if (now < 0 || set.seq_launch == ED_LAUNCH_NOW)
             ed.queue_at = now < 0 ? 0u : (uint32_t)now;
         else {
-            uint32_t quantum = ed.launch == ED_LAUNCH_BEAT ? 4u * RC_TPS : ED_BAR_T;
+            uint32_t quantum = set.seq_launch == ED_LAUNCH_BEAT ? 4u * RC_TPS : ED_BAR_T;
             ed.queue_at = ((uint32_t)now / quantum + 1u) * quantum;
         }
-        say_int("NEXT P", (int32_t)pattern + 1, ed.launch == ED_LAUNCH_NOW ? " NOW" :
-                ed.launch == ED_LAUNCH_BEAT ? " BEAT" : " BAR");
+        say_int("NEXT P", (int32_t)pattern + 1, set.seq_launch == ED_LAUNCH_NOW ? " NOW" :
+                set.seq_launch == ED_LAUNCH_BEAT ? " BEAT" : " BAR");
     }
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
@@ -778,7 +800,7 @@ static void ed_queue_pattern(uint32_t pattern)
 static int ed_ordered(void)              /* the session goes through its 128 bars in order */
 {
     return ed.route_active && !rc.on && !ui.rec &&
-           (ed.route == ED_ROUTE_ORDER || (ed.route == ED_ROUTE_CUSTOM && !ed.chain_len));
+           (set.seq_route == ED_ROUTE_ORDER || (set.seq_route == ED_ROUTE_CUSTOM && !set.seq_chain_len));
 }
 static int ed_overview(void) { return ed.lvl == ED_SESSION && ed.zoom < 4u; }
 static uint32_t ed_slot_bars(uint32_t p) /* how many bars pattern p plays there: ORDER, its whole slot, the blank bars too
@@ -812,11 +834,11 @@ static void ed_brk_step(uint32_t k, brk_step_t *s)
 {
     const brk_break_t *b = brk_get_break_ctx(ch_engine);
     uint32_t n = b ? b->bars * 16u : 0u, src, len = ed.loop_len / RC_TPS, first = 0u, sl;
-    if (set.play_mode == PM_PLAY || !n || !b->nslices || n > PAT_STEPS || rc.on || ui.rec)
+    if (set.play_mode == PM_PLAY || !n || !b->nslices || n > PAT_STEPS)
         return;
     k %= n;
     src = (k + ed.loop_shift) % n;
-    if (ed.loop_pat >= 0 && len && (!(n % len) || !(len % n))) {
+    if (ed.loop_pat >= 0 && len && (!(n % len) || !(len % n)) && !rc.on && !ui.rec) {   /* (a nudge: not recording) */
         uint32_t x = (k + n - ed_step_of(ed_loop_start(), n)) % n;
         int32_t wait = 0;
         if (!ed.loop_in && rp.run) {
@@ -836,6 +858,39 @@ static void ed_brk_step(uint32_t k, brk_step_t *s)
         s->slice = (int8_t)sl;
     else
         s->on = 0u;                      /* (inside a slice: it sounds on) */
+}
+/* a pattern begins at rp.t0 (PLAY, its turn, a launch, a take into it): the break from its own bar 1 there, whatever
+ * bar of the transport that is (20 Dec 2026, Laurens's call): a 1-bar pattern on the break's bar 1 every round, a pattern
+ * launched on an odd bar or NOW as it was recorded. ed_brk_step plays it by the break's steps, shifted */
+static void ed_align(void)
+{
+    uint8_t s = (uint8_t)((PAT_STEPS - ed_step_of((int32_t)rp.t0, PAT_STEPS)) % PAT_STEPS);
+    if (s != ed.loop_shift) {
+        ed.loop_shift = s;
+        pat_apply();
+    }
+}
+/* the next pattern's start b on the transport, under a 16th away: its first two steps already from its bar 1, so its
+ * downbeat isn't the step before's mapping (the turn itself comes a pass after the engine played it) */
+static void ed_align_ahead(int32_t now, uint32_t b)
+{
+    static uint32_t done = 0xFFFFFFFFu;
+    uint32_t kb, k;
+    uint8_t s, was = ed.loop_shift;
+    if (ed.queued >= 0 && (int32_t)(ed.queue_at - b) < 0)
+        b = ed.queue_at;                 /* (a launch comes first) */
+    if (b == done || now >= (int32_t)b || now + (int32_t)RC_TPS < (int32_t)b || set.play_mode == PM_PLAY ||
+        ed_looping())
+        return;
+    done = b;
+    kb = ed_step_of((int32_t)b, PAT_STEPS);
+    s = (uint8_t)((PAT_STEPS - kb) % PAT_STEPS);
+    if (s == was)
+        return;
+    ed.loop_shift = s;
+    for (k = kb; k < kb + 2u; k++)
+        pat_step(k % PAT_STEPS);
+    ed.loop_shift = was;
 }
 static void ed_nudge_say(void)
 {
@@ -899,7 +954,7 @@ static void ed_loop_on(void)             /* the key held: a nudge, its part goes
         if (ed.loop_in)                  /* (in it already: it goes round from here) */
             ed.loop_src = (uint8_t)((ed_step_of((int32_t)rp.t0 + (int32_t)ed.loop_lo, PAT_STEPS) + ed.loop_shift) % PAT_STEPS);
         else {                           /* at LAUNCH's point, or sooner: a short one on the grid of its own length */
-            uint32_t q = ed.launch == ED_LAUNCH_NOW ? RC_TPS : ed.launch == ED_LAUNCH_BEAT ? 4u * RC_TPS : ED_BAR_T;
+            uint32_t q = set.seq_launch == ED_LAUNCH_NOW ? RC_TPS : set.seq_launch == ED_LAUNCH_BEAT ? 4u * RC_TPS : ED_BAR_T;
             if (q > ed.loop_len)
                 q = ed.loop_len;
             ed.loop_at = ((uint32_t)(at + (int32_t)rp.t0) / q + 1u) * q;
@@ -943,15 +998,15 @@ static void ed_loop_poll(int32_t now)    /* rc_poll, before the events due: a nu
 static uint32_t ed_loop_begin(uint32_t base)   /* PLAY (its reset; SONG from bar line base): rp.t0, and the first tick: a
                                           * key held's part or the top */
 {
-    uint32_t lo = 0u;
+    uint32_t lo = ed.start_bar * ED_BAR_T;   /* (the bar picked on SEQ; a key held wins) */
     ed.loop_shift = 0u;
+    ed.start_bar = 0u;
     if (ed.loop_pat >= 0 && !ui.rec) {
         ed.loop_in = ed.loop_pat == (int8_t)(set.pattern % NPAT);
         ed.loop_src = (uint8_t)(ed.loop_lo / RC_TPS % PAT_STEPS);
         ed.loop_at = base + ED_BAR_T;
         ed.loop_ph = 0;
-        if (ed.loop_in)
-            lo = ed.loop_lo;
+        lo = ed.loop_in ? ed.loop_lo : 0u;
     }
     rp.t0 = base - lo;
     if (ed.loop_pat >= 0)
@@ -1121,7 +1176,7 @@ static void ed_key(uint32_t i, int down, int sel)
         ed.placed = ed.zoom != 0u;
         {
             static const uint8_t BARS[ED_LOOP_N] = {1u, 2u, 4u, RC_BARS_MAX};
-            uint32_t n = ed.zoom ? b / 16u : BARS[ed.loop_size % ED_LOOP_N];
+            uint32_t n = ed.zoom ? b / 16u : BARS[set.seq_hold % ED_LOOP_N];
             if (!ed.zoom && pats.p[i].bars && n > pat_bars(i))
                 n = pat_bars(i);         /* (the pattern: what is recorded, not the blank after it) */
             ed_press(i, ed.bar * ED_BAR_T, n * ED_BAR_T, 0);
@@ -1310,7 +1365,8 @@ static const char *ed_knob(uint32_t i)   /* the knob's name */
     }
     if (ed.lvl == ED_SESSION)
         return sel ? (i == 2u ? "TOOLS" : i == 3u ? "RUN" : "") :
-               (const char *const[]) {"LAUNCH", "ROUTE", "LOOP", "FX"}[i & 3u];
+               (const char *const[]) {"LAUNCH", "ROUTE", "HOLD", "FX"}[i & 3u];   /* (HOLD: what a held pattern key
+                                          * loops, 20 Dec 2026; it was LOOP) */
     if (ed.lvl == ED_PATTERN)
         return (const char *const[]) {"BARS", "NEXT", "QUANT", "TOOLS"}[i & 3u];
     return i == 0u ? "SHIFT" : i == 2u ? "CLEAR/COPY" : "";   /* (BAR: an event is above) */
@@ -1333,11 +1389,11 @@ static void ed_value(int i, char *t)     /* the knob's value */
             if (i >= 2)
                 text_cat(t, ED_TOOL_S[ed.tool % 4u]);
         } else if (i == 0u)
-            text_cat(t, LAUNCH[ed.launch % ED_LAUNCH_N]);
+            text_cat(t, LAUNCH[set.seq_launch % ED_LAUNCH_N]);
         else if (i == 1u)
-            text_cat(t, ROUTE[ed.route % ED_ROUTE_N]);
+            text_cat(t, ROUTE[set.seq_route % ED_ROUTE_N]);
         else if (i == 2u)
-            text_cat(t, LOOP[ed.loop_size % ED_LOOP_N]);
+            text_cat(t, LOOP[set.seq_hold % ED_LOOP_N]);
         else if (i == 3u) {
             int_text(ed.fx_amount, t);
             text_cat(t, "%");
@@ -1863,18 +1919,19 @@ static void ed_turn(int i, int32_t d)
             } else
                 return;
         } else if (i == 0)
-            ed.launch = ed_cycle(ed.launch, ED_LAUNCH_N, d);
-        else if (i == 1) {
-            ed.route = ed_cycle(ed.route, ED_ROUTE_N, d);
-            ed.route_active = 1u;
-        } else if (i == 2)
-            ed.loop_size = ed_cycle(ed.loop_size, ED_LOOP_N, d);
+            set.seq_launch = ed_cycle(set.seq_launch, ED_LAUNCH_N, d);
+        else if (i == 1)
+            set.seq_route = ed_cycle(set.seq_route, ED_ROUTE_N, d);
+        else if (i == 2)
+            set.seq_hold = ed_cycle(set.seq_hold, ED_LOOP_N, d);
         else if (i == 3) {
             ed.fx_amount = (uint8_t)clamp((int32_t)ed.fx_amount + 5 * d, 0, 100);
             brk_fx_set_wet_override_ctx(ch_fx, (float)ed.fx_amount * 0.01f);
             ed.fx_applied = 1u;
         }
         if (!sel) {
+            if (i < 3)
+                set_dirty = 1u;          /* (LAUNCH, ROUTE, HOLD: kept with the settings) */
             ed_value(i, t);
             app_say(ed_knob((uint32_t)i), t);
         }
@@ -2502,6 +2559,17 @@ static void ed_draw_playhead(const brk_status_t *st, uint32_t p, int32_t gy, int
     int32_t now = rp.run && set.pattern % NPAT == p ? rc_tick(st) - (int32_t)rp.t0 : -1;
     if (now >= (int32_t)lo && (uint32_t)now < lo + span)
         cv_rect(ed_x_at(now, lo, span), gy, 1, gh, th_warn);
+    else if (now >= (int32_t)pat_ticks(p) && (uint32_t)now < ed_session_ticks(p) && lo + span >= pat_ticks(p)) {
+        char t[40] = "BAR ";             /* (past the pattern, in its slot's blank bars: where the session is) */
+        int32_t w;
+        int_text((int32_t)((uint32_t)now / ED_BAR_T) + 1, t + 4);
+        text_cat(t, " OF 8 - THE BREAK ALONE");
+        w = 4 * (int32_t)text_len(t) + 4;
+        cv_rect(ED_GRID_X + ED_GRID_W - 2, gy, 2, gh, th_warn);
+        cv_rect(ED_GRID_X + ED_GRID_W - 4 - w, gy + gh / 2 - 5, w, 11, C_BLACK);
+        cv_frame(ED_GRID_X + ED_GRID_W - 4 - w, gy + gh / 2 - 5, w, 11, th_warn);
+        ed_micro_text(ED_GRID_X + ED_GRID_W - 2 - w, gy + gh / 2 - 2, t, th_warn);
+    }
 }
 static void ed_draw_pads(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
 {
@@ -2911,8 +2979,8 @@ static void ed_overview_col(uint32_t bar, uint32_t first, uint32_t count, int32_
 static uint32_t ed_chain_rank(uint32_t pattern)
 {
     uint32_t i;
-    for (i = 0; i < ed.chain_len; i++)
-        if (ed.chain[i] == pattern)
+    for (i = 0; i < set.seq_chain_len; i++)
+        if (set.seq_chain[i] == pattern)
             return i + 1u;
     return 0u;
 }
@@ -3150,13 +3218,13 @@ static int ed_session_next(uint32_t current, uint32_t *next)
     if (!ed.route_active || rc.on || ui.rec)
         return 0;
     current %= NPAT;
-    if (ed.route == ED_ROUTE_LINKS) {
+    if (set.seq_route == ED_ROUTE_LINKS) {
         q = &pats.p[current];
         *next = q->bars && q->next < NPAT ? q->next : current;
-    } else if (ed.route == ED_ROUTE_CUSTOM && ed.chain_len) {
-        for (i = 0; i < ed.chain_len && ed.chain[i] != current; i++)
+    } else if (set.seq_route == ED_ROUTE_CUSTOM && set.seq_chain_len) {
+        for (i = 0; i < set.seq_chain_len && set.seq_chain[i] != current; i++)
             ;
-        *next = ed.chain[i < ed.chain_len ? (i + 1u) % ed.chain_len : 0u];
+        *next = set.seq_chain[i < set.seq_chain_len ? (i + 1u) % set.seq_chain_len : 0u];
     } else
         *next = (current + 1u) % NPAT;
     return 1;
@@ -3170,11 +3238,7 @@ static int ed_session_launch_due(uint32_t now, uint32_t *next)
 }
 static void ed_session_launched(uint32_t next)
 {
-    ed.queued = -1;
-    if (ed.loop_shift) {                 /* (the break on the transport again, as a launch has it) */
-        ed.loop_shift = 0u;
-        pat_apply();
-    }
+    ed.queued = -1;                      /* (the break: from its bar 1 with the pattern, rp_begin's ed_align) */
     if (ed_asking()) {             /* (a clear on the screen: the view stays; with the playhead after it) */
         ed.ask_hold = 0u;
         return;
@@ -3279,6 +3343,12 @@ static void ed_frame(const brk_status_t *st)   /* every frame on SEQ: follow the
             ui.redraw |= RG_BLOCKS;
         }
         return;
+    }
+    if (ed.hold && ed.pat == set.pattern % NPAT && rp.run && !ed_asking()) {   /* (walked away while playing: the
+                                          * playhead come to the bar picked, the view goes with it again) */
+        int32_t at = rc_tick(st) - (int32_t)rp.t0;
+        if (at >= 0 && (uint32_t)at / ED_BAR_T == ed.bar && (ed.lvl == ED_SESSION || ed.lvl == ED_PATTERN))
+            ed.hold = 0u;
     }
     if (ed.hold)
         return;

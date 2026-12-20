@@ -146,9 +146,11 @@ EDIT's bass, played on EDIT (on the keys' SNAP grid) or by HOME's SPLIT BASS, re
 
 SESSION is a 128-bar timeline: 16 fixed eight-bar pattern slots. A 1/2/4-bar pattern leaves its unused slot remainder blank; empty slots reserve their position. SELECT walks absolute bars **1–128**, with **REC** (the recording setup, §5.1) immediately before bar 1. White keys select P1–P16 at 128 bars, then 4, 2 and 1 bars a key (§2). SEQ on REC opens its settings; on a pattern zooms into it. ALGORITHM zooms the overview from 128 to 64, 32 and 16 bars; the 16-bar level is eight page-aligned windows.
 
-| K1 LAUNCH | K2 ROUTE | K3 LOOP | K4 FX |
+| K1 LAUNCH | K2 ROUTE | K3 HOLD | K4 FX |
 | --- | --- | --- | --- |
-| NOW · BEAT · BAR: when a queued pattern starts | ORDER · LINKS · CHAIN | 1 BAR · 2 BARS · 4 BARS · PATTERN | Temporary whole-chain wet mix; restored when leaving SEQ |
+| NOW · BEAT · BAR: when a queued pattern starts | ORDER · LINKS · CHAIN | 1 BAR · 2 BARS · 4 BARS · PATTERN: what a held pattern key loops (it was LOOP, 20 Dec 2026) | Temporary whole-chain wet mix; restored when leaving SEQ |
+
+LAUNCH, ROUTE, HOLD and the CHAIN are kept with the settings (20 Dec 2026), and the session walks its ROUTE from power-on, ORDER unless you chose another, whether SEQ has been opened or not. **PLAY** on SEQ starts at the bar SELECT or a white key picked, a slot's blank bars too (a punch armed: its pattern's top, for the pre-roll). Walked away while playing, the view stays on the bar picked until the playhead comes to it, then follows again. **Every pattern begins on the break's bar 1** (TE-22): its turn, a launch (NOW and BEAT too), a start from a picked bar (the break where it is under that bar), a take recorded into it; a 1-bar pattern round and round sits on bar 1 every round. A take ended with REC while playing goes back to its first pattern when the one playing ends, whatever the ROUTE.
 
 **SEL + K3** cycles COPY, CLEAR TRACK, CLEAR PATTERN and CLEAR SESSION; **SEL + K4** runs the displayed tool. While stopped, keys 1–16 select P1–P16.
 While playing, tap another pattern to queue it for the next launch point; tap it again to cancel. **A key held is a nudge** (TE-11, 15 Dec 2026):
@@ -287,6 +289,9 @@ The requirements below describe a possible future MIDI playback feature. They ar
 | TE-18 | **BASS** (§3.4, 20 Dec 2026, `CH_BASS_SESSION`): the bass's notes a track, the accordion's last: a piano roll, put in with the white keys (the note picked with K1), picked, K1 NOTE, NUDGE, LENGTH, SEL + K4 away or copied, cleared and undone like slices; REC's LANES BASS; the overview's BASS row; HIGHWAY's bass line. docs/PRD_BASS.md §11 | P1 |
 | TE-19 | **Every hit where it is** (20 Dec 2026): a pattern's slice keys play at their own ticks (`PF_EXACT`, the SDK's `brk_key_at_ctx`, sent ~24 ms ahead so each begins on its sample), not again at the SNAP as a hand's key: a hit on a 16th sounds on it (it sounded a slice late), and hits closer together than the SNAP all sound (a second one took the first one's place). A recorded down goes in at the tick it sounded on (the SNAP's point after the press); the takes before are moved there once (`rc_exact`: SEQ opening, a take's end, an overdub's start), so they sound as they did | P0 |
 | TE-20 | **A hit's waveform at the timeline's scale** (20 Dec 2026): at one bar or closer a slice hit shows what it plays, in time, not the slice stretched over the block: held, its key's loop going round (LENGTH from START; PING-PONG, REVERSE, ONE SHOT), a dark seam where it starts again; let go early, only what sounded. A nudge's part has amber edges down the tracks; rows are named by number and role; an empty view says what a key does there | P1 |
+| TE-21 | **The routes from power-on, kept** (20 Dec 2026): LAUNCH, ROUTE, HOLD and the CHAIN in the settings; ORDER walks bars 1-128 from power-on (before, the session followed each pattern's NEXT until SEQ was opened); a take ended while playing goes back to its first pattern | P0 |
+| TE-22 | **Each pattern from the break's bar 1** (20 Dec 2026): a pattern's start, however it starts, sets the break's steps on from the transport's (`ed_align`; its first two steps already before the turn, `ed_align_ahead`), recording included | P0 |
+| TE-23 | **The walk** (20 Dec 2026): SELECT walks, SEL + SELECT the track, as on every page; PLAY from the bar picked; the view back on the playhead once it reaches the bar walked to; a slot's blank bars said at pattern zoom (BAR n OF 8 - THE BREAK ALONE) | P0 |
 
 ## 8. Decided (6 Dec 2026)
 

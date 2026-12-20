@@ -1,0 +1,121 @@
+# CHOPPAH: how the session walks and how SEQ moves through it (20 Dec 2026, the routes audit). A full session made up
+# (road_session: P6 four bars, P9 empty, the rest eight). 160 BPM: a bar is 1.5 s.
+# - ORDER from power-on, before SEQ is ever opened; ROUTE, LAUNCH, HOLD and the CHAIN kept with the settings
+# - SELECT walks the bars, SEL + SELECT the track in focus
+# - PLAY on SEQ from the bar picked, not its pattern's top; the blank bars of a slot too
+# - walked away while playing, the view goes with the playhead again once it reaches the bar picked
+# - each pattern begins on the break's bar 1 (brk_shift: the break's steps on from the transport's), a launch on an
+#   odd bar too; brk_off 0: the slice sounding is the pattern's own place in the break
+#   app/build/host/choppah_host tests/scenarios/seq_routes.txt app/build/scenarios
+wait 2600
+road_session
+expect seq_route 0
+expect seq_launch 2
+expect seq_hold 3
+# ORDER without SEQ opened: P1's eight bars, then P2 (it was P1 again, round and round, until SEQ was opened)
+tap PLAY
+wait 12400
+expect pattern 1
+expect play_bar 0
+tap PLAY
+wait 200
+# SEQ: SELECT walks the bars (REC before bar 1), SEL + SELECT the track
+tap SEQ
+wait 100
+expect ed_lvl 0
+expect ed_session_bar 8
+turn SELECT 31 10
+wait 50
+expect ed_session_bar 39
+expect ed_pat 4
+expect ed_hold 1
+expect ed_focus 2
+press SEL
+turn SELECT 1 10
+release SEL
+wait 50
+expect ed_focus 3
+expect ed_session_bar 39
+press SEL
+turn SELECT -1 10
+release SEL
+wait 50
+expect ed_focus 2
+# PLAY from bar 40 (P5's eighth), not from bar 33: the break's second bar under it, as under P5's own eighth; then
+# P6 on the transport's second bar, from the break's first
+tap PLAY
+wait 700
+expect pattern 4
+expect play_bar 7
+expect brk_shift 16
+wait 1500
+expect pattern 5
+expect play_bar 0
+expect brk_shift 16
+# walked away while playing (to bar 45, P6's fifth): the view stays there until the playhead comes to it, then goes
+# with it
+turn SELECT 4 10
+wait 50
+expect ed_session_bar 44
+expect ed_hold 1
+wait 4500
+expect play_bar 3
+expect ed_hold 1
+expect ed_session_bar 44
+wait 1500
+expect play_bar 4
+expect ed_hold 0
+wait 1500
+expect play_bar 5
+expect ed_session_bar 45
+# P6's blank bars (four of eight): the break alone, in step with the pattern
+expect rp_on 0
+expect brk_off 0
+shot sr_blank_bars.png
+tap PLAY
+wait 200
+# a launch on an odd bar (LAUNCH BAR): P8 from the break's bar 1, on the transport's fourth (its second bar)
+tap PLAY
+wait 3800
+expect pattern 5
+expect play_bar 2
+tapkey w7
+wait 1500
+expect pattern 7
+expect play_bar 0
+expect brk_shift 16
+tap PLAY
+wait 200
+expect brk_shift 0
+# LINKS kept: SAVE, a restart, still LINKS; CHAIN turned to but not saved: LINKS after the next restart
+turn K2 1 10
+wait 50
+expect seq_route 1
+tap SAVE
+wait 600
+reboot
+wait 2600
+expect seq_route 1
+expect seq_launch 2
+expect seq_hold 3
+tap HOME
+wait 100
+tap SEQ
+wait 100
+expect ed_lvl 0
+expect ed_zoom 0
+turn K2 1 10
+wait 50
+expect seq_route 2
+reboot
+wait 2600
+expect seq_route 1
+tap HOME
+wait 100
+tap SEQ
+wait 100
+turn K2 -1 10
+wait 50
+expect seq_route 0
+tap SAVE
+wait 600

@@ -17,9 +17,7 @@ shot sd_pattern.png
 turn ALGO 2 10
 wait 1500
 shot sd_event.png
-press SEL
 turn SELECT 1 10
-release SEL
 wait 1500
 expect ed_on 1
 shot sd_follow.png

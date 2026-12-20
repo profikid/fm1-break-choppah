@@ -217,7 +217,7 @@ LINK has no K1–K4 actions. Discovery does not auto-connect; the sender selects
 
 Purpose: put in and edit what the patterns play, at the appropriate level of detail. On the SEQ button since 16 Dec 2026 (EDIT's until then).
 
-Levels: **SESSION → PATTERN → BAR → EVENT**. SEQ zooms in, SEL + SEQ out; SELECT opens a track, SEL + SELECT walks.
+Levels: **SESSION → PATTERN → BAR → EVENT**. SEQ zooms in, SEL + SEQ out; SELECT walks, SEL + SELECT opens a track (20 Dec 2026: as on every page, SELECT is the walk).
 
 Tracks, one open at a time, in this order: **FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION, BASS** (BASS: `CH_BASS_SESSION`; the overview shows its row between SHOTS / LOOPS and AUTOMATION).
 
@@ -299,7 +299,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | GLOBAL / SYSTEM | PITCH RANGE | inactive | inactive | RESET ALL | K4 requires two-turn confirmation |
 | GLOBAL / PACK | ACTIVE | THEME | AUTO | Item-specific settings in the selected pack section |
 | SEQ / SESSION REC | SOURCE | MODE | LANES | COUNT-IN | |
-| SEQ / SESSION | QUANT | NEXT | inactive | TOOLS | K3 is intentionally unassigned; MIDI session output remains future scope |
+| SEQ / SESSION | LAUNCH | ROUTE | HOLD | FX | SEL + K3 picks a tool, SEL + K4 runs it; LAUNCH, ROUTE, HOLD and the CHAIN are kept with the settings |
 | SEQ / HIGHWAY | as SESSION | as SESSION | as SESSION | as SESSION | no foot: the knob turned shows at the bottom for a moment |
 | SEQ / CHOPPERS | STEER, player 1 | GAS, player 1 | STEER, player 2 | GAS, player 2 | no foot; the first turn of K3 or K4 puts player 2 in; SEL changes nothing |
 | SEQ / PATTERN | BARS | NEXT | QUANT | TOOLS | |
@@ -565,7 +565,7 @@ These are implementation findings, not proposed behaviour:
 
 1. **MORE tab discoverability is not implemented yet.** `app/ui/main.c:draw_tabs()` shows the currently active FX/ARP part in the trailing crumb (for example, FILTER MORE); it does not keep MAIN and MORE visible together. The persistent paired-tab rule above is the target and needs a firmware implementation.
 2. **FX bypass styling is only partial.** `app/ui/main.c:draw_foot()` dims the parameter label for a bypassed FX slot, but still draws its value in white. The value and associated indicator must use the shared OFF styling too. Editing a bypassed slot remains allowed; greyed is a status cue, not an automatic lock.
-3. **SEQ SESSION K3 remains unresolved.** The PRD specifies MIDI OUT but `ed_turn()` currently ignores K3. Do not document it as functional until resolved.
+3. ~~**SEQ SESSION K3**~~ Closed 20 Dec 2026: K3 is HOLD (what a held pattern key loops), as `ed_turn()` does.
 4. **Documentation contained retired product claims.** The player manual, release TODOs, hardware stress procedure, Layer / Packs PRDs and video catalogue had stale feature or control descriptions. This branch has corrected the known high-impact examples; continue the cross-document pass before marking the audit complete.
 
 
@@ -575,7 +575,7 @@ The next audit pass should inspect and reconcile, in this order:
 
 1. **Knob labels vs behaviour:** compare each handler with the foot/value renderer; resolve any stale or missing labels.
 2. **Inactive controls:** replace silent no-ops with explicit inactive states or remove their misleading affordance.
-3. **SEQ SESSION K3:** resolve the PRD's MIDI OUT assignment against the current no-op in `ed_turn()`.
+3. ~~**SEQ SESSION K3**~~ Closed 20 Dec 2026: HOLD.
 4. ~~**SEQ lane map**~~ Closed 16 Dec 2026: the lanes are gone.
 5. **Layer map:** extract exact loop and one-shot MAIN / MORE assignments from `ly_turn()` and pack metadata.
 6. **FX detail map:** inventory each effect's MAIN / MORE / MOD controls and ensure ARP and FX match.
