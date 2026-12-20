@@ -15,13 +15,18 @@
 
 #define GM_LEVEL 16u                     /* a level, in bars */
 #define GM_MORE 200                      /* points for a life */
+#if CH_CHOPPERS_POINTS
+#define GM_POP 700u                      /* (ms) a catch's +N shown (and what more comes in it added) */
+#else
+#define GM_POP 450u
+#endif
 #define GM_ITEM 0x80u                    /* gm.by: a slice starts here; bits 0-1 who caught it, 2-3 who opened the gate */
 enum { GM_TITLE, GM_RIDE, GM_OVER };
 typedef struct {
     float x, lean, gas, up, p;           /* the lane it is drawn in, its tilt, the gas, as it shows, the bar it is at */
     float down, safe, dub, dbl, hex, hex0, shove, bang;   /* until when (bars): fallen, nothing hits it, echoes beside it, all counts
                                           * double, a pad on it (from hex0); how hard it steers; banged just now */
-    uint32_t pop_at, bot_at;
+    uint32_t pop_at, bot_at, hit_at;     /* (ms: +N shown since pop_at, the last points won at hit_at) */
     int16_t score, pop, more;       /* (more: the points its next life comes at) */
     int8_t lane, off, pad, from, half;   /* (off: which side it went off the road; pad: the one on it; from: a roll's lane) */
     uint8_t n, lives;                    /* (which 8th of the pad on it) */
@@ -81,8 +86,16 @@ static void gm_points(gm_rider_t *r, int32_t n)
     if (gm.mode != GM_RIDE)
         return;
     r->score = (int16_t)clamp(r->score + n, 0, 30000);
-    r->pop = (int16_t)n;
-    r->pop_at = plat_ms();
+#if CH_CHOPPERS_POINTS
+    r->hit_at = plat_ms();
+    if (r->pop > 0 && r->hit_at - r->pop_at < GM_POP)   /* (catches one after another: added up, while it shows) */
+        r->pop = (int16_t)(r->pop + n);
+    else
+#endif
+    {
+        r->pop = (int16_t)n;
+        r->pop_at = plat_ms();
+    }
     if (r->score >= r->more && GM_LIVES[gm.limit]) {
         r->more = (int16_t)(r->more + GM_MORE);
         r->lives++;
@@ -131,7 +144,7 @@ static void gm_touch(int key, float bar, uint32_t a)
         if (*by & 3u || hw.t < r->down || (d > reach && (hw.t > r->dub || d < 4.0f - reach || d > 4.0f + reach)))
             return;
         *by |= (uint8_t)w;
-        gm_spark(r, 4.0f, ed_slice_roles(a) & 1u ? 0u : v > 1 ? 1u : 2u, 3u);
+        gm_spark(r, 4.0f, ed_slice_roles(a) & 1u ? 0u : v > 1 ? 1u : 2u, CH_CHOPPERS_POINTS ? 8u : 3u);
         gm_points(r, v * (1 + (int32_t)(r->gas * 0.334f)) * (hw.t < r->dbl ? 2 : 1));
     } else if (hw.t >= r->down) {
         if (d >= gm_half(bar) - 0.2f) {
@@ -558,11 +571,31 @@ static void gm_bike(uint32_t w)
         cv_rect(a - 4, b, l + 7, 13, ed_pad_color((uint32_t)r->pad));
         cv_text(a, b + 1, &FONT_T, PAD_NAME[r->pad], C_BLACK);
     }
-    if (age < 450u && r->pop && gm.mode == GM_RIDE) {
+#if CH_CHOPPERS_POINTS
+    if (age < GM_POP && r->pop > 0 && gm.mode == GM_RIDE) {   /* a catch: a ring going out from the bike, +N over it */
+        int32_t q = (int32_t)(plat_ms() - r->hit_at), rr = hw_i((30.0f + (float)q * 0.16f) * s), cx = hw_i(x), cy = hw_i(y - 34.0f * s), l;
+        uint16_t c = hw_dark(ink, (uint32_t)q);
+        if (q < 240) {                   /* (each catch its own ring) */
+            cv_rect(cx - rr, cy - rr, 2 * rr, 2, c);
+            cv_rect(cx - rr, cy + rr - 2, 2 * rr, 2, c);
+            cv_rect(cx - rr, cy - rr, 2, 2 * rr, c);
+            cv_rect(cx + rr - 2, cy - rr, 2, 2 * rr, c);
+        }
+        t[0] = '+';
+        int_text(r->pop, t + 1);
+        l = text_w(&FONT_B, t);
+        cx = clamp(cx - l / 2, 4, 236 - l);
+        cy = hw_i(y - 80.0f * s) - 18 - (int32_t)age / 24;
+        cv_rect(cx - 3, cy - 1, l + 6, 17, C_BLACK);
+        cv_text(cx, cy, &FONT_B, t, q < 200 ? C_WHITE : ink);
+    }
+#else
+    if (age < GM_POP && r->pop && gm.mode == GM_RIDE) {
         t[0] = '+';
         int_text(r->pop, r->pop > 0 ? t + 1 : t);
         cv_text(hw_i(x + (w ? 26.0f : -40.0f) * s), hw_i(y - 42.0f * s) - (int32_t)age / 16, &FONT_T, t, r->pop > 0 ? C_HI : th_warn);
     }
+#endif
 }
 static void gm_scene(void)               /* the road's things and the riders, far to near */
 {
@@ -643,9 +676,22 @@ static void gm_text(void)                /* over it: the title and its words; on
     }
     for (w = 0; w < 1u + gm.two; w++) {
         const gm_rider_t *r = &gm.r[w];
+#if CH_CHOPPERS_POINTS
+        uint32_t age = now - r->pop_at, hit = now - r->hit_at, lit = r->pop > 0 && hit < 200u;
+#endif
         int_text(r->score, t);
         l = text2_w(&FONT_B, t);
+#if CH_CHOPPERS_POINTS
+        if (r->pop > 0 && age < GM_POP) {   /* points won: the score lit, its side of the screen, +N beside it */
+            if (lit)
+                cv_rect(w ? 230 - l : 2, 0, l + 8, 30, gm_ink(w));
+            if (hit < 256u)
+                cv_rect(w ? 237 : 0, 46, 3, 194, hw_dark(gm_ink(w), hit));
+        }
+        cv_text2(w ? 234 - l : 6, 0, &FONT_B, t, lit ? C_BLACK : gm_ink(w));
+#else
         cv_text2(w ? 234 - l : 6, 0, &FONT_B, t, gm_ink(w));
+#endif
         for (i = 0; i < (r->lives > 9u ? 1u : r->lives); i++) {   /* its lives, hearts (over nine: a number) */
             x = w ? 227 - (int32_t)i * 9 : 6 + (int32_t)i * 9;
             cv_rect(x, 33, 3, 3, gm_ink(w));
@@ -663,6 +709,13 @@ static void gm_text(void)                /* over it: the title and its words; on
         v = (1 + (int32_t)(r->gas * 0.334f)) * (hw.t < r->dbl ? 2 : 1);
         t[0] = 'X';
         int_text(v, t + 1);
+#if CH_CHOPPERS_POINTS
+        if (r->pop > 0 && now - r->pop_at < GM_POP) {   /* (in the multiplier's place: what was just won) */
+            t[0] = '+';
+            int_text(r->pop, t + 1);
+            cv_text(w ? 226 - l - text_w(&FONT_B, t) : 14 + l, 8, &FONT_B, t, gm_ink(w));
+        } else
+#endif
         cv_text(w ? 212 - l : 14 + l, 14, &FONT_T, t, v > 1 ? C_HI : C_GRAY);
     }
     v = (int32_t)((hw.t - gm.t0) * 4.0f);

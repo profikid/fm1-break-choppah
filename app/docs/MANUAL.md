@@ -586,7 +586,8 @@ tells you the rules, a card at a time.
 **Good**
 
 - **Catch slices:** ride over one and it takes your colour and plays. A kick or a snare is 2 points, the rest 1. What nobody
-  catches goes dark and is all but silent.
+  catches goes dark and is all but silent. Points you win light up your score in your colour with a large **+** beside it
+  (catches in quick succession add up), a strip down your side of the screen and a ring round your bike.
 - **Every 200 points is one more life.**
 - **GAS** takes you up the road: you get to the slices first and they count up to four times, but you see them later. It
   runs down by itself, so keep turning.

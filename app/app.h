@@ -38,7 +38,13 @@ void app_splash(void);
                                           * on the keys' SNAP grid, recorded into the patterns (EDIT's and the split's),
                                           * played back, SEQ's BASS track and HIGHWAY's band; needs CH_SPLIT_BASS */
 #endif
-#define APP_BLOCK 128u                   /* bounded render scratch: process 256-frame callbacks in two chunks */
+#ifndef CH_CHOPPERS_POINTS
+#define CH_CHOPPERS_POINTS 1             /* the feature flag for CHOPPERS' points shown as they are won (TE-16): the score
+                                          * lit in its rider's colour, a large +N beside it (quick catches added up), a
+                                          * strip down that rider's side, a ring and more sparks on its bike.
+                                          * 0: the score and a small +N over the bike, as before */
+#endif
+#define APP_BLOCK 128u                  /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */
 #define APP_CANVAS_PX (240u * 60u)       /* draw in strips of 60 rows at most: the pool goes to the breaks (and the
                                           * Bluetooth audio queue) */
