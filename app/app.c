@@ -26,7 +26,8 @@ static brk_engine_context_t *ch_engine;
 static brk_fx_context_t *ch_fx;
 static bass_context_t *ch_bass;
 static union { uint64_t align; uint8_t bytes[256]; } ch_bass_storage PLAT_POOL __attribute__((aligned(8)));
-typedef struct { uint8_t type, note, velocity, rsv; } bass_command_t;   /* notes, in order */
+typedef struct { uint8_t type, note, velocity, snap; } bass_command_t;   /* notes, in order (snap: on the keys' SNAP
+                                          * grid while playing, CH_BASS_SESSION) */
 #define BASS_COMMAND_CAP 8u
 static bass_command_t bass_commands[BASS_COMMAND_CAP];
 static volatile uint8_t bass_command_write, bass_command_read;
@@ -56,18 +57,44 @@ static void bass_command_config(bass_engine_t engine, const bass_params_t *param
 {
     bass_command_cfg(engine, params, 0, 0.0f);
 }
-static void bass_command_note(uint8_t note, uint8_t velocity)
+static void bass_command_note_snap(uint8_t note, uint8_t velocity, uint8_t snap)
 {
     uint8_t next = (uint8_t)((bass_command_write + 1u) & (BASS_COMMAND_CAP - 1u));
     bass_command_t *cmd;
     if (next == bass_command_read) return;
     cmd = &bass_commands[bass_command_write];
     cmd->type = velocity ? BASS_CMD_NOTE_ON : BASS_CMD_NOTE_OFF;
-    cmd->note = note; cmd->velocity = velocity;
+    cmd->note = note; cmd->velocity = velocity; cmd->snap = snap;
     BASS_QUEUE_BARRIER(); bass_command_write = next;
 }
+static void bass_command_note(uint8_t note, uint8_t velocity) { bass_command_note_snap(note, velocity, 0u); }
 #if CH_SPLIT_BASS
 static volatile uint8_t bass_hand;       /* a bass key held on EDIT (by the queue's notes) */
+#endif
+#if CH_BASS_SESSION
+/* the keys' SNAP for the bass (PRD_BASS 11.1): a note on or off asked with snap waits here for the next grid point
+ * (bass_block: the 16th that is one; bass_snap_g the grid in 16ths, 0 at once: stopped, OFF, finer than a 16th) */
+#define BASS_PEND 4u
+static bass_command_t bass_pend[BASS_PEND];
+static uint8_t bass_pend_n;
+static uint32_t bass_snap_g;
+static void bass_apply_one(const bass_command_t *c)
+{
+    if (c->type == BASS_CMD_NOTE_ON) bass_note_on(ch_bass, c->note, c->velocity);
+    else if (c->type == BASS_CMD_NOTE_OFF) bass_note_off(ch_bass);
+    bass_hand = c->type == BASS_CMD_NOTE_ON;
+}
+static void bass_pend_fire(void)         /* a grid point: what waits, in order; an off after an on waits for the next */
+{
+    uint32_t k = 0u, on = 0u;
+    while (k < bass_pend_n && !(on && bass_pend[k].type == BASS_CMD_NOTE_OFF)) {
+        on = bass_pend[k].type == BASS_CMD_NOTE_ON;
+        bass_apply_one(&bass_pend[k++]);
+    }
+    for (on = 0u; k < bass_pend_n; k++)
+        bass_pend[on++] = bass_pend[k];
+    bass_pend_n = (uint8_t)on;
+}
 #endif
 static void bass_commands_apply(void)   /* (the render) */
 {
@@ -93,6 +120,17 @@ static void bass_commands_apply(void)   /* (the render) */
         bass_command_t cmd;
         BASS_QUEUE_BARRIER(); cmd = bass_commands[bass_command_read];
         bass_command_read = (uint8_t)((bass_command_read + 1u) & (BASS_COMMAND_CAP - 1u));
+#if CH_BASS_SESSION
+        if ((cmd.type == BASS_CMD_NOTE_ON || cmd.type == BASS_CMD_NOTE_OFF) && cmd.snap && bass_snap_g) {
+            if (bass_pend_n >= BASS_PEND) {      /* (full: the oldest goes now) */
+                bass_apply_one(&bass_pend[0]);
+                bass_pend[0] = bass_pend[1], bass_pend[1] = bass_pend[2], bass_pend[2] = bass_pend[3];
+                bass_pend_n--;
+            }
+            bass_pend[bass_pend_n++] = cmd;
+            continue;
+        }
+#endif
         if (cmd.type == BASS_CMD_NOTE_ON) bass_note_on(ch_bass, cmd.note, cmd.velocity);
         else if (cmd.type == BASS_CMD_NOTE_OFF) bass_note_off(ch_bass);
 #if CH_SPLIT_BASS
@@ -774,8 +812,11 @@ static int8_t pat_next = -1;             /* a pattern picked while playing: it s
  * RC_SET32, the offset's high bits in the op; then RC_CONT slots carrying the value in their tick field) */
 typedef struct { uint16_t t; uint8_t op, a; } rc_ev_t;
 enum { RC_CONT, RC_KEY_DN, RC_KEY_UP, RC_PAD_DN, RC_PAD_UP, RC_SHOT_DN, RC_SHOT_UP, RC_LOOP, RC_HALF, RC_JOG, RC_MC1,
-       RC_MC2, RC_PFX, RC_ROLE, RC_CHROM_DN, RC_CHROM_UP, RC_NOPS,
+       RC_MC2, RC_PFX, RC_ROLE, RC_CHROM_DN, RC_CHROM_UP, RC_BASS_DN, RC_BASS_UP, RC_NOPS,
        RC_SET8 = 0x80u, RC_SET32 = 0x90u };   /* (| the offset's bits 8..10) */
+#define RC_BASS_EXACT 0x80u              /* a bass down's a: | the note: at its tick, not the SNAP's (the split's); an
+                                          * up's: legato, the next note follows, no off (PRD_BASS 11.2) */
+_Static_assert(RC_NOPS <= 0x20u, "the ops stay under RC_PLACED / RC_FRESH");
 #define RC_SLOTS 1916u                   /* 7,664 B: one XDATA0 copy, two sectors less their 0xF00..0xFFF */
 static rc_ev_t rc_ev[RC_SLOTS] __attribute__((aligned(4))) PLAT_POOL;
 _Static_assert(sizeof(rc_ev_t) == 4u, "an event is four bytes (the XDATA0 copy's layout)");
@@ -2889,6 +2930,9 @@ static void transport(int on, int restart)
 
 int app_ble_at_boot(void) { return !set.ble_off; }
 static void rc_poll(void);               /* (ui/rec.c: the recorder, every pass) */
+#if CH_BASS_SESSION
+static void rc_bass(int32_t note, uint32_t exact);   /* (ui/rec.c: a bass note into the take, -1 its off) */
+#endif
 static uint32_t ed_session_ticks(uint32_t p);
 static int ed_session_next(uint32_t current, uint32_t *next);
 static int ed_session_launch_due(uint32_t now, uint32_t *next);
@@ -3146,6 +3190,14 @@ static volatile uint8_t sb_in;           /* the slice sounding is the followed b
 static volatile int16_t sb_note = -1;    /* the note it sounds, -1 none */
 static volatile uint32_t sb_hits;        /* notes it has played (the scenarios) */
 static volatile float sb_gain = 1.0f;    /* the followed break's level now (UNDER) */
+#if CH_BASS_SESSION
+static volatile uint8_t sb_mute;         /* the pattern playing back has bass notes of its own: they play, not the split's
+                                          * (rc_poll) */
+#define SB_REC 8u                        /* the split's notes to record (rc_poll takes them): its tick on the transport,
+                                          * the note (0xFF: off) */
+static struct { int32_t t; uint8_t note; } sb_rec[SB_REC] PLAT_POOL;
+static volatile uint8_t sb_rec_w, sb_rec_r;
+#endif
 static uint32_t sb_from(const brk_break_t *b)
 {
     return b == &brk_cur[0] ? sp_from[0] : b == &brk_cur[1] ? sp_from[1] : b->split >= 32u ? 0u : ~0u << b->split;
@@ -3166,7 +3218,11 @@ static int sb_plan(const brk_status_t *st, const uint16_t *so, uint32_t ns, cons
     static uint8_t was, step;
     static const uint8_t LINE[4] = {0u, 0u, 12u, 7u};
     const brk_break_t *b = brk_get_break_ctx(ch_engine);
-    int active = set.sbass_follow != SBF_OFF && set.sbass_follow < SBF_N && st->playing && !bass_hand;
+    int active = set.sbass_follow != SBF_OFF && set.sbass_follow < SBF_N && st->playing && !bass_hand
+#if CH_BASS_SESSION
+                 && !sb_mute
+#endif
+        ;
     int in = active && sb_follows(b, st->slice), fresh = st->slice != last, act = 0;
     uint32_t j, kick = 0u, k_at = 0u, h_at = nr ? ro[0] : ns ? so[0] : 0u, i;
     uint32_t root = 24u + 12u * (set.bass_oct > 3u ? 3u : set.bass_oct) + set.sbass_note % 12u;
@@ -3217,31 +3273,89 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
     static uint32_t hold, dec;
     float want = (float)set.bass_level * 0.01f, low = 1.0f - 0.9f * (float)set.bass_duck * 0.01f;
     uint32_t i, j = 0u, playing = st->playing, at = 0u;
+#if CH_BASS_SESSION
+    {                                    /* the keys' SNAP, in 16ths of this break (PRD_BASS 11.1) */
+        const brk_break_t *b = brk_get_break_ctx(ch_engine);
+        float g = b && b->nslices ? SNAP_SL[snap_index()] * (float)(b->bars * 16u) / (float)b->nslices : 0.0f;
+        bass_snap_g = playing && g >= 0.999f ? (uint32_t)(g + 0.5f) : 0u;
+    }
+#endif
     bass_commands_apply();
+#if CH_BASS_SESSION
+    if (!bass_snap_g && bass_pend_n) {   /* (stopped, or no grid: what waits, now) */
+        uint32_t k;
+        for (k = 0; k < bass_pend_n; k++)
+            bass_apply_one(&bass_pend[k]);
+        bass_pend_n = 0u;
+    }
+#endif
     if (bass_lfo_beats > 0.0f && playing && ns) {   /* the wobble on the bar: its phase at this block's start */
         float spb = (float)BRK_SR * 600.0f / (float)set.tempo_x10;   /* (samples a beat) */
         float ph = ((float)si[0] * 0.25f - (float)so[0] / spb) / bass_lfo_beats;
         bass_set_lfo_phase(ch_bass, ph - (float)(int32_t)ph + (ph < 0.0f ? 1.0f : 0.0f));
     }
-#if CH_SPLIT_BASS
-    {
+    {                                    /* this block's actions at their samples: the split's note, a grid point's */
+        uint32_t pos = 0u, a_sb = m, a_g = m, k;
+        int act = 0;
         int32_t note = 0;
         uint8_t vel = 100u;
-        int act = sb_plan(st, so, ns, ro, rb, nr, m, mono, &at, &note, &vel);
-        if (act && at)
-            bass_render(ch_bass, bass_buf, at);
-        if (act == 1) {
-            bass_note_on(ch_bass, (uint8_t)note, vel);
-            sb_note = (int16_t)note;
-            sb_hits++;
-        } else if (act == 2) {
-            bass_note_off(ch_bass);
-            sb_note = -1;
-        }
-    }
+#if CH_SPLIT_BASS
+        act = sb_plan(st, so, ns, ro, rb, nr, m, mono, &at, &note, &vel);
+        if (act)
+            a_sb = at;
 #else
-    (void)mono;
+        (void)mono, (void)act, (void)note, (void)vel;
 #endif
+#if CH_BASS_SESSION
+        if (bass_snap_g && bass_pend_n && ns && st->steps)
+            for (k = 0; k < ns; k++) {
+                uint32_t abs = st->steps - ns + k;   /* (the 16th begun at so[k], counted from PLAY's first: 0) */
+                if (abs % bass_snap_g == 0u) {
+                    a_g = so[k] < m ? so[k] : 0u;
+                    break;
+                }
+            }
+#endif
+        for (k = 0; k < 2u; k++) {       /* (the earlier first) */
+            uint32_t a = a_sb <= a_g ? a_sb : a_g;
+            if (a >= m)
+                break;
+            if (a > pos)
+                bass_render(ch_bass, bass_buf + pos, a - pos);
+            pos = a;
+            if (a == a_sb) {
+#if CH_SPLIT_BASS
+                if (act == 1) {
+                    bass_note_on(ch_bass, (uint8_t)note, vel);
+                    sb_note = (int16_t)note;
+                    sb_hits++;
+                } else if (act == 2) {
+                    bass_note_off(ch_bass);
+                    sb_note = -1;
+                }
+#if CH_BASS_SESSION
+                {                        /* recorded (rc_poll): at its tick */
+                    uint8_t w = sb_rec_w;
+                    if ((uint8_t)(w - sb_rec_r) < SB_REC && st->steps) {
+                        float spt = (float)BRK_SR * 600.0f / (float)set.tempo_x10 / (4.0f * (float)RC_TPS);
+                        sb_rec[w % SB_REC].t = (int32_t)((st->steps - 1u) * RC_TPS) +
+                                               (int32_t)(st->phase * (float)RC_TPS) - (int32_t)((float)(m - a) / spt);
+                        sb_rec[w % SB_REC].note = act == 1 ? (uint8_t)note : 0xFFu;
+                        sb_rec_w = (uint8_t)(w + 1u);
+                    }
+                }
+#endif
+#endif
+                a_sb = m;
+            } else {
+#if CH_BASS_SESSION
+                bass_pend_fire();
+#endif
+                a_g = m;
+            }
+        }
+        at = pos;
+    }
     bass_render(ch_bass, bass_buf + at, m - at);
     if (!playing || !set.bass_duck)
         nr = 0u, hold = 0u;

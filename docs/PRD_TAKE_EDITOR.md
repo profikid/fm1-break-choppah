@@ -126,6 +126,20 @@ the one a key puts in next; nothing used yet: all the pack has.
 - **Groups stay**: loops of one GROUP cut each other (LY-004), whatever the blocks show.
 - **Recording**: FOCUS records this track (and moves) when it is open; LANES has SHOT/LOOP beside AUTOMATION.
 
+### 3.4 BASS: the bass's notes as a track (TE-18)
+
+The accordion's last track (SELECT from AUTOMATION; the overview's row between SHOTS / LOOPS and AUTOMATION). Notes are
+EDIT's bass, played on EDIT (on the keys' SNAP grid) or by HOME's SPLIT BASS, recorded with REC (docs/PRD_BASS.md §11).
+
+- **The roll**: a row a semitone, an octave at the least round the notes; each note a block in ice from its down to its
+  up, named where there is room; the split's (exact) marked with a dot. Cs and the note a key puts in next are named
+  on the left. Header: NOTES, lowest–highest.
+- **Putting in** (SEL EDIT): a white key puts the note picked on an empty place, a 16th long at the most; picks a filled
+  one; takes the picked one out. K1 on an empty place picks the note (heard when stopped).
+- **A note picked**: K1 NOTE (a semitone a detent, kept with its up), K2 NUDGE, K3 LENGTH, SEL + K4 away or copied.
+- **Mono**: a down pairs with the next up; a legato change is an up marked legato and the next down at the same tick.
+- **Recording**: FOCUS with BASS open records it (and moves); LANES has BASS after SHOT/LOOP.
+
 ## 4. The levels and their knobs
 
 ### 4.1 SESSION — the whole recording
@@ -270,6 +284,7 @@ The requirements below describe a possible future MIDI playback feature. They ar
 | TE-15 | **CLEAR VIEW** (§4.5, 16 Dec 2026): SEL + LFO asks, in red, to clear what the view shows of the track in focus; again does it; SEL let go keeps it. The CLR tools and BAR's clear ask the same way. SEL + SAVE undoes and redoes it | P1 |
 | TE-16 | **CHOPPERS**, the page left of HIGHWAY (§3.2, 16 Dec 2026): a game for one or two, two knobs a rider; what is caught is heard, the FX pads are gates, a rider can be banged off the road | P2 |
 | TE-17 | **SHOTS / LOOPS** (§3.3, 16 Dec 2026): the pack's one-shots and overlay loops as a track: put in with the white keys, picked by their black keys or K1, changed, copied, cleared and undone like slices; a loop one block, seamless from round to round, off when its pattern is left | P0 |
+| TE-18 | **BASS** (§3.4, 20 Dec 2026, `CH_BASS_SESSION`): the bass's notes a track, the accordion's last: a piano roll, put in with the white keys (the note picked with K1), picked, K1 NOTE, NUDGE, LENGTH, SEL + K4 away or copied, cleared and undone like slices; REC's LANES BASS; the overview's BASS row; HIGHWAY's bass line. docs/PRD_BASS.md §11 | P1 |
 
 ## 8. Decided (6 Dec 2026)
 

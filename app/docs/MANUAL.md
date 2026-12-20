@@ -1,6 +1,6 @@
 # CHOPPAH
 
-CHOPPAH is a hands-on, break-first performance instrument for the M-VAVE FM-1. Load a recorded break, play its sixteen slices, reshape playback with performance controls, sequence sample events and perform through the effects. EDIT adds a separate monophonic bass instrument with six original engines: SUB, 808, REESE, ACID, FM and FOLD. The sequencer remains sample-based; EDIT's bass voice is played directly, not sequenced.
+CHOPPAH is a hands-on, break-first performance instrument for the M-VAVE FM-1. Load a recorded break, play its sixteen slices, reshape playback with performance controls, sequence sample events and perform through the effects. EDIT adds a separate monophonic bass instrument with six original engines: SUB, 808, REESE, ACID, FM and FOLD. Its notes land on the same SNAP grid as the slices, are recorded into the patterns and are edited on SEQ's BASS track.
 
 **Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system). **FM-1 controls:** [FM-1 design-system extension](../../docs/CHOPPAH_DESIGN_SYSTEM.md). This manual explains the player workflow; they define the interaction and visual rules.
 
@@ -301,8 +301,9 @@ Playing a split:
 | K3 NOTE | C … B | The root, on EDIT's OCTAVE |
 | K4 UNDER | FULL · DUCK · OUT | That break while the bass is there: as it is, 12 dB down, or gone (the bass takes the bar over: a drop) |
 
-The bass plays only while the transport runs; STOP lets it go, and a bass key held on EDIT wins over it. It is not
-recorded into patterns (as on EDIT) and stays on its own MIXER fader and ROUTE row. The panel shows the two bars as
+The bass plays only while the transport runs; STOP lets it go, and a bass key held on EDIT wins over it. Its notes are
+recorded with REC like EDIT's (at their own ticks, not snapped: they follow the break), and while a pattern plays notes
+of its own back the split's bass waits, so nothing doubles. It stays on its own MIXER fader and ROUTE row. The panel shows the two bars as
 their slices, A's audio amber and B's orange, the followed ones lit (a dark middle for DUCK, hollow for OUT), the
 bass's notes under them in blue, the playhead and the slice sounding.
 
@@ -656,7 +657,7 @@ body; the other three headers compress.
 
 Slice labels use the Slice Map's KICK, SNARE, HAT or PERC roles instead of numbers; multiple roles get compact K/S/H/P
 tags, and unassigned slices stay blank. Labels and colors follow the active break's Slice Map, refreshing when a
-recorded break change takes effect. SEQ zooms in and SEL + SEQ zooms out. **SELECT** chooses the open track: FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION.
+recorded break change takes effect. SEQ zooms in and SEL + SEQ zooms out. **SELECT** chooses the open track: FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION, BASS.
 
 ![SEQ SESSION: compact 128-bar overview layout reference](img/edit-roll-overview.png "SEQ: SESSION OVERVIEW")
 ![SEQ SESSION: queued P5 launch while P1 plays](img/edit-roll-launch.png "SEQ: QUEUED PATTERN LAUNCH")
@@ -667,13 +668,14 @@ recorded break change takes effect. SEQ zooms in and SEL + SEQ zooms out. **SELE
 | SESSION | LAUNCH: NOW, BEAT, BAR | ROUTE: ORDER, LINKS, CHAIN | LOOP: 1 BAR, 2 BARS, 4 BARS, PATTERN | FX: temporary master wet mix; **SEL + K3** picks COPY / CLEAR TRACK / CLEAR PATTERN / CLEAR SESSION, **SEL + K4** runs it |
 | PATTERN | BARS: 1, 2, 4, 8 | NEXT | QUANT | TOOLS: DOUBLE, CLEAR TRACK, CLEAR PATTERN, BAKE QUANT, COPY; **SEL + K4** runs the selected tool |
 | BAR | SHIFT: its events earlier or later | – | **SEL + K3**: clear or copy the bar | – |
-| SESSION, REC item | SOURCE: BOTH, PANEL, MIDI | MODE: NEW, MERGE, REPLACE | LANES: ALL, FOCUS, SLICES, FX PADS, AUTOMATION, SHOT/LOOP | COUNT-IN: OFF, 1 BAR, 2 BARS |
+| SESSION, REC item | SOURCE: BOTH, PANEL, MIDI | MODE: NEW, MERGE, REPLACE | LANES: ALL, FOCUS, SLICES, FX PADS, AUTOMATION, SHOT/LOOP, BASS | COUNT-IN: OFF, 1 BAR, 2 BARS |
 | EVENT, slice hit | SLICE | NUDGE | LENGTH | VELOCITY; **SEL + K4**: delete / copy |
 | EVENT, FX pad | PAD | NUDGE | LENGTH | **SEL + K4**: delete / copy |
 | EVENT, one-shot | SOUND: another of the pack's | NUDGE | LENGTH | **SEL + K4**: delete / copy |
 | EVENT, overlay loop | SOUND | NUDGE | LENGTH, a beat a detent | **SEL + K4**: delete / copy (after itself) |
 | EVENT, automation | PARAM | NUDGE | – | VALUE for a setting; **SEL + K4**: delete / copy |
-| EVENT, empty place | ADD HIT (the slice used last); on SHOTS / LOOPS, SOUND: what a white key puts there | – | – | – |
+| EVENT, bass note | NOTE: a semitone a detent | NUDGE | LENGTH | **SEL + K4**: delete / copy |
+| EVENT, empty place | ADD HIT (the slice used last); on SHOTS / LOOPS, SOUND: what a white key puts there; on BASS, NOTE | – | – | – |
 
 #### SHOTS / LOOPS: the pack's one-shots and overlays
 
@@ -695,6 +697,25 @@ A block is as long as its key is held. The thin line after a one-shot is how lon
 where its block does: blocks that touch run on without a gap, also when the pattern goes round, and launching another
 pattern stops it. Overlays of the same GROUP (ARP, MORE K3) take turns, so only one of them sounds at once; give them
 different groups, and raise LOOPS on GLO > VOICES, to hear two. Without a pack that has sounds the track says so.
+
+#### BASS: the bass's notes
+
+Turn **SELECT** past AUTOMATION and the bass is on the timeline as a piano roll: a row a semitone, each note a blue
+block from where it starts to where it stops, its name in it. The notes HOME's SPLIT BASS played carry a small dot. On
+the left: the Cs, and the note a white key puts in next, in white. The overview's BASS row sits between SHOTS / LOOPS and
+AUTOMATION.
+
+![SEQ, BASS: five notes played on EDIT, one picked](img/screen-seq-bass.png "SEQ: BASS")
+
+- **Record it:** play the bass on EDIT (or let SPLIT BASS play it) while REC is on. Only BASS on REC's LANES records the
+  bass alone; FOCUS with BASS open records it too.
+- **Put a note in:** zoom in to **SEL EDIT**, turn **K1 NOTE** on an empty place to pick the note (stopped, you hear
+  it), press a **white key**. The same key again takes it out.
+- **Change it:** K1 its note, K2 nudge, K3 length, SEL + K4 delete or copy.
+
+On HIGHWAY the bass is a line painted on the road, across it by pitch: low notes left, high notes right.
+
+![HIGHWAY: the bass line on the road](img/screen-highway-bass.png "HIGHWAY: the bass")
 
 **Clearing what you see: hold SEL, press LFO, press LFO again.** The first press asks: the part that goes turns red, with
 how many events it is. The second clears it. Let go of SEL, or touch anything else, and everything stays. What goes is
@@ -836,7 +857,12 @@ the tempo (an outside clock too) and runs free while stopped; its RATE, TARGET a
 BREAK, LOOPS and SHOTS (LEVEL, WET, SEND, DJ; PRESETS: IN AT), so it can go through the FX chain at any slot or around
 it. MIX's LEVEL, WET and SEND are the same settings. **DUCK** pulls the bass down on every kick slice of the break (the
 Slice Map's K) while it plays, back in about 150 ms. Everything is saved with SAVE and reset by RESET ALL. MIDI notes
-48–63 still play slices, not the bass, and the bass is not recorded into patterns.
+48–63 still play slices, not the bass.
+
+**On the beat.** While playing, a note waits for the same **SNAP** as the slices (GLOBAL > PLAY, K3), and so does its
+end: set SNAP to 1 BEAT and every note starts and stops on a beat. SNAP OFF, finer than a 16th, or stopped: at once.
+**Recording**: with REC on, what you play goes into the pattern and plays back on the same grid; SEQ's **BASS** track
+shows and edits it.
 
 See [the bass, SUBWAY](../../docs/PRD_BASS.md) for the full spec, the SDK boundary and the hardware validation gates.
 

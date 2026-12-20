@@ -1,0 +1,157 @@
+# CHOPPAH: the bass in the session (docs/PRD_BASS.md 11). EDIT's notes wait for the keys' SNAP grid while playing (ons
+# and offs); REC records them into the pattern (mono: a note, then its up; legato marked), the playback plays them on
+# the same grid; the split's bass is recorded too, at its own ticks (exact), and while a pattern plays notes of its own
+# the split's stays quiet. SEQ has a BASS track: a piano roll, the white keys add a note in event edit, K1 its note.
+# HIGHWAY paints the notes on the road.
+wait 2600
+# SNAP: 1 BEAT (GLOBAL > PLAY, K3: 1 slice -> 4)
+tap GLO
+wait 150
+tap GLO
+wait 150
+expect gpage 1
+turn K3 2 10
+wait 200
+tap EDIT
+wait 300
+expect page 11
+tap REC
+wait 200
+tap PLAY
+wait 300
+expect rec_on 1
+# a key down off the grid: it waits for the beat, then sounds
+key w0 down
+wait 20
+expect bass_pend 1
+wait 400
+expect bass_pend 0
+# its up waits too
+key w0 up
+wait 30
+expect bass_pend 1
+wait 350
+key w4 down
+wait 400
+key w4 up
+wait 200
+# legato: w6 over w2, then back to w2 (a note each)
+key w2 down
+wait 300
+key w6 down
+wait 300
+key w6 up
+wait 150
+key w2 up
+wait 200
+tap REC
+wait 300
+expect rec_on 0
+expect bass_evs 5
+expect bass_exact 0
+shot bass_rec_edit.png
+# the playback: the notes again, by themselves
+wait 400
+expect rp_bass 1
+tap PLAY
+wait 600
+expect rp_bass 0
+expect bass_pend 0
+# SEQ: P1, PATTERN, the BASS track (SELECT from SLICES: SHOTS / LOOPS, AUTOMATION, BASS)
+tap SEQ
+wait 300
+key w0 down
+wait 50
+key w0 up
+wait 200
+shot bass_seq_session.png
+tap SEQ
+wait 200
+expect ed_lvl 1
+turn SELECT 3 10
+wait 200
+expect ed_focus 5
+shot bass_seq_pattern.png
+# event edit: a white key puts the note used last in; K1 its note
+tap SEQ
+wait 200
+tap SEQ
+wait 200
+key w8 down
+wait 50
+key w8 up
+wait 300
+expect bass_evs 6
+turn K1 3 10
+wait 200
+expect ed_bnote 39
+shot bass_seq_note.png
+tap SEQ
+wait 200
+tap SEQ
+wait 200
+expect ed_lvl 1
+shot bass_seq_after.png
+# HIGHWAY: SEL + SEQ out to SESSION, then out of it
+press SEL
+tap SEQ
+release SEL
+wait 200
+press SEL
+tap SEQ
+release SEL
+wait 300
+expect ed_road 1
+tap PLAY
+wait 1200
+shot bass_highway.png
+tap PLAY
+wait 400
+# the split's bass recorded: P3, SPLIT on, BASS following B, REC over two bars
+tap HOME
+wait 300
+tap HOME
+wait 300
+expect page 10
+turn K1 1 10
+wait 400
+turn SELECT 2 10
+wait 200
+expect sp_part 2
+turn K1 1 10
+wait 200
+expect sb_follow 1
+tap SEQ
+wait 300
+key w2 down
+wait 50
+key w2 up
+wait 300
+tap HOME
+wait 300
+tap HOME
+wait 300
+tap REC
+wait 200
+tap PLAY
+wait 2600
+tap REC
+wait 300
+expect bass_exact >0
+tap PLAY
+wait 600
+tap SAVE
+wait 600
+reboot
+wait 2600
+expect bass_evs >6
+expect bass_exact >0
+# P3 played back: its recorded notes sound (exact: the split's), the split's own bass stays quiet
+tap PLAY
+wait 1800
+expect sb_mute 1
+expect rp_bass 3
+expect sb_in 0
+tap PLAY
+wait 400
+expect rp_bass 0
