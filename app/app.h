@@ -29,6 +29,10 @@ void app_splash(void);
                                           * sections, recall, the bass as ROUTE's source 1, MIXER's BASS, the duck.
                                           * 0: v1's compact page, the bass dry after the chain */
 #endif
+#ifndef CH_SPLIT_BASS
+#define CH_SPLIT_BASS CH_BASS_SUBWAY     /* the feature flag for the bass in HOME's SPLIT (docs/PRD_BASS.md 10, PRD S-042):
+                                          * its BASS part, the bass on the break it follows; needs CH_BASS_SUBWAY */
+#endif
 #define APP_BLOCK 128u                   /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */
 #define APP_CANVAS_PX (240u * 60u)       /* draw in strips of 60 rows at most: the pool goes to the breaks (and the

@@ -17,3 +17,5 @@ ble
 # the split's short name, its two breaks cut to 12 letters (split_load): DRUMMER + DRUMMER
 drumm
 drumme
+# the split bass knob: UNDER (what the followed break does under the bass)
+under

@@ -59,7 +59,7 @@ The slicer view, top to bottom:
 - **HOME's parts, under the waveform**: a slim row of PERFORM, SPLIT and GEN, with LOOP added only while a pack break
   is selected. The open part is lit; an active split or pack break's loop is amber. The part open has
   the rest of the screen to itself: HOME is the main screen. **SELECT walks the parts** and their items (SPLIT's
-  MAIN and B), stopping at the ends; **HOME** again opens the next. The tab bar shows the part open and
+  MAIN, B and BASS), stopping at the ends; **HOME** again opens the next. The tab bar shows the part open and
   "< AMEN >", the break: **ALGORITHM changes it**.
 - **Slice blocks** (PERFORM, GENERATOR): sixteen blocks, one per white key, each with its slice's waveform. The slice
   sounding is lit and a little bigger; a key held is outlined; a dot marks a key with a loop of its own (§3, key loops).
@@ -288,6 +288,36 @@ Playing a split:
 ![Bar 2 (Think) alone: bar 1 is dark](img/screen-split.png "The split, bar 2 latched")
 
 ![A key of A held, a key of B layered over it: the split view](img/screen-split-layer.png "The split view")
+
+<a id="split-bass"></a>**The bass in the split.** SELECT past SPLIT's B opens its third part, **BASS**: EDIT's bass
+(its engine and sound, §EDIT) played under one of the two breaks, in whatever mode the split is in.
+
+![SPLIT's BASS: the bass under B's kicks, B ducked](img/screen-split-bass.png "HOME: SPLIT BASS")
+
+| Knob | Values | What it does |
+| --- | --- | --- |
+| K1 FOLLOW | OFF · BREAK B · BREAK A | The break the bass plays under. It follows that break's audio wherever the MODE put it: a half in BAR, PHRASE and ROULETTE, its parts in BEAT, its swapped hits in ROLES; a latched half that isn't it, and the bass rests |
+| K2 PLAYS | KICKS · HITS · HOLD · LINE | KICKS: a note on each of that break's kick slices (the Slice Map). HITS: one on every slice. HOLD: one note while it sounds. LINE: every slice the next of root, root, octave, fifth |
+| K3 NOTE | C … B | The root, on EDIT's OCTAVE |
+| K4 UNDER | FULL · DUCK · OUT | That break while the bass is there: as it is, 12 dB down, or gone (the bass takes the bar over: a drop) |
+
+The bass plays only while the transport runs; STOP lets it go, and a bass key held on EDIT wins over it. It is not
+recorded into patterns (as on EDIT) and stays on its own MIXER fader and ROUTE row. The panel shows the two bars as
+their slices, A's audio amber and B's orange, the followed ones lit (a dark middle for DUCK, hollow for OUT), the
+bass's notes under them in blue, the playhead and the slice sounding.
+
+![UNDER OUT: the bass takes B's bar over](img/screen-split-bass-out.png "SPLIT BASS: UNDER OUT")
+
+While the split's bass sounds, **the split view takes it in**: the break's slice tears against the bass on the
+diagonal, the slice top left in its break's colour, the bass bottom right in ice blue (its own sound, newest on the
+right), with its note and engine. Each new slice jerks its side; each new bass note jerks the bass's and throws ice
+strips across the screen. It stays a beat after the bass's last note, and shows on every page whose keys are the
+slices (under the waveform on SPLIT, the whole area on PERFORM with the split in). A key or a pad held shows its own
+view, and a slice of each break held shows the A + B view.
+
+![The split view with the bass, under the waveform on SPLIT](img/screen-split-bass-view.png "The split view: the bass")
+
+![On PERFORM: the whole area](img/screen-split-bass-perform.png "The split view: the bass on PERFORM")
 
 Bar 1 and bar 2 share the one break buffer, so each half is a bar: a split holds two bars, as any break. Bluetooth
 audio out (to headphones and speakers) was taken out to make room for it (v1.5).
@@ -1306,6 +1336,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | HOME / GENERATOR | Complexity | Anchor | Roll | Fill |
 | HOME / SPLIT MAIN | Split mode | Break B | Bar of A | Bar of B |
 | HOME / SPLIT B | Mode option | B tempo | B pitch | B level |
+| HOME / SPLIT BASS | Follow | Plays | Note | Under |
 | HOME / LOOP (pack break only) | Length | From | Pitch | Gain |
 | FX / slot MAIN | Effect parameter 1 | Effect parameter 2 | Effect parameter 3 | Mix / effect-specific |
 | FX / MORE | Extra parameter 1 | Extra parameter 2 | Extra parameter 3 | Extra parameter / mix |

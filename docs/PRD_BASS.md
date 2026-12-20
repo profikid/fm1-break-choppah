@@ -1,6 +1,6 @@
 # EDIT — the bass, SUBWAY
 
-**Spec v2** · 19 Dec 2026 · Status: in build (see `docs/STATUS.md`, BS-*) · Design: the "Bass EDIT redesign — three
+**Spec v2** · 19 Dec 2026 (v2.1, the bass in the SPLIT: §10, 20 Dec 2026) · Status: in build (see `docs/STATUS.md`, BS-*) · Design: the "Bass EDIT redesign — three
 directions" canvas, direction A **SUBWAY** (Laurens's pick, 18 Dec 2026, over RIDGE and CONE)
 **SDK:** `profikid/choppah-sdk`, `choppah::synth` (`choppah/synth/bass.h`), with the additive `bass_mod_t` (BS-20)
 **Feature flag:** `CH_BASS_SUBWAY` (`app/app.h`, on by default). Off, the firmware builds v1's compact bass page: no
@@ -160,3 +160,76 @@ the SDK's component test (attack, legato without a new attack, the sub octave, t
 
 Device acceptance (not claimed by host CI, `docs/HARDWARE_CHECK.md`): the render's load with the break, the full
 chain and the bass through it; the tunnel's frame time with audio running; the duck by ear on AMEN at 172 BPM.
+
+## 10. The bass in the SPLIT (v2.1, 20 Dec 2026)
+
+Laurens, 20 Dec 2026: "add this bass to the split feature in the home", as **a part of the split modes there are**
+(not a new MODE), and **in the split view's overlay** with the break, the way the A and B slices tear together.
+**Feature flag:** `CH_SPLIT_BASS` (`app/app.h`, follows `CH_BASS_SUBWAY`). Requirement: PRD.md S-042.
+
+### 10.1 Where
+
+HOME's SPLIT gets a third part after MAIN and B: **BASS**. SELECT walks MAIN → B → BASS → GENERATOR (back up from
+GENERATOR: BASS first); the parts' chip reads BASS while it is open; the guide and the reader name it SPLIT BASS.
+SEL + a knob is B's own there too, as on MAIN.
+
+### 10.2 Knobs (design system registry)
+
+| Context | K1 | K2 | K3 | K4 |
+| --- | --- | --- | --- | --- |
+| HOME / SPLIT BASS | FOLLOW: OFF · BREAK B · BREAK A | PLAYS: KICKS · HITS · HOLD · LINE | NOTE: the root C..B on EDIT's OCTAVE | UNDER: FULL · DUCK · OUT |
+
+The bass's sound is EDIT's (its engine and that engine's TONE, ENV, MOD, MIX); the split only says when it plays and
+on what root. Defaults: OFF, KICKS, C, DUCK. Saved (settings appended `sbass_follow` .. `sbass_under`; an older
+save: OFF); not recorded (the bass is played, as §7), RESET ALL puts them back.
+
+### 10.3 What it plays, in every mode
+
+The bass plays under **the slices whose audio is the followed break's**, whatever way the MODE laid the two bars out:
+BAR, PHRASE and ROULETTE by half; BEAT by its parts (the parts that took turns are the other break's); ROLES by its
+swaps (the swapped roles' slices are the other's). `split_load` keeps that as a mask beside each descriptor
+(`sp_from`). A latched half follows from it: A latched and FOLLOW B, the bass rests.
+
+- **KICKS**: a note on each kick slice of that break (the Slice Map), held until the next or until it leaves.
+- **HITS**: a note on every slice of it.
+- **HOLD**: one note while it sounds.
+- **LINE**: every slice a note of root, root, octave, fifth.
+- **UNDER**: while the bass is there, that break FULL, DUCKed (−12 dB) or OUT (the bass takes over: a drop). Eased in
+  ~1 ms from the 16th the slice changed on. The bass's own duck skips those kicks (they are its notes).
+
+Only while playing (STOP lets go); a bass key held on EDIT wins (the split waits until it is let go). One note action
+a block, at its sample (the kick's offset, the 16th's).
+
+### 10.4 Audio
+
+No new bus: the bass stays ROUTE's source 1 with its MIXER fader, route and sends (§4, §6).
+
+### 10.5 The split view: the bass in the overlay
+
+While the split's bass sounds under its break (and a beat after its last note, so BEAT's eighths don't flicker it),
+the split view (PRD S-041) shows on every page whose white keys are the slices (not EDIT, which is SUBWAY; a key or
+pad held keeps its own view): **the break's slice top left** in its own colour (A amber, B orange) with "SLICE n" and
+its name, **the bass bottom right in ice** (SUBWAY's colour): its own output from the render's scope as 50 bars, the
+newest on the right, "BASS" + its note + its engine; the seam the break's colour, white and ice. A new slice jerks the
+break's side and throws its tears; **a new bass note jerks the bass's side and throws ice tears** across the screen.
+The reader says "BREAK B. BASS C2". The A + B view (both breaks' keys) comes first when both are up.
+
+### 10.6 The BASS part's panel
+
+Rows: BASS + what it plays and under which break + the state (K1 TO FOLLOW, PLAY TO HEAR, WAITING, PLAYING, SPLIT
+OFF); the sound (engine, root, UNDER); the two bars as their slices (A's audio amber, B's orange; the followed ones lit,
+a dark middle for DUCK, hollow for OUT; the rest dim), the bass's notes under them in ice where PLAYS puts them, the
+playhead and the slice sounding; the knobs' hint.
+
+### 10.7 Requirements
+
+| ID | Requirement | P |
+| --- | --- | --- |
+| BS-30 | SPLIT's BASS part: SELECT's order, the chip, the guide, the knob map of 10.2, saved, not recorded | P1 |
+| BS-31 | The bass under the followed break's slices in every MODE (the mask), KICKS / HITS / HOLD / LINE, the root | P1 |
+| BS-32 | UNDER FULL / DUCK / OUT on that break while the bass is there; only while playing; EDIT's keys win | P1 |
+| BS-33 | The split view with the bass: the tear, its scope, jerks and ice tears on its notes; the reader | P1 |
+
+Validation: `tests/scenarios/split_bass.txt` (the parts' order, defaults, the mask, notes only while playing, the
+view on, OUT silencing the followed bar and back, HOLD, NOTE, STOP letting go, BEAT's mask in both bars, saved
+across a reboot; screenshots). Device: the bass's timing on the kicks by ear; the view's frame time playing.

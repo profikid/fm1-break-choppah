@@ -97,6 +97,10 @@ MAP = {
     "screen-split-beat": "spm_beat",     # split_modes.txt
     "screen-split-phrase": "spm_phrase", # split_modes.txt
     "screen-split-sel": "spm_sel",       # split_modes.txt
+    "screen-split-bass": "split_bass_b",          # split_bass.txt (SPLIT's BASS: under B's kicks, B ducked)
+    "screen-split-bass-out": "split_bass_out",    # split_bass.txt (UNDER OUT: the bass takes B's bar over)
+    "screen-split-bass-view": "split_bass_view",  # split_bass.txt (the split view: B's slice and the bass)
+    "screen-split-bass-perform": "split_bass_perform",   # split_bass.txt (PERFORM: the view on the whole area)
 }
 ANIMATIONS = {
     "app/docs/img/pad-chromatic-animation.gif": [f"p_chromatic_{i}" for i in range(9)],  # pads.txt

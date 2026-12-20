@@ -1,0 +1,106 @@
+# CHOPPAH: the bass in HOME's SPLIT (docs/PRD_BASS.md 10, PRD S-042). SPLIT's third part, BASS: K1 FOLLOW (OFF, BREAK
+# B, BREAK A), K2 PLAYS (KICKS, HITS, HOLD, LINE), K3 NOTE (the root on EDIT's OCTAVE), K4 UNDER (FULL, DUCK, OUT).
+# The bass plays under the slices whose audio is the followed break's (by half, BEAT's parts, ROLES' swaps), only
+# while playing; that break ducked or out; and while it sounds the split view tears between the slice and the bass.
+wait 2600
+tap HOME
+wait 300
+expect page 10
+turn K1 1 10
+wait 400
+expect split 1
+# SELECT: MAIN, B, then BASS, then on to GENERATOR; back into SPLIT from below: its BASS
+turn SELECT 1 10
+wait 200
+expect sp_part 1
+turn SELECT 1 10
+wait 200
+expect sp_part 2
+expect page 10
+turn SELECT 1 10
+wait 200
+expect page 1
+turn SELECT -1 10
+wait 200
+expect page 10
+expect sp_part 2
+# off by default: nothing under the break
+expect sb_follow 0
+expect sb_under 1
+shot split_bass_off.png
+# BAR's mask: bar 2's slices are B's
+expect sb_from >0
+turn K1 1 10
+wait 300
+expect sb_follow 1
+shot split_bass_b.png
+# stopped: no note
+expect sb_note -1
+expect sb_hits 0
+tap PLAY
+wait 2600
+expect sb_hits >0
+expect sb_view 1
+shot split_bass_view.png
+# UNDER OUT: the followed break silent while the bass is there (sampled in B's bar: wait for it)
+turn K4 1 10
+wait 200
+expect sb_under 2
+wait 100
+expect sb_in 1
+expect sb_gain 0
+shot split_bass_out.png
+wait 300
+expect sb_in 0
+expect sb_gain 100
+wait 1100
+# HOLD: one note a pass of B
+turn K2 2 10
+wait 200
+expect sb_plays 2
+# NOTE: the root moves (C2 -> E2 at EDIT's octave 1)
+turn K3 4 10
+wait 200
+expect sb_note_set 4
+# STOP: the bass lets go, the view goes
+tap PLAY
+wait 900
+expect sb_note -1
+expect sb_view 0
+expect sb_gain 100
+# FOLLOW A
+turn K1 1 10
+wait 200
+expect sb_follow 2
+# BEAT 1/4: the parts trade, so B's audio is in both bars (the mask has bits in bar 1)
+turn SELECT -2 10
+wait 200
+expect sp_part 0
+turn K1 1 10
+wait 1200
+expect split_mode 1
+expect sb_from >255
+turn SELECT 2 10
+wait 200
+expect sp_part 2
+tap PLAY
+wait 2600
+expect sb_hits >0
+shot split_bass_beat.png
+# PERFORM: with the split in, the view takes the whole area
+turn SELECT -3 10
+wait 200
+expect page 0
+wait 300
+shot split_bass_perform.png
+tap PLAY
+wait 600
+# saved, back after a reboot
+tap SAVE
+wait 600
+reboot
+wait 2600
+expect sb_follow 2
+expect sb_plays 2
+expect sb_note_set 4
+expect sb_under 2

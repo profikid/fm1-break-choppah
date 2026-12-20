@@ -263,15 +263,15 @@ static void home_walk(int32_t d)
     split_toggle_steps = 0u;
     while (n--) {
         s = home_sec();
-        if (s == 1u && (dir > 0 ? !sp_part : sp_part)) {
-            sp_part ^= 1u;
+        if (s == 1u && (dir > 0 ? sp_part + 1u < SP_PARTS : sp_part > 0u)) {   /* SPLIT's MAIN, B (and BASS) */
+            sp_part = (uint8_t)((int32_t)sp_part + dir);
             continue;
         }
         if (dir > 0 ? s >= home_part_count() - 1u : !s)
             break;
         s = (uint32_t)((int32_t)s + dir);
         ui.page = HS_PG[s];
-        sp_part = (uint8_t)(dir < 0 && s == 1u);   /* (into SPLIT from below: its B) */
+        sp_part = (uint8_t)(dir < 0 && s == 1u ? SP_PARTS - 1u : 0u);   /* (into SPLIT from below: its last) */
     }
     page_say();
     ui.redraw |= RG_BLOCKS | RG_FOOT;
@@ -983,8 +983,11 @@ static void draw_guide(void)
         }
         break;
     case PG_SPLIT:
-        text_cat(title, sp_part ? " / B" : " / MAIN");
-        if (sp_part) {
+        text_cat(title, sp_part == 2u ? " / BASS" : sp_part ? " / B" : " / MAIN");
+        if (sp_part == 2u) {
+            a = "The bass plays under the break you pick.";
+            b = "K1 follow; K2 plays; K3 note; K4 under.";
+        } else if (sp_part) {
             a = "Tune break B to fit the selected mode.";
             b = "SEL+K2-K4 set tempo, pitch and level.";
         } else {
@@ -2012,7 +2015,7 @@ static void page_say(void)
     case PG_HOME: text_cat(t, "PERFORM"); break;
     case PG_BASS: text_cat(t, "BASS"); break;
     case PG_GEN: text_cat(t, "GENERATOR"); break;
-    case PG_SPLIT: text_cat(t, sp_part ? "SPLIT B" : "SPLIT"); break;
+    case PG_SPLIT: text_cat(t, sp_part == 2u ? "SPLIT BASS" : sp_part ? "SPLIT B" : "SPLIT"); break;
     case PG_LOOP: text_cat(t, "LOOP"); break;
     case PG_GLOBAL:
         if (ui.gpage == GP_PACK) {
@@ -2080,7 +2083,9 @@ static void help_context(char *t)
                                                     "", "HOME", "TAP TEMPO", "ARP", "HOME"};
     t[0] = 0;
     text_cat(t, ui.page == PG_SEQ && ed.road ? ed_road_name() : PAGE_TITLE[ui.page % NPAGES]);
-    if (ui.page == PG_SPLIT && sp_b()) {
+    if (ui.page == PG_SPLIT && sp_part == 2u && !sp_b()) {
+        text_cat(t, ", SPLIT BASS");
+    } else if (ui.page == PG_SPLIT && sp_b()) {
         text_cat(t, ", SPLIT B");
     } else if (home_page()) {
         text_cat(t, ", ");
@@ -2292,6 +2297,12 @@ static const char *foot_knob(uint32_t i, char *t)
         name = fx_param_name(fxk(), (int)i);
     else if (ui.page == PG_SEQ)
         name = ed_knob(i);
+#if CH_SPLIT_BASS
+    else if (ui.page == PG_SPLIT && sp_bass()) {   /* BASS: what the bass follows and plays */
+        sbass_value((int)i, t);
+        return SB_KNOB[i];
+    }
+#endif
     else if (ui.page == PG_SPLIT && sp_b()) {   /* B (or SEL held): the mode's option, B's own */
         static const char *const KN_SPSEL[4] = {"OPTION", "B TEMPO", "B PITCH", "B LEVEL"};
         split_sel_value((int)i, t);
@@ -2517,6 +2528,12 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         int_text((a == ss.slice ? ss.layer : ss.slice) + 1, t);
         sp_cat(t);
         sp_cat(" LOOP");
+#if CH_SPLIT_BASS
+    } else if (ui.shown == 100 + (int32_t)BRK_MAX_SLICES) {   /* the split's bass in the split view */
+        sp_cat(set.sbass_follow == SBF_A ? "BREAK A. BASS " : "BREAK B. BASS ");
+        note_text(sb_note, t);
+        sp_cat(t);
+#endif
     } else if (ui.shown >= 100) {
         sp_cat("KEY ");
         int_text(ui.shown - 99, t);
@@ -2837,6 +2854,11 @@ void app_frame(void)
             want = (int16_t)(100 + (kt >= 0 ? kt : st.slice));   /* a slice of each split break at once: the split view,
                                                                    * at once, anywhere the keys are slices (a pad held
                                                                    * after: its animation) */
+#if CH_SPLIT_BASS
+        else if (slices_page() && kt < 0 && ui.pad_focus < 0 && bduo_on(&st, now))
+            want = (int16_t)(100 + BRK_MAX_SLICES);   /* the split's bass under its break: the split
+                                                                         * view, the bass in it (PRD_BASS 10.5) */
+#endif
         else if (kt >= 0 && (ui.key_turned || now - ui.key_since >= KEY_SHOW_MS))
             want = (int16_t)(100 + kt);
         else if (ui.pad_focus >= 0)
@@ -2864,7 +2886,11 @@ void app_frame(void)
                 ui.redraw |= RG_WAVE;   /* restore the waveform under a HOME roller or after DUB covered it */
         }
     }
-    if (!(ui.shown >= 100 && duo_keys(&st, b)))
+    if (!(ui.shown >= 100 && (duo_keys(&st, b)
+#if CH_SPLIT_BASS
+                              || bduo_on(&st, now)
+#endif
+                              )))
         ui.redraw |= (uint8_t)gt_off();  /* the split view over: its tears gone, the parts under them again */
     if (ui.shown != -1) {                /* the animation runs at about 30 frames a second (the held view stays) */
         if (ui.shown == PAD_TAPESTOP)
@@ -3692,8 +3718,10 @@ int app_expect(const char *what, int *got)
                                     "gm_off2", "gm_rode", "gm_l1", "gm_l2", "gm_level", "gm_limit",
                                     "bars", "bars_saved", "bass_sec", "bass_engine", "bass_oct", "bass_scale",
                                     "bass_note", "bass_level", "bass_duck", "bass_ducking", "bass_tone0", "bass_depth",
-                                    "bass_rt_wet", "bass_meter", "sw_rings", "sw_lit"};
-    int v[226];
+                                    "bass_rt_wet", "bass_meter", "sw_rings", "sw_lit",
+                                    "sb_follow", "sb_plays", "sb_note_set", "sb_under", "sb_in", "sb_note", "sb_hits",
+                                    "sb_gain", "sb_from", "sb_view", "sp_part"};
+    int v[237];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -3967,6 +3995,25 @@ int app_expect(const char *what, int *got)
     for (i = 212; i < 226u; i++)
         v[i] = 0;
 #endif
+#if CH_SPLIT_BASS
+    {                                    /* the split's bass (PRD_BASS 10) */
+        const brk_break_t *sbb = brk_get_break_ctx(ch_engine);
+        v[226] = set.sbass_follow;
+        v[227] = set.sbass_plays;
+        v[228] = set.sbass_note;
+        v[229] = set.sbass_under;
+        v[230] = sb_in;
+        v[231] = sb_note;
+        v[232] = (int)sb_hits;
+        v[233] = (int)(sb_gain * 100.0f + 0.5f);
+        v[234] = sbb && sbb->split ? (int)sb_from(sbb) : 0;
+        v[235] = ui.shown == 100 + (int32_t)BRK_MAX_SLICES;   /* the bass in the split view, on screen */
+    }
+#else
+    for (i = 226; i < 236u; i++)
+        v[i] = 0;
+#endif
+    v[236] = sp_part;
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

@@ -137,7 +137,7 @@ Every page specification must define: purpose, entry/exit, sections, selection/f
 
 Purpose: the primary live break-playing view.
 
-Parts: **PERFORM → SPLIT (MAIN / B) → GENERATOR**, with **LOOP** added while the selected break belongs to a pack.
+Parts: **PERFORM → SPLIT (MAIN / B / BASS) → GENERATOR**, with **LOOP** added while the selected break belongs to a pack.
 
 - PERFORM is the default playable view.
 - SPLIT presents two breaks as a performance relationship, not as a separate instrument. Each half identifies its current LIVE / SOLO / MUTED / OFF state; a break change waiting for the bar line is explicitly marked NEXT BAR.
@@ -260,6 +260,7 @@ These are not permission to invent a new UI grammar. They are contextual views w
 - DUB is the full-screen exception: while held, its picture fills 44–191 on every page, covering the waveform where one is normally shown; releasing it restores the waveform. Other held pad pictures keep H-006's layout.
 - SPLIT MAIN: K1 SPLIT mode, K2 BREAK B, K3 BAR OF A, K4 BAR OF B.
 - SPLIT B context (SEL or B selected): K1 mode OPTION, K2 B TEMPO, K3 B PITCH, K4 B LEVEL.
+- SPLIT BASS (the third part, `CH_SPLIT_BASS`): K1 FOLLOW (OFF / BREAK B / BREAK A), K2 PLAYS (KICKS / HITS / HOLD / LINE), K3 NOTE (the root on EDIT's OCTAVE), K4 UNDER (FULL / DUCK / OUT); SEL + a knob is B's, as on MAIN. Its panel is the two bars as slices by origin, the followed ones lit (DUCK a dark middle, OUT hollow), the bass's notes under them in ice. While the split's bass sounds, the split view tears between the break's slice (its own colour) and the bass (ice, SUBWAY's colour); its notes jerk its side and throw ice tears (PRD_BASS §10.5).
 - Pack LOOP: K1 LENGTH, K2 FROM, K3 PITCH, K4 GAIN. SEL + a knob restores the pack's own setting.
 - Split and loop contexts must be clearly shown in the page tabs and knob labels.
 
@@ -275,6 +276,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | HOME / GENERATOR | COMPLEXITY | ANCHOR | ROLL | FILL | ROLL/FILL at zero display OFF; knobs remain editable to re-enable |
 | HOME / SPLIT MAIN | SPLIT MODE | BREAK B | BAR OF A | BAR OF B | Main split context |
 | HOME / SPLIT B or SEL + knob | OPTION | B TEMPO | B PITCH | B LEVEL | Secondary context must be indicated |
+| HOME / SPLIT BASS | FOLLOW | PLAYS | NOTE | UNDER | The bass under a break of the split (PRD_BASS §10) |
 | HOME / LOOP | LENGTH | FROM | PITCH | GAIN | Pack break only |
 | FX / slot MAIN | effect-specific | effect-specific | effect-specific | MIX / SEND / FREQ | Exact names by effect are listed below |
 | FX / slot MORE | effect-specific | effect-specific | effect-specific | effect-specific / MIX | Use effect metadata and foot labels |

@@ -1,5 +1,5 @@
 # CHOPPAH: HOME's parts as an accordion under the waveform (PRD H-001..H-003). With a built-in break SELECT walks
-# PERFORM, SPLIT (MAIN, then B) and GENERATOR; LOOP is available only for pack breaks. HOME advances the same list.
+# PERFORM, SPLIT (MAIN, B, then BASS) and GENERATOR; LOOP is available only for pack breaks. HOME advances the same list.
 # ALGORITHM changes the break
 # (SEL + PRESETS: the pattern); SPLIT's B part gives K1-K4 B's own settings, as SEL + K1-K4
 #   app/build/host/choppah_host tests/scenarios/home.txt app/build/scenarios
@@ -27,6 +27,10 @@ expect split 1
 expect split_pitch 2
 shot home_split_b.png
 turn SELECT 1
+wait 100
+expect page 10
+expect sp_part 2
+turn SELECT 1
 wait 300
 expect page 1
 shot home_gen.png
@@ -36,9 +40,10 @@ expect page 1
 turn SELECT 5
 wait 100
 expect page 1
-turn SELECT -2
+turn SELECT -3
 wait 100
 expect page 10
+expect sp_part 0
 turn K1 -1 10
 wait 300
 expect split 0
