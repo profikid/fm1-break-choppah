@@ -29,7 +29,13 @@ SCNE, CHAN, GRUV, EVNT, GROO are read and sent on without them. INFO version 12 
 events (`rc_ev`, `pats`) zoomed into, SESSION > PATTERN > BAR > EVENT (`ed.lvl`); SELECT walks (`ed_walk`), SEL + SELECT
 the lane in focus (`ed.focus`), SEQ / SEL + SEQ zoom (`ed_zoom`), the white keys are the view's sixteen parts at every
 zoom (`ed_key`, `ed_cell`; TE-10: in event edit they add, pick and remove slices; LEDs `ed_lit`; the view turns in pages,
-`ed_view_lo`; held: the nudge, `ed_loop_*`, TE-11, the part under the key round while held, the break too by its steps, `ed_brk_step` in `pat_apply`, `rp_seek` the recording; ORDER plays whole slots, `ed_slot_bars`, TE-12; armed or recording they play the slices: `ed_keys`), K1-K4 `ed_turn`. Edits change events in place, then `ed_sort` puts the pattern back
+`ed_view_lo`; held: the nudge, `ed_loop_*`, TE-11, the part under the key round while held, the break too by its steps, `ed_brk_step` in `pat_apply`, `rp_seek` the recording; ORDER plays whole slots, `ed_slot_bars`, TE-12; armed or recording they play the slices: `ed_keys`), K1-K4 `ed_turn`. **A pattern's keys at their ticks** (TE-19, 20 Dec 2026): a `PF_EXACT` pattern's
+KEY_DN / KEY_UP go to the SDK's `brk_key_at_ctx` (not snapped, each its own hit), `rp_ahead` sending them `RC_AHEAD_MS`
+ahead (`rp.ka`: sent up to there; `rp_key_flush` on a begin, seek or release); a pattern without the flag (older takes)
+plays them as a hand's keys, snapped. `rc_exact` moves its downs where the SNAP had them sound and sets it (SEQ opening,
+`rc_end`, `rc_dub_begin`, `ed_add`); an overdub into one records a down at its sounding tick (`rc_t_sound`). Test:
+`edit_timing.txt` (`expect_heard SLICE TICK TOL`, host). A hit's waveform is drawn at the timeline's scale, its key loop
+going round (`ed_hit_wave`, TE-20). Edits change events in place, then `ed_sort` puts the pattern back
 in time order (a setting's value slots stay behind it); a down and its up pair by `ed_up`. A take's STATE (its tick-0
 settings) is never shown (`ed_state`). **HIGHWAY** (TE-14, 16 Dec 2026, `app/ui/highway.c`, `ed.road`, `hw_on()`): the page left of
 SESSION (ALGORITHM left of 128 bars, SEL + SEQ), the session as a road over the whole screen; `app_frame` draws it alone
