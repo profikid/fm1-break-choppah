@@ -6,7 +6,6 @@ on:
   workflow_run:
     workflows: ["Pull request build and test"]
     types: [completed]
-    branches: [main]
 
 permissions: {}
 
@@ -68,7 +67,7 @@ jobs:
               marker,
               '## CHOPPAH PR build is ready',
               '',
-              `- [Open emulator preview] (${buildPage}) — open the PR build entry and choose **Run emulator**.`,
+              `- [Open emulator preview](${buildPage}) — open the PR build entry and choose **Run emulator**.`,
               `- [Install firmware] (${installer})`,
               '',
               `Commit: \`${shortSha}\` (${sha})`,
