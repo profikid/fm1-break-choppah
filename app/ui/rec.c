@@ -28,7 +28,8 @@ static uint8_t rc_fold[RC_WORDS] PLAT_POOL;   /* an overdub: each settings word'
                                           * the RAM went to Bluetooth's central (linking two CHOPPAHs) */
 enum { RS_BOTH, RS_PANEL, RS_MIDI, RS_N };            /* REC's SOURCE (set.rec_src) */
 enum { RM_NEW, RM_MERGE, RM_REPLACE, RM_N };          /* REC's MODE (set.rec_mode) */
-enum { RL_NONE, RL_HITS, RL_PADS, RL_LAYER, RL_MOVES }; /* the lanes */
+enum { RL_NONE, RL_HITS, RL_PADS, RL_LAYER, RL_MOVES, RL_BASS }; /* the lanes (RL_BASS: CH_BASS_SESSION) */
+#define RL_EVERY 0x3Eu                   /* every lane's bit */
 #define RL_ALL 0u                        /* set.rec_lanes: every lane, */
 #define RL_FOCUS 1u                      /* SEQ's lane in focus, or RL_FOCUS + RL_HITS .. RL_MOVES: that one */
 #define RC_PLACED 0x20u                  /* in a loop's on or off (RC_LOOP's a): put in on SEQ, not a tap recorded. It is
@@ -49,7 +50,12 @@ static struct {
     uint8_t punch_p;
     uint16_t punch_lo, punch_hi;
     uint16_t dub_k;                      /* an overdub: where its last event went (a setting's value slots follow) */
-} rc = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, RC_SELF, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
+    int16_t bass;                        /* the bass note recorded down, not yet up (-1 none) */
+    uint8_t dub_bass;                    /* an overdub's pattern had bass notes when it began (the split's stays quiet) */
+} rc = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, RC_SELF, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, -1, 0u};
+#if CH_BASS_SESSION
+static int pat_has_bass(uint32_t p);
+#endif
 static uint16_t rc_chroma_keys;
 static uint8_t rc_chroma_shot[16], rc_chroma_note[16];
 static struct {
@@ -65,7 +71,9 @@ static struct {
     uint16_t i;                          /* the next event (of the pattern's) */
     uint16_t keys, pads, shots, chromatic; /* held by the playback */
     uint8_t chromatic_shot[16], chromatic_note[16];
-    int16_t dq[16 + NPFX + 16];          /* the QUANT's shift of each key's, pad's, shot's last down (its up follows) */
+    int16_t dq[16 + NPFX + 16 + 1];      /* the QUANT's shift of each key's, pad's, shot's, the bass's last down (its up
+                                          * follows) */
+    uint8_t bass;                        /* the playback holds a bass note: 1, | 2 an exact one (its off exact too) */
     uint8_t apply, brk;                  /* settings written this pass: apply them; the break or the split changed */
     uint8_t pre;                         /* PLAY put the take's state in place already (rc_play_pressed) */
     uint32_t join;                       /* SONG picked while playing: the bar line its pattern starts on, 0 none */
@@ -180,16 +188,19 @@ static uint32_t rc_lane_of(uint32_t op)  /* the lane an event records into (an u
     case RC_PAD_DN: case RC_PAD_UP: case RC_PFX: return RL_PADS;
     case RC_SHOT_DN: case RC_SHOT_UP: case RC_CHROM_DN: case RC_CHROM_UP: case RC_LOOP: return RL_LAYER;
     case RC_HALF: case RC_JOG: return RL_MOVES;
+    case RC_BASS_DN: case RC_BASS_UP: return RL_BASS;
     default: return op >= RC_SET8 ? RL_MOVES : RL_NONE;
     }
 }
 static uint32_t rc_lanes_now(void)       /* REC's LANES, as bits RL_* */
 {
     uint32_t l = set.rec_lanes;
-    if (l == RL_ALL || l > RL_FOCUS + RL_MOVES)
-        return 0x1Eu;
+    if (l == RL_ALL || l > RL_FOCUS + RL_BASS)
+        return RL_EVERY;
     if (l == RL_FOCUS)
         return ed_focus_mask();
+    if (l == RL_FOCUS + RL_BASS)
+        return 1u << RL_BASS;
     if (l >= RL_FOCUS + RL_LAYER)        /* (AUTOMATION kept its number, 4, when SHOTS / LOOPS left it: 5) */
         l = RL_FOCUS + RL_LAYER + RL_FOCUS + RL_MOVES - l;
     return 1u << (l - RL_FOCUS);
@@ -351,6 +362,7 @@ static void rc_begin(uint32_t p)         /* a take from pattern p's start (the t
     rc.dub = 0u;
     rc.lanes = (uint8_t)rc_lanes_now();
     rc.keys = rc.pads = rc.shots = rc.pfx = 0u;
+    rc.bass = -1;
     rp.on = rp.aside = 0u;               /* (what plays now is what the take keeps) */
     rp.take = (uint8_t)p;
     rc_open(p);
@@ -394,6 +406,9 @@ static void rc_let_go(uint32_t t)        /* what the take holds down, let go (it
             rc_put_at(t, RC_PFX, i | (uint32_t)(pfx_latched >> i & 1u) << 5);
     }
     rc.keys = rc.pads = rc.shots = rc.pfx = 0u;
+    if (rc.bass >= 0)
+        rc_put_at(t, RC_BASS_UP, (uint32_t)rc.bass & 127u);
+    rc.bass = -1;
 }
 static void rc_end(void)                 /* the take ends: it plays round from its first pattern (an overdub: it stops
                                           * recording, the playback plays on) */
@@ -428,6 +443,10 @@ static void rc_dub_begin(int replace)
     rc.back = RC_SELF;
     rc.lanes = (uint8_t)(rc_lanes_now() | (uint32_t)replace << 7);   /* (bit 7: REPLACE) */
     rc.keys = rc.pads = rc.shots = 0u;
+    rc.bass = -1;
+#if CH_BASS_SESSION
+    rc.dub_bass = (uint8_t)pat_has_bass(set.pattern);
+#endif
     rc.pfx = (uint16_t)(pfx_held | pfx_latched);
     rc_fold_all();
     ui.rec = 1u;
@@ -458,6 +477,7 @@ static int rc_replacing(uint32_t p, const rc_ev_t *e)
     case RC_PAD_UP: return a >= NPFX || !(rp.pads >> a & 1u);
     case RC_SHOT_UP: return !(rp.shots >> (a & 15u) & 1u);
     case RC_CHROM_UP: return !(rp.chromatic >> (a >> 4 & 15u) & 1u);
+    case RC_BASS_UP: return !rp.bass;
     default: return 1;
     }
 }
@@ -520,6 +540,37 @@ static void rc_ly_want(uint32_t i, int on, uint32_t q)
 static void rc_half(int h) { brk_half_ctx(ch_engine, h); rc_put(RC_HALF, (uint32_t)(h + 1)); }
 static void rc_jog(int32_t d) { brk_jog_ctx(ch_engine, d); rc_put(RC_JOG, (uint32_t)(uint8_t)(int8_t)clamp(d, -127, 127)); }
 static void rc_role(uint32_t r) { brk_role_hit_ctx(ch_engine, r); rc_put(RC_ROLE, r); }
+#if CH_BASS_SESSION
+/* the bass (PRD_BASS 11.2): mono, so a note is its down and the up before the next (marked legato: the playback
+ * doesn't let go between them); EDIT's at the press (the playback snaps it again, as a key), the split's at its tick,
+ * exact */
+static void rc_bass_at(uint32_t t, int32_t note, uint32_t exact)
+{
+    if (!rc_wants(RC_BASS_DN) && rc.bass < 0)
+        return;
+    if (rc.bass >= 0)
+        rc_put_at(t, RC_BASS_UP, ((uint32_t)rc.bass & 127u) | (note >= 0 ? RC_BASS_EXACT : 0u));
+    rc.bass = -1;
+    if (note >= 0 && rc_wants(RC_BASS_DN)) {
+        rc_put_at(t, RC_BASS_DN, ((uint32_t)note & 127u) | (exact ? RC_BASS_EXACT : 0u));
+        rc.bass = (int16_t)(note & 127);
+    }
+}
+static void rc_bass(int32_t note, uint32_t exact)
+{
+    if (rc.on)
+        rc_bass_at(rc_t_now(), note, exact);
+}
+static int pat_has_bass(uint32_t p)       /* pattern p plays bass notes of its own */
+{
+    const pat_t *q = &pats.p[p % NPAT];
+    uint32_t i;
+    for (i = 0; i < q->n; i += rc_len(&rc_ev[q->first + i]))
+        if ((rc_ev[q->first + i].op & (uint8_t)~RC_FRESH) == RC_BASS_DN)
+            return 1;
+    return 0;
+}
+#endif
 
 /* --- playing back --- */
 /* the loops put in on SEQ (RC_PLACED): an off waits a few ticks, then three passes (the pattern turns on one, its first
@@ -563,6 +614,11 @@ static void rp_release(void)             /* what the playback holds, let go */
         if (rp.pads >> i & 1u)
             brk_pad_ctx(ch_engine, (int)i, 0);
     rp.keys = rp.pads = rp.shots = rp.chromatic = 0u;
+#if CH_BASS_SESSION
+    if (rp.bass)
+        bass_command_note(0u, 0u);
+    rp.bass = 0u;
+#endif
     rp_loops_go();
 }
 static int rc_hit_slot(uint32_t op, uint32_t a)   /* the QUANT's slot of a hit (down or up), -1 not a hit */
@@ -575,6 +631,8 @@ static int rc_hit_slot(uint32_t op, uint32_t a)   /* the QUANT's slot of a hit (
         return a < NPFX ? 16 + (int)a : -1;
     if (op == RC_SHOT_DN || op == RC_SHOT_UP)
         return 16 + (int)NPFX + (int)(a & 15u);
+    if (op == RC_BASS_DN || op == RC_BASS_UP)
+        return 16 + (int)NPFX + 16;
     return -1;
 }
 static int32_t rc_eff(const pat_t *q, const rc_ev_t *e, int fire)   /* when e plays (the QUANT's shift on it) */
@@ -698,6 +756,17 @@ static void rp_fire(const rc_ev_t *e)
     case RC_JOG: brk_jog_ctx(ch_engine, (int8_t)a); break;
     case RC_MC1: case RC_MC2: break;     /* (MATHCORE's launches until 6 Dec 2026: old takes play on without them) */
     case RC_ROLE: brk_role_hit_ctx(ch_engine, a); break;
+#if CH_BASS_SESSION
+    case RC_BASS_DN:
+        bass_command_note_snap((uint8_t)(a & 127u), 110u, (uint8_t)!(a & RC_BASS_EXACT));
+        rp.bass = (uint8_t)(1u | (a & RC_BASS_EXACT ? 2u : 0u));
+        break;
+    case RC_BASS_UP:                     /* (legato: the next note takes over, no off) */
+        if (!(a & RC_BASS_EXACT) && rp.bass)
+            bass_command_note_snap(0u, 0u, (uint8_t)!(rp.bass & 2u));
+        rp.bass = 0u;
+        break;
+#endif
     case RC_PFX:
         if ((a & 15u) < NPFX) {
             uint16_t m = (uint16_t)(1u << (a & 15u));
@@ -900,6 +969,11 @@ static void rc_poll(void)
     brk_status_ctx(ch_engine, &st);
     bars_count(&st);                     /* (SONG or PLAY: every bar that sounds) */
     now = rc_tick(&st);
+#if CH_BASS_SESSION
+    if (now < 0 || set.play_mode == PM_PLAY || !rc.on)
+        sb_rec_r = sb_rec_w;             /* (the split's notes: only a take keeps them) */
+    sb_mute = (uint8_t)(now >= 0 && (rc.on && rc.dub ? rc.dub_bass : rp.on && pat_has_bass(set.pattern)));
+#endif
     if (now < 0) {                       /* stopped (or not begun) */
         count_click = 0u;
         rc.count = 0u;
@@ -962,6 +1036,15 @@ static void rc_poll(void)
             rc_start(1);
         }
     }
+#if CH_BASS_SESSION
+    while (sb_rec_r != sb_rec_w) {       /* the split's notes, into the take at their ticks */
+        uint8_t r = sb_rec_r;
+        int32_t t = sb_rec[r % SB_REC].t - (int32_t)rp.t0;
+        t = t < 0 ? 0 : t >= (int32_t)pat_ticks(set.pattern) ? (int32_t)pat_ticks(set.pattern) - 1 : t;
+        rc_bass_at((uint32_t)t, sb_rec[r % SB_REC].note == 0xFFu ? -1 : (int32_t)sb_rec[r % SB_REC].note, 1u);
+        sb_rec_r = (uint8_t)(r + 1u);
+    }
+#endif
     q = &pats.p[set.pattern % NPAT];
     if (rc.punch && rc.punch_p == set.pattern % NPAT) {   /* a punch: in at its start, out at its end */
         uint32_t t = (uint32_t)(now - (int32_t)rp.t0);

@@ -190,12 +190,22 @@ static void bass_sound(int32_t key)       /* the key held last sounds (legato in
     char t[8];
     if (key < 0) {
         bsu.note = bsu.key = -1;
+#if CH_BASS_SESSION
+        bass_command_note_snap(0u, 0u, 1u);  /* (on the keys' SNAP while playing, as the break's keys) */
+        rc_bass(-1, 0u);
+#else
         bass_command_note(0u, 0u);
+#endif
         return;
     }
     bsu.key = (int16_t)key;
     bsu.note = bass_key_note((uint32_t)key);
+#if CH_BASS_SESSION
+    bass_command_note_snap((uint8_t)bsu.note, 110u, 1u);
+    rc_bass(bsu.note, 0u);
+#else
     bass_command_note((uint8_t)bsu.note, 110u);
+#endif
     note_text(bsu.note, t);
     app_say("NOTE", t);
 }

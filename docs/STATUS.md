@@ -105,6 +105,23 @@ toolchain): image 553,836 of 581,564 B (+4,588 against main's 549,248: ~27.7 KB 
 | BS-32 | P1 | UNDER FULL / DUCK / OUT; only while playing; EDIT's keys win | HOST | `split_bass.txt` (`sb_gain` 0 in B's bar with OUT, 100 in A's; STOP: `sb_note` −1); the hand's priority by code (`bass_hand`) |
 | BS-33 | P1 | The split view with the bass; the reader | HOST | `split_bass.txt` (`sb_view` 1 playing, 0 stopped; shots); `sr_audit.sh` 0 errors, 1 warning (main's "debug"); frame time on the FM-1: OPEN |
 
+### The bass in the session (PRD.md R-12, PRD_BASS §11, PRD_TAKE_EDITOR TE-18)
+
+Behind `CH_BASS_SESSION` (app.h, follows `CH_SPLIT_BASS`), in PR #280, 20 Dec 2026. Device build (host toolchain):
+image 556,860 of 581,564 B (+3,024 against the split's bass, +7,612 against main's 549,248: ~24.7 KB left);
+`.data+.bss` 97,148 of 98,304 B (+32); pool 339,000 of 344,064 B (+64: the split's note ring). Device CPU and frame
+time not measured.
+
+| ID | P | Requirement | State | Evidence |
+| --- | --- | --- | --- | --- |
+| R-12 | P1 | The bass in the session (BS-40..BS-44 below) | HOST | `bass_session.txt`; 20 Dec 2026 |
+| TE-18 | P1 | SEQ's BASS track | HOST | `bass_session.txt` (BS-43) |
+| BS-40 | P1 | EDIT's notes, on and off, on the keys' SNAP grid while playing | HOST | `bass_session.txt` (`bass_pend` 1 off the beat, 0 after it, for an on and an off); by ear against the break's keys: OPEN (device) |
+| BS-41 | P1 | `RC_BASS_DN` / `UP`, lane BASS; EDIT's and the split's notes recorded | HOST | `bass_session.txt` (`bass_evs` 5 with a legato pair; `bass_exact` > 0 from the split; SAVE + reboot) |
+| BS-42 | P1 | Playback; the split quiet under a pattern's own notes | HOST | `bass_session.txt` (`rp_bass` 1 playing back, 0 at STOP; P3 after the reboot: `rp_bass` 3, `sb_mute` 1, `sb_in` 0) |
+| BS-43 | P1 | SEQ's BASS track: roll, overview row, put in, pick, K1 NOTE, NUDGE, LENGTH, DEL/COPY | HOST | `bass_session.txt` (`ed_focus` 5, a note put in: `bass_evs` 6, K1: `ed_bnote` 39; shots); `home.txt`, `edit_clear*.txt`, `seq.txt` unchanged |
+| BS-44 | P2 | HIGHWAY's bass line | HOST | `bass_session.txt` (`ed_road` 1, shot); frame time on the FM-1: OPEN |
+
 ## ROUTE (PRD.md 8.5)
 
 | ID | P | Requirement | State | Evidence |

@@ -101,6 +101,8 @@ MAP = {
     "screen-split-bass-out": "split_bass_out",    # split_bass.txt (UNDER OUT: the bass takes B's bar over)
     "screen-split-bass-view": "split_bass_view",  # split_bass.txt (the split view: B's slice and the bass)
     "screen-split-bass-perform": "split_bass_perform",   # split_bass.txt (PERFORM: the view on the whole area)
+    "screen-seq-bass": "bass_seq_note",           # bass_session.txt (SEQ's BASS track: a note picked)
+    "screen-highway-bass": "bass_highway",        # bass_session.txt (HIGHWAY: the bass line)
 }
 ANIMATIONS = {
     "app/docs/img/pad-chromatic-animation.gif": [f"p_chromatic_{i}" for i in range(9)],  # pads.txt

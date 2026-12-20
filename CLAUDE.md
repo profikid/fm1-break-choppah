@@ -44,6 +44,7 @@ tools and BAR's K3 all go through `ed_ask` (asked in red, the same control again
 `rc_ev` (`rc_bin`) for SEL + SAVE (`ed_undo`). Code that starts a pattern anew or loads other recordings ends that undo (`rc_bin_drop`, `rc_bin.on = 0`).
 Tests: `edit_clear.txt`, `edit_clear_tools.txt` (`rec_keep`, `expect_rec same|other`, `clear_fuzz N`, `rec_room N`). SEQ's old page (HITS, the KICK, SNARE and HAT lanes) is gone: the lanes'
 bytes stay in `pat_t.rsv`, never played; the SDK's `brk_drum_lanes` isn't called. Expects: `ed_lvl` .. `ed_on`, `ed_rec`, `rec_dub`, `rec_count`, `rec_punch`, `ed_vel`, `ed_lights`, `ed_place`, `loop_pat` .. `brk_off`. Test: `tests/edit.sh`.
+**BASS** (TE-18, 20 Dec 2026, `EF_BASS`, `CH_BASS_SESSION`, docs/PRD_BASS.md §11): the bass's notes, `RC_BASS_DN` / `RC_BASS_UP` (the note in `a`, `RC_BASS_EXACT` the split's at its tick / an up's legato), mono (`ed_k` 0), lane `RL_BASS`; EDIT's notes wait for the keys' SNAP in the render (`bass_pend`), the split's are recorded through `sb_rec` and stay quiet while a pattern plays its own (`sb_mute`). Test: `bass_session.txt`.
 **SHOTS / LOOPS** (TE-17, 16 Dec 2026, `EF_LAYER`): the pack's sounds as a track, `ed_snd` 0..3 its loops, 4..19 its shots (`ed.sound` goes in
 next; `ed_layer_on()`: the black keys are ARP's there, `arp_here`). A loop put in is an RC_LOOP on and off, both marked `RC_PLACED`: one block (`ed_up`
 pairs them, `ed_tail` hides the off), played by `rp_loop_off` / `rp_loops_go` (rec.c): the off waits a few passes so the
@@ -251,7 +252,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
 
 - **The recorder** (docs/PRD.md 8.4, 2 Dec 2026, `app/ui/rec.c`): patterns are recordings. The UI's calls that play
   go through `rc_key`, `rc_pad`, `rc_ly_hit`, `rc_ly_want`, `rc_half`, `rc_jog`,
-  `rc_role` (a new way to play something: give it its `rc_*` and an `RC_*` op, or it isn't recorded); the sound's
+  `rc_role`, `rc_bass` (a new way to play something: give it its `rc_*` and an `RC_*` op, or it isn't recorded); the sound's
   settings are diffed (`rc_diff`, `rc_musical` says which bytes: a new settings field that isn't the sound goes in its
   exclusion list). Events are 4 bytes (`rc_ev_t`: tick, op, byte; a setting 2-3 slots), 1,916 in the pool (`rc_ev`),
   kept in XDATA0 0x93000-0x96FFF as two A/B copies (`rc_save`, `rc_load`), the table in OBJ_PAT (PAT2). `rc_poll` (every

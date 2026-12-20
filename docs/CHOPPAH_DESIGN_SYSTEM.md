@@ -219,7 +219,9 @@ Purpose: put in and edit what the patterns play, at the appropriate level of det
 
 Levels: **SESSION → PATTERN → BAR → EVENT**. SEQ zooms in, SEL + SEQ out; SELECT opens a track, SEL + SELECT walks.
 
-Tracks, one open at a time, in this order: **FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION**.
+Tracks, one open at a time, in this order: **FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION, BASS** (BASS: `CH_BASS_SESSION`; the overview shows its row between SHOTS / LOOPS and AUTOMATION).
+
+BASS (TE-18): EDIT's bass notes as a piano roll in ice (SUBWAY's colour), a row a semitone, each note from its down to its up, the split's dotted; Cs and the note a key puts in next named on the left. White keys put in, pick and take out as on SLICES; K1 picks the note on an empty place. HIGHWAY paints the notes as a line across the road by pitch.
 
 SHOTS / LOOPS (TE-17): the pack's loops (L1–L4) and one-shots (S1–S16), a row for each one used and for the one a key puts in next; nothing used yet, all the pack has. The black keys are ARP's; a loop or shot pressed is the sound the white keys put in. A one-shot's block is as long as its key is held, with a thin line for how long it sounds. A loop is one block from its on to its off, its bars marked, a white frame when picked (it is too wide to fill white). Without sounds in the pack: `NO SHOTS OR LOOPS`, and the black keys stay the pads.
 
@@ -307,6 +309,8 @@ The following registry is the current as-built baseline, not a claim that every 
 | SEQ / EVENT SHOT | SOUND | NUDGE | LENGTH | DEL/COPY | SEL + K4 acts; a chromatic note: K1 NOTE |
 | SEQ / EVENT LOOP | SOUND | NUDGE | LENGTH (beats) | DEL/COPY | SEL + K4 acts; a copy goes in after the loop itself |
 | SEQ / SHOTS / LOOPS, empty place | SOUND | — | — | — | K1 picks what a white key puts there; nothing is added |
+| SEQ / EVENT BASS | NOTE | NUDGE | LENGTH | DEL/COPY | SEL + K4 acts; NOTE a semitone a detent (PRD_BASS §11.3) |
+| SEQ / BASS, empty place | NOTE | — | — | — | K1 picks the note a white key puts in; heard when stopped |
 | SEQ / EVENT MOVE | — | SHIFT | — | VALUE | K1 and K3 are unassigned until implemented |
 | EDIT / ENGINE | ENGINE | OCTAVE | SCALE | GLIDE | PRESETS = ENGINE on every section; GLIDE > 0 is legato |
 | EDIT / TONE | engine-specific | engine-specific | engine-specific | DRIVE | SUB SHAPE / OCT SUB / PUNCH; 808 DROP / DROP TIME / CLICK; REESE CUTOFF / DETUNE / RES; ACID CUTOFF / RES / ENV; FM RATIO / INDEX / OCT SUB; FOLD FOLD / FOLD MOD / OCT SUB |

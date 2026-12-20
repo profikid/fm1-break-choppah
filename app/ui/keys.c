@@ -585,7 +585,8 @@ static uint32_t bduo_hits;               /* the notes seen (a new one: its tears
 static int32_t bduo_slice = -2;          /* the break's slice seen (a new one: its jerk, its tears) */
 static int bduo_on(const brk_status_t *st, uint32_t now)
 {
-    if (!set.split || set.sbass_follow == SBF_OFF || !st->playing || ui.page == PG_BASS) {
+    if (!set.split || set.sbass_follow == SBF_OFF || !st->playing || ui.page == PG_BASS || ui.page == PG_SEQ) {
+                                          /* (EDIT is SUBWAY; SEQ's keys are its timeline: the editor stays) */
         bduo_until = 0u;
         return 0;
     }

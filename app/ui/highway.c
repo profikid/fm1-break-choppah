@@ -338,6 +338,10 @@ static void hw_rails(void)               /* every kind of move its own line; its
             uint16_t c;
             if (!op || op == RC_SHOT_UP || op == RC_CHROM_UP || ed_lane(e) < EF_LAYER || ed_state(p, e) || e->t >= pat_ticks(p))
                 continue;
+#if CH_BASS_SESSION
+            if (ed_lane(e) == EF_BASS)   /* (the bass is the road's line, hw_bass: not a rail) */
+                continue;
+#endif
             bar = (float)(P * RC_BARS_MAX) + (float)e->t * (1.0f / (float)ED_BAR_T);
             a = ed_auto_row(e);
             end = next[a];
@@ -506,6 +510,34 @@ static void hw_events(int gates)         /* far to near: the slices and (gates) 
                 hw_item(key, bar, end, key ? e->a & 15u : e->a, ed_vel(e));
         }
 }
+#if CH_BASS_SESSION
+/* the bass (PRD_BASS 11.4): its notes a line painted on the road, across it by pitch (low left, high right), as long
+ * as each plays, ice; the one sounding white; under the slices */
+static void hw_bass(void)
+{
+    uint32_t p, P, i, p0 = hv.lo < 8.0f ? 0u : (uint32_t)hv.lo / RC_BARS_MAX, p1 = (uint32_t)(hv.lo + hv.n) / RC_BARS_MAX;
+    for (P = hw_last(p1); P + 1u > p0; P--)
+        for (p = P % NPAT, i = pats.p[p].n; i-- > 0u;) {
+            const rc_ev_t *e = ed_at(p, i);
+            float bar, end, x;
+            int u;
+            if ((e->op & (uint8_t)~RC_FRESH) != RC_BASS_DN || e->t >= pat_ticks(p) || ed_state(p, e))
+                continue;
+            bar = (float)(P * RC_BARS_MAX) + (float)e->t * (1.0f / (float)ED_BAR_T);
+            if (bar > hv.lo + hv.n)
+                continue;
+            u = ed_up(p, i);
+            end = u >= 0 ? (float)(P * RC_BARS_MAX) + (float)ed_at(p, (uint32_t)u)->t * (1.0f / (float)ED_BAR_T) : bar + 0.25f;
+            if (end < hv.lo || bar < hv.a || bar >= hv.b)
+                continue;
+            x = ((float)(e->a & 127u) - 48.0f) * 0.31f;
+            x = x < -7.6f ? -7.6f : x > 7.6f ? 7.6f : x;
+            hw_quad(hw_u(bar), hw_u(end), x - 0.32f, x + 0.32f,
+                    hw.play && hv.vt >= bar && hv.vt < end ? C_WHITE : ED_ICE);
+            hw_quad(hw_u(bar), hw_u(bar) + 0.004f, x - 0.6f, x + 0.6f, ED_ICE);   /* (its start: a bar across) */
+        }
+}
+#endif
 static void hw_front(uint32_t now)       /* what is nearest: the playhead, a kick flying at you, the pieces */
 {
     float u = hw_u(hv.vt), s = hw_s(u), y = hw_y(u, s);
@@ -582,6 +614,9 @@ static void hw_band(const brk_status_t *st, uint32_t now, uint32_t top, uint32_t
     if (hw_game())
         gm_scene();
     else {
+#if CH_BASS_SESSION
+        hw_bass();
+#endif
         if (hv.k < 0.3f)
             hw_events(2);                /* (from above the gates lie under the slices) */
         hw_events(hv.k >= 0.3f);
