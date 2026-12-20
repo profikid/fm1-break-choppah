@@ -67,6 +67,11 @@ jobs:
       - name: Engine tests
         run: ./build.sh test
 
+      - name: Scaled text matches normal text
+        env:
+          PYTHON: /usr/bin/python3
+        run: sh tests/scaled_text.sh
+
       - name: Classic Breaks bonus bank and pack
         run: |
           set -euo pipefail
