@@ -279,3 +279,28 @@ Reporting window: 18 Dec 08:51–19 Dec 08:51 CET.
 - **Catalogue:** FM-1 Firmware Directory page retrieved 2026-12-20 reports its latest update 2026-12-19 and additions/updates across many unrelated firmware projects; it does not indicate a CHOPPAH release today: https://fm1-editor.com/firmware/ . Rackears lists CHOPPAH 1.6, updated 19 Dec, 32 GitHub stars and newer-chip compatibility: https://www.rackears.io/patches/choppah .
 - **Other FM-1 ecosystem discovery, excluded from CHOPPAH adoption:** Reddit Ear Olympics above; FM-1 Firmware Developers' Wiki describes SMK-37 hardware compatibility architecture: https://fm1-dev.github.io/wiki/SMK-37.html . This is relevant to broader compatibility, not evidence that the CHOPPAH-SMK37-PRO port passed physical validation.
 - **Coverage:** 7 source families queried: GitHub, firmware catalogues/indexes, Mutant references, Reddit/r/MVaveFM1, YouTube, publicly indexed Instagram, forums/general web. Search/index retrieval is bounded. Instagram private accounts, Stories, unindexed Reels and many comments are inaccessible; YouTube comments are not exhaustive. Zero results do not prove zero activity.
+
+
+## Daily watch — 20 December 2026 (08:46 run)
+
+Reporting window: 2026-12-19 08:46 to 2026-12-20 08:46 Europe/Amsterdam.
+
+### Cumulative baseline and new activity
+- Carry forward the verified tracker baseline from the 08:24 run: **≥11 independent public mention records; ≥9 distinct feature requests**. Historical completeness remains incomplete; older source-by-source records are only partially preserved.
+- **No additional new unique CHOPPAH mention can be confidently added in this 08:46–08:46 window.** The KRATER-KAT post below is already counted as M-012 in the earlier Dec 20 tracker update; its Reddit publication is dated 19 Dec but the precise posting time is not exposed, so do not double-count it or assert it definitely falls after 08:46.
+- **Repeat activity on M-012 (KRATER-KAT):** Reddit search surfaced a 20 Dec follow-up asking whether firmware is available yet; the creator replied that the first pack, “Krater Kat - DAY SHIFT” (soul and boom bap collection), would be available on The Firmware Hub the following day. Same Reddit post, not a new mention record. Link: https://www.reddit.com/r/MVaveFM1/comments/1yoex53/i_wanted_an_sp404_in_my_pocket_so_i_made_this_for/ .
+- The creator's original post says they fell in love with CHOPPAH and built KRATER-KAT for live hip-hop sampling. It remains a work-in-progress derivative lead; no public firmware repository or installable release was verified in this window. General invitation for feature ideas is not a specific feature request.
+
+### Wider derivative activity (not an independent CHOPPAH mention)
+- FLEXOR-R/LOAF BREAKER had maintainer commits on 19 Dec 21:24–21:56 UTC (22:24–22:56 CET), including custom break additions and an ALGORITHM key-label presentation change. This is ongoing activity in an existing CHOPPAH-derived project, not a new public mention or feature request. Latest commit: https://github.com/FLEXOR-R/loaf-breaker/commit/3c9fb7e456f966514713c518c66408c99074fc14 .
+- Original CHOPPAH repository changes are maintainer-owned and excluded from independent coverage. The 20 Dec tracker update records upstream SUBWAY bass-editor development; do not treat internal development as external demand or shipped firmware.
+
+### Other relevant search results excluded
+- r/MVaveFM1 SEQ-1 v0.4.0, Ear Olympics, FM-1 backlight hack, and other firmware showcases do not explicitly mention CHOPPAH or establish a CHOPPAH lineage relationship. Exclude from CHOPPAH mention/request totals.
+- Rackears lists CHOPPAH 1.6 updated 19 Dec; this is a catalogue listing, not independent creator/user coverage. Do not count as a new mention.
+- Firmware directory updates on 19 Dec include unrelated projects; no new CHOPPAH release was verified.
+
+### Coverage and limitations
+- Source families queried: Reddit (especially r/MVaveFM1), YouTube, publicly indexed Instagram, GitHub, firmware catalogues, forums, and broader public web.
+- Instagram remains limited to publicly accessible/indexed posts, Reels, hashtags and creator accounts; private accounts, Stories, unindexed content and many comments are unavailable. YouTube comments and public search indexing are incomplete.
+- Reddit result dates are sometimes exposed without exact posting times; records that cannot be placed confidently inside the precise 24-hour window are not counted as new additions.
