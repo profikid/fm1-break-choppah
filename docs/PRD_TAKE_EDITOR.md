@@ -98,6 +98,10 @@ the road". The page **left of HIGHWAY**: ALGORITHM left once more (or SEL + SEQ)
 - **The title explains it**, a card at a time: THE GOAL, GOOD, BAD, GATES, KNOBS, with the lives and the riders under them. On
   the ride what just happened is a line of words ("P2 STEERS BACKWARDS", "P1 HIT THE WALL: LOSES A LIFE"); the lives are
   hearts under the score. Over: who won, the points, the bars, the level.
+- **Points are seen as they are won** (Laurens, 20 Dec 2026: "its hard to understand when a player gets a point when taking
+  a slice"; feature flag `CH_CHOPPERS_POINTS`, app.h): the score lit in the rider's colour for each catch, a large +N in the
+  multiplier's place (what comes within 0.7 s added up), a strip down that rider's side of the screen, a ring going out
+  from its bike, more sparks, and the +N over the bike boxed and larger. The flag at 0: the small +N over the bike alone.
 - **You hear what is caught**: kick and snare 2 points, the rest 1. A slice nobody catches goes dark and plays 16 dB down.
 - **An FX pad is a wall with an opening** (the same all bar). Nobody through it: it doesn't sound. The first one
   through has it sound and hit the other rider: rolls throw it back to its lane, REV swaps its steering, HLF halves it, STP stops
