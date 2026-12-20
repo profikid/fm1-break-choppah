@@ -73,7 +73,7 @@ jobs:
               `Commit: \`${shortSha}\` (${sha})`,
               '',
               'These links point to this exact PR commit in the CHOPPAH Hub.',
-            ].join('\\n');
+            ].join(String.fromCharCode(10));
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner,
