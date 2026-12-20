@@ -166,6 +166,7 @@ jobs:
           (cd build/pr_site && zip -qr ../choppah-pr-emulator.zip emu -x 'emu/o2/*' 'emu/web/*' '*.o')
           ls -lh app/build/choppah.fwsc build/choppah-pr-emulator.zip
       - name: Publish firmware and emulator to CHOPPAH Hub
+        id: hub-upload
         continue-on-error: true        # preview hosting is best-effort; build and test remain required
         run: |
           set -euo pipefail
@@ -196,3 +197,23 @@ jobs:
           }
           upload_pr_artifact firmware application/octet-stream app/build/choppah.fwsc
           upload_pr_artifact emulator application/zip build/choppah-pr-emulator.zip
+
+      # A tiny, non-executable receipt lets a separate trusted workflow comment on the PR.
+      # The privileged commenter never checks out or runs code from the pull-request branch.
+      - name: Save PR build link metadata
+        if: steps.hub-upload.outcome == 'success'
+        env:
+          PR_NUMBER: ${{ env.PR_NUMBER }}
+          PR_HEAD_SHA: ${{ env.PR_HEAD_SHA }}
+        run: |
+          mkdir -p build/pr-links
+          printf '{"number":%s,"sha":"%s"}\\n' "$PR_NUMBER" "$PR_HEAD_SHA" > build/pr-links/pr.json
+
+      - name: Preserve PR build link metadata for the trusted commenter
+        if: steps.hub-upload.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: choppah-pr-links
+          path: build/pr-links/pr.json
+          if-no-files-found: error
+          retention-days: 1
