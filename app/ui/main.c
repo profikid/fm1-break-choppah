@@ -3720,8 +3720,9 @@ int app_expect(const char *what, int *got)
                                     "bass_note", "bass_level", "bass_duck", "bass_ducking", "bass_tone0", "bass_depth",
                                     "bass_rt_wet", "bass_meter", "sw_rings", "sw_lit",
                                     "sb_follow", "sb_plays", "sb_note_set", "sb_under", "sb_in", "sb_note", "sb_hits",
-                                    "sb_gain", "sb_from", "sb_view", "sp_part"};
-    int v[237];
+                                    "sb_gain", "sb_from", "sb_view", "sp_part",
+                                    "bass_evs", "bass_exact", "bass_pend", "sb_mute", "rp_bass", "ed_bnote"};
+    int v[243];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -4014,6 +4015,27 @@ int app_expect(const char *what, int *got)
         v[i] = 0;
 #endif
     v[236] = sp_part;
+#if CH_BASS_SESSION
+    {                                    /* the bass in the session (PRD_BASS 11): the pattern's notes, the split's among
+                                          * them, what waits for the SNAP, the split held quiet, the playback's note */
+        uint32_t k, nb = 0u, ne = 0u, p2;     /* (the whole session's) */
+        for (p2 = 0; p2 < NPAT; p2++)
+            for (k = 0; k < pats.p[p2].n; k += rc_len(&rc_ev[pats.p[p2].first + k]))
+                if ((rc_ev[pats.p[p2].first + k].op & (uint8_t)~RC_FRESH) == RC_BASS_DN) {
+                    nb++;
+                    ne += (rc_ev[pats.p[p2].first + k].a & RC_BASS_EXACT) != 0u;
+                }
+        v[237] = (int)nb;
+        v[238] = (int)ne;
+        v[239] = bass_pend_n;
+        v[240] = sb_mute;
+        v[241] = rp.bass;
+        v[242] = ed.bnote;
+    }
+#else
+    for (i = 237; i < 243u; i++)
+        v[i] = 0;
+#endif
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

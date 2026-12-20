@@ -1,6 +1,6 @@
 # EDIT — the bass, SUBWAY
 
-**Spec v2** · 19 Dec 2026 (v2.1, the bass in the SPLIT: §10, 20 Dec 2026) · Status: in build (see `docs/STATUS.md`, BS-*) · Design: the "Bass EDIT redesign — three
+**Spec v2** · 19 Dec 2026 (v2.1, the bass in the SPLIT: §10; v2.2, the bass in the session: §11, 20 Dec 2026) · Status: in build (see `docs/STATUS.md`, BS-*) · Design: the "Bass EDIT redesign — three
 directions" canvas, direction A **SUBWAY** (Laurens's pick, 18 Dec 2026, over RIDGE and CONE)
 **SDK:** `profikid/choppah-sdk`, `choppah::synth` (`choppah/synth/bass.h`), with the additive `bass_mod_t` (BS-20)
 **Feature flag:** `CH_BASS_SUBWAY` (`app/app.h`, on by default). Off, the firmware builds v1's compact bass page: no
@@ -131,8 +131,8 @@ settings object). Packs don't (yet).
 
 ## 7. Out of scope (v2)
 
-- Recording bass notes into patterns / the session, a bass lane on SEQ, MIDI notes to the bass (MIDI 48–63 stay
-  the slices). The bass stays played by hand, as the PRD's sample-first rule says.
+- MIDI notes to the bass (MIDI 48–63 stay the slices). (Recording bass notes into the patterns and a BASS track on
+  SEQ came in v2.2: §11.)
 - Polyphony, presets of its own, a pack's bass sound.
 
 ## 8. Requirements
@@ -181,7 +181,7 @@ SEL + a knob is B's own there too, as on MAIN.
 
 The bass's sound is EDIT's (its engine and that engine's TONE, ENV, MOD, MIX); the split only says when it plays and
 on what root. Defaults: OFF, KICKS, C, DUCK. Saved (settings appended `sbass_follow` .. `sbass_under`; an older
-save: OFF); not recorded (the bass is played, as §7), RESET ALL puts them back.
+save: OFF); the settings aren't recorded (the notes they make are: §11.2), RESET ALL puts them back.
 
 ### 10.3 What it plays, in every mode
 
@@ -233,3 +233,68 @@ playhead and the slice sounding; the knobs' hint.
 Validation: `tests/scenarios/split_bass.txt` (the parts' order, defaults, the mask, notes only while playing, the
 view on, OUT silencing the followed bar and back, HOLD, NOTE, STOP letting go, BEAT's mask in both bars, saved
 across a reboot; screenshots). Device: the bass's timing on the kicks by ear; the view's frame time playing.
+
+## 11. The bass in the session (v2.2, 20 Dec 2026)
+
+Laurens, 20 Dec 2026: "the bass should also snap to the beat like the break and should also be integrated in the
+session view for recording and viewing playing editing". His picks: ons and offs snap; a BASS track; EDIT's and the
+split's notes both recorded; in the same PR (#280). **Feature flag:** `CH_BASS_SESSION` (`app/app.h`, follows
+`CH_SPLIT_BASS`). Requirements: PRD.md R-12, PRD_TAKE_EDITOR TE-18.
+
+### 11.1 SNAP
+
+EDIT's notes, on and off, wait for the keys' SNAP grid while playing, exactly as the break's white keys do (GLOBAL >
+PLAY K3 SNAP: OFF, 1/8 .. 4 slices; in 16ths of the break playing: a slice of a two-bar, 32-slice break is a 16th).
+The grid's points are counted from PLAY's first 16th, so a beat or a bar lands on the beat or the bar. A grid finer
+than a 16th, SNAP OFF, or stopped: at once. The render holds what waits (four at most) and plays it at the 16th's
+sample: an on, then an off at the next point (a quick tap is one grid long); two ons, the last. The split's notes
+(§10) follow the break's slices and don't snap.
+
+### 11.2 Recording and playback
+
+Two recorder ops, `RC_BASS_DN` and `RC_BASS_UP`, the note in the byte (`RC_BASS_EXACT`, 0x80: on a down, a note at its
+own tick, the split's; on an up, legato: the next note follows, no off). The bass is mono, so a note is its down and
+the up before the next. REC's lanes get **BASS** (`RL_BASS`; LANES ALL, FOCUS with the BASS track open, or BASS alone).
+
+- **EDIT's keys** go in at the press, as a key does (the playback snaps them again, so they land where they sounded).
+- **The split's notes** go in at their tick, worked out in the render at the note's sample (`sb_rec`, read by
+  `rc_poll`), exact. Only a take or an overdub keeps them.
+- **Playing back**: the notes go to the bass as they were played. While the pattern playing back has bass notes of its
+  own, the split's bass stays quiet (`sb_mute`), so nothing plays twice; an overdub over a pattern that had none keeps
+  the split's live and records it. STOP, a launch, the pattern's end let go of a note held.
+- QUANT moves a bass note as it moves a hit.
+
+### 11.3 SEQ's BASS track
+
+The accordion's last track, **BASS**: a piano roll of the pattern's notes, a row a semitone (an octave at the least,
+round them), each note a block in ice from its down to its up, its name in it where there is room, the split's marked
+with a dot; the rows' Cs and the note a key puts in next named on the left. The header counts NOTES, lowest–highest.
+The overview's BASS row, between SHOTS / LOOPS and AUTOMATION, draws each note as long as it plays.
+
+| Context | K1 | K2 | K3 | K4 |
+| --- | --- | --- | --- | --- |
+| SEQ / EVENT BASS | NOTE (a semitone a detent) | NUDGE | LENGTH | DEL/COPY (SEL + K4) |
+| SEQ / BASS, empty place | NOTE (what a key puts in) | — | — | — |
+
+In SEL EDIT a white key puts the note picked on an empty place (a 16th long, at most), picks a filled one, and takes
+the picked one out; stopped, a note put in or picked is heard. Clearing, copying and undo work as on the other tracks.
+
+### 11.4 HIGHWAY
+
+The bass is a line painted on the road under the slices: each note a strip across the road by its pitch (low left,
+high right), as long as it plays, ice; the one sounding white; a bar across where each begins. Not a rail.
+
+### 11.5 Requirements
+
+| ID | Requirement | P |
+| --- | --- | --- |
+| BS-40 | EDIT's notes, on and off, on the keys' SNAP grid while playing; at once stopped or without a grid | P1 |
+| BS-41 | `RC_BASS_DN` / `RC_BASS_UP`, the BASS lane; EDIT's notes and the split's (exact) recorded; legato kept | P1 |
+| BS-42 | Playback of the notes (snapped as played, exact as recorded); the split's bass quiet under a pattern's own | P1 |
+| BS-43 | SEQ's BASS track: the piano roll, the overview row, put in / pick / take out, K1 NOTE, NUDGE, LENGTH, DEL/COPY | P1 |
+| BS-44 | HIGHWAY's bass line | P2 |
+
+Validation: `tests/scenarios/bass_session.txt` (SNAP: a note on and its off waiting for the beat; a take of five notes
+with a legato pair; the playback sounding them; SEQ's BASS track at PATTERN, a note put in on EVENT and moved with
+K1; HIGHWAY; the split's notes recorded exact into P3; saved across a reboot; P3 played back with the split quiet).
+Device: the snap's timing by ear against the break's keys; the frame time of SEQ's BASS track and HIGHWAY.

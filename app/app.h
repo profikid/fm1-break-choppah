@@ -33,6 +33,11 @@ void app_splash(void);
 #define CH_SPLIT_BASS CH_BASS_SUBWAY     /* the feature flag for the bass in HOME's SPLIT (docs/PRD_BASS.md 10, PRD S-042):
                                           * its BASS part, the bass on the break it follows; needs CH_BASS_SUBWAY */
 #endif
+#ifndef CH_BASS_SESSION
+#define CH_BASS_SESSION CH_SPLIT_BASS    /* the feature flag for the bass in the session (docs/PRD_BASS.md 11): its notes
+                                          * on the keys' SNAP grid, recorded into the patterns (EDIT's and the split's),
+                                          * played back, SEQ's BASS track and HIGHWAY's band; needs CH_SPLIT_BASS */
+#endif
 #define APP_BLOCK 128u                   /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */
 #define APP_CANVAS_PX (240u * 60u)       /* draw in strips of 60 rows at most: the pool goes to the breaks (and the
