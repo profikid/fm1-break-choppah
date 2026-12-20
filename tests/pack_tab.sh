@@ -114,7 +114,7 @@ expect page 0
 turn SELECT 1
 wait 100
 expect page 10
-turn SELECT 2
+turn SELECT 3
 wait 100
 expect page 1
 turn SELECT 1
