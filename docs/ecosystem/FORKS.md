@@ -54,3 +54,12 @@ For each repository, update these fields during a weekly review:
 Suggested statuses: active derivative, maintained fork, dormant fork, archived, possible lineage, affiliated project, unverified.
 
 A GitHub fork count is a repository metric, not a user count. Do not treat stars, forks, catalogue listings or social likes as installed devices.
+
+
+## Daily lineage update — 2026-12-20
+
+| Project | Link | Relationship | Country | First seen | Latest seen | Status |
+|---|---|---|---|---|---|---|
+| KRATER-KAT | https://www.reddit.com/r/MVaveFM1/comments/1yoex53/i_wanted_an_sp404_in_my_pocket_so_i_made_this_for/ | Independent CHOPPAH-inspired FM-1 creator firmware; lineage declared by creator in Reddit post | Unknown | 2026-12-19 | 2026-12-19 | Work in progress; no public repo or release verified; do not count as shipped installable derivative |
+
+Creator u/Still_North_9969 says they built KRATER-KAT after falling in love with CHOPPAH, targeting live hip-hop sampling with independently controlled drums/melodies, quantized slices and scratches. This qualifies as a new independent CHOPPAH mention and an emerging derivative project, but not verified distribution/adoption. Keep separate from the three established independent derivative products until source/release evidence appears.
