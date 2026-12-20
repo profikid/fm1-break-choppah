@@ -1206,9 +1206,61 @@ static const char *split_opt_name(uint32_t m, uint32_t o)
     return m == SPM_BEAT ? BEAT[o % 3u] : m == SPM_ROLES ? ROLE[o % 4u] : m == SPM_PHRASE ? PHR[o % 4u]
          : m == SPM_ROULETTE ? EVERY[o % 3u] : "";
 }
+static uint8_t sp_part;                  /* SPLIT's part on HOME's accordion: 0 MAIN, 1 B (B's own: as SEL + the knobs),
+                                          * 2 BASS (CH_SPLIT_BASS) */
+#if CH_SPLIT_BASS
+#define SP_PARTS 3u
+#else
+#define SP_PARTS 2u
+#endif
+static int sp_b(void) { return (ui.btn & 1u << B_SEL) || sp_part == 1u; }
+#if CH_SPLIT_BASS
+/* SPLIT's BASS (docs/PRD_BASS.md 10): K1 FOLLOW, K2 PLAYS, K3 NOTE, K4 UNDER; the bass's sound is EDIT's */
+static int sp_bass(void) { return sp_part == 2u && !(ui.btn & 1u << B_SEL); }
+static const char *const SB_KNOB[4] = {"FOLLOW", "PLAYS", "NOTE", "UNDER"};
+static const char *const SB_FOLLOW[SBF_N] = {"OFF", "BREAK B", "BREAK A"};
+static const char *const SB_PLAYS[SBP_N] = {"KICKS", "HITS", "HOLD", "LINE"};
+static const char *const SB_UNDER[SBU_N] = {"FULL", "DUCK", "OUT"};
+static uint32_t sb_root(void) { return 24u + 12u * (set.bass_oct > 3u ? 3u : set.bass_oct) + set.sbass_note % 12u; }
+static void sbass_value(int i, char *t)
+{
+    t[0] = 0;
+    if (i == 0)
+        text_cat(t, SB_FOLLOW[set.sbass_follow % SBF_N]);
+    else if (i == 1)
+        text_cat(t, SB_PLAYS[set.sbass_plays % SBP_N]);
+    else if (i == 2)
+        note_text((int32_t)sb_root(), t);
+    else
+        text_cat(t, SB_UNDER[set.sbass_under % SBU_N]);
+}
+static void sbass_turn(int i, int32_t d)
+{
+    char t[16];
+    int32_t s = d > 0 ? 1 : -1;
+    if (i == 0)
+        set.sbass_follow = (uint8_t)clamp((int32_t)(set.sbass_follow % SBF_N) + s, 0, SBF_N - 1);
+    else if (i == 1)
+        set.sbass_plays = (uint8_t)clamp((int32_t)(set.sbass_plays % SBP_N) + s, 0, SBP_N - 1);
+    else if (i == 2)
+        set.sbass_note = (uint8_t)(((int32_t)(set.sbass_note % 12u) + d % 12 + 12) % 12);
+    else
+        set.sbass_under = (uint8_t)clamp((int32_t)(set.sbass_under % SBU_N) + s, 0, SBU_N - 1);
+    sbass_value(i, t);
+    app_say(SB_KNOB[i], t);
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    changed();
+}
+#endif
 static void split_value(int i, char *t)
 {
     t[0] = 0;
+#if CH_SPLIT_BASS
+    if (sp_part == 2u) {
+        sbass_value(i, t);
+        return;
+    }
+#endif
     if (i == 0)
         text_cat(t, set.split ? SPM_NAME[split_mode_now()] : "OFF");
     else if (i == 1)
@@ -1238,8 +1290,6 @@ static void split_sel_value(int i, char *t)
     }
 }
 
-static uint8_t sp_part;                  /* SPLIT's part on HOME's accordion: 0 MAIN, 1 B (B's own: as SEL + the knobs) */
-static int sp_b(void) { return (ui.btn & 1u << B_SEL) || sp_part; }
 static void split_turn(int i, int32_t d)
 {
     char t[24];
@@ -1250,6 +1300,12 @@ static void split_turn(int i, int32_t d)
                    (uint32_t)(uint8_t)set.split_pitch << 16 | (uint32_t)(uint8_t)set.split_gain << 24;
     int32_t s = d > 0 ? 1 : -1;
     int sel = sp_b();
+#if CH_SPLIT_BASS
+    if (sp_bass()) {
+        sbass_turn(i, d);
+        return;
+    }
+#endif
     if (sel) {                           /* B (or SEL + a knob): B's own settings, the mode's option */
         if (i == 0) {
             uint32_t n = SPM_OPTS[split_mode_now()];
@@ -1350,9 +1406,109 @@ static void split_pair_cards(int32_t y, int on)
     cv_text(137, y + 1, &FONT_XS, "BREAK B", C_HI);
     cv_text(137, y + 10, &FONT_T, break_name(split_b_of(set.brk)), C_HI);
 }
+#if CH_SPLIT_BASS
+/* SPLIT's BASS open: what it follows and how it plays, then the two bars as their slices (A's audio amber, B's orange,
+ * the followed ones lit, dimmed for DUCK, hollow for OUT), the bass's notes under them in ice (where KICKS, HITS,
+ * HOLD or LINE put them), the playhead and the slice sounding */
+static void sbass_body(int32_t y)
+{
+    static const uint8_t LINE_H[4] = {0u, 0u, 12u, 7u};
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
+    brk_status_t st;
+    char t[40], v[12];
+    uint32_t k, n = b ? b->nslices : 0u, from, len, step = 0u, follow = set.sbass_follow % SBF_N, ready;
+    int32_t x0 = 8, ww = 224, prev_in = 0;
+    uint16_t ice = RGB(150, 220, 255);
+    brk_status_ctx(ch_engine, &st);
+    ready = set.split && b && b->split && n;
+    from = ready ? sb_from(b) : 0u;
+    len = ready ? b->len : 1u;
+    t[0] = 0;                            /* the first row: BASS, what it does, its state */
+    cv_text(8, y, &FONT_T, "BASS", C_GRAY);
+    if (follow == SBF_OFF)
+        text_cat(t, "OFF");
+    else {
+        text_cat(t, SB_PLAYS[set.sbass_plays % SBP_N]);
+        text_cat(t, " UNDER ");
+        text_cat(t, follow == SBF_B ? "B" : "A");
+    }
+    cv_text(48, y, &FONT_T, t, follow == SBF_OFF ? C_DIM : C_WHITE);
+    {
+        const char *state = !set.split ? "SPLIT OFF" : follow == SBF_OFF ? "K1 TO FOLLOW" : !st.playing ? "PLAY TO HEAR"
+                          : sb_note >= 0 && sb_in ? "PLAYING" : "WAITING";
+        cv_text(236 - text_w(&FONT_XS, state), y + 1, &FONT_XS, state,
+                sb_note >= 0 && sb_in && st.playing ? ice : !set.split ? C_AMB : C_DIM);
+    }
+    y += 15;
+    t[0] = 0;                            /* the sound: EDIT's engine, the root, UNDER */
+    text_cat(t, BASS_ENGINE_NAME[set.bass_engine % BASS_ENGINE_COUNT]);
+    text_cat(t, "  ");
+    note_text((int32_t)sb_root(), v);
+    text_cat(t, v);
+    text_cat(t, "  BREAK ");
+    text_cat(t, SB_UNDER[set.sbass_under % SBU_N]);
+    cv_text(8, y, &FONT_XS, t, C_GRAY);
+    y += 15;
+    for (k = 0; k < n && ready; k++) {   /* the slices, the bass under them */
+        int32_t xa = x0 + (int32_t)((float)b->slice[k] / (float)len * (float)ww),
+                xb = x0 + (int32_t)((float)(k + 1u < n ? b->slice[k + 1u] : b->len) / (float)len * (float)ww) - 1;
+        uint32_t isb = from >> k & 1u;
+        int in = follow != SBF_OFF && (follow == SBF_B ? isb : !isb);
+        uint16_t col = isb ? C_AMB : C_HI;
+        int hit;
+        if (xb <= xa)
+            xb = xa + 1;
+        if (!in)                         /* (not followed: its own colour, dimmed) */
+            cv_rect(xa, y, xb - xa, 14, rgb_mix(col, C_BLACK, 175u));
+        else if (set.sbass_under == SBU_OUT) {   /* OUT: hollow */
+            cv_rect(xa, y, xb - xa, 14, C_BLOCK);
+            cv_rect(xa, y, xb - xa, 2, col);
+            cv_rect(xa, y + 12, xb - xa, 2, col);
+        } else {                         /* FULL: lit; DUCK: lit, its middle dark */
+            cv_rect(xa, y, xb - xa, 14, col);
+            if (set.sbass_under == SBU_DUCK)
+                cv_rect(xa, y + 4, xb - xa, 6, rgb_mix(col, C_BLACK, 140u));
+        }
+        if ((int32_t)k == st.slice && st.playing)
+            cv_rect(xa, y + 15, xb - xa, 2, C_WHITE);
+        hit = in && (set.sbass_plays == SBP_KICKS ? (roles_now[k] >> ROLE_KICK & 1u) != 0u
+                     : set.sbass_plays == SBP_HOLD ? !prev_in : 1);
+        if (in) {                        /* the bass lane: its notes (HOLD: one long one through) */
+            int32_t h = set.sbass_plays == SBP_LINE ? (int32_t)LINE_H[step & 3u] : 0, ny = y + 34 - h / 2 - 3;
+            if (hit && !prev_in)
+                step = 0u;
+            if (hit && set.sbass_plays == SBP_LINE)
+                h = (int32_t)LINE_H[step++ & 3u], ny = y + 34 - h / 2 - 3;
+            if (set.sbass_plays == SBP_HOLD || set.sbass_plays == SBP_KICKS)
+                cv_rect(xa, y + 31, xb - xa + 1, 3, rgb_mix(ice, C_BLACK, 150u));   /* (held on) */
+            if (hit && set.sbass_plays != SBP_HOLD)
+                cv_rect(xa, ny, xb - xa > 2 ? xb - xa - 1 : 2, 6, ice);
+            else if (hit)
+                cv_rect(xa, y + 29, 3, 7, ice);
+        }
+        prev_in = in;
+    }
+    if (!ready) {
+        cv_rect(8, y, 224, 14, C_BLOCK);
+        cv_text(16, y + 1, &FONT_T, set.split ? "WAITING FOR THE SPLIT" : "SPLIT OFF: TURN K1 ON MAIN", C_GRAY);
+    } else if (st.playing && st.pos >= 0.0f) {   /* the playhead over both */
+        int32_t px = x0 + (int32_t)(st.pos / (float)len * (float)ww);
+        cv_rect(px, y - 2, 1, 42, C_WHITE);
+    }
+    cv_rect(8, y + 41, 224, 14, C_BLOCK);
+    cv_rect(8, y + 41, 3, 14, ice);
+    cv_text(16, y + 42, &FONT_XS, "K1 FOLLOW / K2 PLAYS / K3 NOTE / K4 UNDER", C_WHITE);
+}
+#endif
 static void split_body(int32_t y)
 {
     char t[40], v[16];
+#if CH_SPLIT_BASS
+    if (sp_part == 2u) {
+        sbass_body(y);
+        return;
+    }
+#endif
     const brk_break_t *b = brk_get_break_ctx(ch_engine);
     brk_status_t st;
     uint32_t k, m = split_mode_now();

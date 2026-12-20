@@ -329,7 +329,9 @@ static uint32_t duo_m[2];
 #define GT_STEP 42u
 #define DUO_BARS 50u                     /* a half's waveform: 50 bars, 2 px and a gap */
 typedef struct { int16_t x, y, dx1, dx2; uint8_t w, h, c, ph; uint32_t t0; } gt_tear_t;   /* c: 0 A's, 1 B's, 2 white,
-                                                                                         * 3 the ground; ph: shown at */
+                                                                                         * 3 the ground, 4 the bass's
+                                                                                         * ice; ph: shown at */
+#define BD_ICE RGB(150, 220, 255)        /* the bass's colour (SUBWAY's SW_ICE) */
 static gt_tear_t gt_t[GT_N] PLAT_POOL;
 static uint32_t gt_next, gt_rnd = 0x2545F491u;
 static struct { int32_t key; uint32_t tag; float ph; } ln_v[2] = {{-1, 0u, 0.0f}, {-1, 0u, 0.0f}};   /* the main voice,
@@ -418,7 +420,7 @@ static void gt_paint(void)               /* the tears, onto the panel over every
             w = 240 - x;
         if (w > 0 && g->y >= 0 && g->y + g->h <= 240)
             lcd_fill((uint32_t)x, (uint32_t)g->y, (uint32_t)w, g->h,
-                     g->c == 3u ? C_BLACK : g->c == 2u ? C_WHITE : g->c ? C_AMB : C_HI);
+                     g->c == 4u ? BD_ICE : g->c == 3u ? C_BLACK : g->c == 2u ? C_WHITE : g->c ? C_AMB : C_HI);
     }
 }
 static void gt_spawn(int s, uint32_t now)   /* a loop come round: its tears, anywhere on the screen */
@@ -464,12 +466,12 @@ static void duo_col(int s, int32_t x, int32_t y0, int32_t y1, uint16_t c)   /* a
         cv_rect(x, y0, 1, y1 - y0, c);
 }
 static const int8_t GT_JERK[3] = {-6, 4, -2};   /* a waveform's jerk when its loop comes round, 25 ms each */
-static void duo_half(int s, const brk_break_t *b, float lo, float w, float pos, uint32_t now)
+static void duo_half(int s, uint16_t col, const brk_break_t *b, float lo, float w, float pos, uint32_t now)
 {
     const uint8_t *pk = s ? key_lo : key_px;
     uint32_t m = duo_m[s], el = now - ln_t0[s], i;
     int32_t x0 = s ? 85 : 5, cy = s ? kv_h - kv_h * 3 / 8 : kv_h * 3 / 8, half = kv_h * 2 / 7, lit = -1, dx = 0;
-    uint16_t col = s ? C_AMB : C_HI, dim = rgb_mix(col, C_BLACK, 170u);
+    uint16_t dim = rgb_mix(col, C_BLACK, 170u);
     if (ln_t0[s] && el < 75u)           /* come round: the waveform alone, thrown sideways in steps */
         dx = GT_JERK[el / 25u] * (s ? -1 : 1);
     if (pos >= 0.0f && w > 0.0f) {      /* how far this time round: lit to there */
@@ -559,8 +561,8 @@ static void draw_duo_band(int focus, int a_key, const brk_status_t *st, uint32_t
             ln_v[v].key = kk, ln_v[v].tag = tag, ln_v[v].ph = ph;
         }
     }
-    duo_half(0, b, lo[0], w[0], pos[0], now);
-    duo_half(1, b, lo[1], w[1], pos[1], now);
+    duo_half(0, C_HI, b, lo[0], w[0], pos[0], now);
+    duo_half(1, C_AMB, b, lo[1], w[1], pos[1], now);
     for (y = 0; y < kv_h; y++) {         /* the seam: amber on A's side, white, orange on B's */
         int32_t x = DUO_XT - (DUO_XT - DUO_XB) * y / kv_h;
         cv_rect(x - 2, y, 1, 1, C_HI);
@@ -573,13 +575,153 @@ static void draw_duo_band(int focus, int a_key, const brk_status_t *st, uint32_t
     cv_blit(0, (uint32_t)(kv_y + top));
 }
 
+#if CH_SPLIT_BASS
+/* the split's bass in the split view (docs/PRD_BASS.md 10.5): while it sounds under the break it follows, the same tear,
+ * the break's slice top left in its own colour (A amber, B orange), the bass bottom right in ice, its own output (the
+ * render's scope, newest on the right); a new note jerks the bass's side and throws ice tears, a new slice the break's
+ * its own. Held a beat after the bass stops, so BEAT's eighths don't flicker it (bduo_on, main.c) */
+static uint32_t bduo_until;              /* the view stays to here (ms): a beat after the bass's last note */
+static uint32_t bduo_hits;               /* the notes seen (a new one: its tears) */
+static int32_t bduo_slice = -2;          /* the break's slice seen (a new one: its jerk, its tears) */
+static int bduo_on(const brk_status_t *st, uint32_t now)
+{
+    if (!set.split || set.sbass_follow == SBF_OFF || !st->playing || ui.page == PG_BASS) {
+        bduo_until = 0u;
+        return 0;
+    }
+    if (sb_in && sb_note >= 0)
+        bduo_until = now + 600000u / (set.tempo_x10 ? set.tempo_x10 : 1200u);   /* (a beat) */
+    return bduo_until && (int32_t)(bduo_until - now) > 0;
+}
+static void bduo_bass(uint32_t now)      /* the bass's side: its last 100 samples of scope as 50 bars */
+{
+    uint32_t el = now - ln_t0[1], i, m = 8u, w = bass_scope_w;
+    int32_t x0 = 85, cy = kv_h - kv_h * 3 / 8, half = kv_h * 2 / 7, dx = 0;
+    uint8_t pk[DUO_BARS];
+    uint16_t col = sb_note >= 0 ? BD_ICE : rgb_mix(BD_ICE, C_BLACK, 170u);
+    if (ln_t0[1] && el < 75u)
+        dx = -GT_JERK[el / 25u];
+    for (i = 0; i < DUO_BARS; i++) {     /* (two scope samples a bar; the scope keeps one in eight) */
+        int32_t a = bass_scope[(w + BASS_SCOPE - 100u + 2u * i) % BASS_SCOPE],
+                b2 = bass_scope[(w + BASS_SCOPE - 99u + 2u * i) % BASS_SCOPE];
+        a = a < 0 ? -a : a;
+        b2 = b2 < 0 ? -b2 : b2;
+        pk[i] = (uint8_t)(a > b2 ? a : b2);
+        if (pk[i] > m)
+            m = pk[i];
+    }
+    for (i = 0; i < DUO_BARS; i++) {
+        int32_t x = x0 + dx + (int32_t)i * 3, a = (int32_t)((uint32_t)pk[i] * (uint32_t)half / m);
+        if (a < 1)
+            a = 1;
+        duo_col(1, x, cy - a, cy + a, col);
+        duo_col(1, x + 1, cy - a, cy + a, col);
+    }
+    for (i = 0; i < 2u; i++)             /* (now: the right end) */
+        duo_col(1, x0 + dx + (int32_t)DUO_BARS * 3 - 3 + (int32_t)i, 0, kv_h, C_WHITE);
+}
+static void bduo_labels(int b_side, int32_t slice)
+{
+    char t[16], n[8];
+    const char *nm = break_name(b_side ? split_b_of(set.brk) : set.brk);
+    uint16_t col = b_side ? C_AMB : C_HI;
+    int32_t w0, lx, x, ly = kv_h - 16;
+    t[0] = 0;                            /* top left: the break's slice */
+    text_cat(t, "SLICE ");
+    int_text(slice + 1, t + 6);
+    w0 = 16 + text_w(&FONT_B, t) + 5 + text_w(&FONT_T, nm);
+    cv_rect(2, 0, w0 + 4, 16, C_BLACK);
+    cv_rect(4, 2, 12, 12, col);
+    cv_text(7, 2, &FONT_T, b_side ? "B" : "A", C_BLACK);
+    x = cv_text(20, 0, &FONT_B, t, col);
+    cv_text(x + 5, 3, &FONT_T, nm, C_GRAY);
+    n[0] = 0;                            /* bottom right: the bass, its note (while it sounds) and engine */
+    if (sb_note >= 0)
+        note_text(sb_note, n);
+    nm = BASS_ENGINE_NAME[set.bass_engine % BASS_ENGINE_COUNT];
+    w0 = 16 + text_w(&FONT_B, "BASS ") + text_w(&FONT_B, n) + 5 + text_w(&FONT_T, nm);
+    lx = 236 - w0;
+    cv_rect(lx - 2, ly, w0 + 4, 16, C_BLACK);
+    cv_rect(lx, ly + 2, 12, 12, BD_ICE);
+    {                                    /* (a wave on it, as A's and B's letters) */
+        static const int8_t WV[8] = {1, 0, 0, 1, 2, 3, 3, 2};
+        int32_t i;
+        for (i = 0; i < 8; i++)
+            cv_rect(lx + 2 + i, ly + 6 + WV[i], 1, 2, C_BLACK);
+    }
+    x = cv_text(lx + 16, ly, &FONT_B, "BASS ", BD_ICE);
+    x = cv_text(x, ly, &FONT_B, n, C_WHITE);
+    cv_text(x + 5, ly + 3, &FONT_T, nm, C_GRAY);
+}
+static void draw_bduo_band(const brk_status_t *st, uint32_t now, int32_t top)
+{
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
+    int32_t y, sl = st->slice, b_side;
+    float lo = 0.0f, w = 0.0f;
+    uint32_t sig;
+    uint16_t col;
+    b_side = b && b->split && sl >= 0 && sl < (int32_t)BRK_MAX_SLICES ? (int32_t)(sb_from(b) >> sl & 1u)
+           : set.sbass_follow == SBF_B;  /* (the slice's own break: the beat held after the bass is the other's) */
+    col = b_side ? C_AMB : C_HI;
+    cv_begin(240, kv_h == 96 ? FX_BAND : 50u, C_BLACK);
+    cv_oy = -top;
+    if (b && b->len && sl >= 0 && sl < (int32_t)b->nslices) {
+        lo = (float)b->slice[sl];
+        w = (float)((uint32_t)sl + 1u < b->nslices ? b->slice[sl + 1] : b->len) - lo;
+        if (w < 32.0f)
+            key_window(b, sl, &lo, &w);
+        sig = (uint32_t)lo ^ (uint32_t)w << 9 ^ b->len << 3 ^ 0x5Bu << 24;
+        if (kv_duo || sig != key_px_sig) {
+            key_px_sig = sig;
+            kv_duo = 0u;                 /* (only A's window cached: the A + B view builds its two again) */
+            duo_m[0] = duo_peaks(b, lo, w, key_px);
+        }
+    }
+    if (!top) {                          /* (once a frame): a new slice, a new note: their jerks and tears */
+        if (sl != bduo_slice) {
+            if (bduo_slice != -2) {
+                ln_t0[0] = now | 1u;
+                gt_spawn(b_side, now);
+            }
+            bduo_slice = sl;
+        }
+        if (sb_hits != bduo_hits) {
+            bduo_hits = sb_hits;
+            ln_t0[1] = now | 1u;
+            gt_spawn(4, now);
+        }
+    }
+    if (b && w > 0.0f)
+        duo_half(0, col, b, lo, w, st->pos, now);
+    bduo_bass(now);
+    for (y = 0; y < kv_h; y++) {         /* the seam: the break's colour, white, ice */
+        int32_t x = DUO_XT - (DUO_XT - DUO_XB) * y / kv_h;
+        cv_rect(x - 2, y, 1, 1, col);
+        cv_rect(x - 1, y, 2, 1, C_WHITE);
+        cv_rect(x + 1, y, 1, 1, BD_ICE);
+    }
+    bduo_labels(b_side, sl);
+    cv_oy = 0;
+    cv_blit(0, (uint32_t)(kv_y + top));
+}
+#endif
+
 /* (drawn in bands: the canvas is 60 rows; under the waveform two of FX_BAND, the whole area three of 50) */
 static void draw_key(int key, const brk_status_t *st, uint32_t now)
 {
     int32_t full = key_full(), k, duo = duo_keys(st, brk_get_break_ctx(ch_engine));
+#if CH_SPLIT_BASS
+    int bduo = !duo && key_tuned() < 0 && bduo_on(st, now);
+#endif
     kv_y = full ? 44 : FX_Y;
     kv_h = full ? 148 : 96;
     for (k = 0; k < (full ? 3 : 2); k++) {
+#if CH_SPLIT_BASS
+        if (bduo) {                      /* the split's bass sounding under its break: the split view, the bass in it */
+            draw_bduo_band(st, now, full ? k * 50 : k * FX_BAND);
+            continue;
+        }
+#endif
         if (duo)                         /* a slice of each break looping: the split view */
             draw_duo_band(key, duo == 1, st, now, full ? k * 50 : k * FX_BAND);
         else

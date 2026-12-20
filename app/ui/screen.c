@@ -638,7 +638,7 @@ static void home_chips(int32_t y)        /* the parts' row: the one open lit, a 
     uint32_t s, n = home_part_count(), o = home_sec();
     int32_t step = 240 / (int32_t)n;
     for (s = 0; s < n; s++) {
-        const char *nm = s == 1u && sp_part ? "SPLIT B" : HS_SHORT[s];
+        const char *nm = s == 1u && sp_part ? (sp_part == 2u ? "BASS" : "SPLIT B") : HS_SHORT[s];
         int32_t x = 1 + (int32_t)s * step, w = step - 2, here = s == o;
         uint32_t used = s == 1u ? set.split : s == 3u ? home_loop_available() : 0u;
         cv_rect(x, y, w, 12, here ? C_HI : C_BLOCK);

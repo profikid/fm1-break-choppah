@@ -91,6 +91,20 @@ Device build (host toolchain, 19 Dec 2026): image 549,248 of 581,564 B (+8,104 a
 | BS-10 | P1 | The screen reader: section, knobs, engine, note | SRC | `foot_knob` / `app_say`; `sr_audit.sh` 0 errors, 1 warning (main's own "debug"), 20 Dec 2026 |
 | BS-20 | P0 | SDK `bass_mod_t`: attack, legato, sub octave, LFO | HOST | choppah-sdk `choppah_sdk_synth_component` (PR #187) |
 
+### The bass in the SPLIT (PRD.md S-042, PRD_BASS §10)
+
+Behind `CH_SPLIT_BASS` (app.h, follows `CH_BASS_SUBWAY`). Branch `feat/split-bass`, 20 Dec 2026. Device build (host
+toolchain): image 553,836 of 581,564 B (+4,588 against main's 549,248: ~27.7 KB left); `.data+.bss` 97,116 of
+98,304 B (+32); pool 338,936 of 344,064 B (+4). Device CPU and frame time not measured.
+
+| ID | P | Requirement | State | Evidence |
+| --- | --- | --- | --- | --- |
+| S-042 | P1 | The bass in the split (BS-30..BS-33 below) | HOST | `split_bass.txt`; 20 Dec 2026 |
+| BS-30 | P1 | SPLIT's BASS part: SELECT's order, chip, guide, knobs; saved, not recorded | HOST | `split_bass.txt` (`sp_part`, `sb_*`, SAVE + reboot), `home.txt`, `record_focus_automation.txt`; 20 Dec 2026 |
+| BS-31 | P1 | Under the followed break's slices in every MODE; KICKS / HITS / HOLD / LINE; the root | HOST | `split_bass.txt` (`sb_from`: bar 2 in BAR, bits in bar 1 in BEAT 1/4; `sb_hits`, `sb_note_set`); the timing on the kicks by ear: OPEN (device) |
+| BS-32 | P1 | UNDER FULL / DUCK / OUT; only while playing; EDIT's keys win | HOST | `split_bass.txt` (`sb_gain` 0 in B's bar with OUT, 100 in A's; STOP: `sb_note` −1); the hand's priority by code (`bass_hand`) |
+| BS-33 | P1 | The split view with the bass; the reader | HOST | `split_bass.txt` (`sb_view` 1 playing, 0 stopped; shots); `sr_audit.sh` 0 errors, 1 warning (main's "debug"); frame time on the FM-1: OPEN |
+
 ## ROUTE (PRD.md 8.5)
 
 | ID | P | Requirement | State | Evidence |
