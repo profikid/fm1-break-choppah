@@ -131,6 +131,23 @@ jobs:
           echo "EMSDK_NODE=$EMSDK_NODE" >> "$GITHUB_ENV"
           emcc --version | head -1
 
+      - name: Fetch the canonical user manual from CHOPPAH Hub
+        run: |
+          set -euo pipefail
+          base=https://choppah.app/manual-source
+          curl --fail --silent --show-error --retry 3 "$base/MANUAL.md" -o app/docs/MANUAL.md
+          test -s app/docs/MANUAL.md
+          # Keep the manual's local screenshots beside it in the generated release site.
+          grep -oE 'img/[A-Za-z0-9_./-]+\.(png|jpe?g|gif|webp|svg)' app/docs/MANUAL.md | sort -u > /tmp/manual-images.txt
+          test -s /tmp/manual-images.txt
+          while IFS= read -r path; do
+            mkdir -p "app/docs/$(dirname "$path")"
+            curl --fail --silent --show-error --retry 3 "$base/$path" -o "app/docs/$path"
+            test -s "app/docs/$path"
+          done < /tmp/manual-images.txt
+          echo "Fetched Hub manual and $(wc -l < /tmp/manual-images.txt) referenced images"
+          grep -q "CHOPPAH" app/docs/MANUAL.md
+          
       - name: The emulator and the site
         env:
           PYTHON: /usr/bin/python3
