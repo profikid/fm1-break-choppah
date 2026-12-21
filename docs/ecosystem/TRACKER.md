@@ -304,3 +304,44 @@ Reporting window: 2026-12-19 08:46 to 2026-12-20 08:46 Europe/Amsterdam.
 - Source families queried: Reddit (especially r/MVaveFM1), YouTube, publicly indexed Instagram, GitHub, firmware catalogues, forums, and broader public web.
 - Instagram remains limited to publicly accessible/indexed posts, Reels, hashtags and creator accounts; private accounts, Stories, unindexed content and many comments are unavailable. YouTube comments and public search indexing are incomplete.
 - Reddit result dates are sometimes exposed without exact posting times; records that cannot be placed confidently inside the precise 24-hour window are not counted as new additions.
+
+
+## Daily watch — 21 December 2026
+
+Reporting window: 2026-12-20 08:43 to 2026-12-21 08:43 Europe/Amsterdam.
+
+### Cumulative totals and community activity
+- Carry-forward cumulative lower bounds: **≥11 independent public mention records; ≥9 distinct feature requests**. Historical archive remains incomplete; the source-by-source history is not fully recoverable.
+- **New independent CHOPPAH-specific mentions: 0 confirmed.** The KRATER-KAT Reddit thread remains the latest qualifying mention, first seen 19 Dec; its 20 Dec follow-up about a forthcoming Firmware Hub pack is repeat activity on the same post, not a new post or a new mention.
+- **New distinct feature requests: 0.** No new explicit capability request found. No confirmed new activity on the tracked Reddit MIDI-clock stability or TRS MIDI OUT comments during this exact window.
+- Wider FM-1 creator activity (Ear Olympics and other new catalogue firmware) is excluded unless the author explicitly mentions CHOPPAH or establishes lineage.
+
+### Original CHOPPAH development (maintainer work; not independent adoption)
+- PR **#280** merged 20 Dec 08:50 UTC: bass added to SPLIT, with FOLLOW/PLAYS/NOTE/UNDER controls, split-view waveform overlay, SNAP, recording and playback. The session includes the new BASS recording lane and SEQ BASS piano-roll track. Host scenarios passed; device image 556,860 B, .data+.bss 97,148 / 98,304 B, pool 339,000 B. Timing by ear and render frame-time on physical FM-1 remain outstanding. https://github.com/profikid/fm1-break-choppah/pull/280
+- PR **#283** merged 20 Dec 09:30 UTC: bass session recording/playback, SEQ BASS track and HIGHWAY display. Host engine 329/329; physical snap timing and render performance remain to be heard/measured. https://github.com/profikid/fm1-break-choppah/pull/283
+- PR **#284** merged 20 Dec 13:28 UTC: fixes SEQ hits playing late or replacing one another, improves held-hit waveform loop rendering and several SEQ UX issues. Engine 341/341; device build was not run in that PR and dense-pattern device load remains to be validated. https://github.com/profikid/fm1-break-choppah/pull/284
+- PR **#286** merged 20 Dec 14:05 UTC: CHOPPERS points feedback (score, +N, colour strip and bike ring). Host test passed; device image check still required in the PR description. https://github.com/profikid/fm1-break-choppah/pull/286
+- PR **#287** merged 21 Dec 06:42 UTC: release-site build now fetches the canonical manual and its images from the CHOPPAH Hub mirror. This is documentation/release-pipeline integration, not firmware functionality. End-to-end tagged release build still needs to exercise the path. https://github.com/profikid/fm1-break-choppah/pull/287
+- The original repository README continues to describe a **1.9 development snapshot**. The latest published firmware remains **1.6** (23 Nov 2026). Do not count merged development work as shipped firmware.
+
+### Derivative activity and lineage
+- **LOAF BREAKER 0.9.137** appears in the FM-1 Firmware Directory's 20 Dec update. This is a new catalogue-listed version since the prior 0.9.136 snapshot, but catalogue indexing is not itself a unique-user metric. Source: https://fm1-editor.com/firmware/ .
+- FLEXOR-R/loaf-breaker also has a commit on 20 Dec 08:43:36 UTC (09:43 CET), adding an Atelier card for a custom GabberKix build: https://github.com/FLEXOR-R/loaf-breaker/commit/6ef8e77a44a82237a659a828acd351f779486cd3 . Treat as meaningful project/creator customization activity, not a new CHOPPAH community mention.
+- No commits were returned for Dembow, NyxOverBreaker, SMK37 Pro or KUBYZ in the exact 24-hour GitHub API queries. This is bounded to default-branch recent commits; it does not exclude issue/comment activity, other branches or private work.
+- KRATER-KAT remains a CHOPPAH-inspired WIP lead, first seen 19 Dec, no public repo or released installable firmware verified. Its 20 Dec follow-up says the creator planned to publish a first “DAY SHIFT” pack on The Firmware Hub; publication was not independently confirmed in this run.
+
+### Metrics snapshot (retrieved 21 Dec)
+- Original GitHub repository: **34 stars, 9 forks, 34 watchers field / 1 subscriber** (GitHub API returns watchers_count equal to stars; subscribers_count is 1 and is the meaningful watcher/subscriber figure). Open issues: 8. Pushed at 2026-12-21 06:42:15 UTC. Source: https://api.github.com/repos/profikid/fm1-break-choppah .
+- Latest public release remains **v1.6**. Asset counters at retrieval: choppah-1.6.fwsc **2,049** downloads; choppah-1.6-app.bin **38**; SHA256SUMS **25**. These are cumulative asset downloads, not unique devices or people. Source: https://github.com/profikid/fm1-break-choppah/releases/tag/v1.6 .
+- The firmware catalogue currently reports 676 entries in its latest indexed snapshot from 19 Dec; this is catalogue breadth, not active projects/users. Source: https://fm1-editor.com/firmware/ .
+- No comparable current install/download metrics were verified for every derivative. Do not mix catalogue installs, GitHub asset downloads, stars, forks or watchers.
+
+### Feature-request implementation audit
+- F-003, “Add a sub / hoover / Reese bassline creator”: **Development = Partially implemented**. PR #279's SUBWAY engine, #280 split bass and #283 bass session/SEQ lane make substantial progress in main. **Shipped = Not implemented**; latest public release remains 1.6. Physical FM-1 acceptance for timing, frame time, audio load and long-soak behaviour remains outstanding.
+- Other established request statuses remain: TRS MIDI clock input Complete / shipped 1.3; 3/16 slice-loop length Complete / shipped 1.3.1; LOAF-style build/drop transitions Partially implemented / partial in 1.6; TRS MIDI OUT Not implemented / hardware constrained. Historical unitemized request items remain Unverified.
+- Development/source status and publicly shipped firmware status must remain separate; merged PRs and host tests do not establish device acceptance.
+
+### Source coverage and retrieval limits
+- Seven source families queried: GitHub (original plus Dembow, LOAF, NyxOverBreaker, SMK37 Pro and KUBYZ), firmware directories/catalogues, Mutant references, Reddit/r/MVaveFM1, YouTube, publicly indexed Instagram, and forums/general public web.
+- GitHub default-branch commit API queried since 2026-12-20 07:43 UTC, with up to 100 original commits and 20 per derivative repository; PR details fetched for #280, #281, #283, #284, #286 and #287. This is not a full scan of all branches, review comments, discussions or contributors.
+- Web search results are bounded and do not provide complete social feeds. Instagram coverage is only publicly accessible/indexed content; private accounts, Stories, unindexed Reels and many comments are inaccessible. YouTube comments are not exhaustively retrievable. No private Discord/Facebook coverage. Zero results do not prove zero activity.
