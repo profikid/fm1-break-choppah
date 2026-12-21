@@ -63,3 +63,10 @@ A GitHub fork count is a repository metric, not a user count. Do not treat stars
 | KRATER-KAT | https://www.reddit.com/r/MVaveFM1/comments/1yoex53/i_wanted_an_sp404_in_my_pocket_so_i_made_this_for/ | Independent CHOPPAH-inspired FM-1 creator firmware; lineage declared by creator in Reddit post | Unknown | 2026-12-19 | 2026-12-19 | Work in progress; no public repo or release verified; do not count as shipped installable derivative |
 
 Creator u/Still_North_9969 says they built KRATER-KAT after falling in love with CHOPPAH, targeting live hip-hop sampling with independently controlled drums/melodies, quantized slices and scratches. This qualifies as a new independent CHOPPAH mention and an emerging derivative project, but not verified distribution/adoption. Keep separate from the three established independent derivative products until source/release evidence appears.
+
+
+## Daily lineage update — 2026-12-21
+
+- **LOAF BREAKER** (FLEXOR-R/loaf-breaker), independent derivative, France: catalogue now lists **0.9.137** in the 20 Dec 2026 update (prior indexed version 0.9.136). The repository also recorded commit 6ef8e77 on 20 Dec adding an Atelier card for the custom GabberKix build. Latest seen: 2026-12-20. Sources: https://fm1-editor.com/firmware/ and https://github.com/FLEXOR-R/loaf-breaker/commit/6ef8e77a44a82237a659a828acd351f779486cd3 .
+- **KRATER-KAT** remains an emerging CHOPPAH-inspired independent creator project, first seen 2026-12-19. Its creator's 20 Dec follow-up discussed a planned “DAY SHIFT” pack for The Firmware Hub; publication was not confirmed in this 21 Dec check. No public source repository or installable firmware was found. Latest seen: 2026-12-20. Do not count as a released derivative or verified install.
+- No new independent/downstream derivative lineage was established in the 20–21 Dec review window. CHOPPAH BOY remains affiliated and excluded from independent adoption totals.
