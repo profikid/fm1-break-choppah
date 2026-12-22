@@ -62,6 +62,11 @@ static const char *const GLT_KIND_TAG[BRK_GK] = {"", "STUT", "BUZZ", "CRSH", "DO
 static int scratching(void) { return set.pads.stop_mode == STOP_SCRATCH; }   /* TAPE STOP is the record */
 static int doubling(void) { return set.half_mode == 1u; }                    /* HALF SPEED is DOUBLE */
 static int stretching(void) { return set.half_mode == 2u; }                   /* HALF SPEED is STRETCH */
+static int key_tuned(void);               /* (keys.c) */
+static int stretch_sel(void)              /* SEL with STRETCH held: K4 is its RELEASE, the picture stays (no list of combinations) */
+{
+    return CH_STRETCH_RELEASE && ui.pad_focus == PAD_HALF && stretching() && key_tuned() < 0 && (plat_buttons() & 1u << B_SEL);
+}
 static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEED's: by its MODE) */
 {
     if (pad < 0 || pad >= BRK_NPADS || k < 0 || k > 3)
@@ -71,7 +76,7 @@ static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEE
     if (pad == PAD_RANDOM && k == 3)
         return RND_K4[set.rnd_mode % BRK_RND_MODES];
     if (pad == PAD_HALF) {
-        if (stretching()) return STR_KNOB[k];
+        if (stretching()) return k == 3 && stretch_sel() ? "RELEASE" : STR_KNOB[k];
         if (doubling()) return DBL_KNOB[k];
     }
     return PAD_KNOB[pad][k];
@@ -140,7 +145,7 @@ static void pad_knob_value(int pad, int k, char *t)
         if (k == 0) text_cat(t, HALF_MODE_NAME[set.half_mode <= 2u ? set.half_mode : 0u]);
         else if (stretching() && k == 1) { t[0] = 'x'; tenths_text((int32_t)(set.stretch_ratio * 10.0f + 0.5f), t + 1); }
         else if (stretching() && k == 2) { int_text(set.grain_ms ? set.grain_ms : 30, t); text_cat(t, " MS"); }
-        else if (stretching()) text_cat(t, STRETCH_TIME_NAME[set.stretch_time % STRETCH_TIMES]);
+        else if (stretching()) text_cat(t, STRETCH_TIME_NAME[(stretch_sel() ? set.stretch_release : set.stretch_time) % STRETCH_TIMES]);
         else if (doubling() && k == 1) { t[0] = 'x'; int_text((int32_t)(2u + p->dbl_rate % BRK_DBL_RATES), t + 1); }
         else if (doubling() && k == 2) text_cat(t, DBL_MODE_NAME[p->dbl_mode % BRK_DBL_MODES]);
         else if (doubling() && k == 3) signed_tenths(p->dbl_pitch, "ST", t);
@@ -251,7 +256,10 @@ static void pad_knob_turn(int pad, int k, int32_t d)
         if (k == 0) set.half_mode = (uint8_t)(((int32_t)(set.half_mode <= 2u ? set.half_mode : 0u) + (d > 0 ? 1 : -1) + 3) % 3);
         else if (stretching() && k == 1) set.stretch_ratio = brk_clampf(set.stretch_ratio + (float)d * 0.1f, 2.0f, 32.0f);
         else if (stretching() && k == 2) set.grain_ms = (uint8_t)clamp((int32_t)(set.grain_ms ? set.grain_ms : 30u) + d * 5, 10, 80);   /* (KEEP LENGTH's grains too) */
-        else if (stretching()) set.stretch_time = (uint8_t)clamp((int32_t)(set.stretch_time % STRETCH_TIMES) + d, 0, (int32_t)STRETCH_TIMES - 1);
+        else if (stretching()) {
+            uint8_t *v = stretch_sel() ? &set.stretch_release : &set.stretch_time;
+            *v = (uint8_t)clamp((int32_t)(*v % STRETCH_TIMES) + d, 0, (int32_t)STRETCH_TIMES - 1);
+        }
         else if (!doubling() && !stretching() && k == 1) p->half_speed = knob_f(p->half_speed, d, 0.05f, 0.25f, 0.75f);
         else if (!doubling() && !stretching() && k == 3) set.half_pitch = (int8_t)clamp((int32_t)set.half_pitch + d, -12, 12);
         else if (doubling() && k == 1) p->dbl_rate = (uint8_t)clamp((int32_t)(p->dbl_rate % BRK_DBL_RATES) + d, 0, BRK_DBL_RATES - 1);
@@ -971,6 +979,13 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
     }
     if (pad == PAD_RANDOM)
         cv_text(12 + text_w(&FONT_B, t), 3, &FONT_XS, RND_MODE_NAME[set.rnd_mode % BRK_RND_MODES], C_GRAY);
+#if CH_STRETCH_RELEASE
+    if (pad == PAD_HALF && stretching() && set.stretch_release) {
+        int32_t x = 12 + text_w(&FONT_B, t);
+        cv_text(x, 3, &FONT_XS, "RELEASE", C_GRAY);
+        cv_text(x + 5 + text_w(&FONT_XS, "RELEASE"), 3, &FONT_XS, STRETCH_TIME_NAME[set.stretch_release % STRETCH_TIMES], C_AMB);
+    }
+#endif
     switch (pad <= PAD_ROLL32 ? 0 : pad) {
     case 0: {                            /* ROLL: the caught slice again and again at its level, fading or
                                           * swelling, the hit lit */

@@ -332,6 +332,9 @@ typedef struct {
     uint8_t seq_hold;                     /* ED_LOOP_*: what a held pattern key loops at 128 bars (K3 HOLD) */
     uint8_t seq_chain_len;                /* CHAIN: how many of seq_chain, in tap order */
     uint8_t seq_chain[16];                /* (NPAT) */
+    /* (appended 22 Dec 2026: STRETCH's RELEASE; older saves: OFF, off at once as it was) */
+    uint8_t stretch_release;              /* STRETCH_TIME's index: OFF, 1/16 .. 4 BARS */
+    uint8_t stretch_release_rsv[3];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 enum { SBF_OFF, SBF_B, SBF_A, SBF_N };     /* the split's bass (PRD_BASS 10): the break it follows */
@@ -713,7 +716,7 @@ static const float SNAP_SL[SNAPS] = {0.0f, 0.125f, 0.25f, 0.5f, 1.0f, 2.0f, 4.0f
 static const char *const SNAP_NAME[SNAPS] = {"OFF", "1/8 SLICE", "1/4 SLICE", "1/2 SLICE", "1 SLICE", "2 SLICES",
                                              "4 SLICES"};
 static const char *const SNAP_SHORT[SNAPS] = {"OFF", "1/8 SL", "1/4 SL", "1/2 SL", "1 SL", "2 SL", "4 SL"};
-#define STRETCH_TIMES 8u                 /* STRETCH's TIME: from the press to its RATE, in 16ths */
+#define STRETCH_TIMES 8u                 /* STRETCH's TIME, from the press to its RATE, and its RELEASE, back again: in 16ths */
 static const uint8_t STRETCH_TIME[STRETCH_TIMES] = {0u, 1u, 2u, 4u, 8u, 16u, 32u, 64u};
 static const char *const STRETCH_TIME_NAME[STRETCH_TIMES] = {"OFF", "1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS"};
 static uint32_t snap_index(void) { return set.snap && set.snap <= SNAPS ? set.snap - 1u : 4u; }
@@ -760,6 +763,11 @@ static void settings_apply(void)
     if (set.stretch_time >= STRETCH_TIMES)
         set.stretch_time = 0u;
     brk_stretch_time_ctx(ch_engine, (float)STRETCH_TIME[set.stretch_time]);
+    if (set.stretch_release >= STRETCH_TIMES)
+        set.stretch_release = 0u;
+#if CH_STRETCH_RELEASE
+    brk_stretch_release_ctx(ch_engine, (float)STRETCH_TIME[set.stretch_release]);
+#endif
     if (set.half_pitch < -12 || set.half_pitch > 12)
         set.half_pitch = 0;
     brk_half_pitch_ctx(ch_engine, set.half_pitch);
@@ -1151,10 +1159,14 @@ static uint32_t n_breaks;                /* the pack's breaks, then the bank's v
 static int32_t brk_next = -1;            /* a break chosen, waiting for the next bar (break_ask), or -1 */
 /* the display's waveform caches live in the pool: main RAM has no room left for them (1 Dec 2026) */
 static uint8_t wave_px[240] PLAT_POOL;   /* peak envelope, 0..24 */
-static uint8_t wave_lo[240] PLAT_POOL, wave_mid[240] PLAT_POOL, wave_hi[240] PLAT_POOL; /* frequency bands, 0..24 */
+static uint8_t wave_lo[240];             /* (this and tn_h in RAM: the pool is full with str_layer) */
+static uint8_t wave_mid[240] PLAT_POOL, wave_hi[240] PLAT_POOL; /* frequency bands, 0..24 */
 #define BLK_N 16u                        /* the slicer view's blocks: one per white key */
 #define BLK_W 26u                        /* columns of waveform in a block */
-static uint8_t tn_h[240] PLAT_POOL;     /* STRETCH's tunnel: the wave's height in each column of this frame */
+#if CH_STRETCH_LAYER
+static uint32_t str_layer[BRK_STRETCH_LAYER_BYTES / 4u] PLAT_POOL;   /* STRETCH's grains of the pack's loops and shots */
+#endif
+static uint8_t tn_h[240];                   /* STRETCH's tunnel: the wave's height in each column of this frame */
 static uint8_t blk_px[BLK_N][BLK_W] PLAT_POOL;   /* each slice's peak envelope, 0..19 */
 static uint8_t blk_n;                    /* blocks with a slice behind them */
 static volatile uint8_t muted;
@@ -2659,6 +2671,9 @@ void app_init(void)
     if (ch_bass) bass_ui_init();
     brk_fx_delay_buffer_ctx(ch_fx, dub_line, CH_DUB_LEN);
     brk_fx_pad_buffer_ctx(ch_fx, pfx_mem);
+#if CH_STRETCH_LAYER
+    brk_stretch_layer_buffer_ctx(ch_engine, str_layer);
+#endif
     breaks_count();                      /* the pack, the bank's (breaks/breaks.txt) */
     bars_load();
     store_load();
@@ -3309,6 +3324,21 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
             bass_apply_one(&bass_pend[k]);
         bass_pend_n = 0u;
     }
+#endif
+#if CH_STRETCH_LAYER
+    static float lfo_slow = -1.0f;       /* STRETCH: the wobble's phase in slow motion, -1 on the bar */
+    if (bass_lfo_beats > 0.0f && playing && st->stretch > 1.0f) {
+        float spb = (float)BRK_SR * 600.0f / (float)set.tempo_x10;
+        if (lfo_slow < 0.0f) {           /* (from where it was) */
+            float ph = ((float)(st->steps ? (st->steps - 1u) & 15u : 0u) + st->phase) * 0.25f / bass_lfo_beats;
+            lfo_slow = ph - (float)(int32_t)ph;
+        }
+        lfo_slow += (float)m / (spb * bass_lfo_beats * st->stretch);
+        lfo_slow -= (float)(int32_t)lfo_slow;
+        bass_set_lfo_phase(ch_bass, lfo_slow);
+    } else
+        lfo_slow = -1.0f;
+    if (lfo_slow < 0.0f)
 #endif
     if (bass_lfo_beats > 0.0f && playing && ns) {   /* the wobble on the bar: its phase at this block's start */
         float spb = (float)BRK_SR * 600.0f / (float)set.tempo_x10;   /* (samples a beat) */

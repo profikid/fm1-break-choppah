@@ -1066,7 +1066,7 @@ static void input(void)
             ed_ask_off();
     }
     {
-        uint8_t help = (uint8_t)((btn & 1u << B_SEL) && !ed_asking());
+        uint8_t help = (uint8_t)((btn & 1u << B_SEL) && !ed_asking() && !stretch_sel());
         if (help != ui.help) {
             ui.help = help;
             ui.redraw |= RG_ALL;
@@ -1600,6 +1600,8 @@ static void input(void)
             midi_k_out((uint32_t)(k - EN_K1), dp);   /* CC OUT: K1..K4 as CC 20..23 */
         mo_quiet = 0u;
     }
+    if (ui.pad_focus == PAD_HALF && (btn ^ ui.btn) & 1u << B_SEL)
+        ui.redraw |= RG_FOOT;            /* (STRETCH held: K4 is its RELEASE with SEL) */
     if ((ui.page == PG_SPLIT || (ui.page == PG_FX && ui.fx_chain)) && (btn ^ ui.btn) & 1u << B_SEL)
         ui.redraw |= RG_FOOT | (ui.page == PG_SPLIT ? RG_BLOCKS : 0);            /* (the foot names SEL's knobs while it is held) */
     ui.keys = keys;
@@ -2274,7 +2276,8 @@ static const char *foot_knob(uint32_t i, char *t)
             key_knob_value(ui.shown - 100, (int)i, t);
         return ui.key_layer ? SLX_KNOB[i] : KEY_KNOB[i];
     }
-    if (ui.shown >= 0 && ui.shown < 100) {   /* a pad held: its own settings */
+    if (ui.shown >= 0 && ui.shown < 100 && ui.pad_focus >= 0) {   /* a pad held: its own settings (STRETCH on its way
+                                          * back: the page's, as they turn) */
         name = pad_knob_name(ui.shown, (int)i);
         if (!name)
             return 0;
@@ -2844,8 +2847,13 @@ void app_frame(void)
         ui.redraw |= RG_FOOT;
     }
     {                                    /* the strip: a held key's loop, a held pad's animation, or the blocks */
+        static uint8_t back_on;          /* STRETCH let go: the page (+ 1) its picture stays on until it is back */
         int16_t want = -1;
         int kt = key_tuned();
+        if (ui.pad_focus == PAD_HALF && stretching())
+            back_on = (uint8_t)(ui.page + 1);
+        else if (ui.pad_focus >= 0 || back_on != ui.page + 1 || !stretching() || st.stretch <= 1.0f)
+            back_on = 0u;
         if (ui.help)                     /* SEL held: its combinations */
             want = -2;
         else if (hw_on() || ed_asking())
@@ -2863,6 +2871,8 @@ void app_frame(void)
             want = (int16_t)(100 + kt);
         else if (ui.pad_focus >= 0)
             want = ui.pad_focus;
+        else if (back_on)
+            want = PAD_HALF;
         if (want != ui.shown || (want >= 0 && want < 100 && pad_full(want) != shown_full)) {   /* (HALF SPEED's MODE
                                           * turned while it is held: STRETCH's view is bigger) */
             int was_home_roller = ui.page == PG_HOME && ui.shown >= PAD_ROLL8 && ui.shown <= PAD_ROLL32;
@@ -3696,6 +3706,23 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("  ok rec_room: %u free\n", (unsigned)(RC_SLOTS - pats.nev));
         return 1;
     }
+    if (!strcmp(cmd, "ly_from") || !strcmp(cmd, "expect_ly")) {   /* ly_from, then expect_ly LO HI (tenths): the same of
+                                          * the pack's first loop */
+        static uint8_t ph;
+        static uint32_t t0;
+        brk_ly_status_t ls;
+        brk_ly_status_ctx(ch_engine, &ls);
+        if (cmd[0] == 'e') {
+            float own = (float)(plat_ms() - t0) * 0.001f * brk_get_tempo_ctx(ch_engine) / 240.0f / (float)(lyL[0].bars ? lyL[0].bars : 1u) * 256.0f;
+            float d = (float)(uint8_t)(ls.ph[0] - ph), x = d > 0.0f ? own / d : 0.0f;
+            int bad = x * 10.0f < (float)atoi(a) || x * 10.0f > (float)atoi(b);
+            host_fails += bad ? 1 : 0;
+            printf("%s the loop's stretch %.2fx (%s..%s tenths)\n", bad ? "FAIL" : "  ok", (double)x, a, b);
+        }
+        ph = ls.ph[0];
+        t0 = plat_ms();
+        return 1;
+    }
     if (!strcmp(cmd, "stretch_from") || !strcmp(cmd, "expect_stretch")) {   /* stretch_from, then expect_stretch LO HI
                                           * (tenths): how much longer than at its own speed the break lasted in between */
         static float pos0;
@@ -3754,8 +3781,9 @@ int app_expect(const char *what, int *got)
                                     "sb_follow", "sb_plays", "sb_note_set", "sb_under", "sb_in", "sb_note", "sb_hits",
                                     "sb_gain", "sb_from", "sb_view", "sp_part",
                                     "bass_evs", "bass_exact", "bass_pend", "sb_mute", "rp_bass", "ed_bnote",
-                                    "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift"};
-    int v[249];
+                                    "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift",
+                                    "str_rel", "shown", "str_x10"};
+    int v[252];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -4075,6 +4103,9 @@ int app_expect(const char *what, int *got)
     v[246] = set.seq_chain_len;
     v[247] = ed.hold;                    /* the view held where it was walked to (not following the playhead) */
     v[248] = ed.loop_shift;              /* the break's steps on from the transport's: its pattern's bar 1 */
+    v[249] = set.stretch_release;
+    v[250] = ui.shown;                   /* the held view: a pad's picture (0..10), -1 none */
+    v[251] = (int)(st.stretch * 10.0f + 0.5f);   /* STRETCH's ratio sounding, in tenths */
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

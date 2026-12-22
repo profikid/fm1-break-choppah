@@ -399,7 +399,7 @@ every page, covering the waveform while held; the waveform returns when DUB is r
 | R8 · R16 · R32 | Roll from the next 16th | Rate (1/2, 3/8, 1/4, 3/16, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T, 1/64) | Decay: DOWN (each repeat quieter) or UP (a swell up to full) | Pitch a repeat: −12 … +12 semitones in tenths (0.1 a detent, 0.5 when turned quickly), up to three octaves in all | Level of the repeats (5–100 %: low for ghost notes) |
 | REV | Reverse | Speed | | | |
 | GLT | GLITCH: the bar cut into parts on the grid. CHROMATIC: the active slice played by the other 26 keys | Mode: GLITCH or CHROMATIC | GLITCH: grid. CHROMATIC: root | GLITCH: amount. CHROMATIC: scale | GLITCH: pattern. CHROMATIC: octave |
-| HLF | HALF, DOUBLE or pitch-preserving STRETCH while held; release returns to normal playback | Mode: HALF · DOUBLE · STRETCH | HALF: speed. DOUBLE: rate (x2, x3, x4). STRETCH: rate (x2 … x32) | DOUBLE: style, CHOP or SPEED. STRETCH: grain (10 … 80 ms) | HALF: pitch (−12 … +12). DOUBLE: pitch (−12 … +12). STRETCH: time (OFF, 1/16 … 4 BARS) |
+| HLF | HALF, DOUBLE or pitch-preserving STRETCH while held; let go, normal playback again (STRETCH: over its RELEASE) | Mode: HALF · DOUBLE · STRETCH | HALF: speed. DOUBLE: rate (x2, x3, x4). STRETCH: rate (x2 … x32) | DOUBLE: style, CHOP or SPEED. STRETCH: grain (10 … 80 ms) | HALF: pitch (−12 … +12). DOUBLE: pitch (−12 … +12). STRETCH: time (OFF, 1/16 … 4 BARS); with SEL: release (OFF, 1/16 … 4 BARS) |
 | STP | Tape stop; let go and it spins back up. In SCRATCH mode: the record under your hand (below) | Mode: TAPE (the tape stop) or SCRATCH | Stop time (beats) | Spin-up (16ths) | |
 | GAT | Gate | Rate (1/8, 1/16, 1/32) | Length | | |
 | RND | Random slices, by its MODE (below) | Mode: SHUFFLE, DRIFT or TWIST | Amount (the steps rolled) | Random pitch (0–12 semitones) | DRIFT: range (1–8 slices). TWIST: twist (0–100 %) |
@@ -412,8 +412,13 @@ and one pressed under the pad comes in as always. K2 RATE is how much, 2× to 32
 it is made of, 10 to 80 ms: high rates get a robotic ring, and longer grains make it deeper and softer (KEEP LENGTH in
 GLOBAL > PITCH uses the same grains). K4 TIME is how long it takes to get to the RATE: OFF is at once, 1/16 to 4 BARS
 let the break slip away gradually, every doubling taking as long as the one before. All of them can be turned while
-you hold the pad; let go and the break is back at its tempo, where it would have been. A pack's loops and the MIDI
-clock keep the tempo all along.
+you hold the pad; let go and the break is back at its tempo, where it would have been. A pack's loops (the
+overlay) and one-shots slow down with the break and keep their pitch, and so does the bass's LFO; the loops are back on
+their bars afterwards. The patterns and the MIDI clock keep the tempo all along.
+
+**RELEASE** is how it lets go. Hold HLF, hold SEL as well and turn K4: OFF is back at once, 1/16 to 4 BARS lets the
+stretch fall back over that long. It drops to the break's own speed and bounces there twice, each time lower, and the
+screen follows it until it is back. Press HLF again on the way and it goes on from where it is.
 
 The screen zooms out as the stretch grows. The white frame holds the break as it was, every frame round it is twice the
 stretch (X2, X4, X8 …), and the number at the top is the stretch you hear now.

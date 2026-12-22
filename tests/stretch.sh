@@ -10,7 +10,8 @@ cd "$(dirname "$0")/.."
 O=app/build/stretch
 mkdir -p "$O"
 app/build/host/choppah_host tests/scenarios/stretch.txt "$O" > "$O/run.log" 2>&1 || { grep -a "FAIL" "$O/run.log" || tail -40 "$O/run.log"; exit 1; }
-python3 - "$O/keys.wav" "$O/pad_keys.wav" "$O/time.wav" <<'P'
+app/build/host/choppah_host tests/scenarios/stretch_release.txt "$O" > "$O/release.log" 2>&1 || { grep -a "FAIL" "$O/release.log" || tail -40 "$O/release.log"; exit 1; }
+python3 - "$O/keys.wav" "$O/pad_keys.wav" "$O/time.wav" "$O/release.wav" <<'P'
 import sys, wave, array
 bad = 0
 for f in sys.argv[1:]:
@@ -45,4 +46,4 @@ bad = sorted(k for k in both if a[k] != b[k])
 print("stretch: the pad let go: %d steps, %d on another slice than without it" % (len(both), len(bad)))
 sys.exit(1 if bad or len(both) < 60 or abs(max(a) - max(b)) > 1 else 0)
 P
-echo "stretch: the ratio asked for is the ratio heard (8x, 32x, on the way with TIME, off when let go); the loop and a key's loop slowed by it and in time after; no holes between slices"
+echo "stretch: the ratio asked for is the ratio heard (8x, 32x, on the way with TIME, off when let go); the loop and a key's loop slowed by it and in time after; no holes between slices; RELEASE falls back, bounces twice and is off, nothing quiet on the way"
