@@ -1159,13 +1159,14 @@ static uint32_t n_breaks;                /* the pack's breaks, then the bank's v
 static int32_t brk_next = -1;            /* a break chosen, waiting for the next bar (break_ask), or -1 */
 /* the display's waveform caches live in the pool: main RAM has no room left for them (1 Dec 2026) */
 static uint8_t wave_px[240] PLAT_POOL;   /* peak envelope, 0..24 */
-static uint8_t wave_lo[240] PLAT_POOL, wave_mid[240] PLAT_POOL, wave_hi[240] PLAT_POOL; /* frequency bands, 0..24 */
+static uint8_t wave_lo[240];             /* (this and tn_h in RAM: the pool is full with str_layer) */
+static uint8_t wave_mid[240] PLAT_POOL, wave_hi[240] PLAT_POOL; /* frequency bands, 0..24 */
 #define BLK_N 16u                        /* the slicer view's blocks: one per white key */
 #define BLK_W 26u                        /* columns of waveform in a block */
 #if CH_STRETCH_LAYER
 static uint32_t str_layer[BRK_STRETCH_LAYER_BYTES / 4u] PLAT_POOL;   /* STRETCH's grains of the pack's loops and shots */
 #endif
-static uint8_t tn_h[240] PLAT_POOL;     /* STRETCH's tunnel: the wave's height in each column of this frame */
+static uint8_t tn_h[240];                   /* STRETCH's tunnel: the wave's height in each column of this frame */
 static uint8_t blk_px[BLK_N][BLK_W] PLAT_POOL;   /* each slice's peak envelope, 0..19 */
 static uint8_t blk_n;                    /* blocks with a slice behind them */
 static volatile uint8_t muted;
