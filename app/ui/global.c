@@ -542,7 +542,7 @@ static void global_value(int i, char *t)
         else if (i == 1)
             text_cat(t, set.play_rsv[0] ? "ON" : "OFF");
         else if (i == 2)
-            text_cat(t, set.usb_audio_fixed == 1u ? "FIXED" : "FOLLOW MASTER");
+            text_cat(t, set.usb_audio_fixed == 1u ? "FIXED" : "MASTER");   /* (the foot holds 60 px: the body says FOLLOW) */
         else if (i == 3)
             text_cat(t, ui.reset_t && plat_ms() - ui.reset_t < 3000u ? "AGAIN!" : "TURN 2X");
         return;
