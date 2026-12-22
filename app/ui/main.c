@@ -2078,8 +2078,9 @@ static const char *foot_knob(uint32_t i, char *t);
 
 static void help_context(char *t)
 {
-    static const char *const PAGE_TITLE[NPAGES] = {"HOME", "HOME", "FX", "GLOBAL", "SEQUENCER", "MIXER",
-                                                    "", "HOME", "TAP TEMPO", "ARP", "HOME"};
+    static const char *const PAGE_TITLE[] = {"HOME", "HOME", "FX", "GLOBAL", "SEQUENCER", "MIXER",
+                                              "", "HOME", "TAP TEMPO", "ARP", "HOME", "BASS"};
+    _Static_assert(sizeof PAGE_TITLE / sizeof PAGE_TITLE[0] == NPAGES, "a page without a name here crashes SEL's help");
     t[0] = 0;
     text_cat(t, ui.page == PG_SEQ && ed.road ? ed_road_name() : PAGE_TITLE[ui.page % NPAGES]);
     if (ui.page == PG_SPLIT && sp_part == 2u && !sp_b()) {
@@ -2194,7 +2195,7 @@ static void draw_help(void)
     } else if (ui.page == PG_SEQ) {
         left[8] = "+ WHITE KEY";
         right[8] = ed.road > 1u ? "PLAYS A SLICE" : ed_overview() ? "ADD / REMOVE CHAIN" : "SELECT PLACE ONLY";
-    } else if (ui.page == PG_TAP) {
+    } else if (ui.page == PG_TAP || ui.page == PG_BASS) {   /* (their white keys aren't slices) */
         left[8] = "";
         right[8] = "";
     }
@@ -2500,7 +2501,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat(" SELECT CONNECTS OR APPROVES.");
         else if (ui.page == PG_SEQ)
             sp_cat(ed.road > 1u ? "" : ed.road ? " WHITE KEY CHAINS." : ed_overview() ? " WHITE KEY ADDS OR REMOVES CHAIN." : " WHITE KEY SELECTS PLACE ONLY.");
-        else
+        else if (ui.page != PG_BASS)     /* (EDIT's white keys play the bass) */
             sp_cat(" KEY RESET");
         for (i = 0; i < 4u; i++) {
             const char *n = foot_knob(i, t);
