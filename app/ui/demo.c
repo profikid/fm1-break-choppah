@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* CHOPPAH: the demo (PRD B-54). Left alone for a minute while stopped (three while playing), the FM-1 shows three
- * scenes in turn, eight seconds each, on the tempo (the break's beat while it plays, a clock of its own stopped):
- * WAVE (the break's waveform scrolling under a playhead, a slice chopped out of line on each beat), TUNNEL (squares
- * rushing out from the name, a white one on each beat), and WORMHOLE (rings of dots twisting down a bending tunnel
- * to a glowing core). A comet runs through the buttons all the while; the keys light with each scene. Any key, button
- * or knob ends it, and does nothing else. The upload progress animation below still uses WORMHOLE. (Part of app.c's
- * unity: included there in order, after screen.c.) Written small: the flash is full */
+ * scenes in turn, eight seconds each, on the tempo (the break's beat while it plays, a clock of its own stopped). Any
+ * key, button or knob ends it, and does nothing else. The 2.0 scenes (CH_DEMO_2), each a variation of one before:
+ * CATCH (WAVE's: the break's slices come down HIGHWAY's road, CHOPPERS' rider catches each and it bursts), BARREL ROLL
+ * (TUNNEL's: the rider in a square tunnel that rolls a quarter turn on each snare, the name cut in four and thrown round
+ * with it) and VORTEX (WORMHOLE's: the rings take the slices' shapes, a snare is a shockwave down the tube). A kick and
+ * a snare are the Slice Map's, of the slice that sounds (stopped: of the loop's next). The pack arriving, below, runs
+ * the wormhole. They draw with ui/highway.c's, ui/chopper.c's and ui/subway.c's own functions: the flash is full.
+ * (Part of app.c's unity: included there in order, after screen.c.) */
 
 #define DEMO_IDLE_MS 60000u              /* stopped: a minute untouched */
 #define DEMO_IDLE_PLAY_MS 180000u        /* playing: three */
@@ -15,10 +17,18 @@
 
 static struct {
     uint8_t on;
+    uint32_t t0, drawn;
+    float beat, frac;                    /* where it is, in beats; and within the beat (0..1) */
+#if CH_DEMO_2
+    int32_t eighth;                      /* the slice the rider is at, counted on; */
+    uint8_t slice, to;                   /* the one heard last; the quarter turn BARREL ROLL is on its way to, */
+    float roll, x, lean;                 /* and where it is; the lane CATCH's rider is in, its tilt */
+    uint32_t pop;                        /* (ms) its last catch */
+#else
     uint8_t chop;                        /* WAVE: the slice chopped out of line this beat */
     int32_t step;                        /* the 16th playing (0..15), for the chopped slice */
-    uint32_t t0, drawn, rng;
-    float beat, frac;                    /* where it is, in beats; and within the beat (0..1) */
+    uint32_t rng;
+#endif
 } demo;
 
 static void demo_start(uint32_t now)
@@ -28,8 +38,18 @@ static void demo_start(uint32_t now)
         ((uint8_t *)&demo)[i] = 0u;
     demo.on = 1u;
     demo.t0 = now;
+#if CH_DEMO_2
+    demo.slice = 255u;
+    demo.x = 7.5f;
+    hw.seed |= 1u;
+    hw.built = now;
+    hw.kick_at = hw.snare_at = now - 1000u;
+    for (i = 0; i < HW_PARTS; i++)
+        hw.part[i].life = 0u;
+#else
     demo.rng = now | 1u;
     demo.step = -1;
+#endif
     lcd_fill(0, 0, 240, 240, C_BLACK);
 }
 
@@ -42,23 +62,344 @@ static void demo_end(void)
 
 static uint32_t demo_scene(uint32_t now) { return (now - demo.t0) / DEMO_SCENE_MS % DEMO_SCENES; }
 
-/* the beat: the break's while it plays, else the tempo's own clock; a new 16th sets off its hits */
+/* the beat: the break's while it plays, else the tempo's own clock; WAVE: a new beat chops a slice */
 static void demo_clock(uint32_t now)
 {
     brk_status_t st;
+#if !CH_DEMO_2
     int32_t step;
+#endif
     brk_status_ctx(ch_engine, &st);
     demo.beat = st.playing && st.bar16 >= 0 ? (float)(st.bar % 64u) * 4.0f + ((float)st.bar16 + st.phase) * 0.25f
                                            : (float)(now - demo.t0) * brk_get_tempo_ctx(ch_engine) * (1.0f / 60000.0f);
     demo.frac = demo.beat - (float)(int32_t)demo.beat;
+#if !CH_DEMO_2
     step = (int32_t)(demo.beat * 4.0f) & 15;
     if (step == demo.step)
         return;
     demo.step = step;
     if (!(step & 3))
         demo.chop = (uint8_t)(brk_rand(&demo.rng) % 16u);
+#endif
 }
 
+#if CH_DEMO_2
+/* --- the 2.0 scenes --- */
+#define DEMO_AT 0.62f                    /* the rider is this many beats ahead of what sounds */
+#define DEMO_FAR 7                       /* the tunnel's length, beats */
+static struct { float bx, by, c, s, t; } dv;   /* this frame's view: the bend, the roll, the seconds */
+
+static float demo_ease(float a, float to, float k) { return a + (to - a) * brk_clampf(hw.dt * k, 0.0f, 1.0f); }
+static uint32_t demo_role(uint32_t s)    /* a slice's first role (none: PERC's colour) */
+{
+    uint32_t r, m = ed_slice_roles(s & 15u);
+    for (r = 0; r < N_ROLES - 1u && !(m >> r & 1u); r++)
+        ;
+    return r;
+}
+static float demo_env(uint32_t s, uint32_t q)   /* slice s's level at column q of BLK_W, 0..1 */
+{
+    s &= 15u;
+    return s < blk_n ? (float)blk_px[s][q] / (float)hw.wave_max[s] : 0.5f;
+}
+static void demo_bend(float z, float *x, float *y)   /* the tube's middle, z 0 near .. 1 far */
+{
+    *x = 120.0f + dv.bx * z * z;
+    *y = 120.0f + dv.by * z * z;
+}
+static void demo_seg(const float *a, const float *b, uint16_t c, int wide)
+{
+    sw_seg(a[0], a[1], b[0], b[1], c);
+    if (wide) {
+        sw_seg(a[0] + 1.0f, a[1], b[0] + 1.0f, b[1], c);
+        sw_seg(a[0], a[1] + 1.0f, b[0], b[1] + 1.0f, c);
+    }
+}
+static void demo_stars(void)             /* rushing past, their places worked out, none kept */
+{
+    uint32_t i;
+    for (i = 1; i < 25u; i++) {
+        uint32_t h = i * 2654435761u;
+        float z = (float)(h >> 8 & 255u) * (1.0f / 256.0f) + dv.t * 0.4f, a = (float)(h >> 16 & 255u) * (1.0f / 256.0f), r, x, y;
+        z = 1.0f - (z - (float)(int32_t)z);
+        r = (float)(9u + (h >> 24) % 14u) / (z + 0.03f);
+        demo_bend(z, &x, &y);
+        hw_rect(x + r * brk_sin_turns(a + 0.25f), y + r * brk_sin_turns(a), z < 0.2f ? 2.0f : 1.0f, z < 0.2f ? 2.0f : 1.0f,
+                hw_dark(SW_ICE, 60u + (uint32_t)(z * 180.0f)));
+    }
+}
+
+/* once a frame: what just sounded, where the rider and the tunnel are */
+static void demo_build(const brk_status_t *st, uint32_t now, uint32_t sc)
+{
+    float t = demo.beat * 2.0f, x;
+    uint32_t s = st->playing && st->slice >= 0 ? (uint32_t)st->slice & 15u : (uint32_t)t & 15u, r;
+    hw.dt = (float)(now - hw.built > 100u ? 100u : now - hw.built) * 0.001f;
+    hw.built = now;
+    dv.t = (float)(now - demo.t0) * 0.001f;
+    if (s != demo.slice) {
+        demo.slice = (uint8_t)s;
+        r = ed_slice_roles(s);
+        if (r & 1u << ROLE_KICK)
+            hw.kick_at = now;
+        if (r & 1u << ROLE_SNARE) {
+            hw.snare_at = now;
+            demo.to += sc == 1u;
+        }
+    }
+    hw_peaks();
+    if (sc == 0u) {                      /* the road as CHOPPERS has it, a bar and a half of it (its bars go round) */
+        hv.n = 1.375f;
+        hv.k = 1.0f;
+        hv.depth = 6.0f;
+        hv.top = 62.0f;
+        hv.bot = 246.0f;
+        hv.lane = 17.5f;
+        hv.cx = 120.0f;
+        hv.vt = demo.beat * 0.25f;
+        hv.vt -= (float)((int32_t)hv.vt & ~63);
+        hv.lo = hv.vt;
+        hw.pads = 0u;
+    }
+    hw_fade(now, 0.0f);
+    if (sc == 0u) {
+        int32_t j;
+        t = (hv.vt + DEMO_AT * 0.25f) * 8.0f;
+        j = (int32_t)t;
+        x = demo.x;                      /* the slice's lane until it is past, then on to the next's */
+        demo.x = demo_ease(x, (float)((t - (float)j > 0.35f ? j + 1 : j) & 15), 9.0f);
+        demo.lean = demo_ease(demo.lean, brk_clampf((demo.x - x) * 0.12f, -0.09f, 0.09f), 14.0f);
+        if (j != demo.eighth) {          /* caught: it bursts */
+            float u = DEMO_AT * 0.25f / hv.n, z = hw_s(u);
+            demo.eighth = j;
+            demo.pop = now;
+            hw_spark(hv.cx + (demo.x - 7.5f) * hv.lane * z, hw_y(u, z) - 20.0f, demo_role((uint32_t)j), 10u, 130);
+        }
+    } else if (sc == 1u) {
+        x = demo.roll;
+        demo.roll = demo_ease(x, (float)demo.to, 7.0f);
+        x = demo.roll - x;
+        demo.lean = demo_ease(demo.lean, brk_clampf(x * -0.5f, -0.1f, 0.1f), 14.0f);
+        if (x > 0.03f)
+            hw_spark(104.0f, 226.0f, ROLE_KICK, 2u, 110);
+        if (demo.to > 7u) {              /* (round and round: four quarters are none) */
+            demo.to -= 4u;
+            demo.roll -= 4.0f;
+        }
+        dv.c = brk_sin_turns(demo.roll * 0.25f + 0.25f);
+        dv.s = brk_sin_turns(demo.roll * 0.25f);
+        dv.bx = 34.0f * brk_sin_turns(dv.t * 0.08f);
+        dv.by = 22.0f * brk_sin_turns(dv.t * 0.06f + 0.25f);
+    }
+}
+
+static void demo_catch(const brk_status_t *st, uint32_t now)   /* CATCH */
+{
+    float u = DEMO_AT * 0.25f / hv.n, s = hw_s(u), x = hv.cx + (demo.x - 7.5f) * hv.lane * s, y = hw_y(u, s);
+    int32_t i, r;
+    uint32_t age = now - demo.pop;
+    hw_ground(st);
+    for (i = demo.eighth + 10; i > demo.eighth; i--) {   /* far to near, up to the rider: the rest is caught */
+        float bar = (float)i * 0.125f;
+        hw_block(bar, bar + 0.105f, (uint32_t)i & 15u, 16u, 0);
+        if ((i & 7) == 4)                /* a gate a bar, its opening where the slice is */
+            gm_gate(bar, bar + 0.1f, gm_pad((uint32_t)i >> 3), (float)(i & 15), 2.3f, 0);
+    }
+    gm_sprite(x, y - hv.hump * 0.5f * s, s, gm_ink(0u), demo.lean, 0u);
+    if (age < 256u) {                    /* the catch: a ring going out */
+        r = hw_i((28.0f + (float)age * 0.18f) * s);
+        cv_frame(hw_i(x) - r, hw_i(y - 30.0f * s) - r, 2 * r, 2 * r, hw_dark(C_WHITE, age));
+    }
+    hw_pieces();
+    if (hv.snare) {
+        uint32_t n = hv.snare > 150u ? 3u : 2u;
+        cv_textn(120 - (int32_t)n * text_w(&FONT_B, "CHOP") / 2, 10, &FONT_B, "CHOP",
+                 hw_dark(C_WHITE, hv.snare > 255u ? 0u : 256u - hv.snare), n);
+    } else
+        cv_text((240 - text_w(&FONT_B, APP_NAME)) / 2, 18, &FONT_B, APP_NAME, C_HI);
+}
+
+static void demo_at(float d, uint32_t w, float q, float *p)   /* wall w (0 the floor) d beats on, q across it (-1 .. 1) */
+{
+    float z = d * (1.0f / (float)DEMO_FAR), k = 128.0f / (0.62f + d * 1.15f), x = (q * dv.c - dv.s) * k,
+          y = (q * dv.s + dv.c) * k, cx, cy;
+    for (; w; w--) {
+        float t = x;
+        x = -y;
+        y = t;
+    }
+    demo_bend(z, &cx, &cy);
+    p[0] = cx + x;
+    p[1] = cy + y - 8.0f;
+}
+static void demo_quad(const float *p, uint16_t c)   /* four corners round, filled, a row at a time */
+{
+    float lo = 999.0f, hi = -999.0f;
+    int32_t y, y0 = -cv_oy, y1 = y0 + (int32_t)cv_h;
+    uint32_t i;
+    for (i = 1; i < 8u; i += 2u) {
+        lo = p[i] < lo ? p[i] : lo;
+        hi = p[i] > hi ? p[i] : hi;
+    }
+    if (lo > (float)y0)
+        y0 = (int32_t)lo;
+    if (hi < (float)y1)
+        y1 = (int32_t)hi + 1;
+    for (y = y0; y < y1; y++) {
+        float f = (float)y, a = 999.0f, b = -999.0f;
+        for (i = 0; i < 8u; i += 2u) {
+            const float *q = &p[i], *r = &p[(i + 2u) & 7u];
+            if ((q[1] <= f) != (r[1] <= f)) {
+                float x = q[0] + (r[0] - q[0]) * (f - q[1]) / (r[1] - q[1]);
+                a = x < a ? x : a;
+                b = x > b ? x : b;
+            }
+        }
+        if (b >= a)
+            hw_rect(a, f, b - a, 1.0f, c);
+    }
+}
+/* the name in four bands, a wall each: as the tunnel turns a quarter they fly off, left and right by turns, one after
+ * the other, and slam back in from the other side */
+static void demo_name(void)
+{
+    int32_t y0 = cv_y0, y1 = cv_y1, i, h = (int32_t)FONT_B.h / 2, x = 120 - text_w(&FONT_B, APP_NAME), y = 112 - 2 * h;
+    float left = (float)demo.to - demo.roll;
+    for (i = 0; i < 4; i++) {
+        float q = brk_clampf(left * (1.0f + 0.35f * (float)i), 0.0f, 1.0f);
+        q = q > 0.5f ? (1.0f - q) * (1.0f - q) : -q * q;   /* (whole again soon: it has to be read) */
+        if (i & 1)
+            q = -q;
+        cv_y0 = clamp(y + i * h + cv_oy, y0, y1);
+        cv_y1 = clamp(y + (i + 1) * h + cv_oy, y0, y1);
+        cv_text2(x + (int32_t)(q * 880.0f), y, &FONT_B, APP_NAME, C_WHITE);
+    }
+    cv_y0 = y0;
+    cv_y1 = y1;
+}
+static void demo_barrel(void)            /* BARREL ROLL */
+{
+    float t = demo.beat * 2.0f, a[2], b[2];
+    int32_t i, near = (int32_t)t;
+    uint32_t w, g;
+    demo_stars();
+    for (i = near + 2 * DEMO_FAR; i >= near; i--) {   /* the frames, an 8th apart, and the slices on the walls, four lanes each */
+        float d = ((float)i - t) * 0.5f, p[8];
+        uint32_t s = (uint32_t)i & 15u, far = d > 0.0f ? (uint32_t)(d * 30.0f) : 0u;
+        if (d > 0.0f)
+            for (w = 0; w < 4u; w++) {
+                demo_at(d, w, -1.0f, a);
+                demo_at(d, w, 1.0f, b);
+                demo_seg(a, b, hw_dark(i & 3 ? C_HI : C_WHITE, 20u + far), d < (i & 3 ? 1.0f : 2.0f));
+            }
+        for (g = 0; g <= 5u; g++) {      /* its waveform, five pieces from its start on */
+            float e = d + 0.08f * (float)g, m = (float)(s & 3u) * 0.5f - 0.75f, h = 0.06f + 0.18f * demo_env(s, 5u * g);
+            demo_at(e < -0.12f ? -0.12f : e, s >> 2, m - h, &p[g & 1u ? 6 : 0]);
+            demo_at(e < -0.12f ? -0.12f : e, s >> 2, m + h, &p[g & 1u ? 4 : 2]);
+            if (g)
+                demo_quad(p, i == near ? C_WHITE : hw_dark(ed_slice_color(s), far));
+        }
+    }
+    for (w = 0; w < 4u; w++) {
+        demo_at(-0.1f, w, -1.0f, a);
+        demo_at((float)DEMO_FAR, w, -1.0f, b);
+        demo_seg(a, b, rgb_mix(C_DIM, C_HI, hv.kick), 0);
+    }
+    demo_name();
+    gm_sprite(120.0f + 10.0f * brk_sin_turns(demo.beat * 0.5f), 230.0f - (float)hv.kick * 0.05f, 1.0f, gm_ink(0u), demo.lean, 0u);
+    hw_pieces();
+}
+
+/* VORTEX: seventeen rings of twenty-four dots rushing at you, two a beat (a kick a jolt), each the shape of its slice,
+ * each dot joined round its ring and to the next ring's (the seams run in spiral arms). The far end bends round to a
+ * glowing core; a snare is a shockwave that runs from it to you. Every fourth ring white */
+#define WH_RINGS 17u
+#define WH_DOTS 24u
+static void demo_wormhole(uint32_t now, int32_t top)
+{
+    float run = demo.beat * 2.0f + (float)hv.kick * (0.5f / 256.0f), fr = run - (float)(int32_t)run, spin, X, Y;
+    float wave = 1.0f - (float)(now - hw.snare_at) * (1.0f / 380.0f), p[2u * WH_DOTS], q[2];
+    uint32_t i, j, have = 0u;
+    int32_t g;
+    dv.t = (float)(now - demo.t0) * 0.001f;
+    dv.bx = 70.0f * brk_sin_turns(dv.t * 0.0875f);
+    dv.by = 60.0f * brk_sin_turns(dv.t * 0.0637f + 0.32f);
+    spin = dv.t * 0.09f;
+    cv_oy = -top;
+    demo_stars();
+    for (i = WH_RINGS; i-- > 0u;) {      /* far to near: the near ones over */
+        float w = ((float)i + 1.0f - fr) * (1.0f / (float)WH_RINGS), r = 11.0f / (w + 0.05f), hit = brk_absf(w - wave) * 7.0f;
+        uint32_t n = (uint32_t)(int32_t)run + i, far = (uint32_t)(w * 215.0f), shock = wave > -0.1f && hit < 1.0f;
+        uint16_t c = shock ? SW_ICE : rgb_mix(C_HI, ed_slice_color(n & 15u), 140u);
+        float sz = 1.0f + 7.0f * (1.0f - w) * (1.0f - w) + (shock ? 2.0f : 0.0f), x0 = 0.0f, y0 = 0.0f, a[2];
+        if (r > 270.0f) {
+            have = 0u;
+            continue;                    /* (behind the eye) */
+        }
+        if (shock)
+            r *= 1.22f - 0.22f * hit;
+        demo_bend(w, &X, &Y);
+        for (j = 0; j <= WH_DOTS; j++) {
+            if (j < WH_DOTS) {
+                float rr = r * (1.0f + (j & 1u ? 0.36f : -0.06f) * demo_env(n, j % 12u * 2u)),
+                      th = (float)j * (1.0f / (float)WH_DOTS) + (float)n * 0.031f + spin;
+                q[0] = X + rr * brk_sin_turns(th + 0.25f);
+                q[1] = Y + rr * brk_sin_turns(th);
+                if (have)
+                    demo_seg(&p[2u * j], q, hw_dark(shock ? SW_ICE : C_AMB, 50u + far), 0);   /* the seam */
+                p[2u * j] = q[0];
+                p[2u * j + 1u] = q[1];
+            } else
+                q[0] = x0, q[1] = y0;
+            if (j)
+                demo_seg(a, q, hw_dark(n % 4u ? c : C_WHITE, far), w < 0.2f);
+            else
+                x0 = q[0], y0 = q[1];
+            a[0] = q[0], a[1] = q[1];
+            hw_rect(q[0] - sz * 0.5f, q[1] - sz * 0.5f, sz, sz, n % 4u == 0u || (j + n) % 6u == 0u ? C_WHITE : hw_dark(c, far));
+        }
+        have = 1u;
+    }
+    demo_bend(1.0f, &X, &Y);
+    for (g = 4; g >= 1; g--) {           /* the core, swelling with a kick */
+        float r = (float)g * (3.0f + (float)hv.kick * (2.7f / 256.0f));
+        hw_rect(X - r, Y - r, 2.0f * r, 2.0f * r, g == 1 ? C_WHITE : g == 2 ? C_HI : g == 3 ? C_AMB : C_BLOCK);
+    }
+    cv_oy = 0;
+}
+
+static void demo_frame(uint32_t now)
+{
+    uint32_t sc = demo_scene(now);
+    int32_t top;
+    uint8_t road = ed.road;
+    brk_status_t st;
+    if (now - demo.drawn < DEMO_FRAME_MS)
+        return;
+    demo.drawn = now;
+    demo_clock(now);
+    brk_status_ctx(ch_engine, &st);
+    demo_build(&st, now, sc);
+    ed.road = 0u;                        /* (the road's colours are HIGHWAY's, not a ride's) */
+    for (top = 0; top < 240; top += 60) {   /* the whole screen, in four strips */
+        cv_begin(240, 60, C_BLACK);
+        cv_oy = -top;
+        if (sc == 0u)
+            demo_catch(&st, now);
+        else if (sc == 1u)
+            demo_barrel();
+        else
+            demo_wormhole(now, top);
+        cv_oy = -top;
+        if (sc == 0u && demo.frac < 0.6f)   /* the foot, blinking on the beat */
+            cv_text((240 - text_w(&FONT_T, "TOUCH TO RETURN  /  SEL+ENV GUIDE")) / 2, 222, &FONT_T,
+                    "TOUCH TO RETURN  /  SEL+ENV GUIDE", C_AMB);
+        cv_oy = 0;
+        cv_blit(0, (uint32_t)top);
+    }
+    ed.road = road;
+}
+#else
 /* near to far: near (z under a), C_HI (under b), C_DIM */
 static uint16_t demo_depth(float z, float a, float b, uint16_t near) { return z < a ? near : z < b ? C_HI : C_DIM; }
 
@@ -159,6 +500,7 @@ static void demo_frame(uint32_t now)
         cv_blit(0, (uint32_t)top);
     }
 }
+#endif
 
 static uint32_t demo_keys(const uint8_t *key, uint32_t i, uint32_t n, uint32_t step)   /* their lights' bits */
 {
@@ -168,6 +510,66 @@ static uint32_t demo_keys(const uint8_t *key, uint32_t i, uint32_t n, uint32_t s
     return m;
 }
 
+#if CH_DEMO_2
+/* the demo's lights, each scene's own. The buttons go round their PATH: CATCH outwards from the middle on each slice,
+ * BARREL ROLL's light with the roll, VORTEX's two opposite. The keys: CATCH the slice caught and the next two coming,
+ * the black ones on a snare; BARREL ROLL the four slices of the wall underfoot, the one that sounds, the black ones
+ * swept as it rolls (still: a kick's level); VORTEX two swirling round, a kick jolting them, a snare running out */
+static uint32_t demo_btn(int32_t i)
+{
+    i = (int32_t)PATH[(uint32_t)(i + 2 * (int32_t)NB) % NB];
+    return i == B_PLAY ? LED_PLAY_GREEN : 1u << i;   /* (PLAY: its green LED) */
+}
+static uint32_t demo_black(int32_t i) { return (uint32_t)i < 11u ? 1u << BK[i] : 0u; }
+static void demo_leds(uint32_t now)
+{
+    uint32_t sc = demo_scene(now), b, mid, k = 0u, km = 0u, kd = demo_keys(WK, 0u, 16u, 1u), i;
+    int32_t h, r;
+    float t = demo.beat * 2.0f;
+    if (sc == 0u) {
+        i = (uint32_t)demo.eighth;
+        k = 1u << WK[i & 15u];
+        km = 1u << WK[(i + 1u) & 15u];
+        kd = 1u << WK[(i + 2u) & 15u];
+        k |= hv.snare > 64u ? demo_keys(BK, 0u, 11u, 1u) : demo_black((int32_t)(i & 15u) * 2 / 3);
+        r = (int32_t)((t - (float)(int32_t)t) * 7.0f);
+        b = demo_btn(6 - r) | demo_btn(7 + r);
+        mid = r ? demo_btn(7 - r) | demo_btn(6 + r) : 0u;
+    } else {
+        if (sc == 1u) {
+            float left = (float)demo.to - demo.roll;
+            i = (4u - (demo.to & 3u)) & 3u;   /* the wall underfoot */
+            km = demo_keys(WK, 4u * i, 4u * i + 4u, 1u);
+            k = 1u << WK[demo.slice & 15u];
+            r = left > 0.06f ? (int32_t)((1.0f - left) * 11.0f) : -9;
+            k |= demo_black(r);
+            km |= demo_black(r - 1) | demo_black(r - 2);
+            if (r < 0)
+                for (r = (int32_t)(hv.kick >> 6); r > 0; r--)
+                    km |= demo_black(5 - r) | demo_black(5 + r);
+            h = (int32_t)(demo.roll * (float)NB * 0.5f);
+        } else {
+            i = (uint32_t)(t * 4.0f) + (hv.kick >> 7);
+            for (r = 0; r < 16; r += 8) {
+                k |= 1u << WK[(i + (uint32_t)r) & 15u];
+                km |= 1u << WK[(i + (uint32_t)r + 15u) & 15u] | 1u << WK[(i + (uint32_t)r + 14u) & 15u];
+            }
+            r = (int32_t)(now - hw.snare_at) / 60;
+            if (r < 6)
+                k |= demo_black(5 - r) | demo_black(5 + r);
+            h = (int32_t)(t * 1.75f) % (int32_t)NB;
+        }
+        b = demo_btn(h);
+        mid = demo_btn(h - 1) | demo_btn(h - 2);
+        if (sc == 2u) {
+            b |= demo_btn(h + 7);
+            mid |= demo_btn(h + 6) | demo_btn(h + 5);
+        }
+    }
+    plat_lights(b, k, ((1u << NB) - 1u) & ~(1u << B_PLAY) & ~b, kd & ~(k | km), 1);
+    plat_lights_mid(mid & ((1u << NB) - 1u) & ~b, km & ~k);
+}
+#else
 /* the demo's lights: the buttons' comet (the start screen's PATH, round and round), and the keys with each scene */
 static void demo_leds(uint32_t now)
 {
@@ -207,6 +609,7 @@ static void demo_leds(uint32_t now)
     plat_lights(b, k, (((1u << NB) - 1u) & ~(1u << B_PLAY)) | LED_PLAY_GREEN, kd & ~k, 1);
     plat_lights_mid(mid, km);
 }
+#endif
 
 /* the pack arriving (PRD S-034): while the break manager or the hub writes a pack (app_sysex BEGIN, DATA, COMMIT), the
  * demo's WORMHOLE rushes behind the pack's name and a bar of what has come, faster as it fills, the white keys filling
@@ -318,6 +721,11 @@ static int up_frame(uint32_t now)
     demo.frac = up.run - (float)(int32_t)up.run;
     w = (int32_t)(196.0f * p);
     pct_text(p, t);
+#if CH_DEMO_2
+    hv.kick = 0u;                        /* (nothing sounds: the tube alone) */
+    hw.snare_at = now - 1000u;
+    hw_peaks();
+#endif
     hd = up.done ? "PACK LOADED" : up.again ? "TRYING AGAIN" : "RECEIVING PACK";
     for (top = 0; top < 240; top += 60) {
         const char *nm = up.name;

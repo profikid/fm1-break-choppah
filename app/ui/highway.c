@@ -129,6 +129,32 @@ static float hw_pads(const brk_status_t *st, float bars)   /* the pads sounding 
         hw.off = 0.0f;
     return zoom;
 }
+static void hw_peaks(void)              /* each slice's loudest column (the demo's too) */
+{
+    uint32_t i, c;
+    for (i = 0; i < BLK_N; i++)
+        for (hw.wave_max[i] = 1u, c = 0; c < BLK_W; c++)
+            if (i < blk_n && blk_px[i][c] > hw.wave_max[i])
+                hw.wave_max[i] = blk_px[i][c];
+}
+static void hw_fade(uint32_t now, float up)   /* the pieces fly on, a kick and a snare fade (the demo's too) */
+{
+    uint32_t i, c;
+    for (i = 0; i < HW_PARTS; i++)
+        if (hw.part[i].life) {
+            int32_t ms = (int32_t)(hw.dt * 1000.0f);
+            hw.part[i].vy = (int16_t)(hw.part[i].vy + ms * 3 / 8);
+            hw.part[i].x = (int16_t)(hw.part[i].x + hw.part[i].vx * ms / 125);
+            hw.part[i].y = (int16_t)(hw.part[i].y + hw.part[i].vy * ms / 125);
+            hw.part[i].life = (uint8_t)(hw.part[i].y > 240 * 8 || hw.part[i].life < 2u ? 0u : hw.part[i].life - 1u);
+        }
+    c = now - hw.kick_at;
+    hv.kick = c < 320u ? (320u - c) * (320u - c) / 400u : 0u;
+    hv.hump = c < 600u ? 30.0f * hv.k * (float)(600u - c) * (float)(600u - c) * (1.0f / 360000.0f) : 0.0f;
+    hv.hump_at = up + (float)(c < 600u ? c : 0u) * 0.0016f;
+    c = now - hw.snare_at;
+    hv.snare = c < 320u ? (320u - c) * (320u - c) / 400u : 0u;
+}
 static void hw_build(const brk_status_t *st, uint32_t now)
 {
     static const uint8_t SPIN[2] = {22u, 8u};
@@ -169,10 +195,7 @@ static void hw_build(const brk_status_t *st, uint32_t now)
             hw.hand[i] = hw.t;
     c = game ? 0u : (uint32_t)(st->pads >> PAD_FILTER & 1u) * 7u;
     hw.blur = (uint8_t)(hw.blur + (hw.blur < c) - (hw.blur > c));
-    for (i = 0; i < BLK_N; i++)
-        for (hw.wave_max[i] = 1u, c = 0; c < BLK_W; c++)
-            if (i < blk_n && blk_px[i][c] > hw.wave_max[i])
-                hw.wave_max[i] = blk_px[i][c];
+    hw_peaks();
 
     hv.n = hw.n < 100.0f ? hw.n * hw.zoom : hw.n;
     hv.k = brk_clampf((7.0f - brk_log2f_c(hv.n)) * (1.0f / 4.4f), 0.0f, 1.0f);   /* 0 from above .. 1 on the road */
@@ -223,20 +246,7 @@ static void hw_build(const brk_status_t *st, uint32_t now)
     hw.slice = st->slice;
     hw.count = count;
     hw.pos = st->pos;
-    for (i = 0; i < HW_PARTS; i++)
-        if (hw.part[i].life) {
-            int32_t ms = (int32_t)(dt * 1000.0f);
-            hw.part[i].vy = (int16_t)(hw.part[i].vy + ms * 3 / 8);
-            hw.part[i].x = (int16_t)(hw.part[i].x + hw.part[i].vx * ms / 125);
-            hw.part[i].y = (int16_t)(hw.part[i].y + hw.part[i].vy * ms / 125);
-            hw.part[i].life = (uint8_t)(hw.part[i].y > 240 * 8 || hw.part[i].life < 2u ? 0u : hw.part[i].life - 1u);
-        }
-    c = now - hw.kick_at;
-    hv.kick = c < 320u ? (320u - c) * (320u - c) / 400u : 0u;
-    hv.hump = c < 600u ? 30.0f * hv.k * (float)(600u - c) * (float)(600u - c) * (1.0f / 360000.0f) : 0.0f;
-    hv.hump_at = up + (float)(c < 600u ? c : 0u) * 0.0016f;
-    c = now - hw.snare_at;
-    hv.snare = c < 320u ? (320u - c) * (320u - c) / 400u : 0u;
+    hw_fade(now, up);
 }
 
 /* --- the picture, a band of rows at a time (cv_oy) --- */
@@ -538,6 +548,14 @@ static void hw_bass(void)
         }
 }
 #endif
+static void hw_pieces(void)
+{
+    uint32_t i;
+    for (i = 0; i < HW_PARTS; i++)
+        if (hw.part[i].life)
+            cv_rect(hw.part[i].x / 8, hw.part[i].y / 8, hw.part[i].w, hw.part[i].w,
+                    rgb_mix(ed_role_color(hw.part[i].role), C_WHITE, 120u));
+}
 static void hw_front(uint32_t now)       /* what is nearest: the playhead, a kick flying at you, the pieces */
 {
     float u = hw_u(hv.vt), s = hw_s(u), y = hw_y(u, s);
@@ -556,10 +574,7 @@ static void hw_front(uint32_t now)       /* what is nearest: the playhead, a kic
         cv_rect(hw_i(x - w), hw_i(m - h), 3, hw_i(2.0f * h), k);
         cv_rect(hw_i(x + w) - 3, hw_i(m - h), 3, hw_i(2.0f * h), k);
     }
-    for (i = 0; i < HW_PARTS; i++)
-        if (hw.part[i].life)
-            cv_rect(hw.part[i].x / 8, hw.part[i].y / 8, hw.part[i].w, hw.part[i].w,
-                    rgb_mix(ed_role_color(hw.part[i].role), C_WHITE, 120u));
+    hw_pieces();
 }
 static void hw_bend(const brk_status_t *st)   /* a pad's effect on the band drawn, row by row */
 {
