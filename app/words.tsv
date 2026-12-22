@@ -171,6 +171,16 @@ PC OUT	program changes out
 CC OUT	controller changes out
 PRE	pre-delay
 PERC	percussion
+K+S	kick and snare
+K+H	kick and hat
+K+P	kick and percussion
+S+H	snare and hat
+S+P	snare and percussion
+H+P	hat and percussion
+K+S+H	kick and snare and hat
+K+S+P	kick and snare and percussion
+K+H+P	kick and hat and percussion
+S+H+P	snare and hat and percussion
 3/16	three sixteenths
 3/8	three eighths
 1/64	sixty-fourth

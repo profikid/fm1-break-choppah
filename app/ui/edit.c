@@ -493,12 +493,38 @@ static void ed_key_sound(uint32_t k, uint32_t x)   /* a black key pressed there:
     if (ed_layer_on() && (k == BKK_LOOP || k == BKK_SHOT))
         ed.sound = (uint8_t)(k == BKK_LOOP ? x : BRK_LY_LOOPS + x);
 }
-static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in words: "HIT 5", "PAD R8", "BREAK AMEN" */
+#if CH_SEQ_MAP
+static int ed_ghost(uint32_t slice)      /* a slice too quiet for the Slice Map: no role of its own (GHOST: this page's
+                                          * word for it, nothing plays by it) */
+{
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
+    return b && slice < b->nslices && !(roles_now[slice] & ((1u << N_ROLES) - 1u));
+}
+#endif
+static void ed_slice_name(uint32_t slice, char *t)   /* "5 HAT", "1 K+H": a slice's number, what it was heard as (added to t) */
+{
+    int_text((int32_t)slice + 1, t + text_len(t));
+#if CH_SEQ_MAP
+    {
+        static const char *const NAME[N_ROLES] = {"KICK", "SNARE", "HAT", "PERC"};
+        uint32_t r, roles = roles_now[slice] & ((1u << N_ROLES) - 1u), one = !(roles & (roles - 1u)), n = 0u;
+        for (r = 0; r < N_ROLES; r++)
+            if (roles >> r & 1u) {
+                char tag[2] = {NAME[r][0], 0};
+                text_cat(t, n++ ? "+" : " ");
+                text_cat(t, one ? NAME[r] : tag);
+            }
+        if (ed_ghost(slice))
+            text_cat(t, " GHOST");
+    }
+#endif
+}
+static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in words: "HIT 5 HAT", "PAD R8", "BREAK AMEN" */
 {
     uint32_t op = e->op & (uint8_t)~RC_FRESH;
     t[0] = 0;
     switch (op) {
-    case RC_KEY_DN: text_cat(t, "HIT "); int_text((int32_t)(e->a & 15u) + 1, t + 4); break;
+    case RC_KEY_DN: text_cat(t, "HIT "); ed_slice_name(e->a & 15u, t); break;
     case RC_PAD_DN: text_cat(t, "PAD "); text_cat(t, e->a < BRK_NPADS ? PAD_NAME[e->a] : "?"); break;
     case RC_PFX: text_cat(t, "KEY FX "); int_text((int32_t)(e->a & 15u) + 1, t + 7); break;
     case RC_SHOT_DN: ed_snd_name(ed_snd(e), t); break;
@@ -1439,8 +1465,10 @@ static void ed_value(int i, char *t)     /* the knob's value */
             note_text(ed.bnote, t);
 #endif
         else {
-            text_cat(t, "SLICE ");
-            int_text((int32_t)ed.slice + 1, t + 6);
+#if !CH_SEQ_MAP
+            text_cat(t, "SLICE ");       /* (with its role there is no room, and K1 says ADD HIT) */
+#endif
+            ed_slice_name(ed.slice, t);
         }
         return;
     }
@@ -1452,7 +1480,7 @@ static void ed_value(int i, char *t)     /* the knob's value */
             if (op == RC_PAD_DN)
                 text_cat(t, e->a < BRK_NPADS ? PAD_NAME[e->a] : "?");
             else if (op == RC_KEY_DN)
-                int_text((int32_t)(e->a & 15u) + 1, t);
+                ed_slice_name(e->a & 15u, t);
             else if (op == RC_PFX) {
                 t[0] = 'K';
                 int_text((int32_t)(e->a & 15u) + 1, t + 1);
@@ -2124,7 +2152,15 @@ static void ed_turn(int i, int32_t d)
 #define ED_TRACK_BOTTOM (ed_superzoom() ? 212 : 190)
 #define ED_TRACK_HEAD_OPEN 15
 #define ED_TRACK_HEAD_CLOSED 7
-#define ED_TRACK_BODY (ED_TRACK_BOTTOM - ED_TRACK_TOP - ED_TRACK_HEAD_OPEN - (EF_N - 2) * ED_TRACK_HEAD_CLOSED)
+#if CH_SEQ_MAP
+#define ED_MAP_H 19                      /* the map over the open track (ed_draw_map) */
+#define ED_TABS_H 8                      /* the tracks' names under it (ed_draw_tabs) */
+static int ed_map_on(void) { return ed.focus != EF_ALL && !(ed.lvl == ED_SESSION && ed.recit); }   /* (not REC's card) */
+#define ED_TRACK_REST (ed_map_on() ? ED_MAP_H + ED_TABS_H : (EF_N - 2) * ED_TRACK_HEAD_CLOSED)
+#else
+#define ED_TRACK_REST ((EF_N - 2) * ED_TRACK_HEAD_CLOSED)
+#endif
+#define ED_TRACK_BODY (ED_TRACK_BOTTOM - ED_TRACK_TOP - ED_TRACK_HEAD_OPEN - ED_TRACK_REST)
 #define ED_GRID_X 34
 #define ED_GRID_W 200
 #define ED_OV_X 20
@@ -2246,6 +2282,10 @@ static void ed_slice_label(int32_t x, int32_t y, uint32_t slice)
                 x += 5;
             }
     }
+#if CH_SEQ_MAP
+    else if (ed_ghost(slice))
+        ed_micro_text(x, y, "GHOST", C_GRAY);
+#endif
 }
 
 static int32_t ed_track_head(uint32_t track) { return track == ed.focus ? ED_TRACK_HEAD_OPEN : ED_TRACK_HEAD_CLOSED; }
@@ -2253,6 +2293,13 @@ static void ed_track_geo(uint32_t track, int32_t *head_y, int32_t *body_y)
 {
     uint32_t k;
     *head_y = ED_TRACK_TOP;
+#if CH_SEQ_MAP
+    if (ed_map_on()) {                   /* (the open track's: the others are tabs) */
+        *head_y += ED_MAP_H;
+        *body_y = *head_y + ED_TRACK_HEAD_OPEN;
+        return;
+    }
+#endif
     for (k = 1u; k < track; k++) {
         *head_y += ed_track_head(k);
         if (k == ed.focus)
@@ -2559,6 +2606,7 @@ static void ed_draw_playhead(const brk_status_t *st, uint32_t p, int32_t gy, int
     int32_t now = rp.run && set.pattern % NPAT == p ? rc_tick(st) - (int32_t)rp.t0 : -1;
     if (now >= (int32_t)lo && (uint32_t)now < lo + span)
         cv_rect(ed_x_at(now, lo, span), gy, 1, gh, th_warn);
+#if !CH_SEQ_MAP                          /* (the map shows them) */
     else if (now >= (int32_t)pat_ticks(p) && (uint32_t)now < ed_session_ticks(p) && lo + span >= pat_ticks(p)) {
         char t[40] = "BAR ";             /* (past the pattern, in its slot's blank bars: where the session is) */
         int32_t w;
@@ -2570,6 +2618,7 @@ static void ed_draw_playhead(const brk_status_t *st, uint32_t p, int32_t gy, int
         cv_frame(ED_GRID_X + ED_GRID_W - 4 - w, gy + gh / 2 - 5, w, 11, th_warn);
         ed_micro_text(ED_GRID_X + ED_GRID_W - 2 - w, gy + gh / 2 - 2, t, th_warn);
     }
+#endif
 }
 static void ed_draw_pads(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
 {
@@ -2704,7 +2753,7 @@ static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint
     for (i = 0; i < rows; i++) {
         uint32_t slice = row_slice[i];
         ed_row_geo(gy, gh, i, rows, &y, &row_h);
-        if (row_h >= 7)                  /* (thinner: the labels would run into each other) */
+        if (row_h >= (CH_SEQ_MAP ? 6 : 7))   /* (thinner: the labels would run into each other) */
             ed_slice_label(1, y + (row_h - 5) / 2, slice);
     }
     if (active == 0xFFFFu && !visible) { /* nothing here: what a key does, not sixteen rows of names */
@@ -3198,6 +3247,83 @@ static void ed_draw_body(const brk_status_t *st, uint32_t p, uint32_t track)
     ed_draw_playhead(st, p, gy, gh, lo, span);
     (void)head;
 }
+#if CH_SEQ_MAP
+/* the map over the open track (TE-24): the session's sixteen patterns, each filled as far as it has bars; under them the
+ * pattern's eight bars, the open track's events in them, what the grid shows framed, the playhead. A short pattern's
+ * blank bars are part of it: where the session goes through them (ORDER) they say so, lit while it is there */
+static void ed_draw_map(const brk_status_t *st, uint32_t p)
+{
+    const int32_t top = ED_TRACK_TOP + 1, y = top + 5, h = 12;
+    const pat_t *q = &pats.p[p];
+    uint32_t i, bars = pat_bars(p), span = ed_view_span(p), lo = ed_view_lo(p, st), at = ed_place(), track, sub;
+    int32_t now = rp.run && set.pattern % NPAT == p ? rc_tick(st) - (int32_t)rp.t0 : -1, x, w;
+    char t[8] = "P";
+    uint16_t c;
+    if (y + h + cv_oy <= 0)     /* (the first strip's only) */
+        return;
+    if (now >= (int32_t)ED_SLOT_T)
+        now = -1;
+    for (i = 0; i < NPAT; i++) {         /* the session */
+        x = ED_GRID_X + (int32_t)(i * ED_GRID_W / NPAT);
+        cv_rect(x, top, ED_GRID_W / NPAT - 1, 3, i == p ? rgb_mix(C_HI, C_BLACK, 160u) : C_BLOCK);
+        cv_rect(x, top, (int32_t)(pats.p[i].bars * (ED_GRID_W / NPAT - 1u) / RC_BARS_MAX), 3, i == p ? C_HI : C_GRAY);
+    }
+    if (ed_follows(p) && now >= 0)
+        at = (uint32_t)now;
+    int_text((int32_t)p + 1, t + 1);     /* where: the pattern, the bar (the playhead's, or the place picked) */
+    ed_micro_text(5, top, t, C_HI);
+    t[0] = 0;
+    text_cat(t, "BAR ");
+    int_text((int32_t)(at / ED_BAR_T) + 1, t + 4);
+    ed_micro_text(5, y + 4, t, C_GRAY);
+    for (i = 0; i < RC_BARS_MAX; i++) {
+        x = ED_GRID_X + (int32_t)i * (ED_GRID_W / RC_BARS_MAX);
+        cv_rect(x, y, ED_GRID_W / RC_BARS_MAX - 1, h, i < bars ? C_BLOCK : rgb_mix(C_BLOCK, C_BLACK, 144u));
+    }
+    x = ED_GRID_X + (int32_t)(lo * ED_GRID_W / ED_SLOT_T);   /* the view: lit, framed over the events */
+    w = (int32_t)(span * ED_GRID_W / ED_SLOT_T);
+    if (w < 4) {                         /* (close up: still seen) */
+        x -= (4 - w) / 2;
+        w = 4;
+    }
+    x = clamp(x, ED_GRID_X, ED_GRID_X + ED_GRID_W - w);
+    cv_rect(x, y, w, h, rgb_mix(C_HI, C_BLACK, 176u));
+    for (i = 0; i < q->n; i += rc_len(ed_at(p, i))) {
+        const rc_ev_t *e = ed_at(p, i);
+        if (e->t >= pat_ticks(p) || !ed_overview_event(p, e, &track, &sub, &c) || track != ed.focus)
+            continue;
+        if (ed_event_edit() && (int32_t)i == ed.ev)
+            c = C_WHITE;
+        if (track == EF_SLICES)
+            cv_rect(ED_GRID_X + (int32_t)(e->t * ED_GRID_W / ED_SLOT_T), y + 1 + (int32_t)(sub * 9u / 15u), 2, 1, c);
+        else
+            cv_rect(ED_GRID_X + (int32_t)(e->t * ED_GRID_W / ED_SLOT_T), y + 4, 2, 4, c);
+    }
+    if (bars < RC_BARS_MAX && ed_slot_bars(p) > bars)
+        ed_micro_text(ED_GRID_X + (int32_t)(bars + RC_BARS_MAX) * (ED_GRID_W / RC_BARS_MAX) / 2 - 20, y + 4, "BREAK ONLY",
+                      now >= (int32_t)pat_ticks(p) ? C_HI : C_GRAY);
+    cv_frame(x, y, w, h, C_WHITE);
+    if (now >= 0)
+        cv_rect(ED_GRID_X + (int32_t)((uint32_t)now * ED_GRID_W / ED_SLOT_T), y, 1, h, th_warn);
+}
+static void ed_draw_tabs(uint32_t p)     /* the tracks, the open one lit: in its colour where it has something */
+{
+    static const uint8_t X[] = {0u, 5u, 41u, 73u, 133u, 181u};   /* (EF_*'s order) */
+    int32_t y = ED_TRACK_BOTTOM - ED_TABS_H;
+    uint32_t i, k, has = 0u;
+    if (y + cv_oy >= 60)
+        return;
+    for (i = 0; i < pats.p[p].n; i += rc_len(ed_at(p, i)))
+        if (!ed_state(p, ed_at(p, i)))
+            has |= 1u << ed_lane(ed_at(p, i));
+    cv_rect(4, y, 232, ED_TABS_H, C_BLACK);
+    for (k = 1u; k < EF_N; k++) {
+        if (k == ed.focus)
+            cv_rect(X[k] - 1, y + 1, 4 * (int32_t)text_len(ED_LANE[k]) + 1, 7, C_BLOCK_HI);
+        ed_micro_text(X[k], y + 2, ED_LANE[k], k == ed.focus ? C_BLACK : has >> k & 1u ? ed_lane_color(k) : C_DIM);
+    }
+}
+#endif
 static void ed_scene(const brk_status_t *st)
 {
     uint32_t track, p = ed.pat;
@@ -3205,6 +3331,15 @@ static void ed_scene(const brk_status_t *st)
         ed_draw_session_overview(st);
         return;
     }
+#if CH_SEQ_MAP
+    if (ed_map_on()) {
+        ed_draw_map(st, p);
+        ed_draw_header(p, ed.focus);
+        ed_draw_body(st, p, ed.focus);
+        ed_draw_tabs(p);
+        return;
+    }
+#endif
     for (track = 1u; track < EF_N; track++)
         ed_draw_header(p, track);
     if (ed.focus != EF_ALL)

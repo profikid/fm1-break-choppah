@@ -8,7 +8,7 @@
 # (edit_timing.txt); the routes, the walk, PLAY from a bar, the break on each pattern's bar 1 (seq_routes.txt); ORDER
 # through every bar (edit_order.txt); HIGHWAY, left of SESSION (edit_highway.txt); CHOPPERS, the game left of that
 # (chopper.txt); the clears and their undo (edit_clear.txt, edit_clear_tools.txt); SEL + PLAY, SONG or PLAY mode
-# (play_mode.txt).
+# (play_mode.txt); the map over the open track, every slice with its role (seq_map.txt).
 # Needs ./build.sh --host first.
 #   tests/edit.sh
 set -e
@@ -17,7 +17,7 @@ O=app/build/edit
 H=app/build/host/choppah_host
 mkdir -p "$O"
 fail=0
-for s in edit record record_focus_automation pages controls seq edit_128 edit_keys edit_loop edit_timing seq_routes edit_order edit_highway chopper edit_clear edit_clear_tools play_mode; do
+for s in edit record record_focus_automation pages controls seq edit_128 edit_keys edit_loop edit_timing seq_routes edit_order edit_highway chopper edit_clear edit_clear_tools play_mode seq_map; do
     D="$O/$s"
     mkdir -p "$D"
     if ! "$H" "tests/scenarios/$s.txt" "$D" > "$D/$s.log" 2>&1 || grep -q "^FAIL" "$D/$s.log"; then

@@ -656,8 +656,14 @@ and its keys stay lit.
 
 **PLAY on SEQ starts where you are**: at the bar SELECT or a white key picked (bar 40 is bar 40, not its pattern's
 first), a slot's blank bars too; with a punch armed it starts at the pattern's top, for the pre-roll. Walk away while it
-plays and the view stays on the bar you picked until the playhead gets there, then follows it again. At pattern zoom,
-a short pattern's blank bars say where the session is: **BAR 6 OF 8 - THE BREAK ALONE**.
+plays and the view stays on the bar you picked until the playhead gets there, then follows it again. A
+short pattern's blank bars are on the map (below): **BREAK ONLY**, lit while the session is in them.
+
+**The map** sits over the open track from pattern zoom in. The top line is the whole session, a block a pattern, filled as
+far as it has bars. Under it are the pattern's eight bars with the open track's events: the white frame is the part you
+see, the red line the playhead. The other tracks are the names under the grid, coloured where they have something. Each
+slice has its number and what it is: **KICK, SNARE, HAT, PERC**, two at once as **K+S**, and **GHOST** for a hit too
+quiet to be one of them.
 
 **The ROUTE** (SESSION, K2) is how the session walks, from power-on, whether you've opened SEQ or not: **ORDER** goes
 through bars 1 to 128, a short pattern's blank bars playing the break alone, then round to bar 1; **LINKS** follows
