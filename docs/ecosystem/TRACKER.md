@@ -345,3 +345,42 @@ Reporting window: 2026-12-20 08:43 to 2026-12-21 08:43 Europe/Amsterdam.
 - Seven source families queried: GitHub (original plus Dembow, LOAF, NyxOverBreaker, SMK37 Pro and KUBYZ), firmware directories/catalogues, Mutant references, Reddit/r/MVaveFM1, YouTube, publicly indexed Instagram, and forums/general public web.
 - GitHub default-branch commit API queried since 2026-12-20 07:43 UTC, with up to 100 original commits and 20 per derivative repository; PR details fetched for #280, #281, #283, #284, #286 and #287. This is not a full scan of all branches, review comments, discussions or contributors.
 - Web search results are bounded and do not provide complete social feeds. Instagram coverage is only publicly accessible/indexed content; private accounts, Stories, unindexed Reels and many comments are inaccessible. YouTube comments are not exhaustively retrievable. No private Discord/Facebook coverage. Zero results do not prove zero activity.
+
+
+## Daily watch — 22 December 2026
+
+Reporting window: 2026-12-21 08:13 to 2026-12-22 08:13 Europe/Amsterdam.
+
+### Cumulative totals and new activity
+- Carry-forward cumulative lower bounds: **≥11 independent public mention records; ≥9 distinct feature requests**. Historical archive remains incomplete; the source-by-source history is not fully recoverable.
+- **New independent CHOPPAH-specific mentions: 0 confirmed.** The KRATER-KAT creator thread remains the qualifying mention; activity on that existing thread is recorded separately below.
+- **Repeat activity on KRATER-KAT:** creator u/Still_North_9969 published a separate Reddit release post for KRATER-KAT Vol. 01 — DAY SHIFT on 21 Dec: https://www.reddit.com/r/MVaveFM1/comments/1yq2n78/kraterkat_is_out_now_a_free_pocket_hiphop_sampler/ . This is a new post by the same creator about the same previously tracked project, so count as one new independent public mention record, not a new creator or a new feature request. The original thread also received the creator's explicit clarification that KRATER-KAT was “hugely inspired” by CHOPPAH but built on fm1-base; the new release post independently thanks CHOPPAH for the inspiration. Count the new post once; do not double-count the comment and post as separate project mentions if the tracker deduplicates by public content item.
+- KRATER-KAT is now a **released independent CHOPPAH-inspired project**, not merely WIP: GitHub release v1.0.0, free .fwsc asset, release link https://github.com/Julian071799/KRATER-KAT/releases/tag/v1.0.0 . Creator reports testing v1.0.0 on a physical FM-1. It has 8 drum loops, 8 melodies and 8 scratches; no recording, saving or sample import yet. Built on fm1-base with some vibe-coded assistance. Hardware validation is creator-reported, not independently lab-verified.
+- Cumulative independent public mention lower bound therefore advances to **≥12**. Distinct feature requests remain **≥9**. New feature requests in this exact window: **0**. Existing records with new activity: **1** (KRATER-KAT project/thread; the new post is separately counted as a mention record, while the earlier thread received follow-up comments).
+
+### Project and derivative activity
+- **KRATER-KAT** — add repository https://github.com/Julian071799/KRATER-KAT and release https://github.com/Julian071799/KRATER-KAT/releases/tag/v1.0.0 . Classification: independent CHOPPAH-inspired creator firmware (not a code fork; creator says built on fm1-base). Country unknown. First seen 2026-12-19; latest seen 2026-12-21. Status: released v1.0.0; creator reports physical FM-1 test. It is now one additional released independent creator project, distinct from the three established code derivatives.
+- **LOAF BREAKER** remains 0.9.137. Version history says 0.9.137 (19 Dec) adds a kick loudness page with target/match, HOME KICKS page with editable kick rhythms, and lowers CPU use of effects, kick and arpeggiator. Sources: https://altstrument.org/firmware/m-vave-fm-1/loaf-breaker and https://flexor-r.github.io/loaf-breaker/ . No newer version found in this window.
+- **Dembow Choppah** surfaced as version 0.2 on SloppyLoops, with a warning to verify support for newer FM-1 flash chips before installation: https://sloppyloops.io/hub/m-vave/fm-1/dembow-choppah?preset=1 . This is a catalogue observation; no new release or commit in the exact window verified.
+- **CHOPPAH original**: current FM-1 directory still lists 1.6, updated 23 Nov, and describes 8 classic breaks, 16 slices, 16 patterns and sequencer/drum lanes. Source https://fm1-editor.com/firmware/ . No new public release was found in the 21–22 Dec window. Synthcoders describes current development snapshot as awaiting full hardware testing: https://synthcoders.com/m-vave/fm-1/choppah .
+- No new release or meaningful default-branch commit was verified for NyxOverBreaker, SMK37 Pro, KUBYZ BREAKER or CHOPPAH BOY. CHOPPAH BOY remains affiliated and excluded from independent adoption totals.
+
+### Catalogue and ecosystem metrics
+- FM-1 Editor directory snapshot crawled 22 Dec: latest update labelled **20 Dec 2026**, **692** listed projects (285 synths, 238 grooveboxes, 32 samplers, 30 chords, 142 generative, 48 tools, 59 games/toys). This is catalogue breadth, not active projects or users. Source https://fm1-editor.com/firmware/ .
+- Mutant currently lists LOAF BREAKER 0.9.137 as released two days ago; source https://mutant.cloud/ . Catalogue indexing is not unique installs.
+- CHOPPAH repository GitHub stars/forks/watchers and 1.6 asset downloads were not refreshed via an authoritative live API in this run. Preserve prior dated snapshot (21 Dec: 34 stars, 9 forks, 1 subscriber; release asset counters 2,049 .fwsc, 38 .bin, 25 checksums) as historical, not today's values. Do not present them as 22 Dec metrics.
+- No reliable current install/download counts for KRATER-KAT or the named derivatives were verified. GitHub release existence is not a download count.
+
+### External community coverage
+- New post: KRATER-KAT Vol. 01 — DAY SHIFT free release, creator u/Still_North_9969, Reddit r/MVaveFM1, 21 Dec, positive/creator announcement: https://www.reddit.com/r/MVaveFM1/comments/1yq2n78/kraterkat_is_out_now_a_free_pocket_hiphop_sampler/ .
+- New meaningful comment on existing KRATER-KAT thread: creator clarifies direct inspiration from CHOPPAH and says KRATER-KAT is built on fm1-base: https://www.reddit.com/r/MVaveFM1/comments/1yoex53/i_wanted_an_sp404_in_my_pocket_so_i_made_this_for/ .
+- Wider ecosystem news: DanZai's 22 Dec roundup covers six new FM-1 firmwares (MT-32/GM-GS, ESQ-1, drone, vaporwave TV, Apollo breakbeats and dub techno): https://danzaimusic.com/ . This is adjacent ecosystem coverage, not a CHOPPAH mention and excluded from independent CHOPPAH mention totals.
+- No other qualifying new CHOPPAH-specific YouTube or indexed Instagram mention verified.
+
+### Feature-request audit
+- No new feature request. KRATER-KAT's release description explicitly says it currently has no recording, saving or sample import; this is a statement of current limitations, not a request, so do not add feature requests absent an expressed desired capability.
+- Existing feature statuses unchanged: TRS MIDI clock input Complete / shipped 1.3; 3/16 slice-loop length Complete / shipped 1.3.1; sub/hoover/Reese bass creator Partially implemented in development / not shipped; LOAF-style build/drop transitions Partially implemented / partial in 1.6; MIDI OUT through FM-1 TRS Not implemented / not shipped and hardware constrained. Historical unitemized requests remain Unverified.
+
+### Source coverage and limits
+- Seven source families queried: GitHub (repositories/releases), firmware directories/catalogues (FM-1 Editor, Mutant, SloppyLoops, Altstrument, Rackears/Synthcoders), Reddit/r/MVaveFM1, YouTube, publicly indexed Instagram, forums/general web, and independent media.
+- GitHub release and repository search results were bounded; no full exhaustive scan of every branch, contributor, issue comment, PR review or release asset counter was completed for all named projects. Web search is not a complete social feed. Instagram is limited to publicly accessible/indexed content; private accounts, Stories, unindexed Reels and many comments are inaccessible. YouTube comments are not exhaustively retrievable. Zero results do not prove zero activity.
