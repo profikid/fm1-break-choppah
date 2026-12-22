@@ -469,6 +469,8 @@ Keep motion and feedback consistent with the shared interaction contract. On the
 
 Do not use random flashing or decorative motion that competes with the break.
 
+The demo (PRD 12.4) is the one place for show: still the break's own slices, Slice Map and tempo, drawn with the pages' own functions, its lights following the same hits; it has no controls and any touch ends it.
+
 ### 6.6 Animation and rendering constraints
 
 - Use one shared graphics / animation system for common waveform, meter, transition and interaction behaviours. Pages may supply state and content; they must not invent competing animation engines.

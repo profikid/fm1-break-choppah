@@ -65,6 +65,7 @@ The check page lists these with a box each; tick what passed, say what didn't in
 | #7 | MIDI clock from a DAW for 10 minutes | No drift; polymeter lanes stay in phase (MM-LE-004) |
 | #7 | The installer: install, restore stock, install again (each flash variant) | Boots each time |
 | LY-030 | The screen reader on ARP | Says the keys' names (L1 BASS LATCHED, S3 …) |
+| B-54 | The demo, stopped (a minute) and playing (three), a whole round | Each scene smooth, no xruns while playing; the lights in time; a pack still arrives as fast |
 
 ## 4. The build's own numbers (#9, LY-055)
 
