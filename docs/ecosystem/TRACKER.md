@@ -8,11 +8,11 @@
 
 | Measure | Count | Notes |
 |---|---:|---|
-| Independent public mention records | ≥9 | Carry-forward lower bound from prior reports; source-by-source historical rows were not fully preserved. |
-| Distinct feature requests | ≥9 | Carry-forward lower bound; exact full itemization and independent-mention counts are not recoverable from the available archive. |
-| New independent mentions in this 24h window | 0 confirmed | No new original-CHOPPAH-specific independent post/comment/video was verified; one existing derivative record had a new release. |
-| New feature requests in this 24h window | 0 found | No new explicit capability request found. |
-| Previously seen records with new activity | 1 derivative release update | Existing LOAF BREAKER lineage record: version 0.9.136 listed as released 2026-12-16. |
+| Independent public mention records | ≥12 | Updated through 2026-12-22; lower bound because older source-by-source history is incomplete. |
+| Distinct feature requests | ≥9 | Updated through 2026-12-22; at least four historical requests remain unitemized. |
+| New independent mentions in latest 24h window | 1 | KRATER-KAT Vol. 01 — DAY SHIFT release announcement, 2026-12-21; independent creator explicitly credits CHOPPAH inspiration. |
+| New feature requests in latest 24h window | 0 | No new explicit capability request identified. |
+| Previously seen records with new activity | 1 project | Existing KRATER-KAT creator/project record received release and follow-up activity; release post counted once as a distinct public mention record. |
 
 ## Mention tracker — recoverable records
 
