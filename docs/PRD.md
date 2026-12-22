@@ -197,7 +197,7 @@ GENERATOR, until then; GLOBAL's third part until v1.5.1, 21 Nov 2026): SPLIT: K1
 | S-032 | **Layered halves:** with a split, a key held in the half the looping key isn't in loops on a second voice pair of its own, on top (one key a half; within a half the last key pressed wins). It snaps as a key; let go, it plays out its window. The layer follows the tempo, HALF, REVERSE's speed, the tape stop and its key's pitch; the other pads act on the first key. Pressing the layer's key doesn't change the latch | P1 | *Done; engine test test_split (both sound, a second key per half takes it over, playing: the layer waits for its snap, then loops on over the loop); no split: the last key wins as before. Host cost: about +5 µs a block on the break engine while layering, nothing otherwise* |
 
 | S-033 | **ALGORITHM turns the looping half's break**: with bar 2 latched (S-031) it changes break B, otherwise break A; in at the next bar as S-002, the latch kept | P1 | *Done; scenario split.txt: B latched, ALGORITHM moves B and leaves A* |
-| S-034 | **The pack arriving:** while a pack is written (the break manager or the hub's install), the screen shows RECEIVING PACK and the pack's name over the demo's WORMHOLE (faster as it fills), a progress bar and its percent across both banks, the white keys filling with it; PACK LOADED when the last bank checks, then the UI. BEGIN carries {size, the pack's bytes, those before this bank, the name (16)} (breaks.html, fm1link.js); an older page's size alone: that bank's bar, "PACK". A touch while it comes hides it and does nothing else; once loaded a touch ends it and works; no frame for 5 s: PACK NOT LOADED | P1 | *Done (1.7.1 beta); tests/pack_screen.sh (both banks, the old BEGIN, a touch, a dead send), tests/fm1link.test.mjs (BEGIN's name and offsets)* |
+| S-034 | **The pack arriving:** while a pack is written (the break manager or the hub's install), the screen shows RECEIVING PACK and the pack's name over the demo's VORTEX (faster as it fills), a progress bar and its percent across both banks, the white keys filling with it; PACK LOADED when the last bank checks, then the UI. BEGIN carries {size, the pack's bytes, those before this bank, the name (16)} (breaks.html, fm1link.js); an older page's size alone: that bank's bar, "PACK". A touch while it comes hides it and does nothing else; once loaded a touch ends it and works; no frame for 5 s: PACK NOT LOADED | P1 | *Done (1.7.1 beta); tests/pack_screen.sh (both banks, the old BEGIN, a touch, a dead send), tests/fm1link.test.mjs (BEGIN's name and offsets)* |
 | S-035 | **The split's MODE:** HOME's SPLIT K1 is MODE: OFF, BAR (S-030, the split as it was, first), BEAT, ROLES, PHRASE, ROULETTE; any mode but OFF is the split on. SEL + K1 the mode's option. Saved (settings appended: `split_mode`, `split_opt`, `split_tempo`, `split_pitch`, `split_gain`; an older save: BAR, B as before) | P1 | *Done 30 Nov 2026 (1.9 beta); tests/scenarios/split_modes.txt; state in docs/STATUS.md* |
 | S-036 | **BEAT:** the bar in parts (1/4, 1/2 or 1/8: SEL + K1) taking turns: bar 1 A B A B, bar 2 B A B A; the slice markers go with their audio, each part starting on one | P1 | *Done; engine test test_split_layouts (`brk_sp_beats`), split_modes.txt* |
 | S-037 | **ROLES:** a drum swap by the Slice Map: bar 1 A's groove with B's hits of the roles (SNARES, KICKS, HATS, KICKS + SNARES), bar 2 B's groove with A's; the k-th of a role swaps with the k-th, the rest take one of the swapped round-robin | P1 | *Done; engine test test_split_layouts (`brk_sp_roles`)* |
@@ -617,6 +617,22 @@ Do not use a static 16-step grid as the underlying timing model. A 16-key grid c
 - Show overload and missing-sample warnings.
 - Clearly show when a pattern is mutated but not saved.
 - Never imply that a silent / empty sample lane is a synthesized drum voice.
+
+### 12.4 The demo (B-54; the 2.0 scenes 22 Dec 2026, `CH_DEMO_2`)
+
+A minute untouched while stopped, three while playing: three scenes of eight seconds in turn, 25 frames a second, on the
+break's beat (stopped: the tempo's own). A touch ends it and does nothing else. Laurens chose the scenes from nine
+interactive designs (three variations of each scene before, after HIGHWAY, CHOPPERS and SUBWAY):
+
+| Scene | Was | Picture | Lights |
+| --- | --- | --- | --- |
+| CATCH | WAVE | The slices on HIGHWAY's road, CHOPPERS' rider catching each; it bursts; a gate a bar; CHOP on a snare | White: the slice caught, the next two dimmer. Black: one walking, all on a snare. Buttons: outwards on each slice |
+| BARREL ROLL | TUNNEL | The rider in a square tunnel, the slices on its walls; a snare rolls it a quarter turn, the name cut in four bands thrown round with it | White: the four of the wall underfoot, the slice sounding. Black: a sweep as it rolls, a kick's level. Buttons: turning with the roll |
+| VORTEX | WORMHOLE | Rings in the slices' shapes twisting to a glowing core; a kick a jolt, a snare a shockwave. Behind the pack arriving too (S-034) | White: two swirling. Black: the shockwave outwards. Buttons: two opposite |
+
+A kick and a snare are the Slice Map's, of the slice that sounds. The scenes draw with HIGHWAY's road, blocks and sparks,
+CHOPPERS' gate and rider and SUBWAY's lines. `CH_DEMO_2` 0: the scenes before. Test: `tests/scenarios/demo.txt` in
+`tests/ux_recovery.sh`, `tests/pack_screen.sh`.
 
 ---
 

@@ -61,6 +61,11 @@ void app_splash(void);
                                           * bass's LFO go as slowly as the break and come back with it (3.3 KB of pool).
                                           * 0: they keep the tempo, as before */
 #endif
+#ifndef CH_DEMO_2
+#define CH_DEMO_2 1                      /* the feature flag for the demo's 2.0 scenes (docs/PRD.md B-54): CATCH, BARREL ROLL and
+                                          * VORTEX (the pack's screen too), each with its lights.
+                                          * 0: WAVE, TUNNEL and WORMHOLE, as before */
+#endif
 #define APP_BLOCK 128u                  /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */
 #define APP_CANVAS_PX (240u * 60u)       /* draw in strips of 60 rows at most: the pool goes to the breaks (and the

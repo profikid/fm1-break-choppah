@@ -2488,7 +2488,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         sp_cat(". REC ");
         sp_cat(set.play_mode == PM_PLAY || (ui.page == PG_SEQ && ed.road > 1u) ? "IS OFF" :
                ui.page == PG_SEQ ? "PUNCHES SELECTION" :
-               home_page() ? "CLEARS" : "CLEARS PATTERN");
+               home_page() || ui.page == PG_BASS ? "CLEARS" : "CLEARS PATTERN");   /* (240 letters at most) */
         sp_cat(". ARP SHUFFLES. SAVE UNDOES. ENV GUIDE. PLAY: MODE.");
         if (ui.page == PG_FX)
             sp_cat(" LFO COMPARES A AND B.");

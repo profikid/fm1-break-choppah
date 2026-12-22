@@ -290,6 +290,11 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   `getSound`, `packSound`. A change to `brk_fx_t`, `brk_mbc_t`, `brk_fxx_t`, `brk_keyset_t`, `brk_slicefx_t` or
   `brk_padset_t` changes these chunks: their `_Static_assert` in app.c says so. Test: `tests/pack_sound.sh`.
 
+- **The demo** (docs/PRD.md 12.4, B-54, 22 Dec 2026, `CH_DEMO_2`, `app/ui/demo.c`): CATCH, BARREL ROLL, VORTEX. `demo_build`
+  once a frame (what sounds, the rider, the roll), then each scene a band at a time. It borrows HIGHWAY's view (`hv`,
+  `hw_block`, `hw_fade`, `hw_pieces`), CHOPPERS' `gm_gate` / `gm_sprite` and SUBWAY's `sw_seg`: change those and look at it
+  too. `demo_wormhole` is also behind the pack arriving (`up_frame`). Test: `demo.txt`, `tests/pack_screen.sh`.
+
 ## The screen reader (fm1-reader)
 
 fm1-base's `device/announce.c` sends the screen to a reader; CHOPPAH's side is in `app/ui/main.c` ("the screen
