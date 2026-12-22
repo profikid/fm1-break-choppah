@@ -1,0 +1,111 @@
+# CHOPPAH: STRETCH's RELEASE (docs/design/STRETCHER_FX_PAD.md, CH_STRETCH_RELEASE): SEL + K4 while the pad is held; let go,
+# the ratio falls back over that long and bounces twice, the tunnel on the screen until it is back.
+#   app/build/host/choppah_host tests/scenarios/stretch_release.txt app/build/stretch
+wait 2600
+tap PLAY
+wait 800
+# STRETCH at 16x, RELEASE OFF: let go it is off at once and the page is back
+key b5 down
+wait 100
+turn K1 2 60
+turn K2 80 10
+wait 300
+expect str_x10 160
+shot release_foot.png
+key b5 up
+wait 100
+expect str_x10 10
+expect shown -1
+# SEL + K4: RELEASE, the picture staying on; SEL let go, K4 is TIME again
+key b5 down
+wait 200
+press SEL
+wait 100
+expect help 0
+expect shown 5
+turn K4 5 30
+wait 100
+expect str_rel 5
+shot release_set.png
+release SEL
+wait 100
+expect help 0
+turn K4 1 30
+turn K4 -1 30
+expect str_rel 5
+wait 200
+shot release_held.png
+# let go: a bar (1500 ms at 160): the fall 600 ms, a bounce to 2x at 900, one to 1.2x at 1350
+wav release.wav
+key b5 up
+wait 300
+expect shown 5
+shot release_fall.png
+wait 300
+expect str_x10 10
+expect shown 5
+shot release_touch.png
+wait 300
+expect str_x10 20
+expect shown 5
+shot release_bounce.png
+wait 750
+expect str_x10 10
+expect shown -1
+shot release_back.png
+wavstop
+# SEL alone is still the list of combinations, and so with another pad held
+press SEL
+wait 60
+expect help 1
+release SEL
+key b3 down
+press SEL
+wait 60
+expect help 1
+release SEL
+key b3 up
+wait 100
+# on its way back: K4 is the page's; another page opened is seen at once; pressed again it goes on from there
+key b5 down
+wait 200
+key b5 up
+wait 150
+turn K1 -3 10
+expect gate 85
+turn K1 3 10
+tap FX
+wait 60
+expect shown -1
+wait 1500
+tap HOME
+wait 200
+key b5 down
+wait 200
+key b5 up
+wait 200
+key b5 down
+wait 100
+expect shown 5
+expect str_x10 160
+key b5 up
+wait 100
+# another pad pressed on the way has the screen
+key b7 down
+wait 100
+expect shown 7
+key b7 up
+wait 1700
+expect str_x10 10
+expect shown -1
+# kept through SAVE and a restart of the settings (RESET ALL puts it back to OFF): off again by hand
+key b5 down
+wait 60
+press SEL
+turn K4 -5 20
+wait 60
+expect str_rel 0
+release SEL
+key b5 up
+wait 100
+expect str_x10 10

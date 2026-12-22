@@ -8,8 +8,10 @@ Improve STRETCH inside HALF SPEED's existing mode selector. This is a refinement
 
 - HALF / DOUBLE / STRETCH stay on K1 MODE.
 - STRETCH: K2 RATE, 2.0x to 32.0x in tenths; K3 GRAIN, 10 to 80 ms (it was GLOBAL > PITCH's K2; KEEP LENGTH uses the same setting); K4 TIME, from the press to the RATE: OFF, 1/16, 1/8, 1/4, 1/2, 1 BAR, 2 BARS, 4 BARS.
+- SEL + K4 RELEASE (Laurens, 22 Dec 2026: "control the release almost like an envelope over the bars, when releasing it should bounce back"): OFF, 1/16 to 4 BARS, from the pad let go to the break's own speed. It falls like a dropped ball, in doublings: down to 1x after 2/5 of the time, up to a quarter of the doublings (16x: 2x), down at 4/5, up to a sixteenth, down. The break runs in slow motion until then and is where it would have been after. Pressed again on the way, it goes on from where it is. OFF is the default.
+- Everything stretches together (Laurens, 22 Dec 2026: "important that the overlay is also stretching with the breaks and other instruments", `CH_STRETCH_LAYER`): the pack's loops and one-shots, pitch kept, and the split's bass, which follows the slices, with its LFO. The bass is a synth: a note held by hand just sounds on. A CUT shot that lands a break change keeps its time.
 - With a TIME every doubling takes as long as the one before, so the zoom runs at one speed. There, RATE is followed as it is turned.
-- It is slow motion (Laurens, 15 Dec 2026): held, the loop goes by RATE times as slowly and round as ever, the GENERATOR's fills and the drum lanes with it, and a white key's loop too, its whole slice each time. The transport, the patterns, the MIDI clock and a pack's loops keep the tempo; let go, the break and a key's loop are where they would have been. HALF, DOUBLE and STRETCH share the pad and nothing else: no mode hears another's settings.
+- It is slow motion (Laurens, 15 Dec 2026): held, the loop goes by RATE times as slowly and round as ever, the GENERATOR's fills and the drum lanes with it, and a white key's loop too, its whole slice each time. The transport, the patterns and the MIDI clock keep the tempo; let go, the break and a key's loop are where they would have been. HALF, DOUBLE and STRETCH share the pad and nothing else: no mode hears another's settings.
 
 ## Visual treatment: the tunnel
 
@@ -19,6 +21,7 @@ Chosen by Laurens from three playable versions (Pull back, Floor, Tunnel), 15 De
 - The picture is the same at every depth: a column v frames out shows the loop log2(v) on, v times as tall. What is near moves more than what is far.
 - Past the white frame the wave is made of grains, as wide as GRAIN says.
 - The whole area, 148 rows, on every page (`pad_full`, as DUB).
+- RELEASE: set, it is named beside the title. The pad let go, the tunnel stays until the stretch is back (`back_on`, ui/main.c), on the page it was held on; a key, another pad or another page takes the screen, and K1-K4 are the page's at once.
 - `tunnel_build` works the 240 columns out once a frame, from the break's own samples; `draw_tunnel` draws them in the three bands.
 
 ## Implementation status

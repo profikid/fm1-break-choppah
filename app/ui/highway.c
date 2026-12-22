@@ -110,7 +110,7 @@ static float hw_pads(const brk_status_t *st, float bars)   /* the pads sounding 
     }
     if (p >> PAD_REVERSE & 1u)
         speed = -1.0f;
-    else if (p >> PAD_HALF & 1u) {
+    else if (p >> PAD_HALF & 1u || st->stretch > 1.0f) {   /* (STRETCH let go: until it is back) */
         speed = st->dbl ? (float)st->dbl : st->stretch > 1.0f ? 1.0f / st->stretch : set.pads.half_speed;
         zoom = speed > 1.0f ? 1.5f : 0.5f;
     } else if (p >> PAD_TAPESTOP & 1u)

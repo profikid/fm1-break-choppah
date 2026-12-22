@@ -189,6 +189,44 @@ wait 300
 expect brk 2
 expect ly_pads 1
 expect pfx0_type 8
+# STRETCH takes the layer with it (CH_STRETCH_LAYER): loop 1 at 4x with the break, back with its RELEASE, then on its bars;
+# a one-shot of half a second still there after one and a half
+tap PLAY
+wait 3000
+expect ly_on 1
+expect page 0
+ly_from
+wait 2000
+expect_ly 9 11
+key b5 down
+wait 100
+turn K1 2 60
+turn K2 -40 10
+wait 400
+press SEL
+turn K4 5 20
+release SEL
+wait 200
+ly_from
+wait 3000
+expect_ly 36 45
+press ARP
+wait 50
+key b2 down
+wait 60
+key b2 up
+wait 1400
+expect ly_shots 1
+release ARP
+wav layer_stretch.wav
+key b5 up
+wait 3000
+wavstop
+expect str_x10 10
+expect ly_shots 0
+ly_from
+wait 2000
+expect_ly 9 11
 S
 } > "$O/s.txt"
 $H "$O/s.txt" app/build/scenarios > "$O/run.log" 2>&1 || { tail -80 "$O/run.log"; exit 1; }

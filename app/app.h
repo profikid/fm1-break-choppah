@@ -51,6 +51,16 @@ void app_splash(void);
                                           * with its role wherever it is named (HIT 5 HAT).
                                           * 0: the closed tracks' headers, numbers alone, a box for the blank bars */
 #endif
+#ifndef CH_STRETCH_RELEASE
+#define CH_STRETCH_RELEASE 1             /* the feature flag for STRETCH's RELEASE (docs/design/STRETCHER_FX_PAD.md): the pad let
+                                          * go, the ratio falls back over that many bars and bounces there; SEL + K4 while it is
+                                          * held, the tunnel on the screen until it is back. 0: off at once, as before */
+#endif
+#ifndef CH_STRETCH_LAYER
+#define CH_STRETCH_LAYER 1               /* the feature flag for STRETCH over everything: the pack's loops and one-shots and the
+                                          * bass's LFO go as slowly as the break and come back with it (3.3 KB of pool).
+                                          * 0: they keep the tempo, as before */
+#endif
 #define APP_BLOCK 128u                  /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */
 #define APP_CANVAS_PX (240u * 60u)       /* draw in strips of 60 rows at most: the pool goes to the breaks (and the
