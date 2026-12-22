@@ -153,3 +153,21 @@ expect bass_tone0 40
 tap HOME
 wait 200
 expect page 0
+# SEL held on EDIT: its combinations over the tunnel, as on every page (it crashed: the page had no name there), then
+# the bass again. Its white keys aren't slices, so no key's settings to reset
+tap EDIT
+wait 300
+expect page 11
+listen
+wait 300
+press SEL
+wait 600
+said BASS. ALGORITHM: BREAK
+shot bass_sel_help.png
+where
+wait 100
+unsaid KEY RESET
+release SEL
+wait 400
+expect page 11
+shot bass_sel_after.png
