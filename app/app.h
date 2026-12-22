@@ -44,6 +44,13 @@ void app_splash(void);
                                           * strip down that rider's side, a ring and more sparks on its bike.
                                           * 0: the score and a small +N over the bike, as before */
 #endif
+#ifndef CH_SEQ_MAP
+#define CH_SEQ_MAP 1                     /* the feature flag for SEQ's map (docs/PRD_TAKE_EDITOR.md TE-24): the session's 16
+                                          * patterns and the pattern's eight bars over the open track, the view framed; the
+                                          * closed tracks as one line of tabs, so sixteen rows keep their names; a slice named
+                                          * with its role wherever it is named (HIT 5 HAT).
+                                          * 0: the closed tracks' headers, numbers alone, a box for the blank bars */
+#endif
 #define APP_BLOCK 128u                  /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */
 #define APP_CANVAS_PX (240u * 60u)       /* draw in strips of 60 rows at most: the pool goes to the breaks (and the

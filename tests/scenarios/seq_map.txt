@@ -1,0 +1,155 @@
+# CHOPPAH: SEQ's map and the slices' roles (docs/PRD_TAKE_EDITOR.md TE-24, CH_SEQ_MAP): the session's patterns and the
+# pattern's eight bars over the open track, the view framed; every slice named with its role; a short pattern's blank
+# bars on the map (no box over the grid). A full session made up (road_session: P6 four bars). 160 BPM: a bar is 1.5 s.
+#   app/build/host/choppah_host tests/scenarios/seq_map.txt app/build/scenarios
+wait 2600
+# all sixteen slices in one bar: sixteen rows, each with its number and role
+tap SEQ
+wait 100
+turn ALGO 7 10
+wait 100
+expect ed_zoom 7
+expect ed_n 0
+expect role_missing 0
+tapkey w0
+wait 40
+turn K1 -15 10
+wait 40
+tapkey w1
+wait 40
+turn K1 1 10
+wait 40
+tapkey w2
+wait 40
+turn K1 1 10
+wait 40
+tapkey w3
+wait 40
+turn K1 1 10
+wait 40
+tapkey w4
+wait 40
+turn K1 1 10
+wait 40
+tapkey w5
+wait 40
+turn K1 1 10
+wait 40
+tapkey w6
+wait 40
+turn K1 1 10
+wait 40
+tapkey w7
+wait 40
+turn K1 1 10
+wait 40
+tapkey w8
+wait 40
+turn K1 1 10
+wait 40
+tapkey w9
+wait 40
+turn K1 1 10
+wait 40
+tapkey w10
+wait 40
+turn K1 1 10
+wait 40
+tapkey w11
+wait 40
+turn K1 1 10
+wait 40
+tapkey w12
+wait 40
+turn K1 1 10
+wait 40
+tapkey w13
+wait 40
+turn K1 1 10
+wait 40
+tapkey w14
+wait 40
+turn K1 1 10
+wait 40
+tapkey w15
+wait 40
+turn K1 1 10
+wait 40
+wait 1600
+expect ed_n 32
+shot sm_all16.png
+road_session
+tap HOME
+wait 50
+tap SEQ
+wait 100
+# P1, SEL NAV: the whole pattern, the view all eight bars
+turn ALGO 4 10
+wait 100
+expect ed_zoom 4
+expect role_missing 0
+shot sm_nav.png
+# SEL EDIT: four bars, two, one, half: the frame on the map narrower each time
+turn ALGO 1 10
+wait 100
+shot sm_edit_4.png
+turn ALGO 1 10
+wait 100
+shot sm_edit_2.png
+turn ALGO 1 10
+wait 100
+expect ed_on 1
+shot sm_edit_1.png
+# further on in the pattern: the frame goes along
+turn SELECT 40 10
+wait 1600
+shot sm_edit_walk.png
+turn ALGO 3 10
+wait 1600
+shot sm_edit_close.png
+turn ALGO 9 10
+wait 100
+shot sm_super.png
+# the other tracks have it too
+turn ALGO -6 10
+wait 50
+expect ed_zoom 6
+press SEL
+turn SELECT -1 10
+release SEL
+wait 1600
+expect ed_focus 1
+shot sm_edit_fx.png
+press SEL
+turn SELECT 1 10
+release SEL
+wait 50
+# P6 (four bars of eight), SEL NAV, played into its blank bars: the playhead goes on over the map
+turn ALGO -6 10
+wait 50
+expect ed_zoom 0
+tapkey w5
+wait 100
+turn ALGO 4 10
+wait 1600
+expect ed_pat 5
+shot sm_short.png
+tap PLAY
+wait 7000
+expect play_bar 4
+expect rp_on 0
+shot sm_blank.png
+tap PLAY
+wait 200
+# another break (DRUMMER): the slices too quiet for a role say GHOST, none a number alone
+tap HOME
+wait 100
+turn ALGO 1 10
+wait 1600
+tap SEQ
+wait 100
+tapkey w14
+wait 50
+turn ALGO 7 10
+wait 1600
+shot sm_ghost.png
