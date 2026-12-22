@@ -70,3 +70,16 @@ Creator u/Still_North_9969 says they built KRATER-KAT after falling in love with
 - **LOAF BREAKER** (FLEXOR-R/loaf-breaker), independent derivative, France: catalogue now lists **0.9.137** in the 20 Dec 2026 update (prior indexed version 0.9.136). The repository also recorded commit 6ef8e77 on 20 Dec adding an Atelier card for the custom GabberKix build. Latest seen: 2026-12-20. Sources: https://fm1-editor.com/firmware/ and https://github.com/FLEXOR-R/loaf-breaker/commit/6ef8e77a44a82237a659a828acd351f779486cd3 .
 - **KRATER-KAT** remains an emerging CHOPPAH-inspired independent creator project, first seen 2026-12-19. Its creator's 20 Dec follow-up discussed a planned “DAY SHIFT” pack for The Firmware Hub; publication was not confirmed in this 21 Dec check. No public source repository or installable firmware was found. Latest seen: 2026-12-20. Do not count as a released derivative or verified install.
 - No new independent/downstream derivative lineage was established in the 20–21 Dec review window. CHOPPAH BOY remains affiliated and excluded from independent adoption totals.
+
+
+## Daily lineage update — 2026-12-22
+
+| Project | Link | Relationship | Country | First seen | Latest seen | Status |
+|---|---|---|---|---|---|---|
+| KRATER-KAT | https://github.com/Julian071799/KRATER-KAT | Independent CHOPPAH-inspired creator firmware; creator explicitly credits CHOPPAH, but says code is built on fm1-base rather than a CHOPPAH fork | Unknown | 2026-12-19 | 2026-12-21 | Released v1.0.0; free .fwsc at https://github.com/Julian071799/KRATER-KAT/releases/tag/v1.0.0; creator reports testing on physical FM-1 |
+
+KRATER-KAT moved from WIP to released project status on 2026-12-21. Its v1.0.0 bank contains 8 drum loops, 8 melodies and 8 scratches; creator says recording, saving and sample import are not yet available. Do not classify it as a code fork of CHOPPAH: it is an independent creator project inspired by CHOPPAH and built on fm1-base. New public release announcement: https://www.reddit.com/r/MVaveFM1/comments/1yq2n78/kraterkat_is_out_now_a_free_pocket_hiphop_sampler/ . Original inspiration post and creator lineage clarification: https://www.reddit.com/r/MVaveFM1/comments/1yoex53/i_wanted_an_sp404_in_my_pocket_so_i_made_this_for/ .
+
+- LOAF BREAKER latest seen 2026-12-22, still version 0.9.137; no newer release verified. Version notes: https://altstrument.org/firmware/m-vave-fm-1/loaf-breaker .
+- Dembow Choppah latest indexed listing seen 2026-12-22, version 0.2: https://sloppyloops.io/hub/m-vave/fm-1/dembow-choppah?preset=1 . No new release/commit verified in the exact window.
+- No new lineage project verified for NyxOverBreaker, SMK37 Pro, KUBYZ BREAKER or CHOPPAH BOY. CHOPPAH BOY remains affiliated and excluded from independent adoption totals.
