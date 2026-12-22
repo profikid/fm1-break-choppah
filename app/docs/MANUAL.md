@@ -68,7 +68,7 @@ The slicer view, top to bottom:
 
 **Shared control rules.** Every page has four physical knobs, K1–K4, and their assignments are contextual. Read the labels on screen; never assume a knob keeps the same meaning on another page or tab. When a context has more than four meaningful parameters, its primary and **MORE** banks are available (EDIT's bass uses sections instead: SELECT walks them); each page uses its own page-specific bank control. The active bank always determines the K1–K4 assignments. The labels and values always describe the active bank. The shared footer greys both the label and value for explicit OFF, NONE, bypassed and unavailable states. Bypassed FX settings remain adjustable; OFF styling is not an automatic lock. Body-level indicators should follow the same distinction without dimming unrelated controls. The enable/bypass control remains available. A greyed control is not the same as a selected control or a parameter set to zero.
 
-**The rules.** **ALGORITHM changes the break** on every page except SEQ (where it zooms the timeline); while the
+**The rules.** **ALGORITHM changes the break** on every page except SEQ (where it zooms the timeline) and FX (where it moves the slot along the chain); while the
 SCRATCH effect pad is held outside SEQ, it becomes the record's jog wheel. Tempo is set on the dedicated **TAP page**;
 its current value stays visible at the header's top right, labeled BPM or EXT when an outside clock owns it.
 **SELECT is the page's menu**: it picks what you edit on the page (an FX slot, SEQ's bars and events,
@@ -86,21 +86,16 @@ supported edit back and forth (undo/redo): a master FX slot's settings, and on S
 
 ### The demo
 
-Leave CHOPPAH alone for a minute while it is stopped (three minutes while it plays: the break plays on) and it goes
-into its demo, five scenes of eight seconds each, in time with the tempo (with the break's own beat while it plays):
+Leave CHOPPAH alone for a minute while it is stopped (three minutes while it plays: the break plays on) and it into its demo, three scenes of eight seconds each of eight seconds each, in time with the tempo (with the break's own beat while it plays):
 
-- **BARS:** the mark's sixteen bars bouncing to an Amen beat, kick low, snare in the middle, hats high.
 - **WAVE:** the break's waveform scrolling under a playhead, a slice chopped out of line on each beat.
 - **TUNNEL:** squares rushing out from the name, a white one every second beat.
 - **WORMHOLE:** a wireframe tube of twisting rings rushing at you, its far end bending round to a glowing core;
   it lurches forward on each beat.
-- **STARS:** slice blocks flying out of the screen.
 
-The lights play along: a light runs round the buttons, and the keys follow the bars, the playhead, the tunnel
-(outwards from the middle keys), swirl round with the wormhole or twinkle with the stars. Touch any key, button or knob and the page you left comes
+The lights play along: a light runs round the buttons, and the keys follow the playhead, the tunnel
+(outwards from the middle keys) or swirl round with the wormhole. Touch any key, button or knob and the page you left comes
 back. That touch only ends the demo: it doesn't play a slice or start the break.
-
-![The demo's scenes: BARS, WAVE, TUNNEL, WORMHOLE, STARS](img/screen-demo.png "The demo")
 
 ### Screen reader
 
@@ -137,12 +132,12 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 | EDIT | The bass, SUBWAY: sections ENGINE / TONE / ENV / MOD / MIX (SELECT walks, EDIT again the next); PRESETS the engine (SUB, 808, REESE, ACID, FM, FOLD); white keys its scale |
 | MIDI notes | Notes 48–63 (C3–D#4) still play slices 1–16, including while EDIT is open; bass audition is currently from the FM-1's panel white keys only; 64–74 (E4–D5) press black keys 1–11 (on HOME the performance pads, on ARP the effect pads; SEL + the note holds an ARP pad); 24–35 (C1–B1) pick the break; 36 a kick slice, 38 a snare, 42 / 44 / 46 a hat, 37 / 39 a perc one (the Slice Map's, §8). Any channel, or the one set on GLOBAL's CHANNEL part: the whole map is in §7, [MIDI map](#midi-map) |
 | SELECT | The page's menu; on HOME its parts and their items (above). |
-| ALGORITHM | On performance pages: next or previous break. On SEQ: timeline zoom. While SCRATCH is held outside SEQ: jog the record. The break bank is AMEN (The Winstons), DRUMMER (James Brown, Funky Drummer), THINK (Lyn Collins), COLD SWEAT (James Brown), APACHE (Incredible Bongo Band): 2 bars each; your own breaks come first ([Your own breaks](#your-own-break)) |
+| ALGORITHM | On performance pages: next or previous break. On SEQ: timeline zoom. While SCRATCH is held outside SEQ: jog the record. The break bank is AMEN (The Winstons), DRUMMER (James Brown, Funky Drummer), THINK (Lyn Collins), APACHE (Incredible Bongo Band): 2 bars each; your own breaks come first ([Your own breaks](#your-own-break)) |
 | MASTER | Volume |
 
 ### Your own breaks
 
-<a id="your-own-break"></a>Beside the six built in, the FM-1 holds a **pack** of breaks of your own: up to sixteen.
+<a id="your-own-break"></a>Beside the four built in, the FM-1 holds a **pack** of breaks of your own: up to sixteen.
 Make it on the site's [Your breaks](https://choppah.app/breaks/) page, in Chrome or Edge on a
 computer:
 
@@ -175,7 +170,7 @@ as the built-in breaks, about ten breaks at 170 BPM; at 16 kHz a third more; at 
 The quality is for the whole pack; a break under 99.4 BPM is kept at a slightly lower rate still, to fit its two
 bars. If the pack doesn't fit, the page says by how much.
 
-On the FM-1 your breaks come **first** (ALGORITHM: yours, then the six built in), and the pack's first is **the
+On the FM-1 your breaks come **first** (ALGORITHM: yours, then the four built in), and the pack's first is **the
 break CHOPPAH starts with** every time it is switched on. Sending a pack replaces the one there. Connected, the page
 lists the FM-1's breaks; **Bring them here** puts them in the pack to hear, reorder, add to and send again, and
 **Delete** takes them off (the built-in breaks stay). The pack also stays in the browser until you clear it, and
@@ -686,7 +681,7 @@ recorded break change takes effect. SEQ zooms in and SEL + SEQ zooms out. **SEL 
 
 | Level | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
-| SESSION | LAUNCH: NOW, BEAT, BAR | ROUTE: ORDER, LINKS, CHAIN | LOOP: 1 BAR, 2 BARS, 4 BARS, PATTERN | FX: temporary master wet mix; **SEL + K3** picks COPY / CLEAR TRACK / CLEAR PATTERN / CLEAR SESSION, **SEL + K4** runs it |
+| SESSION | LAUNCH: NOW, BEAT, BAR | ROUTE: ORDER, LINKS, CHAIN | HOLD: 1 BAR, 2 BARS, 4 BARS, PATTERN | FX: temporary master wet mix; **SEL + K3** picks COPY / CLEAR TRACK / CLEAR PATTERN / CLEAR SESSION, **SEL + K4** runs it |
 | PATTERN | BARS: 1, 2, 4, 8 | NEXT | QUANT | TOOLS: DOUBLE, CLEAR TRACK, CLEAR PATTERN, BAKE QUANT, COPY; **SEL + K4** runs the selected tool |
 | BAR | SHIFT: its events earlier or later | – | **SEL + K3**: clear or copy the bar | – |
 | SESSION, REC item | SOURCE: BOTH, PANEL, MIDI | MODE: NEW, MERGE, REPLACE | LANES: ALL, FOCUS, SLICES, FX PADS, AUTOMATION, SHOT/LOOP, BASS | COUNT-IN: OFF, 1 BAR, 2 BARS |
@@ -760,7 +755,7 @@ the playhead until SELECT is turned (the next PLAY follows again). A take's open
 
 #### Recording: the REC item, overdub, punch
 
-SESSION's first item, left of P1, is **REC**: how the next recording goes. **SOURCE** is what is recorded: the panel,
+SESSION's first item, left of P1, is **REC**: how the next recording goes. **Hold REC** for half a second on any page to open it. **SOURCE** is what is recorded: the panel,
 MIDI, or both (what isn't recorded still plays). **MODE NEW** records a new take, as REC always has: REC, then PLAY
 (or a MIDI Start from your DAW), and it runs on into the next pattern until REC or STOP. **MERGE** and **REPLACE**
 overdub what is playing instead: press REC while it plays and what you play goes into the pattern under the playhead,
@@ -783,7 +778,7 @@ are full. MIDI out of a session playing back is the next step (docs/PRD_TAKE_EDI
 
 **ARP** turns the eleven black keys into effect pads. The white keys keep playing slices, as on HOME, so one hand
 chops while the other throws effects. Each black key holds an effect of the FX library (FILTER, CRUNCH, DRIVE, PUNCH,
-FLANGER, RING MOD, TREMOLO, REVERB, DELAY, EQ, TAPE, CLIP, BAND GATE; MB COMP stays the chain's), over everything that plays (the
+FLANGER, RING MOD, TREMOLO, REVERB, DELAY, EQ, CLIP, BAND GATE; MB COMP stays the chain's), over everything that plays (the
 break, the FX chain and its tails) before the limiter. Hold a key and its effect comes in (a 5 ms fade,
 no click), let go and it goes; REVERB and DELAY stop taking sound in, so their tails ring out.
 
@@ -803,7 +798,7 @@ knobs and MOD's tempo-synced modulator work as on the FX page (§6). The pads un
 | --- | --- |
 | 1 · 2 · 3 | FILTER: a resonant low-pass · a high-pass · a band-pass |
 | 4 · 5 · 6 | CRUNCH · DRIVE · RING MOD |
-| 7 · 8 · 9 | FLANGER · TREMOLO (a 1/16 gate) · TAPE (wow) |
+| 7 · 8 · 9 | FLANGER · TREMOLO (a 1/16 gate) · EQ |
 | 10 · 11 | DELAY (a send into the DUB) · REVERB |
 
 SAVE keeps each key's effect and settings.
@@ -915,7 +910,7 @@ so on; it stops at either end. On **CHAIN**, K1–K4 are slots 1–4's mixes and
 | SEL + PRESETS | The pattern |
 | K1–K3 · K4 | Its settings · its mix (on parts with those controls; on CHAIN, K1–K4 are slots 1–4's mixes, SEL + K1 / K2 slots 5 and 6's) |
 | SEL + FX | That slot on (it opens) / bypassed (it folds) |
-| FX held + SELECT | Moves that slot along the chain (the order is the sound: DRIVE before a FILTER is not a FILTER before DRIVE) |
+| ALGORITHM, or FX held + SELECT | Moves that slot along the chain (the order is the sound: DRIVE before a FILTER is not a FILTER before DRIVE) |
 | ROUTE's MASTER K1 FX (and HOME's K3) | The whole chain against the dry sound: fade every effect in or out at once |
 
 Each slot's line also shows **B L S**: the sources that go through it (BREAK, LOOPS, SHOTS), amber when the
@@ -933,13 +928,11 @@ slot is on, grey when it passes a bypassed slot, dark when that source goes in l
 | REVERB | Size (short room … long hall) | Tone (bright … dark) | Pre-delay (0 – 60 ms) |
 | DELAY (DUB) | Time on the tempo (1/16, 1/8, 3/16, 1/4, 3/8, 1/2, 1/8T, 1/4T; custom 0.1–80 ms; capped times shown in ms) | Feedback (0–98 %) | Tone (dark … bright repeats) |
 | EQ | Low (a shelf at 120 Hz) | Mid (a bell; K4 is its frequency, 200 Hz – 5 kHz) | High (a shelf at 8 kHz) |
-| TAPE | Drive (0 – 24 dB into a tape curve: denser, warmer, even harmonics; the peaks kept level) | Warmth (the low head bump, the top rolled off) | Wow (and flutter: the pitch wanders like a worn machine) |
 | MB COMP | Low amount | Mid amount | High amount (five more parts of its own: below) |
 | CLIP | Drive (0 – +24 dB into it) | Knee (soft … hard) | Ceiling (0 – −12 dB) |
 | BAND GATE | Threshold (−60 – 0 dB; STEP: the PATTERN, SLICE: the ROLE) | Key (the band it listens to, 40 Hz – 16 kHz) | Gates: ALL · BAND · BELOW · ABOVE |
 
-**EQ**'s bands go −12 … +12 dB, flat in the middle; its K4 is not a mix but the **mid's frequency**. **TAPE** is a
-saturator after a tape machine: put it last in the chain to glue the break, or before CRUNCH for a dusty sampler.
+**EQ**'s bands go −12 … +12 dB, flat in the middle; its K4 is not a mix but the **mid's frequency**.
 
 **MB COMP** is a 3-band (multiband) compressor, and the one effect with a page of its own (below). **CLIP** squares
 the peaks off at its ceiling: soft rounds them, hard cuts them; below the ceiling it only adds its drive. MB COMP then
@@ -997,9 +990,7 @@ keeps the DUB's own line: its preset number, its `*`, HOLD and `OFF: ONE DUB` (w
 goes over the dry sound. The tail rings on after STOP. There is one: a second REVERB slot passes the sound on. Put it
 late in the chain to reverb the effects before it, or early to crunch or drive the reverb itself.
 
-The chain starts as CRUNCH → FILTER → FLANGER → RING MOD, all bypassed (all folded): SEL + FX switches the one under
-the cursor on.
-CRUNCH used to be HOME's K4; it is slot 1 now.
+The chain starts empty: PRESETS puts an effect in the slot under the cursor, switched on. SEL + FX bypasses it.
 
 STOP fades the break out at once (a white key held keeps looping); the reverb's and the dub delay's tails ring on.
 
@@ -1011,7 +1002,7 @@ The picture above follows the sound as you turn:
 
 - **FILTER, FLANGER:** the response from 20 Hz to 20 kHz (the cutoff and resonance; the flanger's comb sweeping as
   it plays). **EQ:** its three bands, ±12 dB about the middle line.
-- **DRIVE, CLIP, TAPE, CRUNCH:** a tone through it, the clean tone grey behind: rounded, squared, folded, stepped.
+- **DRIVE, CLIP, CRUNCH:** a tone through it, the clean tone grey behind: rounded, squared, folded, stepped.
   **PUNCH:** two hits, their peaks held down. **RING MOD:** the tone times its carrier. **TREMOLO:** a tone under two
   of its cycles.
 - **REVERB:** its decay over 3 s (0 to −60 dB), the pre-delay a gap. **DELAY:** its echoes, left up and right down,
@@ -1036,7 +1027,6 @@ beside the picture, the effect's level in and out.
 | DUB MOTION | Mod rate | Mod depth | Feedback pan | Freeze (holds the loop) |
 | DUB UTILITY | Safe (feedback held under 95 %) | Input | Output | Duck (the echoes duck under what plays) |
 | EQ | Low shelf's frequency (40 – 400 Hz) | Mid's Q (0.3 – 4) | High shelf's frequency (2 – 16 kHz) | Level (±12 dB) |
-| TAPE | Flutter | Wow's rate (0.1 – 3 Hz) | Hiss | |
 | CLIP | Bias (lopsided) | Output (−12 … 0 dB) | | |
 | BAND GATE | Range (0 – −60 dB) | Attack (0.1 – 30 ms) | Release (5 – 1000 ms) | Trigger: LEVEL · DUCK · STEP · SLICE |
 
@@ -1051,8 +1041,6 @@ Every MORE knob starts where the effect always was, so a saved sound plays as it
 **ENV** follows the effect's own input: the louder the break hits, the further it moves (a filter that opens on
 every snare, a drive that bites on the kicks). **S&H** jumps to a new random place each cycle. The foot shows the
 setting it moves as the modulator leaves it.
-
-![TAPE: a tone through its curve, the clean tone grey behind it](img/screen-fx-tape.png "TAPE")
 
 ### MB COMP
 
@@ -1292,27 +1280,16 @@ from one FM-1 to the other (LINK, below), or a computer, phone or tablet both ar
 
 <a id="link"></a>
 
-**CONNECT > LINK** (SELECT on from CHANNEL) links this FM-1 to another CHOPPAH, or any Bluetooth MIDI device, with nothing between
-them. **Open LINK on both CHOPPAHs** (Bluetooth on) and they do the rest: each takes turns looking around and making
-itself seen (LOOKING FOR CHOPPAHS), and the first to hear the other links to it, usually within a few seconds. Linked,
-the two agree who leads: **the one that was on LINK first** is LEAD, the other FOLLOW (it says THIS ONE LEADS or THIS
-ONE FOLLOWS; more than a second apart, else they pick one). An FM-1 that isn't on its own LINK page is never linked to
-by itself, so nobody else's FM-1 gets taken over. The left card is this FM-1 (its name, **FM-1 XXXX**, and its role),
-the right the other; the line between them runs dots while looking, dashes while connecting, and turns amber once
-linked, its arrow the clock's way. Not linked, the devices heard are listed under them (K1's marked).
+**CONNECT > LINK** (SELECT on from CHANNEL) has no knobs. **SEL** links the CHOPPAH the page found, approves a request, or
+unlinks; **HOME** declines a request. Open LINK on both with Bluetooth on: CHOPPAH NEARBY shows, SEL on one asks, SEL on
+the other approves. The one that was on LINK first leads.
 
-![LINK: looking for the other CHOPPAH, which links by itself](img/screen-link.png "GLOBAL's LINK")
-
-| Knob | Sets | |
-| --- | --- | --- |
-| K1 DEVICE | the list | Pick one by hand (any Bluetooth MIDI device): the list stays while you turn |
-| K2 LINK | right · left | Right links the one K1 picked; left lets go (both sides), and nothing links by itself again until K2 right or LINK is opened again |
-| K3 ROLE | OFF · LEAD · FOLLOW · OWN | LEAD: CLOCK OUT and NOTES OUT on. FOLLOW: CLOCK IN on, and CLOCK OUT too, to pass the clock on over USB. OFF: none of them. OWN: what GLO MIDI and CHANNEL say. Linking on the page sets it for you |
-| K4 AUTO | OFF · ON | Links to the same one again at power-on and whenever it comes back (LINK LOST says when it goes), on any page |
+![LINK: looking for the other CHOPPAH](img/screen-link.png "GLOBAL's LINK")
 
 The FM-1's Bluetooth holds one link at a time: linked to another CHOPPAH, it can't also be connected to a computer, phone
-or tablet over Bluetooth (A COMPUTER HOLDS BLUETOOTH says so on LINK: let the computer go, or use USB for it). A FOLLOW passes
-the clock on over USB.
+or tablet over Bluetooth. **ENV** on this page switches USB host mode on or off: a USB MIDI device (another FM-1) on the USB
+port through an externally **powered** USB-C adapter or hub (the FM-1 supplies no power). While it is on, the port can't talk
+to a computer.
 
 ## 8. The Slice Map
 
@@ -1350,7 +1327,7 @@ Above them, the chain's six slots as FX's tab bar shows them (amber on, grey byp
 ![ROUTE: LOOPS in at slot 3, 60 % through; SHOTS in at slot 5](img/screen-route.png "ROUTE")
 
 A source goes into the chain at **one slot** and goes through **every slot after it**: the line is dotted where it
-skips slots, the ▸ is where it goes in, and a square sits on each slot it goes through (amber: on; an outline:
+skips slots, the > is where it goes in, and a square sits on each slot it goes through (amber: on; an outline:
 bypassed). Its **WET** is how much of it goes through; the rest goes **around** the chain (the thin grey line under it)
 and joins after slot 6. The arrows point toward OUT; the small **WET / DRY** legend identifies the two paths. So put
 first the effects only the break should get, and last the ones everything shares.
@@ -1397,14 +1374,14 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | MIXER / GROOVE | Swing | Inactive | Inactive | Inactive |
 | GLOBAL / MIDI | Clock in | Clock out | Bluetooth | MIDI to |
 | GLOBAL / CHANNEL | MIDI channel | Notes out | CC out | Program change out |
-| GLOBAL / LINK | Device | Link / disconnect | Role | Auto |
-| GLOBAL / PITCH | Pitch mode | Grain | Snap | Inactive |
+| GLOBAL / LINK (SEL: link, approve, unlink; HOME: decline; ENV: USB host) | – | – | – | – |
+| GLOBAL / PITCH | Pitch mode | Inactive | Snap | Inactive |
 | GLOBAL / VOICES | Loop voices | Shot voices | Loop hold | Inactive |
-| GLOBAL / SYSTEM | Pitch range | Inactive | Inactive | Reset all |
+| GLOBAL / SYSTEM | Pitch range | Debug (measurements in the header) | Inactive | Reset all |
 | SEQ / SESSION REC | Source | Mode | Lanes | Count-in |
-| SEQ / SESSION | Launch | Route | Loop | FX wet; SEL+K3: tool, SEL+K4: run |
+| SEQ / SESSION | Launch | Route | Hold | FX wet; SEL+K3: tool, SEL+K4: run |
 | SEQ / PATTERN | Bars | Next | Quant | Tools |
-| SEQ / BAR | Shift | Swing | Delete / copy | Punch |
+| SEQ / BAR | Shift | – | SEL: clear / copy | – |
 | SEQ / EVENT HIT | Slice | Nudge | Length | Velocity |
 | SEQ / EVENT PAD | Pad | Nudge | Length | Inactive |
 | SEQ / EVENT SHOT, LOOP | Sound | Nudge | Length | SEL: delete / copy |

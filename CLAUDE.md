@@ -321,6 +321,13 @@ come from the host scenarios: `tools/doc_shots.py` (after `./build.sh --host`) r
 picture in `app/docs/img`, the README's composites and the Hub card (`docs/img`) from its `MAP`; run it after any
 change to what the screen draws (`--check` lists stale ones). A new picture in the docs gets a line in `MAP`.
 
+**The 2.0 manual** (choppah.app/manual/ with the hub's `manual_v2` flag) is written in choppah-hub (`docs/manuals/v2/`); its
+pictures are made here, after `./build.sh --host`: `tools/manual_clips/clips.py OUT` (the animated clips: a short script of
+presses and turns each, played on the host simulator, the FM-1's controls drawn under its screen; `--sheet` for a contact
+sheet) and `tools/manual_clips/screens.py OUT` (every page as a still, and `screens.json`: what the screen reader says
+there). After a UI change run both into the hub's `public/manual/clips` and `public/manual/screens`, then `npm run manual`
+there: it stops on every knob the text names that the FM-1 no longer has.
+
 ## Commands
 
 ```

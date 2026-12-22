@@ -194,10 +194,10 @@
     { id: "glo", btn: "GLO", name: "GLOBAL", sub: "CONNECT, PLAY, SYSTEM, PACK", again: "next section (4)", subs: [
       { n: "MIDI", k: ["CLOCK IN", "CLOCK OUT", "BLUETOOTH", "MIDI TO"], strip: "CONNECT: USB · BT · TRS TILES, LIT AS MIDI PASSES · CLOCK IN / OUT WITH THE BEATS", note: "an amber edge: MIDI TO sends there; BT's state: READY, PAIRING, COMPUTER, LINKED, OFF; a pack's MIDI arrangement, when it has one" },
       { n: "CHANNEL", k: ["CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"], strip: "CONNECT: THE MIDI MAP, A ROW A KIND, LIT WHILE IT GOES OUT", note: "OMNI or 1–16; each out off by default" },
-      { n: "LINK", k: ["DEVICE", "LINK", "ROLE", "AUTO"], strip: "CONNECT: THIS FM-1 AND THE OTHER, THE LINK BETWEEN · THE DEVICES HEARD", note: "another CHOPPAH over Bluetooth, no computer between: open LINK on both and they link by themselves, the first one there leading; K1 + K2 right link one by hand, K2 left lets go; ROLE LEAD, FOLLOW, OWN; AUTO links again at power-on" },
+      { n: "LINK", k: ["", "", "", ""], strip: "CONNECT: THE CHOPPAH FOUND · THE REQUEST · LINKED · USB MIDI HOST", note: "no knobs. Open LINK on both: SEL links the CHOPPAH found, approves a request, unlinks; HOME declines; the first one there leads. ENV: USB host mode (a powered adapter needed)" },
       { n: "PITCH", k: ["PITCH", "", "SNAP", ""], strip: "PLAY: THE PITCH NOW · A SLICE AS IT WAS AND AS IT PLAYS · WHERE A KEY LANDS", note: "GLO again" },
       { n: "VOICES", k: ["LOOPS", "SHOTS", "HOLD", ""], strip: "PLAY: THE LAYER'S VOICES · THE HOLD · THE AUDIO'S LOAD", note: "" },
-      { n: "SYSTEM", k: ["PITCH RANGE", "", "", "RESET ALL"], strip: "SYSTEM: THE VERSION · THIS FM-1'S BLUETOOTH NAME · BARS PLAYED · RESET ALL", note: "GLO a third time. K1: how far OCT- / OCT+ go. K4: turn twice within 3 s" },
+      { n: "SYSTEM", k: ["PITCH RANGE", "DEBUG", "", "RESET ALL"], strip: "SYSTEM: THE VERSION · THIS FM-1'S BLUETOOTH NAME · BARS PLAYED · RESET ALL", note: "GLO a third time. K1: how far OCT- / OCT+ go. K4: turn twice within 3 s" },
       { n: "PACK", k: ["ACTIVE", "THEME", "AUTO", ""], strip: "THE PACK'S SECTIONS AS AN ACCORDION", note: "full screen; SELECT walks pack sections and items, SEL + SELECT changes parts; a new pack opens here" } ],
       algo: "The parts in order: MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM, PACK", presets: "Pattern (SEL: selected pack pad effect)", keys: "slices", notes: [
         ["CC 20–23 · 24–39, 102–109", "K1–K4 · the chain's slots"], ["PC 0–15 · 16–31", "Pattern · break"], ["Notes 24–35", "Breaks 1–12"]] },
@@ -205,7 +205,7 @@
       { n: "REC", k: ["SOURCE", "MODE", "LANES", "COUNT-IN"], strip: "SESSION'S FIRST ITEM: HOW THE NEXT RECORDING GOES", note: "SOURCE: BOTH, PANEL, MIDI; MODE: NEW, MERGE, REPLACE; LANES: ALL, FOCUS, one (BASS too); COUNT-IN: OFF, 1 or 2 bars" },
       { n: "SESSION", k: ["LAUNCH", "ROUTE", "HOLD", "FX"], strip: "THE 128 BARS · 16 SLOTS OF EIGHT · THE LANES", note: "LAUNCH: NOW, BEAT, BAR; ROUTE: ORDER (bars 1-128, the blank ones too), LINKS (each pattern's NEXT), CHAIN (SEL + white keys); HOLD: what a held pattern key loops; FX: the chain's wet while on SEQ. Kept with the settings; ORDER from power-on. SEL + K3 TOOLS, SEL + K4 runs it" },
       { n: "PATTERN", k: ["BARS", "NEXT", "QUANT", "TOOLS"], strip: "ITS BARS, THE ONE FRAMED WHITE", note: "SELECT: a bar; K4 TOOLS: DOUBLE, CLEAR, BAKE QUANT, COPY (SEL + K4 executes)" },
-      { n: "BAR", k: ["SHIFT", "SWING", "DEL / COPY", "PUNCH"], strip: "ITS 16THS, THE ONE FRAMED WHITE", note: "SELECT: a 16th; SEL + K3 invokes the bar tool" },
+      { n: "BAR", k: ["SHIFT", "", "CLEAR / COPY", ""], strip: "ITS 16THS, THE ONE FRAMED WHITE", note: "SELECT: a 16th; SEL + K3 invokes the bar tool" },
       { n: "EVENT HIT", k: ["SLICE", "NUDGE", "LENGTH", "VELOCITY"], strip: "THE BAR · THE SELECTED HIT", note: "the lane in focus determines the event type; hit controls shown here" },
       { n: "EVENT PAD", k: ["PAD", "NUDGE", "LENGTH", ""], strip: "THE BAR · THE SELECTED PAD EVENT", note: "lane focus: PADS" },
       { n: "SHOTS / LOOPS", k: ["SOUND", "NUDGE", "LENGTH", "DEL / COPY"], strip: "THE PACK'S LOOPS AND ONE-SHOTS, A ROW EACH", note: "SELECT right of SLICES; black keys: ARP's, a loop or shot pressed is what a white key puts in; K3: a loop's length in beats; SEL + K4" },
