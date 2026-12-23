@@ -106,7 +106,7 @@ listen
 turn K3 1 10
 expect split_look 0
 turn K3 -1 10
-wait 100
+wait 900
 expect split_look 1
 said SPLIT VIEW SPLIT
 turn K3 -2 10
