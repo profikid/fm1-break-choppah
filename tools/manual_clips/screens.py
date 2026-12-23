@@ -46,7 +46,7 @@ SETS["glo"] = (0, [("glo-midi", PLAY + "\ntap GLO\nturn K2 1 10"), ("glo-channel
                    ("glo-pitch", "turn SELECT 1 10\ntap OCT+\ntap OCT+\ntap OCT+"), ("glo-voices", "turn SELECT 1 10"), ("glo-system", "turn SELECT 1 10")])
 SETS["pack"] = (1, [("home-loop", PLAY + "\nturn SELECT 9 10\nturn K1 1 10\nwait 1500"), ("glo-pack", "tap GLO\ntap GLO\ntap GLO\ntap GLO"), ("glo-pack-themes", "turn SELECT 1 10"),
                     ("glo-pack-loops", "turn SELECT 2 10"), ("glo-pack-shots", "turn SELECT 2 10"), ("glo-pack-pads", "turn SELECT 4 10"), ("glo-pack-slices", "turn SELECT 11 10"),
-                    ("arp-loop", "tap ARP\ntap b0\nwait 100\ntapkey b1\nwait 1700"), ("arp-loop-more", "tap ARP"), ("arp-shot", "tapkey b2"), ("arp-shot-more", "tap ARP\nwait 100\ntapkey b2")])
+                    ("arp-loop", "tap ARP\ntap b0\nwait 100\ntapkey b1\nwait 1700"), ("arp-loop-more", "tap ARP"), ("arp-shot", "tapkey b2\nwait 1100\ntapkey b2\nwait 1100\ntapkey b2"), ("arp-shot-more", "tap ARP\nwait 100\ntapkey b2")])
 ROAD = "road_session\ntap SEQ\nwait 900"
 SETS["seq"] = (0, [("seq-session", ROAD), ("seq-pattern", "tap SEQ"), ("seq-bar", "tap SEQ"), ("seq-event", "tap SEQ\nturn SELECT 1 10")])
 SETS["seqrec"] = (0, [("seq-rec", "tap SEQ\nwait 100\npress REC\nwait 700\nrelease REC")])

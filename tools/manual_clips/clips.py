@@ -140,7 +140,8 @@ c.say("HOLD A BLACK KEY: LOW-PASS").down("b0").w(900).say("K1: ITS CUTOFF").turn
 c.say("SEL + BLACK KEY: LATCHED").down("SEL").w(120).tap("b6").up("SEL").w(1200).say("CHOP WITH THE OTHER HAND").tap("w4", 250).w(100).tap("w10", 250).w(100).tap("w6", 250).w(400)
 
 c = clip("arp-pack", "A pack's loops and shots on the black keys", "tap GLO\nwait 100\ntap GLO\nwait 100\nturn SELECT 1\nturn K1 1\ntap GLO\nwait 100\ntap GLO\nwait 100\nturn K3 -1\ntap ARP\nwait 100\ntap PLAY\nwait 700", pack=True)
-c.say("TAP L1: IN ON THE BAR").tap("b0").w(2700).say("TAP L2: STABS ON TOP").tap("b1").w(2400).say("S1: A HORN").tap("b2", 200).w(900).shot().say("S4: SUB DROP, CUTS THE BREAK").tap("b5", 200).w(1200).say("TAP L1 AGAIN: OUT").tap("b0").w(1700)
+c.say("TAP L1: IT WAITS FOR THE BAR").tap("b0").w(2700).say("IT RUNS UNDER THE KEYS").w(900).say("TAP L2: STABS ON TOP").tap("b1").w(2400).say("S1: A HORN, MARKED ON THE LANE").tap("b2", 200).w(1100)
+c.say("HOLD AN EFFECT OVER IT ALL").down("b7").w(700).tap("b2", 150).w(150).shot().w(700).up("b7").w(300).say("S4: SUB DROP, CUTS THE BREAK").tap("b5", 200).w(1200).say("TAP L1 AGAIN: OUT").tap("b0").w(1700)
 
 # --------------------------------------------------------------------------------------------------------------- FX
 c = clip("fx-build", "Build a chain", PLAYING + "\ntap FX\nwait 700")
@@ -250,7 +251,7 @@ c = clip("guide-dub", "Only the snare goes into the echo", PLAYING + "\ntap FX\n
 c.say("DUB IN THE CHAIN, ITS MIX AT 0").w(900).say("HOLD A SNARE, PRESS FX").down("w2").w(350).tap("FX").w(300).say("K1: ECHO").turn("K1", 6, 140).w(300).say("K2: HOW MUCH IS THROWN").turn("K2", 10, 60).shot().w(400).up("w2").say("LET GO: EVERY TIME IT PLAYS, IT ECHOES").w(3000)
 
 # -------------------------------------------------------------------------------------------------------------- GLO
-c = clip("glo-walk", "GLOBAL: four sections, one list", PLAYING + "\ntap GLO\nwait 500")
+c = clip("glo-walk", "GLOBAL: four tabs", PLAYING + "\ntap GLO\nwait 500")
 for s in ("CONNECT: MIDI", "CHANNEL", "LINK", "PLAY: PITCH", "VOICES", "SYSTEM"):
     c.say("SELECT: " + s).w(1000).turn("SELECT", 1)
 c.still = 3300
