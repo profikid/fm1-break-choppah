@@ -1,7 +1,7 @@
-# CHOPPAH: the demo (PRD B-54). A minute untouched (stopped) and its three scenes run, eight seconds each, the lights with
-# them: CATCH, BARREL ROLL, VORTEX (CH_DEMO_2; 0: WAVE, TUNNEL, WORMHOLE), then round again; a press ends it and does
+# CHOPPAH: the demo (PRD B-54). A minute untouched (stopped) and its three scenes run, forty seconds each, the lights
+# with them: WILD RIDE, BARREL ROLL, VORTEX (CH_DEMO_2; 0: WAVE, TUNNEL, WORMHOLE), then round again; a press ends it and does
 # nothing else (here HOME's: the page stays PERFORM, the break stays stopped). Playing: after three minutes, on the
-# break's beat. From CHOPPERS' title, whose road it draws on: the title is there again after it.
+# break's beat. From CHOPPERS' title: the title is there again after it.
 #   app/build/host/choppah_host tests/scenarios/demo.txt app/build/scenarios
 wait 2600
 tap ARP
@@ -12,24 +12,30 @@ expect demo 0
 wait 2500
 expect demo 1
 wait 1500
-shot d_catch.png
+shot d_ride.png
 leds
 wait 1320
-shot d_catch2.png
+shot d_ride2.png
 leds
-wait 6680
+wait 5000
+shot d_ride3.png
+leds
+wait 15000
+shot d_ride4.png
+leds
+wait 18680
 shot d_barrel.png
 leds
 wait 480
 shot d_barrel_roll.png
 leds
-wait 7520
+wait 39520
 shot d_vortex.png
 leds
 wait 300
 shot d_vortex2.png
 leds
-wait 7700
+wait 39700
 shot d_round.png
 leds
 tap PLAY
@@ -44,9 +50,9 @@ wait 180000
 expect demo 1
 wait 2000
 shot d_playing.png
-wait 8000
+wait 40000
 shot d_playing_barrel.png
-wait 8000
+wait 40000
 shot d_playing_vortex.png
 expect playing 1
 key w3 down

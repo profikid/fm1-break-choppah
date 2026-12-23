@@ -620,18 +620,19 @@ Do not use a static 16-step grid as the underlying timing model. A 16-key grid c
 
 ### 12.4 The demo (B-54; the 2.0 scenes 22 Dec 2026, `CH_DEMO_2`)
 
-A minute untouched while stopped, three while playing: three scenes of eight seconds in turn, 25 frames a second, on the
+A minute untouched while stopped, three while playing: three scenes of forty seconds in turn (two minutes the round;
+23 Dec 2026, Laurens: eight was too fast), 25 frames a second, on the
 break's beat (stopped: the tempo's own). A touch ends it and does nothing else. Laurens chose the scenes from nine
 interactive designs (three variations of each scene before, after HIGHWAY, CHOPPERS and SUBWAY):
 
 | Scene | Was | Picture | Lights |
 | --- | --- | --- | --- |
-| CATCH | WAVE | The slices on HIGHWAY's road, CHOPPERS' rider catching each; it bursts; a gate a bar; CHOP on a snare | White: the slice caught, the next two dimmer. Black: one walking, all on a snare. Buttons: outwards on each slice |
+| WILD RIDE (23 Dec 2026, in CATCH's place) | WAVE | The slices on a rollercoaster over a grid, CHOPPERS' rider catching each; it bursts; a gate a bar; CHOP on a snare. The track builds itself from twelve pieces drawn at random (`RIDE`: loops, corkscrews, a spiral, a hill, a drop, turns; none of the last three again), so no two rides are the same | White: the slice caught, the next two dimmer. Black: one swinging with the track's roll, all on a snare. Buttons: outwards on each slice |
 | BARREL ROLL | TUNNEL | The rider in a square tunnel, the slices on its walls; a snare rolls it a quarter turn, the name cut in four bands thrown round with it | White: the four of the wall underfoot, the slice sounding. Black: a sweep as it rolls, a kick's level. Buttons: turning with the roll |
 | VORTEX | WORMHOLE | Rings in the slices' shapes twisting to a glowing core; a kick a jolt, a snare a shockwave. Behind the pack arriving too (S-034) | White: two swirling. Black: the shockwave outwards. Buttons: two opposite |
 
-A kick and a snare are the Slice Map's, of the slice that sounds. The scenes draw with HIGHWAY's road, blocks and sparks,
-CHOPPERS' gate and rider and SUBWAY's lines. `CH_DEMO_2` 0: the scenes before. Test: `tests/scenarios/demo.txt` in
+A kick and a snare are the Slice Map's, of the slice that sounds. The scenes draw with HIGHWAY's sparks, CHOPPERS' rider
+and SUBWAY's lines. `CH_DEMO_2` 0: the scenes before. Test: `tests/scenarios/demo.txt` in
 `tests/ux_recovery.sh`, `tests/pack_screen.sh`.
 
 ---

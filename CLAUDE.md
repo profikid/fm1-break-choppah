@@ -290,9 +290,11 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   `getSound`, `packSound`. A change to `brk_fx_t`, `brk_mbc_t`, `brk_fxx_t`, `brk_keyset_t`, `brk_slicefx_t` or
   `brk_padset_t` changes these chunks: their `_Static_assert` in app.c says so. Test: `tests/pack_sound.sh`.
 
-- **The demo** (docs/PRD.md 12.4, B-54, 22 Dec 2026, `CH_DEMO_2`, `app/ui/demo.c`): CATCH, BARREL ROLL, VORTEX. `demo_build`
-  once a frame (what sounds, the rider, the roll), then each scene a band at a time. It borrows HIGHWAY's view (`hv`,
-  `hw_block`, `hw_fade`, `hw_pieces`), CHOPPERS' `gm_gate` / `gm_sprite` and SUBWAY's `sw_seg`: change those and look at it
+- **The demo** (docs/PRD.md 12.4, B-54, `CH_DEMO_2`, `app/ui/demo.c`): WILD RIDE, BARREL ROLL, VORTEX, 40 s each. `demo_build`
+  once a frame (what sounds, the roll), then each scene a band at a time. WILD RIDE (23 Dec 2026, `ride_*`): `RIDE` is the
+  table of pieces, each level at both ends; `ride_piece` lays them, `ride_at` a beat's direction, `ride_build` the track as
+  the camera sees it (2.2 KB, on `demo_frame`'s stack). A new piece: a row there, then check the rider stays on the screen
+  over many rides. It borrows `hw_spark` / `hw_fade` / `hw_pieces`, `gm_sprite` and `sw_seg`: change those and look at it
   too. `demo_wormhole` is also behind the pack arriving (`up_frame`). Test: `demo.txt`, `tests/pack_screen.sh`.
 
 ## The screen reader (fm1-reader)

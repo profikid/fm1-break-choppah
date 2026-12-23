@@ -1,20 +1,21 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* CHOPPAH: the demo (PRD B-54). Left alone for a minute while stopped (three while playing), the FM-1 shows three
- * scenes in turn, eight seconds each, on the tempo (the break's beat while it plays, a clock of its own stopped). Any
- * key, button or knob ends it, and does nothing else. The 2.0 scenes (CH_DEMO_2), each a variation of one before:
- * CATCH (WAVE's: the break's slices come down HIGHWAY's road, CHOPPERS' rider catches each and it bursts), BARREL ROLL
- * (TUNNEL's: the rider in a square tunnel that rolls a quarter turn on each snare, the name cut in four and thrown round
- * with it) and VORTEX (WORMHOLE's: the rings take the slices' shapes, a snare is a shockwave down the tube). A kick and
- * a snare are the Slice Map's, of the slice that sounds (stopped: of the loop's next). The pack arriving, below, runs
- * the wormhole. They draw with ui/highway.c's, ui/chopper.c's and ui/subway.c's own functions: the flash is full.
- * (Part of app.c's unity: included there in order, after screen.c.) */
+ * scenes in turn, forty seconds each (two minutes the round), on the tempo (the break's beat while it plays, a clock of
+ * its own stopped). Any key, button or knob ends it, and does nothing else. The 2.0 scenes (CH_DEMO_2):
+ * WILD RIDE (the break's slices on a rollercoaster that builds itself as it goes, never the same twice; CHOPPERS' rider
+ * catches each and it bursts), BARREL ROLL (the rider in a square tunnel that rolls a quarter turn on each snare, the
+ * name cut in four and thrown round with it) and VORTEX (rings in the slices' shapes, a snare a shockwave down the
+ * tube). A kick and a snare are the Slice Map's, of the slice that sounds (stopped: of the loop's next). The pack
+ * arriving, below, runs the vortex. They draw with ui/highway.c's, ui/chopper.c's and ui/subway.c's own functions: the
+ * flash is full. (Part of app.c's unity: included there in order, after screen.c.) */
 
 #define DEMO_IDLE_MS 60000u              /* stopped: a minute untouched */
 #define DEMO_IDLE_PLAY_MS 180000u        /* playing: three */
-#define DEMO_SCENE_MS 8000u
+#define DEMO_SCENE_MS 40000u
 #define DEMO_SCENES 3u
 #define DEMO_FRAME_MS 40u                /* 25 frames a second */
 
+#define RIDE_KEEP 8u                     /* (a power of two; the view needs five) */
 static struct {
     uint8_t on;
     uint32_t t0, drawn;
@@ -22,8 +23,13 @@ static struct {
 #if CH_DEMO_2
     int32_t eighth;                      /* the slice the rider is at, counted on; */
     uint8_t slice, to;                   /* the one heard last; the quarter turn BARREL ROLL is on its way to, */
-    float roll, x, lean;                 /* and where it is; the lane CATCH's rider is in, its tilt */
+    float roll, x, lean;                 /* and where it is; the lane WILD RIDE's rider is in, its tilt */
     uint32_t pop;                        /* (ms) its last catch */
+    float ride, was, end, yaw;           /* WILD RIDE: the beats ridden, the beat last seen, where the track ends so far
+                                          * and which way it goes there (turns), */
+    float at[RIDE_KEEP], way[RIDE_KEEP]; /* its last pieces: where each begins, which way, */
+    uint8_t piece[RIDE_KEEP], n;         /* which (128: to the left); how many laid */
+    float gx, gz, high, look;            /* over the ground: its grid's place, the height; how far ahead the camera looks */
 #else
     uint8_t chop;                        /* WAVE: the slice chopped out of line this beat */
     int32_t step;                        /* the 16th playing (0..15), for the chopped slice */
@@ -40,8 +46,7 @@ static void demo_start(uint32_t now)
     demo.t0 = now;
 #if CH_DEMO_2
     demo.slice = 255u;
-    demo.x = 7.5f;
-    hw.seed |= 1u;
+    hw.seed = (hw.seed ^ now) * 2654435761u | 1u;      /* (another ride each time, after a power-on too) */
     hw.built = now;
     hw.kick_at = hw.snare_at = now - 1000u;
     for (i = 0; i < HW_PARTS; i++)
@@ -66,6 +71,8 @@ static uint32_t demo_scene(uint32_t now) { return (now - demo.t0) / DEMO_SCENE_M
 static void demo_clock(uint32_t now)
 {
     brk_status_t st;
+    if (now - demo.t0 >= DEMO_SCENES * DEMO_SCENE_MS)
+        demo.t0 += DEMO_SCENES * DEMO_SCENE_MS;   /* a new round: the clock stays small, so it stays smooth */
 #if !CH_DEMO_2
     int32_t step;
 #endif
@@ -85,7 +92,6 @@ static void demo_clock(uint32_t now)
 
 #if CH_DEMO_2
 /* --- the 2.0 scenes --- */
-#define DEMO_AT 0.62f                    /* the rider is this many beats ahead of what sounds */
 #define DEMO_FAR 7                       /* the tunnel's length, beats */
 static struct { float bx, by, c, s, t; } dv;   /* this frame's view: the bend, the roll, the seconds */
 
@@ -148,34 +154,8 @@ static void demo_build(const brk_status_t *st, uint32_t now, uint32_t sc)
         }
     }
     hw_peaks();
-    if (sc == 0u) {                      /* the road as CHOPPERS has it, a bar and a half of it (its bars go round) */
-        hv.n = 1.375f;
-        hv.k = 1.0f;
-        hv.depth = 6.0f;
-        hv.top = 62.0f;
-        hv.bot = 246.0f;
-        hv.lane = 17.5f;
-        hv.cx = 120.0f;
-        hv.vt = demo.beat * 0.25f;
-        hv.vt -= (float)((int32_t)hv.vt & ~63);
-        hv.lo = hv.vt;
-        hw.pads = 0u;
-    }
     hw_fade(now, 0.0f);
-    if (sc == 0u) {
-        int32_t j;
-        t = (hv.vt + DEMO_AT * 0.25f) * 8.0f;
-        j = (int32_t)t;
-        x = demo.x;                      /* the slice's lane until it is past, then on to the next's */
-        demo.x = demo_ease(x, (float)((t - (float)j > 0.35f ? j + 1 : j) & 15), 9.0f);
-        demo.lean = demo_ease(demo.lean, brk_clampf((demo.x - x) * 0.12f, -0.09f, 0.09f), 14.0f);
-        if (j != demo.eighth) {          /* caught: it bursts */
-            float u = DEMO_AT * 0.25f / hv.n, z = hw_s(u);
-            demo.eighth = j;
-            demo.pop = now;
-            hw_spark(hv.cx + (demo.x - 7.5f) * hv.lane * z, hw_y(u, z) - 20.0f, demo_role((uint32_t)j), 10u, 130);
-        }
-    } else if (sc == 1u) {
+    if (sc == 1u) {
         x = demo.roll;
         demo.roll = demo_ease(x, (float)demo.to, 7.0f);
         x = demo.roll - x;
@@ -191,32 +171,6 @@ static void demo_build(const brk_status_t *st, uint32_t now, uint32_t sc)
         dv.bx = 34.0f * brk_sin_turns(dv.t * 0.08f);
         dv.by = 22.0f * brk_sin_turns(dv.t * 0.06f + 0.25f);
     }
-}
-
-static void demo_catch(const brk_status_t *st, uint32_t now)   /* CATCH */
-{
-    float u = DEMO_AT * 0.25f / hv.n, s = hw_s(u), x = hv.cx + (demo.x - 7.5f) * hv.lane * s, y = hw_y(u, s);
-    int32_t i, r;
-    uint32_t age = now - demo.pop;
-    hw_ground(st);
-    for (i = demo.eighth + 10; i > demo.eighth; i--) {   /* far to near, up to the rider: the rest is caught */
-        float bar = (float)i * 0.125f;
-        hw_block(bar, bar + 0.105f, (uint32_t)i & 15u, 16u, 0);
-        if ((i & 7) == 4)                /* a gate a bar, its opening where the slice is */
-            gm_gate(bar, bar + 0.1f, gm_pad((uint32_t)i >> 3), (float)(i & 15), 2.3f, 0);
-    }
-    gm_sprite(x, y - hv.hump * 0.5f * s, s, gm_ink(0u), demo.lean, 0u);
-    if (age < 256u) {                    /* the catch: a ring going out */
-        r = hw_i((28.0f + (float)age * 0.18f) * s);
-        cv_frame(hw_i(x) - r, hw_i(y - 30.0f * s) - r, 2 * r, 2 * r, hw_dark(C_WHITE, age));
-    }
-    hw_pieces();
-    if (hv.snare) {
-        uint32_t n = hv.snare > 150u ? 3u : 2u;
-        cv_textn(120 - (int32_t)n * text_w(&FONT_B, "CHOP") / 2, 10, &FONT_B, "CHOP",
-                 hw_dark(C_WHITE, hv.snare > 255u ? 0u : 256u - hv.snare), n);
-    } else
-        cv_text((240 - text_w(&FONT_B, APP_NAME)) / 2, 18, &FONT_B, APP_NAME, C_HI);
 }
 
 static void demo_at(float d, uint32_t w, float q, float *p)   /* wall w (0 the floor) d beats on, q across it (-1 .. 1) */
@@ -368,36 +322,344 @@ static void demo_wormhole(uint32_t now, int32_t top)
     cv_oy = 0;
 }
 
+/* --- WILD RIDE: a rollercoaster that builds itself. The track is a direction for every beat (which way, how steep, how
+ * far rolled over, in turns): pieces end to end, each beginning and ending level, so any fits after any. Everything is
+ * then seen from the camera, which rides it: the track ahead, the ground and the stars, each frame anew. */
+#define RIDE_N 60u                       /* the track ahead, in RIDE_DS beats */
+#define RIDE_DS 0.14f
+#define RIDE_AT 5u                       /* the rider: this many of those ahead of what sounds */
+#define RIDE_V 2.7f                      /* a beat's length; the track is 1.5 to either side */
+#define RIDE_HALF 1.5f
+#define RIDE_BIG 7u                      /* the first ones turn you over */
+#define RIDE_FLAT 11u
+#define RIDE_BACK 5u                     /* half a loop and a flip: that is what turns it round */
+static const struct {                    /* in hundredths: of a turn, of the piece's length, of a beat (look) */
+    uint8_t beats, look;
+    int8_t way, sway;                    /* it leaves you turned this far; there and back */
+    uint8_t climb, by;                   /* over backwards this far, by then */
+    int8_t hump, rise;                   /* up and down (a drop: down first), up a little */
+    uint8_t roll, from;                  /* rolled over this far, from then on */
+    int8_t bank, tilt;                   /* leaning in; one way, then the other */
+} RIDE[] = {{6, 35, 6, 0, 100, 100, 0, 0, 0, 0, 0, 0},      /* a loop */
+            {10, 35, 10, 0, 200, 100, 0, 0, 0, 0, 0, 0},    /* two */
+            {5, 0, 0, 0, 0, 100, 0, 0, 100, 0, 0, 0},       /* a corkscrew */
+            {8, 0, 0, 0, 0, 100, 0, 2, 200, 0, 0, 0},       /* two */
+            {10, 35, 0, 0, 100, 60, 0, 0, 100, 57, 0, 0},   /* a loop straight into a corkscrew */
+            {7, 35, 50, 0, 50, 60, 0, 0, 50, 50, 0, 0},     /* half a loop and a flip: back the other way */
+            {8, 30, 100, 0, 0, 100, 0, 4, 0, 0, 15, 0},     /* a spiral */
+            {4, 0, 0, 0, 0, 100, 10, 0, 0, 0, 0, 0},        /* a hill */
+            {4, 30, 0, 0, 0, 100, -13, 0, 0, 0, 0, 0},      /* a drop */
+            {4, 0, 20, 0, 0, 100, 0, 0, 0, 0, 13, 0},       /* a turn */
+            {5, 20, 0, 12, 0, 100, 3, 0, 0, 0, 0, 12},      /* an S */
+            {2, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0}};        /* flat: the first */
+typedef struct { float e[3], u[3], f[3]; } ride_dir_t;       /* across, down, ahead */
+typedef struct { float c[3], e[3], u[3]; } ride_sec_t;       /* a place on the track (the camera's view), across, down */
+
+static uint32_t ride_piece(float s)      /* the piece s beats on, laying more as the view gets there */
+{
+    uint32_t i, k, r;
+    while (demo.end < s + 1.0f) {
+        do {                             /* a big one after the start and after a small one, else either; none of the last three */
+            r = brk_rand(&hw.seed) >> 8;
+            k = demo.n && (demo.piece[(demo.n - 1u) % RIDE_KEEP] & 127u) < RIDE_BIG && r % 20u < 11u
+                    ? RIDE_BIG + (r >> 5) % 4u : (r >> 5) % RIDE_BIG;
+            if (!demo.n)
+                k = RIDE_FLAT;
+            for (i = 1; i < 4u && i <= demo.n && (demo.piece[(demo.n - i) % RIDE_KEEP] & 127u) != k; i++)
+                ;
+        } while (i < 4u && i <= demo.n);
+        i = demo.n % RIDE_KEEP;
+        r = r >> 14 & 1u;
+        demo.piece[i] = (uint8_t)(k | r << 7);
+        demo.at[i] = demo.end;
+        demo.way[i] = demo.yaw;
+        demo.end += (float)RIDE[k].beats;
+        demo.yaw += (float)RIDE[k].way * (r ? -0.01f : 0.01f);
+        if (++demo.n == 4u * RIDE_KEEP)  /* (n only says where; never 0 again) */
+            demo.n = 3u * RIDE_KEEP;
+    }
+    for (i = demo.n - 1u, k = 1u; k < RIDE_KEEP && k < demo.n && demo.at[i % RIDE_KEEP] > s; k++)
+        i--;
+    return i % RIDE_KEEP;
+}
+static float ride_ease(float t)
+{
+    t = brk_clampf(t, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+static void ride_at(float s, ride_dir_t *d)
+{
+    uint32_t i = ride_piece(s), k = demo.piece[i] & 127u;
+    float t = brk_clampf((s - demo.at[i]) / (float)RIDE[k].beats, 0.0f, 1.0f), dir = demo.piece[i] & 128u ? -0.01f : 0.01f;
+    float hump = brk_sin_turns(t) * 4.0f * t * (1.0f - t), bank = brk_sin_turns(t * 0.5f), a, b, c, sa, ca, sb, cb, sc, cc;
+    bank *= bank;
+    a = demo.way[i] + dir * ((k == RIDE_BACK ? 0.0f : (float)RIDE[k].way * ride_ease(t)) + (float)RIDE[k].sway * hump);
+    b = 0.01f * ((float)RIDE[k].climb * ride_ease(t * 100.0f / (float)RIDE[k].by) + (float)RIDE[k].hump * hump +
+                 (float)RIDE[k].rise * bank);
+    c = dir * ((float)RIDE[k].roll * ride_ease((t * 100.0f - (float)RIDE[k].from) / (float)(100u - RIDE[k].from)) +
+               (float)RIDE[k].bank * bank + (float)RIDE[k].tilt * hump);
+    sa = brk_sin_turns(a), ca = brk_sin_turns(a + 0.25f);
+    sb = brk_sin_turns(b), cb = brk_sin_turns(b + 0.25f);
+    sc = brk_sin_turns(c), cc = brk_sin_turns(c + 0.25f);
+    d->e[0] = ca * cc + sa * sb * sc, d->e[1] = cb * sc, d->e[2] = ca * sb * sc - sa * cc;
+    d->u[0] = sa * sb * cc - ca * sc, d->u[1] = cb * cc, d->u[2] = sa * sc + ca * sb * cc;
+    d->f[0] = sa * cb, d->f[1] = -sb, d->f[2] = ca * cb;
+}
+static void ride_see(const ride_dir_t *cam, const float *v, float *o)   /* v as the camera has it */
+{
+    o[0] = cam->e[0] * v[0] + cam->e[1] * v[1] + cam->e[2] * v[2];
+    o[1] = cam->u[0] * v[0] + cam->u[1] * v[1] + cam->u[2] * v[2];
+    o[2] = cam->f[0] * v[0] + cam->f[1] * v[1] + cam->f[2] * v[2];
+}
+static float ride_dot(const ride_sec_t *q, float x, float y, float *p)   /* x across, y up: on the screen; its size (0: behind you) */
+{
+    float z, v[3];
+    uint32_t i;
+    for (i = 0; i < 3u; i++)
+        v[i] = q->c[i] + q->e[i] * x + q->u[i] * (1.25f - y);
+    z = v[2] + 0.55f;
+    if (z < 0.16f)
+        return 0.0f;
+    z = 150.0f / z;
+    p[0] = 120.0f + v[0] * z;
+    p[1] = 120.0f + v[1] * z;
+    return z;
+}
+/* four corners: x0 at y0 and x1 at y1 on a, then x1 at y2 and x0 at y3 on b */
+static void ride_quad(const ride_sec_t *a, const ride_sec_t *b, float x0, float x1, float y0, float y1, float y2, float y3, uint16_t c)
+{
+    float p[8];
+    if (ride_dot(a, x0, y0, p) > 0.0f && ride_dot(a, x1, y1, p + 2) > 0.0f && ride_dot(b, x1, y2, p + 4) > 0.0f &&
+        ride_dot(b, x0, y3, p + 6) > 0.0f)
+        demo_quad(p, c);
+}
+static float ride_lane(int32_t l) { return ((float)(l & 15) - 7.5f) * (0.94f * RIDE_HALF / 8.0f); }
+
+static ride_dir_t ride_cam;              /* this frame's camera */
+
+static void ride_build(uint32_t now, ride_sec_t *sec)   /* once a frame: along the track, and what is ahead of the camera */
+{
+    float d = demo.beat - demo.was, o[3] = {0.0f, 0.0f, 0.0f}, f[3], p[2], x = demo.x, z;
+    ride_dir_t dir;
+    uint32_t i, k;
+    int32_t j;
+    if (!demo.n) {                       /* a new ride: flat, low over the ground */
+        demo.high = 1.9f;
+        d = 0.0f;
+    }
+    demo.was = demo.beat;
+    if (d < 0.0f || d > 2.0f)            /* (the transport jumped: the ride goes on) */
+        d = 0.0f;
+    demo.ride += d;
+    i = ride_piece(demo.ride);
+    k = demo.piece[i] & 127u;            /* the camera looks a little ahead, less where the track turns over */
+    demo.look = demo_ease(demo.look, demo.at[i] + (float)RIDE[k].beats - demo.ride > 0.8f ? (float)RIDE[k].look * 0.01f : 0.0f, 4.5f);
+    ride_at(demo.ride, &dir);
+    demo.gx += dir.f[0] * d * (0.3f * RIDE_V);
+    demo.gz += dir.f[2] * d * (0.3f * RIDE_V);
+    demo.gx -= (float)(int32_t)demo.gx;
+    demo.gz -= (float)(int32_t)demo.gz;
+    demo.high = demo_ease(demo.high - dir.f[1] * d * RIDE_V, demo.ride < 2.0f ? 1.9f : 6.0f, 0.9f);
+    if (demo.high < 1.6f)
+        demo.high = 1.6f;
+    ride_at(demo.ride + 0.65f - demo.look, &ride_cam);
+    for (i = 0; i <= RIDE_N; i++) {
+        ride_at(demo.ride + (float)i * RIDE_DS, &dir);
+        ride_see(&ride_cam, dir.e, sec[i].e);
+        ride_see(&ride_cam, dir.u, sec[i].u);
+        ride_see(&ride_cam, dir.f, f);
+        for (k = 0; k < 3u; k++) {
+            sec[i].c[k] = o[k];
+            o[k] += f[k] * (RIDE_DS * RIDE_V);
+        }
+    }
+    d = (demo.beat + (float)RIDE_AT * RIDE_DS) * 2.0f;
+    j = (int32_t)d;                      /* the slice's lane until it is past, then on to the next's */
+    demo.x = demo_ease(x, ride_lane(d - (float)j > 0.35f ? j + 1 : j), 9.0f);
+    demo.lean = demo_ease(demo.lean, brk_clampf((demo.x - x) * 0.9f, -0.09f, 0.09f), 14.0f);
+    if (j != demo.eighth) {              /* caught: it bursts */
+        demo.eighth = j;
+        demo.pop = now;
+        z = ride_dot(&sec[RIDE_AT], demo.x, 0.0f, p);
+        if (z > 0.0f)
+            hw_spark(p[0], p[1] - 24.0f, demo_role((uint32_t)j), 12u, 150);
+    }
+}
+static void ride_ground(void)            /* the sky's glow, the ground and its grid, in twos; the stars */
+{
+    uint16_t glow[16], line[16], c, *px, night = hw_dark(C_LINE, 190u);
+    uint32_t i, x, y, lit = 46u + (hv.snare > hv.kick * 3u / 4u ? hv.snare / 2u : hv.kick / 3u);
+    float dn, a, b, X, Z;
+    for (i = 0; i < 16u; i++) {
+        glow[i] = swap16(hw_dark(hv.snare > hv.kick * 3u / 4u ? ed_role_color(1u) : C_HI, 256u - (lit > 200u ? 200u : lit) * i * i / 225u));
+        line[i] = swap16(hw_dark(C_AMB, 110u + 9u * i));
+    }
+    night = swap16(night);
+    for (y = 0; y < cv_h; y += 2u) {
+        b = ((float)((int32_t)y - cv_oy) - 120.0f) * (1.0f / 150.0f);
+        dn = ride_cam.u[1] * b + ride_cam.f[1] - 0.8f * ride_cam.e[1];   /* how far down each looks */
+        X = ride_cam.u[0] * b + ride_cam.f[0] - 0.8f * ride_cam.e[0];
+        Z = ride_cam.u[2] * b + ride_cam.f[2] - 0.8f * ride_cam.e[2];
+        px = &cv_px[y * cv_w];
+        for (x = 0; x < 240u; x += 2u, dn += ride_cam.e[1] * (2.0f / 150.0f), X += ride_cam.e[0] * (2.0f / 150.0f),
+            Z += ride_cam.e[2] * (2.0f / 150.0f)) {
+            if (dn < 0.13f) {            /* the horizon and up from it */
+                a = dn < 0.0f ? 1.0f + dn * 4.5f : 1.0f - dn * 6.0f;
+                if (a < 0.07f)
+                    continue;            /* (the night, as it is) */
+                c = glow[(uint32_t)(a * 15.0f)];
+            } else {
+                a = (demo.high + 1.25f) * 0.3f / dn;   /* where it meets the ground, in squares */
+                b = demo.gx + X * a + 512.0f;
+                b -= (float)(int32_t)b;
+                c = night;
+                if (b >= 0.025f + a * 0.007f) {
+                    b = demo.gz + Z * a + 512.0f;
+                    b -= (float)(int32_t)b;
+                }
+                if (b < 0.025f + a * 0.007f)
+                    c = line[a < 15.0f ? (uint32_t)a : 15u];
+            }
+            px[x] = px[x + 1u] = px[x + cv_w] = px[x + cv_w + 1u] = c;
+        }
+    }
+    for (i = 1; i < 60u; i++) {          /* they stay where they are, all over the sky */
+        uint32_t h = i * 2654435761u;
+        float v[3], o[3];
+        v[0] = (float)(h >> 24) - 127.5f;
+        v[1] = -(float)(h >> 16 & 127u);
+        v[2] = (float)(h >> 8 & 255u) - 127.5f;
+        ride_see(&ride_cam, v, o);
+        if (o[2] > 16.0f)
+            hw_rect(120.0f + o[0] * 150.0f / o[2], 120.0f + o[1] * 150.0f / o[2], i % 7u ? 1.0f : 2.0f, i % 7u ? 1.0f : 2.0f,
+                    i % 3u ? C_GRAY : i & 1u ? SW_ICE : C_HI);
+    }
+}
+static void ride_gate(const ride_sec_t *q, int32_t j, uint32_t far)   /* a gate a bar, its opening where the slice is */
+{
+    uint32_t pad = gm_pad((uint32_t)j >> 3), i;
+    float g = ride_lane(j), z, p[2];
+    uint16_t c = hw_dark(ed_pad_color(pad), far), dim = hw_dark(ed_pad_color(pad), 90u + far / 2u);
+    int32_t w = text_w(&FONT_T, PAD_NAME[pad]);
+    for (i = 0; i < 2u; i++) {
+        float x0 = i ? g + 0.42f : -RIDE_HALF, x1 = i ? RIDE_HALF : g - 0.42f, x = i ? g + 0.42f : g - 0.47f;
+        ride_quad(q, q, x0, x1, 0.0f, 0.0f, 0.5f, 0.5f, dim);
+        ride_quad(q, q, x0, x1, 0.5f, 0.5f, 0.56f, 0.56f, c);
+        ride_quad(q, q, x, x + 0.05f, 0.0f, 0.0f, 1.2f, 1.2f, c);
+    }
+    ride_quad(q, q, g - 0.47f, g + 0.47f, 1.15f, 1.15f, 1.22f, 1.22f, c);
+    z = ride_dot(q, g, 1.32f, p);
+    if (z > 19.0f && z < 400.0f && p[0] > -40.0f && p[0] < 280.0f) {
+        cv_rect(hw_i(p[0]) - w / 2 - 4, hw_i(p[1]) - 7, w + 7, 13, c);
+        cv_text(hw_i(p[0]) - w / 2, hw_i(p[1]) - 6, &FONT_T, PAD_NAME[pad], C_BLACK);
+    }
+}
+static void demo_ride(const ride_sec_t *sec, uint32_t now)   /* WILD RIDE */
+{
+    uint32_t i, g, age = now - demo.pop;
+    float p[2], q[2], z, down[3];
+    static const float DOWN[3] = {0.0f, 1.0f, 0.0f};
+    ride_ground();
+    ride_see(&ride_cam, DOWN, down);
+    for (i = RIDE_N; i-- > 0u;) {        /* the track, far to near */
+        const ride_sec_t *a = &sec[i], *b = &sec[i + 1u];
+        float s = demo.beat + (float)i * RIDE_DS, t = s * 2.0f, h = demo.high - down[0] * a->c[0] - down[1] * a->c[1] - down[2] * a->c[2];
+        int32_t j = (int32_t)t;
+        uint32_t far = i * 3u, near = (uint32_t)(int32_t)(demo.ride * (1.0f / RIDE_DS)) + i;   /* (of the track, not of the view) */
+        uint16_t c = hw_dark(C_DIM, ((int32_t)(s * 4.0f) & 1 ? 120u : 166u) + far / 2u);
+        if (near % 8u == 0u && h > 0.4f && ride_dot(a, 0.0f, -0.1f, p) > 0.0f) {   /* a pylon, down to the ground */
+            ride_sec_t foot = *a;
+            for (g = 0; g < 3u; g++)
+                foot.c[g] += down[g] * h;
+            if (ride_dot(&foot, 0.0f, 0.0f, q) > 0.0f)
+                demo_seg(p, q, hw_dark(C_DIM, 40u + far), i < 18u);
+        }
+        age = now - hw.kick_at;          /* a kick runs away down the track */
+        if (age < 320u && i * 6u + 14u > age && i * 6u < age + 14u)
+            c = hw_dark(C_AMB, 80u + far);
+        ride_quad(a, b, -RIDE_HALF, RIDE_HALF, 0.0f, 0.0f, 0.0f, 0.0f, c);
+        for (g = 0; g < 3u && !(i & 1u); g++) {   /* the lanes, dashed */
+            z = ((float)g - 1.0f) * 0.5f * RIDE_HALF;
+            if (ride_dot(a, z, 0.0f, p) > 0.0f && ride_dot(b, z, 0.0f, q) > 0.0f)
+                demo_seg(p, q, hw_dark(C_DIM, far), 0);
+        }
+        for (g = 0; g < 2u; g++) {       /* its edges and rails */
+            z = g ? RIDE_HALF : -RIDE_HALF;
+            ride_quad(a, b, z * 0.94f, z, 0.0f, 0.0f, 0.0f, 0.0f, hw_dark((int32_t)(s * 4.0f) & 1 ? C_HI : gm_ink(0u), far));
+            if (ride_dot(a, z, 0.33f, p) > 0.0f) {
+                if (ride_dot(b, z, 0.33f, q) > 0.0f)
+                    demo_seg(p, q, hw_dark(C_HI, far), i < 16u);
+                if (near % 4u == 0u && ride_dot(a, z, 0.0f, q) > 0.0f)
+                    demo_seg(p, q, hw_dark(C_HI, far), i < 9u);
+            }
+        }
+        t -= (float)j;
+        if (t < 0.84f && j > demo.eighth) {   /* the slices not caught yet, their waveform the block */
+            float w = 0.055f + 0.165f * demo_env((uint32_t)j, (uint32_t)(t * 30.0f)), x = ride_lane(j);
+            uint16_t col = ed_slice_color((uint32_t)j & 15u);
+            ride_quad(a, b, x - w, x + w, 0.02f, 0.02f, 0.02f, 0.02f, hw_dark(col, 120u + far / 2u));
+            ride_quad(a, b, x - w, x + w, 0.12f, 0.12f, 0.12f, 0.12f, hw_dark(col, far));
+        }
+        if (((int32_t)(s * 2.0f + 2.0f * RIDE_DS) & 7) == 4 && (j & 7) == 3 && j + 1 > demo.eighth)
+            ride_gate(b, j + 1, far);
+    }
+    {                                    /* the rider, over it all, turned as the track is under it, and the ring of its catch */
+        const ride_sec_t *a = &sec[RIDE_AT];
+        float ex = a->e[0], ey = a->e[1], ax = brk_absf(ex), ay = brk_absf(ey), turn = ax > ay ? ay / ax : ax / (ay + 0.001f);
+        z = ride_dot(a, demo.x, (float)hv.kick * 0.0004f, p) * (1.0f / 92.0f);
+        turn *= 0.1685f - 0.0435f * turn;   /* (the angle, near enough) */
+        turn = ay > ax ? 0.25f - turn : turn;
+        turn = ex < 0.0f ? 0.5f - turn : turn;
+        if (z > 0.0f)
+            gm_sprite(p[0], p[1], z > 1.3f ? 1.3f : z, gm_ink(0u), (ey < 0.0f ? -turn : turn) + demo.lean, 0u);
+        age = now - demo.pop;
+        if (age < 256u) {
+            int32_t r = hw_i((31.0f + (float)age * 0.22f) * z);
+            cv_frame(hw_i(p[0]) - r, hw_i(p[1] - 32.0f * z) - r, 2 * r, 2 * r, hw_dark(C_WHITE, age));
+        }
+    }
+    hw_pieces();
+    if (hv.snare) {
+        g = hv.snare > 150u ? 3u : 2u;
+        cv_textn(120 - (int32_t)g * text_w(&FONT_B, "CHOP") / 2, 10, &FONT_B, "CHOP",
+                 hw_dark(C_WHITE, hv.snare > 255u ? 0u : 256u - hv.snare), g);
+    } else
+        cv_text((240 - text_w(&FONT_B, APP_NAME)) / 2, 18, &FONT_B, APP_NAME, C_HI);
+}
+
 static void demo_frame(uint32_t now)
 {
-    uint32_t sc = demo_scene(now);
+    uint32_t sc;
     int32_t top;
-    uint8_t road = ed.road;
     brk_status_t st;
+    ride_sec_t sec[RIDE_N + 1u];         /* (2.2 KB of the main loop's 24 KB stack: the RAM is full) */
     if (now - demo.drawn < DEMO_FRAME_MS)
         return;
     demo.drawn = now;
     demo_clock(now);
+    sc = demo_scene(now);
     brk_status_ctx(ch_engine, &st);
     demo_build(&st, now, sc);
-    ed.road = 0u;                        /* (the road's colours are HIGHWAY's, not a ride's) */
+    if (sc == 0u)
+        ride_build(now, sec);
+    else
+        demo.n = 0u, demo.ride = demo.end = 0.0f;   /* (a new track the next time round) */
     for (top = 0; top < 240; top += 60) {   /* the whole screen, in four strips */
         cv_begin(240, 60, C_BLACK);
         cv_oy = -top;
         if (sc == 0u)
-            demo_catch(&st, now);
+            demo_ride(sec, now);
         else if (sc == 1u)
             demo_barrel();
         else
             demo_wormhole(now, top);
         cv_oy = -top;
-        if (sc == 0u && demo.frac < 0.6f)   /* the foot, blinking on the beat */
+        if (now - demo.t0 < 10000u && demo.frac < 0.6f)   /* the foot, blinking on the beat, ten seconds a round */
             cv_text((240 - text_w(&FONT_T, "TOUCH TO RETURN  /  SEL+ENV GUIDE")) / 2, 222, &FONT_T,
                     "TOUCH TO RETURN  /  SEL+ENV GUIDE", C_AMB);
         cv_oy = 0;
         cv_blit(0, (uint32_t)top);
     }
-    ed.road = road;
 }
 #else
 /* near to far: near (z under a), C_HI (under b), C_DIM */
@@ -511,9 +773,9 @@ static uint32_t demo_keys(const uint8_t *key, uint32_t i, uint32_t n, uint32_t s
 }
 
 #if CH_DEMO_2
-/* the demo's lights, each scene's own. The buttons go round their PATH: CATCH outwards from the middle on each slice,
- * BARREL ROLL's light with the roll, VORTEX's two opposite. The keys: CATCH the slice caught and the next two coming,
- * the black ones on a snare; BARREL ROLL the four slices of the wall underfoot, the one that sounds, the black ones
+/* the demo's lights, each scene's own. The buttons go round their PATH: WILD RIDE outwards from the middle on each slice,
+ * BARREL ROLL's light with the roll, VORTEX's two opposite. The keys: WILD RIDE the slice caught and the next two
+ * coming, a light on the black ones that swings with the track's roll, all of them on a snare; BARREL ROLL the four slices of the wall underfoot, the one that sounds, the black ones
  * swept as it rolls (still: a kick's level); VORTEX two swirling round, a kick jolting them, a snare running out */
 static uint32_t demo_btn(int32_t i)
 {
@@ -531,7 +793,9 @@ static void demo_leds(uint32_t now)
         k = 1u << WK[i & 15u];
         km = 1u << WK[(i + 1u) & 15u];
         kd = 1u << WK[(i + 2u) & 15u];
-        k |= hv.snare > 64u ? demo_keys(BK, 0u, 11u, 1u) : demo_black((int32_t)(i & 15u) * 2 / 3);
+        h = 5 + hw_i(ride_cam.e[1] * 4.6f);
+        k |= hv.snare > 64u ? demo_keys(BK, 0u, 11u, 1u) : demo_black(h);
+        km |= demo_black(h - 1) | demo_black(h + 1);
         r = (int32_t)((t - (float)(int32_t)t) * 7.0f);
         b = demo_btn(6 - r) | demo_btn(7 + r);
         mid = r ? demo_btn(7 - r) | demo_btn(6 + r) : 0u;
