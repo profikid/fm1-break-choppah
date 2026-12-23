@@ -83,3 +83,12 @@ KRATER-KAT moved from WIP to released project status on 2026-12-21. Its v1.0.0 b
 - LOAF BREAKER latest seen 2026-12-22, still version 0.9.137; no newer release verified. Version notes: https://altstrument.org/firmware/m-vave-fm-1/loaf-breaker .
 - Dembow Choppah latest indexed listing seen 2026-12-22, version 0.2: https://sloppyloops.io/hub/m-vave/fm-1/dembow-choppah?preset=1 . No new release/commit verified in the exact window.
 - No new lineage project verified for NyxOverBreaker, SMK37 Pro, KUBYZ BREAKER or CHOPPAH BOY. CHOPPAH BOY remains affiliated and excluded from independent adoption totals.
+
+
+## Daily lineage update — 2026-12-23
+
+- **KRATER-KAT** remains released at v1.0.0. Latest seen: 2026-12-23, based on new community comments on its release thread. The project is an independent CHOPPAH-inspired creator firmware, not a CHOPPAH code fork. Repository: https://github.com/Julian071799/KRATER-KAT ; release: https://github.com/Julian071799/KRATER-KAT/releases/tag/v1.0.0 .
+- New community suggestion on the existing KRATER-KAT release thread: add USB-stick support or an SD-card modification for external sample storage/import. This is a feature request for KRATER-KAT, not CHOPPAH. Evidence: https://www.reddit.com/r/MVaveFM1/comments/1yq2n78/kraterkat_is_out_now_a_free_pocket_hiphop_sampler/ .
+- **LOAF BREAKER** remains 0.9.137. Firmware Hub currently shows approximately 1,753–1,759 installs across separate crawls and 310–316 weekly installs; preserve the inconsistent snapshots rather than deriving a daily growth figure. Sources: https://thefirmwarehub.com/firmware/loafbreaker/ and https://thefirmwarehub.com/?view=list .
+- **CHOPPAH** Firmware Hub listing reports 2,147 installs for 1.6 in the current crawl: https://thefirmwarehub.com/firmware/choppah/ . This is cumulative catalogue installs, not unique devices or a 24-hour delta.
+- No new release or substantive development was verified for Dembow, NyxOverBreaker, SMK37 Pro, KUBYZ or affiliated CHOPPAH BOY during this window. CHOPPAH BOY remains excluded from independent adoption.
