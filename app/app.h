@@ -66,6 +66,12 @@ void app_splash(void);
                                           * VORTEX (the pack's screen too), each with its lights.
                                           * 0: WAVE, TUNNEL and WORMHOLE, as before */
 #endif
+#ifndef CH_SPLIT_ROADS
+#define CH_SPLIT_ROADS 1                 /* the feature flag for the split view's INTERCHANGE (docs/PRD.md S-043): two roads
+                                          * swinging round each other in place of the two waveforms and their tears, once this
+                                          * FM-1 has played more than SPLIT_ROADS_BARS. 0: the torn waveforms, always */
+#endif
+#define SPLIT_ROADS_BARS 2500u           /* the FM-1's total (GLOBAL > SYSTEM's BARS PLAYED, R-11) INTERCHANGE opens after */
 #define APP_BLOCK 128u                  /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */
 #define APP_CANVAS_PX (240u * 60u)       /* draw in strips of 60 rows at most: the pool goes to the breaks (and the

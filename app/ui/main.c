@@ -3690,6 +3690,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("%s clear_fuzz: %d clears, %d slots out and back, %d wrong\n", bad ? "FAIL" : "  ok", n, slots, bad);
         return 1;
     }
+    if (!strcmp(cmd, "set_bars")) {      /* set_bars N: the FM-1's bars played (R-11), as if it had */
+        bars.n = (uint32_t)atoi(a);
+        return 1;
+    }
     if (!strcmp(cmd, "rec_room")) {      /* rec_room N: pattern 16's last events away until N slots are free (CLR PAT's undo) */
         while (RC_SLOTS - pats.nev < (uint32_t)atoi(a))
             for (uint32_t p = NPAT; p-- > 0u;)
@@ -3782,8 +3786,8 @@ int app_expect(const char *what, int *got)
                                     "sb_gain", "sb_from", "sb_view", "sp_part",
                                     "bass_evs", "bass_exact", "bass_pend", "sb_mute", "rp_bass", "ed_bnote",
                                     "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift",
-                                    "str_rel", "shown", "str_x10"};
-    int v[252];
+                                    "str_rel", "shown", "str_x10", "split_road"};
+    int v[253];
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -4106,6 +4110,11 @@ int app_expect(const char *what, int *got)
     v[249] = set.stretch_release;
     v[250] = ui.shown;                   /* the held view: a pad's picture (0..10), -1 none */
     v[251] = (int)(st.stretch * 10.0f + 0.5f);   /* STRETCH's ratio sounding, in tenths */
+#if CH_SPLIT_ROADS
+    v[252] = rd_on;                      /* the split view is INTERCHANGE (S-043) */
+#else
+    v[252] = 0;
+#endif
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

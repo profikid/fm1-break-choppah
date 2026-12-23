@@ -293,6 +293,14 @@ Playing a split:
 
 ![A key of A held, a key of B layered over it: the split view](img/screen-split-layer.png "The split view")
 
+- **INTERCHANGE**: once your FM-1 has played more than **2,500 bars** (GLO, SYSTEM: BARS PLAYED), the split view
+  becomes two roads that swing round each other as they come at you, A's in amber and B's in orange, one over, then the
+  other. A block is one time round the loop, in the shape of its waveform: short loops come thick and fast. The one
+  sounding is the lightest, and its road kicks up as it comes round. The strips across the screen are gone. The split's
+  bass gets a road too, in ice blue.
+
+![INTERCHANGE, after 2,500 bars: both loops as roads](img/screen-split-roads.png "The split view: INTERCHANGE")
+
 <a id="split-bass"></a>**The bass in the split.** SELECT past SPLIT's B opens its third part, **BASS**: EDIT's bass
 (its engine and sound, §EDIT) played under one of the two breaks, in whatever mode the split is in.
 

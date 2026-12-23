@@ -212,6 +212,7 @@ pad held keeps its own view): **the break's slice top left** in its own colour (
 its name, **the bass bottom right in ice** (SUBWAY's colour): its own output from the render's scope as 50 bars, the
 newest on the right, "BASS" + its note + its engine; the seam the break's colour, white and ice. A new slice jerks the
 break's side and throws its tears; **a new bass note jerks the bass's side and throws ice tears** across the screen.
+After 2,500 bars played the pair is INTERCHANGE instead (PRD S-043): the break's road and the bass's in ice, no tears.
 The reader says "BREAK B. BASS C2". The A + B view (both breaks' keys) comes first when both are up.
 
 ### 10.6 The BASS part's panel

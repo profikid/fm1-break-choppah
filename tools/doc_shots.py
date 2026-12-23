@@ -94,6 +94,7 @@ MAP = {
     "screen-split": "sp_half_b",         # split.txt
     "screen-split-home": "sp_on",        # split.txt
     "screen-split-layer": "sp_layer",    # split.txt
+    "screen-split-roads": "road_1",      # split_roads.txt (INTERCHANGE, after 2,500 bars)
     "screen-split-beat": "spm_beat",     # split_modes.txt
     "screen-split-phrase": "spm_phrase", # split_modes.txt
     "screen-split-sel": "spm_sel",       # split_modes.txt

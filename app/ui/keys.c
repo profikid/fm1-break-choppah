@@ -336,6 +336,9 @@ static gt_tear_t gt_t[GT_N] PLAT_POOL;
 static uint32_t gt_next, gt_rnd = 0x2545F491u;
 static struct { int32_t key; uint32_t tag; float ph; } ln_v[2] = {{-1, 0u, 0.0f}, {-1, 0u, 0.0f}};   /* the main voice,
                                                                                 * the layer: its loop last seen */
+#if CH_SPLIT_ROADS
+static uint8_t rd_on;                    /* this split view is INTERCHANGE: settled as it opens, so it never changes held */
+#endif
 static uint32_t ln_t0[2];                /* each side (A, B): when its loop last came round (0: not yet) */
 static int32_t gt_rand(int32_t a, int32_t b)   /* a .. b - 1 */
 {
@@ -403,6 +406,9 @@ static uint32_t gt_off(void)             /* the split view over: its tears gone 
             gt_t[i].h = 0u;
         }
     ln_v[0].key = ln_v[1].key = -1;
+#if CH_SPLIT_ROADS
+    rd_on = bars.n > SPLIT_ROADS_BARS;   /* (the next one: INTERCHANGE once the FM-1 has played enough) */
+#endif
     gt_next = 0u;                        /* (none thrown in this split view yet) */
     return rg;
 }
@@ -516,6 +522,153 @@ static void duo_label(int s, int32_t key)   /* "A KEY 3 AMEN" top left, "B KEY 1
     x = cv_text(lx + 16, ly, &FONT_B, t, col);
     cv_text(x + 5, ly + 3, &FONT_T, nm, C_GRAY);
 }
+#if CH_SPLIT_ROADS
+/* INTERCHANGE (PRD S-043, picked 23 Dec 2026 from nine designs): the split view once this FM-1 has played more than
+ * SPLIT_ROADS_BARS. A's loop and B's (or the break's slice and the split's bass) are two roads that swing round each
+ * other as they come at you, one over, then the other, changing sides every two bars. A block is one time round, wide and
+ * tall as the loop's waveform; the one sounding is the lightest, and its road kicks up as it comes round. No tears. */
+#define RD_FAR 5.0f                      /* beats of road ahead */
+#define RD_NEAR -0.55f                   /* and behind the front of the picture */
+#define RD_SEGS 18u
+static void demo_quad(const float *p, uint16_t c);   /* (demo.c) */
+static struct {
+    float len[2], ph[2], kick[2];        /* A's, B's: a time round in beats, how far in, the kick of a new one (1 .. 0) */
+    uint16_t col[2];
+    uint8_t rev[2];                      /* it plays backwards */
+    float turn;                          /* how far round each other, turns */
+} rd PLAT_POOL;                          /* (all of it set each frame, before it is drawn) */
+typedef struct { float x, y, ax, ay, s; } rd_at_t;   /* a point of a road: its middle, half across, its scale */
+static float rd_angle(uint32_t s, float d) { return rd.turn + d * 0.13f + (s ? 0.5f : 0.0f); }
+static void rd_at(uint32_t s, float d, rd_at_t *q)
+{
+    float k = 1.0f / (1.0f + (d < -0.6f ? -0.6f : d) * 0.95f), a = rd_angle(s, d), c = brk_sin_turns(a + 0.25f),
+          h = (float)kv_h, hz = h * 0.36f;
+    q->s = k;
+    q->x = 120.0f + c * 74.0f * k;
+    q->y = hz + (h - 22.0f - hz) * k - (brk_sin_turns(a) * h * 0.29f + rd.kick[s] * 7.0f) * k;
+    q->ax = 44.0f * k;
+    q->ay = -9.0f * c * k;
+}
+static void rd_slab(const rd_at_t *a, const rd_at_t *b, float u, float ha, float hb, uint16_t c)
+{                                        /* across the road from a (at height ha) to b (hb), u of its half width */
+    float p[8];
+    p[0] = a->x - a->ax * u, p[1] = a->y - a->ay * u - ha * a->s;
+    p[2] = a->x + a->ax * u, p[3] = a->y + a->ay * u - ha * a->s;
+    p[4] = b->x + b->ax * u, p[5] = b->y + b->ay * u - hb * b->s;
+    p[6] = b->x - b->ax * u, p[7] = b->y - b->ay * u - hb * b->s;
+    demo_quad(p, c);
+}
+static uint32_t rd_fog(float d) { return d <= 0.0f ? 30u : 30u + (uint32_t)(d * (175.0f / RD_FAR)); }   /* of 256 */
+static uint32_t rd_cells(uint32_t s, int32_t k)   /* the parts block k is drawn in: fewer far away */
+{
+    uint32_t n = rd.len[s] >= 0.75f ? 12u : rd.len[s] >= 0.19f ? (uint32_t)(rd.len[s] * 16.0f) : 3u;
+    return (float)k * rd.len[s] > 2.0f ? (n + 2u) / 3u : n;
+}
+static void rd_block(uint32_t s, int32_t k, uint32_t c, uint32_t n, float d0)
+{
+    const uint8_t *pk = s ? key_lo : key_px;
+    uint32_t i0 = c * KW_N / n, i1 = (c + 1u) * KW_N / n, i, v = 0u, m = duo_m[s];
+    float d1 = ((float)k + (float)(c + 1u) / (float)n * 0.9f - rd.ph[s]) * rd.len[s], a;
+    uint16_t col;
+    rd_at_t p, q;
+    if (d1 <= RD_NEAR)
+        return;
+    if (d0 < RD_NEAR)
+        d0 = RD_NEAR;
+    for (i = i0; i < i1; i++) {
+        uint32_t j = rd.rev[s] ? KW_N - 1u - i : i;
+        if (pk[j] > v)
+            v = pk[j];
+    }
+    a = 0.12f + 0.88f * (float)(v > m ? m : v) / (float)m;
+    col = k <= 0 ? rgb_mix(rd.col[s], C_WHITE, 48u + (uint32_t)(rd.kick[s] * 90.0f)) : rgb_mix(rd.col[s], C_BLACK, rd_fog(d0));
+    rd_at(s, d0, &p);
+    rd_at(s, d1, &q);
+    rd_slab(&p, &q, 0.82f * a, 12.0f * a, 12.0f * a, col);
+    {                                    /* its front */
+        float w = 0.82f * a, h = 12.0f * a * p.s, f[8];
+        f[0] = p.x - p.ax * w, f[1] = p.y - p.ay * w;
+        f[2] = p.x + p.ax * w, f[3] = p.y + p.ay * w;
+        f[4] = f[2], f[5] = f[3] - h;
+        f[6] = f[0], f[7] = f[1] - h;
+        demo_quad(f, rgb_mix(col, C_BLACK, 128u));
+    }
+}
+static void rd_draw(void)                /* this band's rows of it: far to near, the lower road first */
+{
+    int32_t k[2], c[2], i;
+    uint32_t n[2], s, o, g;
+    float d[2], z1 = RD_FAR;
+    for (i = 0; i < 20; i++) {           /* stars, out of the far end */
+        uint32_t h = (uint32_t)(i + 1) * 2654435761u;
+        float z = rd.turn * 8.0f + (float)(h >> 24) * (1.0f / 256.0f), a = (float)(h >> 16 & 255u) * (1.0f / 256.0f), r;
+        z = 1.03f - (z - (float)(int32_t)z);
+        r = (9.0f + (float)(h >> 8 & 15u)) / z;
+        cv_rect((int32_t)(120.0f + r * brk_sin_turns(a + 0.25f)), (int32_t)((float)kv_h * 0.36f + r * brk_sin_turns(a)),
+                z < 0.2f ? 2 : 1, z < 0.2f ? 2 : 1, rgb_mix(BD_ICE, C_BLACK, 60u + (uint32_t)(z * 170.0f)));
+    }
+    for (s = 0; s < 2u; s++) {           /* each road's last block in sight */
+        k[s] = (int32_t)(RD_FAR / rd.len[s] + rd.ph[s]);
+        n[s] = rd_cells(s, k[s]);
+        c[s] = (int32_t)n[s] - 1;
+        d[s] = ((float)k[s] + (float)c[s] / (float)n[s] * 0.9f - rd.ph[s]) * rd.len[s];
+    }
+    for (g = RD_SEGS; g-- > 0u;) {
+        float t = (float)g * (1.0f / (float)RD_SEGS), z0 = g ? RD_FAR * t * t : RD_NEAR;
+        uint32_t low = brk_sin_turns(rd_angle(0u, z0)) < 0.0f ? 0u : 1u;
+        for (o = 0; o < 2u; o++) {
+            rd_at_t a, b;
+            uint16_t e;
+            s = o ? 1u - low : low;
+            e = rgb_mix(rd.col[s], C_BLACK, rd_fog(z0) + 24u);
+            rd_at(s, z0, &a);
+            rd_at(s, z1, &b);
+            rd_slab(&a, &b, 1.0f, 0.0f, 0.0f, C_BLOCK);
+            for (i = -1; i <= 1; i += 2) {
+                float u = (float)i, w = z0 < 0.7f ? 1.0f : 0.0f, x0 = a.x + a.ax * u, y0 = a.y + a.ay * u, x1 = b.x + b.ax * u,
+                      y1 = b.y + b.ay * u;
+                sw_seg(x0, y0, x1, y1, e);
+                if (w > 0.0f)
+                    sw_seg(x0 + u, y0, x1 + u, y1, e);
+            }
+            while (k[s] >= 0 && (d[s] >= z0 || !g)) {   /* the blocks standing on this piece */
+                if (d[s] < RD_FAR)
+                    rd_block(s, k[s], (uint32_t)c[s], n[s], d[s]);
+                if (--c[s] < 0) {
+                    if (--k[s] < -1)
+                        break;
+                    n[s] = rd_cells(s, k[s]);
+                    c[s] = (int32_t)n[s] - 1;
+                }
+                d[s] = ((float)k[s] + (float)c[s] / (float)n[s] * 0.9f - rd.ph[s]) * rd.len[s];
+            }
+        }
+        z1 = z0;
+    }
+}
+static void rd_side(uint32_t s, uint16_t col, float len, float ph, int rev, uint32_t now)
+{
+    uint32_t el = now - ln_t0[s];
+    rd.col[s] = col;
+    rd.len[s] = len < 0.03f ? 0.03f : len > 8.0f ? 8.0f : len;
+    rd.ph[s] = brk_clampf(ph, 0.0f, 1.0f);
+    rd.rev[s] = (uint8_t)rev;
+    rd.kick[s] = ln_t0[s] && el < 240u ? 1.0f - (float)el * (1.0f / 240.0f) : 0.0f;
+}
+static void rd_frame(uint32_t now)       /* round once in sixteen beats, at the tempo set */
+{
+    uint32_t per = 9600000u / (set.tempo_x10 ? set.tempo_x10 : 1200u);
+    rd.turn = (float)(now % per) / (float)per;
+}
+static float rd_beats(const brk_break_t *b, float w) { return w * (float)b->bars * 4.0f / (float)b->len; }
+static float rd_into(const brk_break_t *b, float lo, float w, float pos)   /* how far pos is into a window, 0..1 */
+{
+    float r = pos - lo;
+    if (r < 0.0f)
+        r += (float)b->len;
+    return pos >= 0.0f && r < w ? r / w : 0.0f;
+}
+#endif
 static void draw_duo_band(int focus, int a_key, const brk_status_t *st, uint32_t now, int32_t top)
 {
     const brk_break_t *b = brk_get_break_ctx(ch_engine);
@@ -556,18 +709,37 @@ static void draw_duo_band(int focus, int a_key, const brk_status_t *st, uint32_t
                        (v && ph + 0.25f < ln_v[v].ph);
             if (round) {
                 ln_t0[side] = now | 1u;
-                gt_spawn(side, now);
+#if CH_SPLIT_ROADS
+                if (!rd_on)
+#endif
+                    gt_spawn(side, now);
             }
             ln_v[v].key = kk, ln_v[v].tag = tag, ln_v[v].ph = ph;
         }
     }
-    duo_half(0, C_HI, b, lo[0], w[0], pos[0], now);
-    duo_half(1, C_AMB, b, lo[1], w[1], pos[1], now);
-    for (y = 0; y < kv_h; y++) {         /* the seam: amber on A's side, white, orange on B's */
-        int32_t x = DUO_XT - (DUO_XT - DUO_XB) * y / kv_h;
-        cv_rect(x - 2, y, 1, 1, C_HI);
-        cv_rect(x - 1, y, 2, 1, C_WHITE);
-        cv_rect(x + 1, y, 1, 1, C_AMB);
+#if CH_SPLIT_ROADS
+    if (rd_on) {
+        if (!top) {
+            rd_frame(now);
+            for (s = 0; s < 2; s++) {
+                int main_v = (s == 0) == (a_key != 0), held = main_v && st->key == st->slice;
+                rd_side((uint32_t)s, s ? C_AMB : C_HI, rd_beats(b, w[s]),
+                        held ? st->key_phase : main_v ? rd_into(b, lo[s], w[s], pos[s]) : st->layer_phase,
+                        held && st->key_rev, now);
+            }
+        }
+        rd_draw();
+    } else
+#endif
+    {
+        duo_half(0, C_HI, b, lo[0], w[0], pos[0], now);
+        duo_half(1, C_AMB, b, lo[1], w[1], pos[1], now);
+        for (y = 0; y < kv_h; y++) {         /* the seam: amber on A's side, white, orange on B's */
+            int32_t x = DUO_XT - (DUO_XT - DUO_XB) * y / kv_h;
+            cv_rect(x - 2, y, 1, 1, C_HI);
+            cv_rect(x - 1, y, 2, 1, C_WHITE);
+            cv_rect(x + 1, y, 1, 1, C_AMB);
+        }
     }
     duo_label(0, key[0]);
     duo_label(1, key[1]);
@@ -682,24 +854,50 @@ static void draw_bduo_band(const brk_status_t *st, uint32_t now, int32_t top)
         if (sl != bduo_slice) {
             if (bduo_slice != -2) {
                 ln_t0[0] = now | 1u;
-                gt_spawn(b_side, now);
+#if CH_SPLIT_ROADS
+                if (!rd_on)
+#endif
+                    gt_spawn(b_side, now);
             }
             bduo_slice = sl;
         }
         if (sb_hits != bduo_hits) {
             bduo_hits = sb_hits;
             ln_t0[1] = now | 1u;
-            gt_spawn(4, now);
+#if CH_SPLIT_ROADS
+            if (!rd_on)
+#endif
+                gt_spawn(4, now);
         }
     }
-    if (b && w > 0.0f)
-        duo_half(0, col, b, lo, w, st->pos, now);
-    bduo_bass(now);
-    for (y = 0; y < kv_h; y++) {         /* the seam: the break's colour, white, ice */
-        int32_t x = DUO_XT - (DUO_XT - DUO_XB) * y / kv_h;
-        cv_rect(x - 2, y, 1, 1, col);
-        cv_rect(x - 1, y, 2, 1, C_WHITE);
-        cv_rect(x + 1, y, 1, 1, BD_ICE);
+#if CH_SPLIT_ROADS
+    if (rd_on) {
+        if (!top) {
+            uint32_t i, beat = 600000u / (set.tempo_x10 ? set.tempo_x10 : 1200u);
+            rd_frame(now);
+            rd_side(0u, col, b && w > 0.0f ? rd_beats(b, w) : 0.5f, b && w > 0.0f ? rd_into(b, lo, w, st->pos) : 0.0f, 0, now);
+            rd_side(1u, sb_note >= 0 ? BD_ICE : rgb_mix(BD_ICE, C_BLACK, 150u), 0.5f,
+                    (float)((now - ln_t0[1]) % (beat / 2u + 1u)) / (float)(beat / 2u + 1u), 0, now);
+            for (duo_m[1] = 8u, i = 0; i < KW_N; i++) {   /* the bass's blocks: its own output, just now, along each */
+                int32_t a = bass_scope[(bass_scope_w + i * BASS_SCOPE / KW_N) % BASS_SCOPE];
+                key_lo[i] = (uint8_t)(a < 0 ? -a : a);
+                if (key_lo[i] > duo_m[1])
+                    duo_m[1] = key_lo[i];
+            }
+        }
+        rd_draw();
+    } else
+#endif
+    {
+        if (b && w > 0.0f)
+            duo_half(0, col, b, lo, w, st->pos, now);
+        bduo_bass(now);
+        for (y = 0; y < kv_h; y++) {         /* the seam: the break's colour, white, ice */
+            int32_t x = DUO_XT - (DUO_XT - DUO_XB) * y / kv_h;
+            cv_rect(x - 2, y, 1, 1, col);
+            cv_rect(x - 1, y, 2, 1, C_WHITE);
+            cv_rect(x + 1, y, 1, 1, BD_ICE);
+        }
     }
     bduo_labels(b_side, sl);
     cv_oy = 0;
