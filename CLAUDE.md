@@ -99,7 +99,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   page switches it, `APP_BLE_AT_BOOT` follows the saved setting. It costs ~40 KB of flash. Bluetooth audio out
   (A2DP) was removed 21 Nov 2026 (v1.5, Laurens's call) to make room for the split (`bt_audio = false`; its
   settings byte `bta_on` stays as reserved). **GLOBAL is an accordion** (7 Dec 2026, PRD H-009, ui/global.c `glo_*`,
-  `draw_global`): sections CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM (RESET ALL), and PACK. The first
+  `draw_global`; since 23 Dec 2026 drawn as tabs, H-009a, `CH_GLO_TABS`: `glo_tabs` from draw_tabs, `glo_parts`, `GT(tabs, accordion)` a row's place in either; test `glo_tabs.txt`): sections CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM (RESET ALL), and PACK. The first
   three use the whole content area (no waveform: `nowave`); PACK uses it for the pack accordion. `ui.gpage` keeps the parts' old numbers (`GP_*`: GROOVE's 4 is SYSTEM's; the swing is
   the MIXER's GROOVE); SELECT walks `G_ORDER` (`global_walk`, stopping at the ends), GLO again the next section
   (`global_button`). The open part's body is a live picture, never the knobs' values again (they are the foot's).

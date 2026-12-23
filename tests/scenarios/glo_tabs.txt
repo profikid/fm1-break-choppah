@@ -1,0 +1,47 @@
+# CHOPPAH: GLOBAL as tabs (PRD H-009a, CH_GLO_TABS): GLO walks the sections, SELECT the parts; SYSTEM's page and its
+# RESET ALL question, which goes by itself after 3 s and clears only on the second turn.
+#   app/build/host/choppah_host tests/scenarios/glo_tabs.txt app/build/scenarios
+wait 2600
+tap GLO
+wait 300
+expect gpage 0
+shot gt_midi.png
+turn SELECT 1
+wait 300
+expect gpage 2
+shot gt_channel.png
+turn SELECT 1
+wait 300
+expect gpage 5
+shot gt_link.png
+tap GLO
+wait 300
+expect gpage 1
+shot gt_pitch.png
+turn SELECT 1
+wait 300
+expect gpage 3
+shot gt_voices.png
+tap GLO
+wait 300
+expect gpage 4
+# 1200 bars: past RACER (1000), on the way to NIGHT CITY (1500)
+set_bars 1200
+tap PLAY
+wait 2500
+shot gt_system.png
+# RESET ALL: asked, then left alone: nothing cleared
+listen
+wait 200
+turn K4 1
+wait 300
+shot gt_reset.png
+said RESET ALL?
+wait 3200
+shot gt_reset_gone.png
+turn K4 1
+wait 300
+unsaid ALL CLEARED
+turn K4 1
+wait 300
+said ALL CLEARED
