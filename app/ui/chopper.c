@@ -479,11 +479,11 @@ static void gm_step(uint32_t now)        /* once a frame, the view built */
 }
 
 /* --- the picture --- */
-static void gm_gate(float bar, float to, uint32_t pad, float g, float o, int open)   /* a wall across the road, its opening
-                                          * at lane g, o lanes to either side, the pad's name on it (the demo's too) */
+static void gm_wall(float bar, float to, uint32_t pad)   /* an FX pad: a wall across the road, its opening, its name on it */
 {
-    float u = hw_u(bar), v = hw_u(to), s = hw_s(u), y = hw_y(u, s), l = hv.lane * s;
-    float h = (open ? 10.0f : 40.0f) * s, top = 74.0f * s, x1 = hv.cx + (g - 7.5f - o) * l, x2 = hv.cx + (g - 7.5f + o) * l;
+    float u = hw_u(bar), v = hw_u(to), s = hw_s(u), y = hw_y(u, s), g = gm_gap(bar) - 7.5f, l = hv.lane * s;
+    int open = *gm_at(bar) & 12u;
+    float h = (open ? 10.0f : 40.0f) * s, top = 74.0f * s, o = gm_half(bar), x1 = hv.cx + (g - o) * l, x2 = hv.cx + (g + o) * l;
     uint16_t c = ed_pad_color(pad), dim = hw_dark(c, 140u);
     int32_t w = text_w(&FONT_T, PAD_NAME[pad]), x, ty = hw_i(y - top) - 12;
     if (v > 1.0f)
@@ -511,10 +511,6 @@ static void gm_gate(float bar, float to, uint32_t pad, float g, float o, int ope
     if (x1 < (float)(x - 4))
         cv_rect(hw_i(x1), ty, hw_i(x2 - x1), 13, c);
     cv_text(x, ty + 1, &FONT_T, PAD_NAME[pad], C_BLACK);
-}
-static void gm_wall(float bar, float to, uint32_t pad)   /* an FX pad: a wall, open where someone rode through */
-{
-    gm_gate(bar, to, pad, gm_gap(bar), gm_half(bar), *gm_at(bar) & 12u);
 }
 static void gm_sprite(float x, float y, float s, uint16_t ink, float turn, uint32_t dark)   /* a chopper from behind */
 {

@@ -87,18 +87,21 @@ supported edit back and forth (undo/redo): a master FX slot's settings, and on S
 ### The demo
 
 Leave CHOPPAH alone for a minute while it is stopped (three minutes while it plays: the break plays on) and it goes into
-its demo, three scenes of eight seconds each, in time with the tempo (with the break's own beat while it plays):
+its demo, three scenes of forty seconds each, two minutes the round, in time with the tempo (with the break's own beat
+while it plays):
 
-![The demo: CATCH, BARREL ROLL as it is and as it rolls, VORTEX and a snare's shockwave](img/screen-demo.png)
+![The demo: WILD RIDE twice, BARREL ROLL as it rolls, VORTEX and a snare's shockwave](img/screen-demo.png)
 
-- **CATCH:** the break's slices come down a road, in their sixteen lanes, and the rider from CHOPPERS catches every one:
-  it bursts. A gate a bar, named after a pad; CHOP on the snares.
+- **WILD RIDE:** a rollercoaster that builds itself as it goes, never the same twice: loops, corkscrews, spirals, hills,
+  drops and turns. The break's slices lie on the track in their sixteen lanes, and the rider from CHOPPERS catches every
+  one: it bursts. A gate a bar, named after a pad; CHOP on the snares.
 - **BARREL ROLL:** the rider in a square tunnel, the slices on its four walls. Each snare rolls the tunnel a quarter turn,
   and CHOPPAH, cut in four, is thrown round with it.
 - **VORTEX:** a tube of twisting rings rushing at you, each in the shape of a slice, its far end bending round to a glowing
   core. A kick jolts it, a snare sends a shockwave down it.
 
-The lights play along. CATCH: the white keys show the slice caught and the next two, the black ones flash on a snare.
+The lights play along. WILD RIDE: the white keys show the slice caught and the next two, a light on the black
+ones swings with the track, and they all flash on a snare.
 BARREL ROLL: the four white keys of the wall the rider is on, the black ones swept as it rolls. VORTEX: two lights swirl
 round the white keys, a snare runs outwards over the black ones. The buttons follow each scene too. Touch any key, button or knob and the page you left comes
 back. That touch only ends the demo: it doesn't play a slice or start the break.
