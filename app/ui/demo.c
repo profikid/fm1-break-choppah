@@ -29,6 +29,7 @@ static struct {
                                           * and which way it goes there (turns), */
     float at[RIDE_KEEP], way[RIDE_KEEP]; /* its last pieces: where each begins, which way, */
     uint8_t piece[RIDE_KEEP], n;         /* which (128: to the left); how many laid */
+    uint8_t night;                       /* WILD RIDE by night (R-12) */
     float gx, gz, high, look;            /* over the ground: its grid's place, the height; how far ahead the camera looks */
 #else
     uint8_t chop;                        /* WAVE: the slice chopped out of line this beat */
@@ -185,33 +186,6 @@ static void demo_at(float d, uint32_t w, float q, float *p)   /* wall w (0 the f
     demo_bend(z, &cx, &cy);
     p[0] = cx + x;
     p[1] = cy + y - 8.0f;
-}
-static void demo_quad(const float *p, uint16_t c)   /* four corners round, filled, a row at a time */
-{
-    float lo = 999.0f, hi = -999.0f;
-    int32_t y, y0 = -cv_oy, y1 = y0 + (int32_t)cv_h;
-    uint32_t i;
-    for (i = 1; i < 8u; i += 2u) {
-        lo = p[i] < lo ? p[i] : lo;
-        hi = p[i] > hi ? p[i] : hi;
-    }
-    if (lo > (float)y0)
-        y0 = (int32_t)lo;
-    if (hi < (float)y1)
-        y1 = (int32_t)hi + 1;
-    for (y = y0; y < y1; y++) {
-        float f = (float)y, a = 999.0f, b = -999.0f;
-        for (i = 0; i < 8u; i += 2u) {
-            const float *q = &p[i], *r = &p[(i + 2u) & 7u];
-            if ((q[1] <= f) != (r[1] <= f)) {
-                float x = q[0] + (r[0] - q[0]) * (f - q[1]) / (r[1] - q[1]);
-                a = x < a ? x : a;
-                b = x > b ? x : b;
-            }
-        }
-        if (b >= a)
-            hw_rect(a, f, b - a, 1.0f, c);
-    }
 }
 /* the name in four bands, a wall each: as the tunnel turns a quarter they fly off, left and right by turns, one after
  * the other, and slam back in from the other side */
@@ -446,6 +420,9 @@ static void ride_build(uint32_t now, ride_sec_t *sec)   /* once a frame: along t
     if (!demo.n) {                       /* a new ride: flat, low over the ground */
         demo.high = 1.9f;
         d = 0.0f;
+#if CH_UNLOCKS
+        demo.night = (uint8_t)(ul_open(UL_NIGHT) && !(ul.rides++ & 1u));   /* (every other one, the first by night) */
+#endif
     }
     demo.was = demo.beat;
     if (d < 0.0f || d > 2.0f)            /* (the transport jumped: the ride goes on) */
@@ -485,14 +462,17 @@ static void ride_build(uint32_t now, ride_sec_t *sec)   /* once a frame: along t
             hw_spark(p[0], p[1] - 24.0f, demo_role((uint32_t)j), 12u, 150);
     }
 }
+#define RIDE_ICE RGB(150, 220, 255)      /* by night: the rails and the grid, */
+#define RIDE_VIO RGB(206, 92, 232)       /* the edges, a kick, the glow */
+static uint16_t ride_hi(void) { return demo.night ? RIDE_ICE : C_HI; }
 static void ride_ground(void)            /* the sky's glow, the ground and its grid, in twos; the stars */
 {
     uint16_t glow[16], line[16], c, *px, night = hw_dark(C_LINE, 190u);
-    uint32_t i, x, y, lit = 46u + (hv.snare > hv.kick * 3u / 4u ? hv.snare / 2u : hv.kick / 3u);
+    uint32_t i, x, y, lit = (demo.night ? 60u : 46u) + (hv.snare > hv.kick * 3u / 4u ? hv.snare / 2u : hv.kick / 3u);
     float dn, a, b, X, Z;
     for (i = 0; i < 16u; i++) {
-        glow[i] = swap16(hw_dark(hv.snare > hv.kick * 3u / 4u ? ed_role_color(1u) : C_HI, 256u - (lit > 200u ? 200u : lit) * i * i / 225u));
-        line[i] = swap16(hw_dark(C_AMB, 110u + 9u * i));
+        glow[i] = swap16(hw_dark(hv.snare > hv.kick * 3u / 4u ? ed_role_color(1u) : demo.night ? RIDE_VIO : C_HI, 256u - (lit > 200u ? 200u : lit) * i * i / 225u));
+        line[i] = swap16(hw_dark(demo.night ? RGB(64, 120, 255) : C_AMB, 110u + 9u * i));
     }
     night = swap16(night);
     for (y = 0; y < cv_h; y += 2u) {
@@ -523,7 +503,7 @@ static void ride_ground(void)            /* the sky's glow, the ground and its g
             px[x] = px[x + 1u] = px[x + cv_w] = px[x + cv_w + 1u] = c;
         }
     }
-    for (i = 1; i < 60u; i++) {          /* they stay where they are, all over the sky */
+    for (i = 1; i < (demo.night ? 130u : 60u); i++) {   /* they stay where they are, all over the sky */
         uint32_t h = i * 2654435761u;
         float v[3], o[3];
         v[0] = (float)(h >> 24) - 127.5f;
@@ -535,6 +515,27 @@ static void ride_ground(void)            /* the sky's glow, the ground and its g
                     i % 3u ? C_GRAY : i & 1u ? SW_ICE : C_HI);
     }
 }
+#if CH_UNLOCKS
+static void ride_moon(void)              /* the moon, in its place in the sky */
+{
+    static const float AT[3] = {-0.45f, -0.42f, 0.8f};
+    static const uint8_t HALF[17] = {17, 17, 17, 17, 16, 16, 16, 15, 15, 14, 14, 13, 12, 11, 9, 8, 6};
+    float o[3];
+    int32_t x, y, i;
+    ride_see(&ride_cam, AT, o);
+    if (o[2] < 0.2f)
+        return;
+    x = hw_i(120.0f + o[0] * 150.0f / o[2]), y = hw_i(120.0f + o[1] * 150.0f / o[2]);
+    for (i = -16; i <= 16; i++) {
+        int32_t w = HALF[i < 0 ? -i : i];
+        cv_rect(x - w, y + i, 2 * w, 1, RGB(226, 236, 250));
+        cv_rect(x + w - w / 3, y + i, w / 3, 1, RGB(150, 168, 204));   /* (its dark side) */
+    }
+    cv_rect(x - 8, y - 6, 6, 5, RGB(186, 200, 226));
+    cv_rect(x + 1, y + 3, 5, 4, RGB(186, 200, 226));
+    cv_rect(x - 5, y + 8, 3, 3, RGB(186, 200, 226));
+}
+#endif
 static void ride_gate(const ride_sec_t *q, int32_t j, uint32_t far)   /* a gate a bar, its opening where the slice is */
 {
     uint32_t pad = gm_pad((uint32_t)j >> 3), i;
@@ -560,6 +561,10 @@ static void demo_ride(const ride_sec_t *sec, uint32_t now)   /* WILD RIDE */
     float p[2], q[2], z, down[3];
     static const float DOWN[3] = {0.0f, 1.0f, 0.0f};
     ride_ground();
+#if CH_UNLOCKS
+    if (demo.night)
+        ride_moon();
+#endif
     ride_see(&ride_cam, DOWN, down);
     for (i = RIDE_N; i-- > 0u;) {        /* the track, far to near */
         const ride_sec_t *a = &sec[i], *b = &sec[i + 1u];
@@ -576,7 +581,7 @@ static void demo_ride(const ride_sec_t *sec, uint32_t now)   /* WILD RIDE */
         }
         age = now - hw.kick_at;          /* a kick runs away down the track */
         if (age < 320u && i * 6u + 14u > age && i * 6u < age + 14u)
-            c = hw_dark(C_AMB, 80u + far);
+            c = hw_dark(demo.night ? RIDE_VIO : C_AMB, 80u + far);
         ride_quad(a, b, -RIDE_HALF, RIDE_HALF, 0.0f, 0.0f, 0.0f, 0.0f, c);
         for (g = 0; g < 3u && !(i & 1u); g++) {   /* the lanes, dashed */
             z = ((float)g - 1.0f) * 0.5f * RIDE_HALF;
@@ -585,12 +590,12 @@ static void demo_ride(const ride_sec_t *sec, uint32_t now)   /* WILD RIDE */
         }
         for (g = 0; g < 2u; g++) {       /* its edges and rails */
             z = g ? RIDE_HALF : -RIDE_HALF;
-            ride_quad(a, b, z * 0.94f, z, 0.0f, 0.0f, 0.0f, 0.0f, hw_dark((int32_t)(s * 4.0f) & 1 ? C_HI : gm_ink(0u), far));
+            ride_quad(a, b, z * 0.94f, z, 0.0f, 0.0f, 0.0f, 0.0f, hw_dark((int32_t)(s * 4.0f) & 1 ? ride_hi() : demo.night ? RIDE_VIO : gm_ink(0u), far));
             if (ride_dot(a, z, 0.33f, p) > 0.0f) {
                 if (ride_dot(b, z, 0.33f, q) > 0.0f)
-                    demo_seg(p, q, hw_dark(C_HI, far), i < 16u);
+                    demo_seg(p, q, hw_dark(ride_hi(), far), i < 16u);
                 if (near % 4u == 0u && ride_dot(a, z, 0.0f, q) > 0.0f)
-                    demo_seg(p, q, hw_dark(C_HI, far), i < 9u);
+                    demo_seg(p, q, hw_dark(ride_hi(), far), i < 9u);
             }
         }
         t -= (float)j;
@@ -1031,3 +1036,62 @@ static void up_leds(uint32_t now)
     plat_lights(b, k, (((1u << NB) - 1u) & ~(1u << B_PLAY)) | LED_PLAY_GREEN, demo_keys(WK, 0u, 16u, 1u) & ~k, 1);
     plat_lights_mid(0u, km);
 }
+
+#if CH_UNLOCKS
+#define UL_SHOW_MS 6000u
+#define UL_QUIET_MS 3500u
+/* UNLOCKED (R-12): what has opened, over the demo's tunnel; only after a while with nothing sounding or touched. A touch
+ * takes it away and does what it does. 1: the screen is its own this frame */
+static int ul_frame(uint32_t now)
+{
+    uint32_t i;
+    int32_t top;
+    char t[24];
+    if (!ul.on) {
+        if (!ul.ask || demo.on || ui.intro || ui.lobo_t || ui.help || ui.rec || ui.keys || playing_now() ||
+            (int32_t)(now - ui.idle_t) < (int32_t)UL_QUIET_MS)
+            return 0;
+        for (i = 0; !(ul.ask >> i & 1u); i++)
+            ;
+        ul.ask &= (uint8_t)~(1u << i);
+        ul.on = (uint8_t)(i + 1u);
+        ul.t0 = now;
+        ul.drawn = now - UP_FRAME_MS;
+        demo.t0 = now;
+        app_say("UNLOCKED", UL[i].name);
+        ui.msg_until = 0u;               /* (said; the picture shows it) */
+        lcd_fill(0, 0, 240, 240, C_BLACK);
+    } else if (ui.touched || playing_now() || now - ul.t0 > UL_SHOW_MS) {
+        ul.on = 0u;
+        lcd_fill(0, 0, 240, 240, C_BLACK);
+        ui.redraw = RG_ALL;
+        return 0;
+    }
+    if (now - ul.drawn < UP_FRAME_MS)
+        return 1;
+    ul.drawn = now;
+    i = ul.on - 1u;
+    demo.beat = 16.0f + (float)(now - ul.t0) * 0.004f;
+    demo.frac = demo.beat - (float)(int32_t)demo.beat;
+#if CH_DEMO_2
+    hv.kick = 0u;
+    hw.snare_at = now - (now - ul.t0 < 1000u ? now - ul.t0 : 1000u);   /* (it opens with a shockwave) */
+    hw_peaks();
+#endif
+    int_text((int32_t)UL[i].bars, t);
+    text_cat(t, " BARS PLAYED");
+    for (top = 0; top < 240; top += 60) {
+        cv_begin(240, 60, C_BLACK);
+        demo_wormhole(now, top);
+        cv_rect(8, 70 - top, 224, 100, C_BLACK);
+        cv_frame(8, 70 - top, 224, 100, C_HI);
+        cv_rect(8, 70 - top, 224, 22, C_HI);
+        cv_text((240 - text_w(&FONT_B, "UNLOCKED")) / 2, 72 - top, &FONT_B, "UNLOCKED", C_BLACK);
+        cv_text2((240 - text2_w(&FONT_B, UL[i].name)) / 2, 97 - top, &FONT_B, UL[i].name, C_WHITE);
+        cv_text((240 - text_w(&FONT_T, UL[i].what)) / 2, 132 - top, &FONT_T, UL[i].what, C_HI);
+        cv_text((240 - text_w(&FONT_XS, t)) / 2, 151 - top, &FONT_XS, t, C_GRAY);
+        cv_blit(0, (uint32_t)top);
+    }
+    return 1;
+}
+#endif

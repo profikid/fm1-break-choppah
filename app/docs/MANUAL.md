@@ -100,6 +100,8 @@ while it plays):
 - **VORTEX:** a tube of twisting rings rushing at you, each in the shape of a slice, its far end bending round to a glowing
   core. A kick jolts it, a snare sends a shockwave down it.
 
+After 500 bars played, every other WILD RIDE is a **NIGHT RIDE**, under a moon ([the unlocks](#unlocks)).
+
 The lights play along. WILD RIDE: the white keys show the slice caught and the next two, a light on the black
 ones swings with the track, and they all flash on a snare.
 BARREL ROLL: the four white keys of the wall the rider is on, the black ones swept as it rolls. VORTEX: two lights swirl
@@ -626,6 +628,7 @@ tells you the rules, a card at a time.
 | PLAY | A ride; again: enough of it |
 | SELECT | On the title the lives; on a ride how far you see: 4 bars, 2, 1, 1/2 or 1/4: the less, the faster |
 | PRESETS | Alone, or against the machine (it rides player 2 until someone turns K3 or K4) |
+| SEL + PRESETS | Once the RACER is unlocked: who rides which bike. They look different and ride the same |
 | White keys, black keys | The slices and the pads, for a third hand; the lights show the riders' lanes |
 | ALGORITHM right, or SEQ | Back to HIGHWAY |
 
@@ -1198,7 +1201,8 @@ load now, since every voice costs some (if the header says OVERLOAD, use fewer).
 | K3 HOLD | 100 … 600 ms (250 the default) | A loop key held longer than this plays while held; a shorter press latches it |
 
 **SYSTEM** (GLO three times): the firmware's version and this FM-1's Bluetooth name (FM-1 XXXX, as another CHOPPAH's
-LINK lists it), and BARS PLAYED: every bar this FM-1 has played in its life (§12), counting on while it plays.
+LINK lists it), and BARS PLAYED: every bar this FM-1 has played in its life (§12), counting on while it plays. Under it NEXT UNLOCK: what
+those bars open next, and how many are left ([the unlocks](#unlocks)).
 
 | Knob | Sets | |
 | --- | --- | --- |
@@ -1233,6 +1237,29 @@ LINK is explicit: discovery never connects by itself, and there is no automatic 
 other CHOPPAH, not a chain or a generic Bluetooth MIDI device. A computer/phone MIDI connection already using the
 FM-1's Bluetooth radio must be disconnected before LINK can use it. The receiver's approval to install a shared
 break into bank 2 is a separate confirmation from approving the link.
+
+<a id="unlocks"></a>
+### The unlocks
+
+The more bars you play, the more CHOPPAH shows. Your FM-1 counts every bar in its life (GLO, SYSTEM: BARS PLAYED), and
+four extras open on the way:
+
+| After | What opens | Where |
+| --- | --- | --- |
+| 500 bars | **NIGHT RIDE** | The demo: every other WILD RIDE is by night, under a moon |
+| 1,000 bars | **RACER** | CHOPPERS: SEL + PRESETS picks who rides it. It looks different and rides the same |
+| 1,500 bars | **NIGHT CITY** | SEQ's HIGHWAY: the break's slices stand beside the road as buildings, each as tall as its waveform; the one that sounds lights up. From 16 bars down |
+| 2,500 bars | **INTERCHANGE** | The split view: both loops as roads that swing round each other |
+
+When one opens, an UNLOCKED screen says so a few seconds after you stop, never while you play. Any touch takes it away and
+does what it always does. NEXT UNLOCK on SYSTEM shows what is next and how many bars are left. RESET ALL doesn't lock
+anything again.
+
+![UNLOCKED: NIGHT CITY](img/screen-unlocked.png "An unlock")
+
+![HIGHWAY with NIGHT CITY beside it](img/screen-night-city.png "SEQ: HIGHWAY, NIGHT CITY")
+
+![The demo: NIGHT RIDE](img/screen-night-ride.png "The demo: NIGHT RIDE")
 
 ### MIDI map
 

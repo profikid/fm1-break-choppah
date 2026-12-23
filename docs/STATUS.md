@@ -211,6 +211,7 @@ FM-1 (`docs/HARDWARE_CHECK.md`).
 | R-09 | P0 | The RAM budget | SRC | PR #66's device build: image 574,104 B of 581,564; RAM .data+.bss 95,772 of 98,304; pool 328,360 of 344,064 (15.7 KB spare) |
 | R-10 | P0 | SEL + PLAY: SONG (patterns, session, recorder) or PLAY (the break and your hands; no patterns, no REC) | HOST | `tests/scenarios/play_mode.txt` in `tests/edit.sh`; 15 Dec 2026. By hand on a physical FM-1: open |
 | R-11 | P1 | The bars this FM-1 has played, one total for its life; on GLOBAL > SYSTEM, read over SysEx, logged by the hub under My FM1s | HOST | `tests/scenarios/bars.txt`, `tests/fm1link.test.mjs`; 16 Dec 2026. By hand on a physical FM-1: open (the write 3 s after a stop makes no sound; the total kept over a power-off) |
+| R-12 | P2 | The unlocks: NIGHT RIDE, RACER, NIGHT CITY, INTERCHANGE by bars played; the UNLOCKED screen; NEXT UNLOCK on GLOBAL > SYSTEM | HOST | 23 Dec 2026: `tests/scenarios/unlocks.txt` (at 500 not, at 501 told once and kept over a power-on; three told in a row; every zoom of the city; the bikes; locked, SEL + PRESETS is the riders'); on the FM-1: OPEN (HIGHWAY's frame time with the city, NIGHT RIDE's) |
 
 ## SEQ, the session editor (PRD_TAKE_EDITOR.md)
 

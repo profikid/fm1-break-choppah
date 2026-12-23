@@ -286,6 +286,11 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   the engine's 16ths and skips jumps; `bars_keep` (`app_frame`) writes it 3 s after the last sound, never while playing.
   Shown on GLOBAL > SYSTEM (`glo_system`); SysEx 10 {'B'}; fm1link.js `bars`; the hub's My FM1s. Test: `tests/scenarios/bars.txt` (expects `bars`, `bars_saved`).
 
+- **The unlocks** (docs/PRD.md R-12, 23 Dec 2026, `CH_UNLOCKS`, `app/ui/unlock.c`): extras that open past a number of bars
+  played (`bars.n`): the table `UL`, `ul_open(UL_..)` where each is drawn (NIGHT RIDE `demo.night`, RACER `gm.bikes`, NIGHT
+  CITY `hw_city`, INTERCHANGE `rd_on`). Only new things go behind one. `ul_check` (in `bars_keep`) queues what opened since
+  `bars.told`; `ul_frame` (demo.c) shows it when it is quiet. A new one: a row in `UL` in order of bars, its picture's
+  `ul_open`, the manual's table. Host: `set_bars N`. Test: `unlocks.txt`.
 - **A pack's sound and patterns** (docs/PRD_PACKS.md §3.5, 2 Dec 2026, INFO 10): bank 1's `FXCH` (the chain's six slots: `brk_fx_t`,
   `mbc`, `fxx`, then `fx_ext`, `mbc_ext`, `fxx_ext`: 852 B), `SLCE` (`keys`, `slx`, `pads`, 176 B) and `PATN` (GETREC's image) are set by `snd_from_pack`
   (app.c, each checked) when another pack comes in (`pk_take`'s core); GETSND (15, ui/main.c) reads FXCH then SLCE.

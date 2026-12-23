@@ -1112,12 +1112,14 @@ static void mq_load(void)                /* boot: the pack's state as saved, che
  * off doesn't. Counted from the engine's 16ths, so a jump of the clock (a song position, HOME + PLAY's reset) adds none.
  * Not a setting: RESET ALL and a snapshot's restore leave it. Kept in the flash once stopped (bars_keep, ui/main.c). */
 #define BARS_MAGIC 0x53524142u           /* "BARS" */
-static struct { uint32_t magic, n; } bars PLAT_POOL;   /* as in the flash (OBJ_BARS) */
+static struct { uint32_t magic, n, told; } bars PLAT_POOL;   /* as in the flash (OBJ_BARS); told: the unlocks have been
+                                          * shown to here (R-12; a total saved before them has no such word: 0) */
 static uint32_t bars_saved PLAT_POOL, bars_at PLAT_POOL, bars_t PLAT_POOL;   /* the total in the flash; the 16ths seen;
                                           * the last moment something sounded, ms */
 static void bars_load(void)              /* power-on (the pool isn't cleared) */
 {
-    if (plat_store_load(OBJ_BARS, &bars, sizeof bars) != (int)sizeof bars || bars.magic != BARS_MAGIC) {
+    bars.told = 0u;
+    if (plat_store_load(OBJ_BARS, &bars, sizeof bars) < 8 || bars.magic != BARS_MAGIC) {
         bars.magic = BARS_MAGIC;
         bars.n = 0u;
     }
@@ -3618,6 +3620,7 @@ static int layer_quiet_before_flash(uint8_t *resume)
 }
 
 #include "ui/common.c"
+#include "ui/unlock.c"
 #include "ui/bass.c"
 #include "ui/fx.c"
 #include "ui/pads.c"

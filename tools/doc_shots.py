@@ -72,6 +72,9 @@ MAP = {
     "screen-edit-keys": "ek_1bar",       # edit_keys.txt
     "screen-edit-highway": "hw_play",    # edit_highway.txt
     "screen-choppers": "chopper_ride",   # chopper.txt
+    "screen-unlocked": "ul_city",        # unlocks.txt
+    "screen-night-city": "ul_city_play",
+    "screen-night-ride": "ul_ride9",
     "screen-choppers-title": "chopper_goal",
     "screen-edit-clear": "ec_ask_16",    # edit_clear.txt
     "screen-edit-loop": "el_nudge_bar",         # edit_loop.txt

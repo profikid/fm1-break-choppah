@@ -71,6 +71,11 @@ void app_splash(void);
                                           * swinging round each other in place of the two waveforms and their tears, once this
                                           * FM-1 has played more than SPLIT_ROADS_BARS. 0: the torn waveforms, always */
 #endif
+#ifndef CH_UNLOCKS
+#define CH_UNLOCKS 1                     /* the feature flag for the unlocks (docs/PRD.md R-12): what the FM-1's bars played
+                                          * open (ui/unlock.c's table), the UNLOCKED screen, GLOBAL > SYSTEM's NEXT UNLOCK.
+                                          * 0: none of it (INTERCHANGE has its own flag, above) */
+#endif
 #define SPLIT_ROADS_BARS 2500u           /* the FM-1's total (GLOBAL > SYSTEM's BARS PLAYED, R-11) INTERCHANGE opens after */
 #define APP_BLOCK 128u                  /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */

@@ -66,6 +66,33 @@ static void hw_rect(float x, float y, float w, float h, uint16_t c)
     int32_t x0 = hw_i(x), y0 = hw_i(y), x1 = hw_i(x + w), y1 = hw_i(y + h);
     cv_rect(x0, y0, x1 > x0 ? x1 - x0 : 1, y1 > y0 ? y1 - y0 : 1, c);
 }
+static void demo_quad(const float *p, uint16_t c)   /* four corners round, filled, a row at a time */
+{
+    float lo = 999.0f, hi = -999.0f;
+    int32_t y, y0 = -cv_oy, y1 = y0 + (int32_t)cv_h;
+    uint32_t i;
+    for (i = 1; i < 8u; i += 2u) {
+        lo = p[i] < lo ? p[i] : lo;
+        hi = p[i] > hi ? p[i] : hi;
+    }
+    if (lo > (float)y0)
+        y0 = (int32_t)lo;
+    if (hi < (float)y1)
+        y1 = (int32_t)hi + 1;
+    for (y = y0; y < y1; y++) {
+        float f = (float)y, a = 999.0f, b = -999.0f;
+        for (i = 0; i < 8u; i += 2u) {
+            const float *q = &p[i], *r = &p[(i + 2u) & 7u];
+            if ((q[1] <= f) != (r[1] <= f)) {
+                float x = q[0] + (r[0] - q[0]) * (f - q[1]) / (r[1] - q[1]);
+                a = x < a ? x : a;
+                b = x > b ? x : b;
+            }
+        }
+        if (b >= a)
+            hw_rect(a, f, b - a, 1.0f, c);
+    }
+}
 static uint16_t hw_dark(uint16_t c, uint32_t t) { return rgb_mix(c, C_BLACK, t); }   /* t of 256 towards the ground */
 static int hw_out(float y0, float y1)    /* rows y0 .. y1 have nothing in this band */
 {
@@ -319,6 +346,57 @@ static void hw_ground(const brk_status_t *st)
                 four - (float)(int32_t)four < 0.01f ? rgb_mix(line, C_DIM, 80u) : s > 0.2f ? line : hw_dark(line, 110u));
     }
 }
+#if CH_UNLOCKS
+/* NIGHT CITY (R-12): beside the road the break stands as buildings, a slice each, in its own colour and as tall as its
+ * waveform, two storeys of it from front to back; the one that sounds lights up. Near the ground only, never over the road */
+static void hw_city(const brk_status_t *st)
+{
+    float step = hv.n > 12.0f ? 2.0f : hv.n > 6.0f ? 1.0f : hv.n > 3.0f ? 0.5f : hv.n > 1.5f ? 0.25f : hv.n > 0.7f ? 0.125f : 0.0625f;
+    int32_t g, last = (int32_t)((hv.lo + hv.n) / step), first = (int32_t)((hv.lo - 0.06f * hv.n) / step);
+    if (hv.k < 0.4f)
+        return;
+    for (g = last; g >= first && g >= 0; g--) {
+        uint32_t side, c;
+        if ((float)g * step >= 128.0f)
+            continue;
+        for (side = 0; side < 2u; side++) {
+            uint32_t sl = ((uint32_t)g + side * 8u) & 15u, far;
+            float dir = side ? 1.0f : -1.0f;
+            uint16_t col = ed_slice_color(sl);
+            if (sl >= blk_n)
+                continue;
+            for (c = 2u; c-- > 0u;) {
+                float u0 = hw_u(((float)g + (float)c * 0.42f) * step), u1 = hw_u(((float)g + (float)c * 0.42f + 0.4f) * step), s0, s1,
+                      x0, x1, y0, y1, h = 0.0f, w, p[8];
+                uint32_t q;
+                uint16_t ink;
+                if (u0 > 1.0f || u1 < -0.05f)
+                    continue;
+                s0 = hw_s(u0), s1 = hw_s(u1), y0 = hw_y(u0, s0), y1 = hw_y(u1, s1);
+                for (q = c * BLK_W / 2u; q < (c + 1u) * BLK_W / 2u; q++)
+                    h = (float)blk_px[sl][q] > h ? (float)blk_px[sl][q] : h;
+                h = (14.0f + 92.0f * h / (float)(hw.wave_max[sl] ? hw.wave_max[sl] : 1u)) * brk_clampf(hv.k * 2.0f - 0.8f, 0.0f, 1.0f);
+                x0 = hv.cx + dir * (8.0f * hv.lane + 30.0f) * s0, x1 = hv.cx + dir * (8.0f * hv.lane + 30.0f) * s1;
+                w = 46.0f * s0;
+                if (hw_out(y1 - h * s1 - 2.0f, y0 + 1.0f) && hw_out(y0 - h * s0 - 2.0f, y0 + 1.0f))
+                    continue;
+                far = 70u + (uint32_t)(brk_clampf(u0, 0.0f, 1.0f) * 110.0f);
+                ink = hw.play && st->slice == (int32_t)sl ? rgb_mix(col, C_WHITE, 60u) : hw_dark(col, far);
+                p[0] = x0, p[1] = y0, p[2] = x1, p[3] = y1, p[4] = x1, p[5] = y1 - h * s1, p[6] = x0, p[7] = y0 - h * s0;
+                demo_quad(p, hw_dark(ink, 176u));
+                hw_rect(side ? x0 : x0 - w, y0 - h * s0, w, h * s0, hw_dark(ink, 206u));
+                hw_rect(side ? x0 : x0 - w, y0 - h * s0, w, 2.0f * s0, ink);
+                if (s0 > 0.3f)           /* its windows */
+                    for (q = 0; q < 12u; q++) {
+                        float wy = 8.0f + (float)(q >> 2) * 14.0f;
+                        if (wy + 6.0f < h && (sl * 7u + q * 5u + c * 3u) % 7u > 2u)
+                            hw_rect(x0 + dir * (7.0f + (float)(q & 3u) * 10.0f) * s0, y0 - (h - wy) * s0, 4.0f * s0, 5.0f * s0, ink);
+                    }
+            }
+        }
+    }
+}
+#endif
 /* a move's height on its rail, 0..1: where its value lies in what it can be, as near as the recording tells */
 static float hw_value(uint32_t p, uint32_t i)
 {
@@ -625,6 +703,10 @@ static void hw_band(const brk_status_t *st, uint32_t now, uint32_t top, uint32_t
     cv_begin(240, h, C_BLACK);
     cv_oy = -(int32_t)top;
     hw_ground(st);
+#if CH_UNLOCKS
+    if (!hw_game() && ul_open(UL_CITY))
+        hw_city(st);
+#endif
     hw_rails();
     if (hw_game())
         gm_scene();
