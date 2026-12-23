@@ -36,6 +36,12 @@ until `docs/HARDWARE_CHECK.md` (issues #7, #9, #10) is run and recorded.
 `.data+.bss` 97,020 of 98,304 B (1,284 left: the waveform caches moved to the pool); `.ram_text` 17,288 of 32,768 B; pool 315,176 of 344,064 B. The host bench (`tests/engine/bench.c`): the break's
 voice 5.4 µs a 256-sample block on the host, the legacy four-lane groove benchmark about +1 %, and its scheduler about +10 %; this is historical and does not describe the current product. The device's factor is unknown (#9).
 
+## Pitch modes (PRD.md S-008..S-009a)
+
+| ID | P | Requirement | State | Evidence |
+| --- | --- | --- | --- | --- |
+| S-009a | P1 | RESAMPLE pitch mode (19 Dec 2026): the break keeps its own pitch when the tempo changes; GLOBAL > PLAY > PITCH K1 cycles KEEP LENGTH, SPEED, RESAMPLE; `pitch_keep` 3, older saves 1/2 unchanged | HOST | engine `test_resample`; `tests/pitch.sh` (`g_pitch_resample.png`, caption "SAME PITCH AT ANY BPM"); emulator pitch checks at 144.72 and 99.81 BPM; on the FM-1: user reported RESAMPLE working after flashing `FM-1_8600` (19 Dec 2026), `docs/HARDWARE_CHECK.md` record not yet filled |
+
 ## The pads: GLITCH, DOUBLE and SCRATCH (PRD.md 8.1a)
 
 | ID | P | Requirement | State | Evidence |

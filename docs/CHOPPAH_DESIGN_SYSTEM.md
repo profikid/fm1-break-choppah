@@ -206,7 +206,7 @@ Accordion: **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTE
 | MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO |
 | CHANNEL | MIDI CHANNEL | NOTES OUT | CC OUT | PROGRAM CHANGE OUT |
 | LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
-| PITCH | PITCH MODE (KEEP LENGTH / SPEED) | inactive | SNAP | inactive |
+| PITCH | PITCH MODE (KEEP LENGTH / SPEED / RESAMPLE) | inactive | SNAP | inactive |
 | VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive |
 | SYSTEM | PITCH RANGE (±12 / 24 / 36 / 48 semitones) | inactive | inactive | RESET ALL confirmation |
 | PACK | ACTIVE | THEME | AUTO | Changes with the selected pack item |

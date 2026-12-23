@@ -106,6 +106,7 @@ DEG	degrees
 # SL	# slices
 SL	slices
 KEEP LEN	keep length
+RESAMPLE	resample
 TURN 2X	turn twice
 HALF / X2	half or double
 L / R	turn left or right
