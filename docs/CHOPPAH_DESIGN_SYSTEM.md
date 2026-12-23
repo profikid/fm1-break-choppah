@@ -168,7 +168,10 @@ Purpose: perform effects and pack-provided loops / one-shots while retaining the
 - For an effect pad, K1–K3 are the selected effect's parameters and K4 is its mix; ARP advances MAIN / MORE / MOD as implemented.
 - For a loop or one-shot, K1–K4 follow that object's documented MAIN / MORE controls.
 - SELECT stays on ARP's black keys; white keys remain slices. Pack selection and settings live in GLO > PACK.
-- Give L1–L4 dedicated, opaque waveform lanes in the ARP body, each growing right from its slot tag with a phase marker. If a shot is selected while loops run, reserve the upper half for compact loop lanes and the lower half for the shot envelope. Keep the animation inside these opaque regions, clear of the title, key map and knob footer; never float it over another view. Let the foot strip carry the full key map.
+- The page **is** the black keys (`CH_ARP_KEYS`, PRD_LAYER 3.4b): eleven columns grouped as they lie (3 2 3 2 1). What sounds is open, and the shown key; the others are slim. Kinds differ by mark and colour: loop a ring in `C_AMB`, one-shot an arrow in white, effect no mark in `C_HI`, nothing an outline.
+- A running loop comes out of the foot of its key as an opaque lane under all the keys, at most two; one-shots are marked on the lanes. The keys give up the height; nothing is ever drawn over an open key.
+- The header is the shown key (number, name once, state, TARGET) with the tempo, REC and EXT; a break change is announced there as a message. There is no key strip and no tab row: the parts (MAIN / MORE / MOD) are the foot's first row, where other pages have the pads.
+- Knob values are the foot's alone, not repeated in the picture. An effect pad's knobs are dimmed while the pad is off, lit while it sounds.
 - Do not label this page as a synth arpeggiator.
 
 ### 4.3a GLO > PACK — pack pages and settings

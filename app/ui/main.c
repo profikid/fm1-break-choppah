@@ -621,7 +621,7 @@ static void ab_toggle(void)
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
 }
 
-static void draw_guide(void)
+BRK_COLD static void draw_guide(void)
 {
     static const char *const PAGE_TITLE[NPAGES] = {"PERFORM", "GENERATOR", "FX", "GLOBAL", "SEQUENCER",
                                                     "MIXER", "", "LOOP", "TAP TEMPO", "ARP / KEY MAP",
@@ -1845,7 +1845,7 @@ static int32_t crumb_sep(int32_t x)
 }
 /* the pages' buttons as printed (GLOBAL's parts: GPART, ui/global.c): for the tabs and the header (page_say) */
 static const char *const BTN[NPAGES] = {"HOME", "HOME", "FX", "GLO", "SEQ", "LFO", "", "HOME", "ENV", "ARP", "HOME", "EDIT"};
-static void draw_tabs(void)
+BRK_COLD static void draw_tabs(void)
 {
     uint32_t i;
     int32_t x, room, mode_w;
@@ -2086,6 +2086,7 @@ static void page_say(void)
     default: break;
     }
     app_say(BTN[ui.page % NPAGES], t);
+    arp_quiet();                          /* (ARP's header says it itself) */
     if (ui.guide)
         ui.guide_redraw = 1u;             /* page and accordion changes update the contextual guide */
 }
@@ -2134,7 +2135,7 @@ static void help_context(char *t)
 }
 
 /* While SEL is held, replace the whole display with the current page's combinations and shifted knobs. */
-static void draw_help(void)
+BRK_COLD static void draw_help(void)
 {
     const char *left[11] = {"+ ALGORITHM", "+ SELECT", "+ PRESETS", "+ REC", "+ ARP", "+ SAVE",
                             "+ LFO", "+ ENV", "KEY + SEL", "+ PLAY", ""};
@@ -2352,9 +2353,13 @@ static uint8_t foot_knob_state(uint32_t i, const char *value, int unavailable)
     }
     if (ui.shown < 0 && (ui.page == PG_FX || (ui.page == PG_ARP && arp_kind == AK_PAD) ||
                          (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS))) {
-        if ((*chs(fxk())).type == FXT_EMPTY)
+        if (usl(fxk())->type == FXT_EMPTY)
             return FOOT_NONE;
+#if CH_ARP_KEYS
+        if (ui.page == PG_ARP ? !(pfx_on() >> pfx_sel % NPFX & 1u) : !usl(fxk())->on)
+#else
         if (!usl(fxk())->on)
+#endif
             return FOOT_BYPASS;
     }
     return FOOT_ACTIVE;
@@ -2371,20 +2376,29 @@ static uint16_t foot_knob_value_color(uint8_t state)
 }
 
 /* the foot: the pads, then the page and its knobs with their values */
-static void draw_foot(const brk_status_t *st)
+BRK_COLD static void draw_foot(const brk_status_t *st)
 {
     uint32_t i, amid, arp = ui.page == PG_ARP || ed_layer_on(), alit = arp ? arp_lit(&amid) : 0u;
     int super = ui.page == PG_SEQ && ed_superzoom();
     int dub_preset = ui.shown < 0 && ui.page == PG_FX && !ui.fx_chain &&
                      (*chs(ui.fx_focus % BRK_FX_SLOTS)).type == FXT_DELAY && FXPG == DUB_PRESET_PAGE;
     char t[16];
+#if CH_ARP_KEYS
+    if (!super && !kb_on())
+#else
     if (!super)
+#endif
         draw_tabs();
     if (ed_asking()) {             /* SEQ: a clear asked, or just done */
         ed_draw_ask();
         return;
     }
     cv_begin(240, super ? 28 : 48, C_BLACK);
+#if CH_ARP_KEYS
+    if (kb_on())                         /* ARP: the keys are the page; here the shown one's parts */
+        kb_parts();
+    else
+#endif
     if (!super) for (i = 0; i < 11u; i++) { /* the pads; on ARP (and SEQ's SHOTS / LOOPS) the keys' effects (latched: amber below, shown: white) */
         int on = arp ? (int)(alit >> i & 1u) : (int)(st->pads >> i & 1u);
         const char *nm = PAD_NAME[i];
@@ -2777,6 +2791,9 @@ void app_frame(void)
          * through, including a stale waveform at rows 44..87. */
         lcd_fill(0, 28, 240, 164, C_BLACK);
         ui.redraw = RG_ALL;
+#if CH_ARP_KEYS
+        kb_open();
+#endif
     }
     {                                    /* FX and the LFO mixer own rows 44..191; clear the previous page once
                                           * on entry/exit so no waveform, slicer blocks or old panel can show through. */
@@ -2864,7 +2881,7 @@ void app_frame(void)
         pv = (pfx_on() | brk_fx_pad_busy_ctx(ch_fx) << 16 | (uint32_t)(eng_slot(fxk()) < BRK_FX_ALL) << 24) ^
              (uint32_t)(ls.on | ls.pend << 4) << 25 ^ (uint32_t)ls.shots;
         if (!ui.help && pv != pfx_seen && (ui.page == PG_ARP || ed_layer_on()))
-            ui.redraw |= RG_BLOCKS | RG_FOOT;
+            ui.redraw |= RG_BLOCKS | RG_FOOT | (CH_ARP_KEYS && ui.page == PG_ARP ? RG_HEAD : 0);
         pfx_seen = pv;
     }
     {                                    /* the overload guard shed a slot: say so */
@@ -2877,6 +2894,10 @@ void app_frame(void)
     if (!ui.help && (ui.page == PG_FX || ui.page == PG_ARP) && (usl(fxk())->type != FXT_EMPTY || arp_kind != AK_PAD) &&
         now - ui.panel_drawn >= 66u)
         ui.redraw |= RG_BLOCKS;          /* an effect focused (or the layer): its picture, about 15 times a second */
+#if CH_ARP_KEYS
+    if (!ui.help && ui.page == PG_ARP && now - ui.panel_drawn >= 40u)
+        ui.redraw |= RG_BLOCKS;          /* the keys move: 25 times a second */
+#endif
     if (foot_dirty) {
         foot_dirty = 0u;
         ui.redraw |= RG_FOOT;
@@ -2921,6 +2942,10 @@ void app_frame(void)
                 ui.redraw |= RG_ALL;
             } else if ((want >= 0) != (ui.shown >= 0) || want < -1 || ui.shown < -1 || will_full != shown_full) {
                 lcd_fill(0, key_full() ? 44 : 86, 240, key_full() ? 148 : 106, C_BLACK);   /* (no waveform: all of it) */
+#if CH_ARP_KEYS
+                if (ui.page == PG_ARP)
+                    lcd_fill(0, 28, 240, 16, C_BLACK);   /* (the keys begin under the header) */
+#endif
                 if (ui.guide)
                     ui.guide_redraw = 1u;    /* the held-view clear also wipes the static tutorial panel */
             }
@@ -3020,6 +3045,9 @@ void app_frame(void)
             draw_env_bpm();
             ui.panel_drawn = now;
         } else if (ui.page == PG_ARP) {
+#if CH_ARP_KEYS
+            kb_draw(now);
+#else
             if (ui.redraw & RG_WAVE) {   /* no waveform on ARP: the rows above a key's view clear */
                 cv_begin(240, 44, C_BLACK);
                 cv_blit(0, 44u);
@@ -3028,6 +3056,7 @@ void app_frame(void)
                 draw_layer();            /* a loop, a shot, an empty key: the key map */
             else
                 draw_chain();            /* the shown key's effect, as the FX page draws a slot */
+#endif
             ui.panel_drawn = now;
         } else if (ui.page == PG_TAP) {
             draw_tap(&st, now, (ui.redraw & RG_ALL) == RG_ALL);
@@ -3823,11 +3852,26 @@ int app_expect(const char *what, int *got)
                                     "sb_gain", "sb_from", "sb_view", "sp_part",
                                     "bass_evs", "bass_exact", "bass_pend", "sb_mute", "rp_bass", "ed_bnote",
                                     "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift",
-                                    "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look"};
-    int v[258];
+                                    "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look",
+                                    "kb_open", "kb_lanes", "kb_h", "kb_marks", "kb_read"};
+    int v[263];
     v[257] = (int)sv_look();             /* SV_*: the split's view (S-044) */
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
+    v[258] = v[259] = v[260] = v[261] = v[262] = 0;
+#if CH_ARP_KEYS
+    if (ui.page == PG_ARP) {             /* ARP's keys (ui/keybed.c): open, lanes out, their height, shots marked, read */
+        v[260] = KB_H;
+        for (i = 0; i < NPFX; i++)
+            v[258] += KBM.w[i] >= 18.0f;
+        for (i = 0; i < BRK_LY_LOOPS; i++) {
+            v[259] += kbs.lane[i] > 200u;
+            v[260] -= kbs.lane[i] * 25 / 255;
+        }
+        v[261] = kbs.nmark;
+        v[262] = kbs.item;
+    }
+#endif
     brk_status_t st;
     v[0] = ui.page;
     v[1] = ui.gpage;

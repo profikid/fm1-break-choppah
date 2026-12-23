@@ -249,7 +249,7 @@ static void draw_tap(const brk_status_t *st, uint32_t now, int full)
  * Brand palette, compact typography and the same strip-rendered canvas as the rest of the UI. */
 static const uint8_t LB_LEVEL[16] = {18, 31, 24, 42, 28, 16, 36, 22, 40, 25, 34, 18, 44, 27, 20, 38};
 #define LB_SWEEP_MS 70u
-static void draw_lobotomy(uint32_t elapsed)
+BRK_COLD static void draw_lobotomy(uint32_t elapsed)
 {
     uint32_t band;
     uint32_t cut = elapsed / LB_SWEEP_MS;
@@ -361,7 +361,7 @@ static void head_name(char *t, uint32_t brk, int word, int32_t w)
 }
 
 /* the header: the break, pattern and REC at left; the current tempo at top right */
-static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now)
+BRK_COLD static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now)
 {
     char tempo[24];
     if (ui.page == PG_SEQ && ed_superzoom())
@@ -381,6 +381,10 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
     } else if (now < ui.msg_until) {
         int32_t x = cv_text(8, 6, &FONT_B, ui.msg[0], C_WHITE);
         cv_text(x + 8, 6, &FONT_B, ui.msg[1], C_HI);
+#if CH_ARP_KEYS
+    } else if (ui.page == PG_ARP) {      /* ARP: the shown key */
+        kb_head();
+#endif
     } else {
         int32_t tx, lx, x, room, tail, wl, k;
         char pat[8], a[16], c[16];

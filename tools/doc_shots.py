@@ -8,7 +8,7 @@
 #   tools/doc_shots.py --check    say which pictures differ from the shots, change nothing
 # Not from the scenarios (left alone): screen-demo.png (the demo's scenes side by side), screen-updating.png (the
 # update loader's screen), screen-global-pack.png (the GLO > PACK capture: a pack has to be sent first),
-# screen-arp-keys.png (tests/layer.sh's layer_shot.png: a pack's key map, likewise),
+# screen-arp-keys.png (tests/arp_keys.sh's ak_all.png: a pack's black keys, likewise),
 # screen-seq-shots.png (tests/seq_layer.sh's sl_pattern.png, likewise),
 # screen-bandgate-before.png (the pre-redesign host capture, kept for the comparison).
 import os

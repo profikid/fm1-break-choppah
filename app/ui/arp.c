@@ -37,6 +37,14 @@ int arp_chromatic_note(uint32_t key, uint32_t *shot, uint8_t *note)
     return 1;
 }
 
+/* the keys' own messages: said to a screen reader; the screen's header shows the key itself (ui/keybed.c) */
+static void arp_quiet(void)
+{
+#if CH_ARP_KEYS
+    if (ui.page == PG_ARP)
+        ui.msg_until = 0u;
+#endif
+}
 /* LY-030: the physical key identity is part of every spoken layer announcement.
  * Keep the same compact wording on key-down, latch/hold transitions and shot triggers. */
 static void ly_say_loop(uint32_t i, const char *state)
@@ -47,6 +55,7 @@ static void ly_say_loop(uint32_t i, const char *state)
     n[1] = (char)('1' + i);
     text_cat(n, lyL[i].name);
     app_say(n, state);
+    arp_quiet();
 }
 static void ly_say_shot(uint32_t i)
 {
@@ -63,6 +72,7 @@ static void ly_say_shot(uint32_t i)
     }
     text_cat(n, lyS[i].name);
     app_say(n, "");
+    arp_quiet();
 }
 
 static void pfx_say(uint32_t i)
@@ -70,6 +80,7 @@ static void pfx_say(uint32_t i)
     char n[8] = "PAD ";
     int_text((int32_t)i + 1, n + 4);
     app_say(n, pfx_latched >> i & 1u ? "HOLD" : BRK_FXT_NAME[pfx_at(i)->type % BRK_NFXT]);
+    arp_quiet();
 }
 
 static uint32_t pfx_pick(uint32_t on, uint32_t busy)   /* the voice a key pressed gets */
@@ -255,9 +266,10 @@ static void arp_keys(uint32_t *kdn, uint32_t *kup, uint32_t btn, uint32_t now)
         if (k == BKK_SHOT) {             /* a chromatic shot: tap plays; hold opens its knob view */
             if (ly_shex[x % BRK_LY_SHOTS].chromatic) { shot_pending[i] = 1u; shot_config[i] = 0u; shot_hold_at[i] = now; }
             else { rc_ly_hit(x, 1); ly_say_shot(x); }
-        } else if (k == BKK_OFF)
+        } else if (k == BKK_OFF) {
             app_say("KEY", "NOTHING ON IT");
-        else {
+            arp_quiet();
+        } else {
             if (btn & 1u << B_SEL) {     /* SEL + the key: latched, or let go */
                 pfx_latched ^= (uint16_t)b;
             } else
@@ -827,7 +839,7 @@ static uint32_t pk_slice_lit(const brk_status_t *st)   /* the white key whose sl
 }
 /* section s folded, its line at y (x0, w: a column of two when the pack brings many): its count in a box, its name,
  * a small picture of it now (the full width only), its state */
-static void pk_line(uint32_t s, int32_t x0, int32_t w, int32_t y, const brk_ly_status_t *ls, const brk_status_t *st)
+BRK_COLD static void pk_line(uint32_t s, int32_t x0, int32_t w, int32_t y, const brk_ly_status_t *ls, const brk_status_t *st)
 {
     uint32_t i, n = pk_item_count(s), lit = 0u, on = pack_on(), pic = w > 200;
     uint16_t c = C_DIM;
@@ -911,7 +923,7 @@ static void pk_line(uint32_t s, int32_t x0, int32_t w, int32_t y, const brk_ly_s
     cv_text(x0 + w - 4 - text_w(&FONT_T, t), y, &FONT_T, t, c);
 }
 /* the open section's own picture, in the box x 4..235, rows top..top+ch */
-static void pk_body(uint32_t s, int32_t top, int32_t ch, const brk_ly_status_t *ls, const brk_status_t *st)
+BRK_COLD static void pk_body(uint32_t s, int32_t top, int32_t ch, const brk_ly_status_t *ls, const brk_status_t *st)
 {
     uint32_t i, n = pk_item_count(s), on = pack_on();
     int32_t x, y, rows, first;
@@ -1130,7 +1142,7 @@ static void pk_body(uint32_t s, int32_t top, int32_t ch, const brk_ly_status_t *
     }
 }
 /* section s open at y, h rows: its line (the cursor's), its picture, its parts */
-static void pk_open(uint32_t s, int32_t y, int32_t h, const brk_ly_status_t *ls, const brk_status_t *st)
+BRK_COLD static void pk_open(uint32_t s, int32_t y, int32_t h, const brk_ly_status_t *ls, const brk_status_t *st)
 {
     static const char *const PN[2][2] = {{"MAIN", "MORE"}, {"MAIN", "FX"}};
     uint32_t i, np = pk_parts(s), sel = s == PS_PADS ? pfx_part : ly_part, n = pk_item_count(s);
@@ -1165,7 +1177,7 @@ static void pk_open(uint32_t s, int32_t y, int32_t h, const brk_ly_status_t *ls,
         cv_text(cx + (w - text_w(&FONT_T, nm)) / 2, y + h - 14, &FONT_T, nm, i == sel ? C_BLACK : C_GRAY);
     }
 }
-static void draw_pack(void)
+BRK_COLD static void draw_pack(void)
 {
     brk_ly_status_t ls;
     brk_status_t st;
@@ -1261,6 +1273,7 @@ static void key_label(uint32_t i, char *t)
 }
 /* ARP's performance view: the key strip names all eleven black keys; loop lanes show live phase, while a shot or empty
  * key keeps its own view. Active loops can stay visible above a shot without floating over its envelope. */
+#if !CH_ARP_KEYS
 static void draw_loop_lanes(const brk_ly_status_t *ls, int compact)
 {
     static const uint8_t wave[30] = {2, 4, 7, 10, 8, 3, 5, 9, 14, 10, 5, 7, 12, 15, 8,
@@ -1366,6 +1379,7 @@ static void draw_layer(void)
         }
     }
 }
+#endif
 static const char *pfx_short(uint32_t i) /* the foot's label: the key's effect in three letters (FILTER its mode) */
 {
     static const char *const FX3[BRK_NFXT] = {"-", "LP", "CRN", "DRV", "PCH", "FLG", "RNG", "TRM", "VRB", "DLY", "EQ",

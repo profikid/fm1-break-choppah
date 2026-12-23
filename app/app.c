@@ -3640,6 +3640,9 @@ static int layer_quiet_before_flash(uint8_t *resume)
 #include "ui/keys.c"
 #include "ui/global.c"
 #include "ui/arp.c"
+#if CH_ARP_KEYS
+#include "ui/keybed.c"
+#endif
 #include "ui/seq.c"
 #include "ui/rec.c"
 #include "ui/edit.c"
