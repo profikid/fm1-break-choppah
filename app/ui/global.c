@@ -525,6 +525,7 @@ static uint32_t link_input(uint32_t bdn)
     lk.off = 0u; lk.ph_scan = 1u; lk.ph_t = plat_ms(); lk.ph_len = LK_SCAN_MS;
     app_say("LINK", "LOOKING FOR CHOPPAHS"); ui.redraw |= RG_BLOCKS; return 1u << B_SEL;
 }
+static int sys_usb(void) { return !!(ui.btn & 1u << B_SEL); }   /* SYSTEM's SEL + K3: USB AUDIO (K3: SPLIT VIEW) */
 static void global_value(int i, char *t)
 {
     t[0] = 0;
@@ -536,11 +537,13 @@ static void global_value(int i, char *t)
         link_value(i, t);
         return;
     }
-    if (ui.gpage == GP_SYS) {            /* SYSTEM: K1 pitch range, K2 debug, K4 RESET ALL */
+    if (ui.gpage == GP_SYS) {            /* SYSTEM: PITCH RANGE, DEBUG, SPLIT VIEW (SEL: USB AUDIO), RESET ALL */
         if (i == 0)
             pitch_range_text(t);
         else if (i == 1)
             text_cat(t, set.play_rsv[0] ? "ON" : "OFF");
+        else if (i == 2 && sys_usb())
+            text_cat(t, set.usb_audio_fixed == 1u ? "FIXED" : "MASTER");   /* (the foot holds 60 px: the body says FOLLOW) */
         else if (i == 2 && sv_choice())
             text_cat(t, sv_look() == SV_ROADS ? "INTERCHG" : SV_NAME[sv_look()]);   /* (its column's room) */
         else if (i == 3)
@@ -568,9 +571,9 @@ static void global_value(int i, char *t)
             text_cat(t, set.midi_out >> (i - 1) & 1u ? "ON" : "OFF");
         return;
     }
-    if (ui.gpage == GP_PITCH) {          /* the pitch: speed or keep length, the grains, the snap */
+    if (ui.gpage == GP_PITCH) {          /* the pitch: speed, keep length or resample, the grains, the snap */
         if (i == 0)
-            text_cat(t, pitch_keeps() ? "KEEP LEN" : "SPEED");
+            text_cat(t, pitch_mode_short());
         else if (i == 2)
             text_cat(t, SNAP_SHORT[snap_index()]);
         return;
@@ -605,6 +608,13 @@ static void global_turn(int i, int32_t d)
             set.play_rsv[0] = (uint8_t)!set.play_rsv[0];
             app_say("DEBUG MODE", set.play_rsv[0] ? "ON" : "OFF");
             ui.redraw |= RG_HEAD | RG_BLOCKS;
+            changed();
+            return;
+        }
+        if (i == 2 && sys_usb()) {       /* SEL + K3: the USB recording before or after MASTER */
+            set.usb_audio_fixed = (uint8_t)(d > 0);
+            app_say("USB AUDIO", set.usb_audio_fixed ? "FIXED" : "FOLLOW MASTER");
+            ui.redraw |= RG_BLOCKS;
             changed();
             return;
         }
@@ -658,14 +668,15 @@ static void global_turn(int i, int32_t d)
         return;
     }
     if (ui.gpage == GP_PITCH) {
-        if (i == 0)
-            set.pitch_keep = d > 0 ? 1u : 2u;   /* right KEEP LENGTH, left SPEED */
+        if (i == 0)                          /* SPEED -> KEEP LENGTH -> RESAMPLE -> SPEED */
+            set.pitch_keep = d > 0 ? (set.pitch_keep == 1u ? 3u : set.pitch_keep == 3u ? 2u : 1u)
+                                   : (set.pitch_keep == 1u ? 2u : set.pitch_keep == 2u ? 3u : 1u);
         else if (i == 2)
             set.snap = (uint8_t)(clamp((int32_t)snap_index() + (d > 0 ? 1 : -1), 0, SNAPS - 1) + 1);
         else
             return;
         global_value(i, t);
-        app_say(i == 0 ? "PITCH" : "SNAP", i == 2 ? SNAP_NAME[snap_index()] : pitch_keeps() ? "KEEP LENGTH" : t);
+        app_say(i == 0 ? "PITCH" : "SNAP", i == 2 ? SNAP_NAME[snap_index()] : pitch_mode_name());
         ui.redraw |= RG_BLOCKS;
         changed();
         return;
@@ -782,7 +793,7 @@ static void glo_summary(uint32_t s, int32_t y)
         return;
     }
     if (s == 1u) {                       /* PLAY: the mode, the pitch now */
-        text_cat(t, pitch_keeps() ? "KEEP LEN  " : "SPEED  ");
+        text_cat(t, pitch_resamples() ? "RESAMPLE  " : pitch_keeps() ? "KEEP LEN  " : "SPEED  ");
         if (set.pitch > 0)
             text_cat(t, "+");
         int_text(set.pitch, v);
@@ -999,8 +1010,8 @@ static void glo_link(int32_t y)
     }
 }
 
-/* PLAY > PITCH: the pitch now, a slice as it plays against as it was (SPEED: shorter or longer; KEEP LENGTH: as
- * long, in grains), where a key lands over four slices (the snap) */
+/* PLAY > PITCH: the pitch now, a slice as it plays against as it was (SPEED: shorter or longer; KEEP LENGTH and
+ * RESAMPLE: as long, in grains), where a key lands over four slices (the snap) */
 static void glo_pitch(int32_t y)
 {
     const brk_break_t *b = brk_get_break_ctx(ch_engine);
@@ -1026,8 +1037,8 @@ static void glo_pitch(int32_t y)
             for (x = 96 + g; x < 96 + w; x += g)
                 cv_rect(x, y + 24, 1, 9, C_BLACK);
     }
-    cv_text(96, y + 38, &FONT_T, pitch_keeps() ? "SAME LENGTH, IN GRAINS" : ratio < 1.0f ? "SHORTER" : ratio > 1.0f
-            ? "LONGER" : "AS IT WAS", C_DIM);
+    cv_text(96, y + 38, &FONT_T, pitch_resamples() ? "SAME PITCH AT ANY BPM" : pitch_keeps() ? "SAME LENGTH, IN GRAINS"
+            : ratio < 1.0f ? "SHORTER" : ratio > 1.0f ? "LONGER" : "AS IT WAS", C_DIM);
     cv_rect(6, y + 58, 228, 1, C_LINE);
     cv_text(6, y + 64, &FONT_T, "SNAP", C_GRAY);
     for (k = 0; k <= 4u; k++)            /* four slices, and where a key lands in them */
@@ -1170,14 +1181,13 @@ static void glo_system(int32_t y)
     }
 #endif
 
-    /* USB audio capture is automatic: the computer receives CHOPPAH's stereo master output. */
+    /* The USB tap is before or after the physical MASTER knob. */
     cv_rect(6, y + 77, 228, 13, C_BLOCK);
     cv_rect(6, y + 77, 2, 13, C_HI);
-    cv_text(13, y + 79, &FONT_XS, "USB AUDIO", C_GRAY);
+    cv_text(13, y + 79, &FONT_XS, "USB AUDIO  SEL+K3", C_GRAY);
     {
-        const char *debug = set.play_rsv[0] ? "DEBUG ON" : "DEBUG OFF";
-        cv_text(229 - text_w(&FONT_XS, debug), y + 79, &FONT_XS, debug,
-                set.play_rsv[0] ? C_HI : C_DIM);
+        const char *mode = set.usb_audio_fixed == 1u ? "FIXED" : "FOLLOW MASTER";
+        cv_text(229 - text_w(&FONT_XS, mode), y + 79, &FONT_XS, mode, C_WHITE);
     }
 
     cv_rect(6, y + 93, 228, 10, armed ? C_HI : C_BLOCK);

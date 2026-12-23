@@ -36,6 +36,12 @@ until `docs/HARDWARE_CHECK.md` (issues #7, #9, #10) is run and recorded.
 `.data+.bss` 97,020 of 98,304 B (1,284 left: the waveform caches moved to the pool); `.ram_text` 17,288 of 32,768 B; pool 315,176 of 344,064 B. The host bench (`tests/engine/bench.c`): the break's
 voice 5.4 µs a 256-sample block on the host, the legacy four-lane groove benchmark about +1 %, and its scheduler about +10 %; this is historical and does not describe the current product. The device's factor is unknown (#9).
 
+## Pitch modes (PRD.md S-008..S-009a)
+
+| ID | P | Requirement | State | Evidence |
+| --- | --- | --- | --- | --- |
+| S-009a | P1 | RESAMPLE pitch mode (19 Dec 2026): the break keeps its own pitch when the tempo changes; GLOBAL > PLAY > PITCH K1 cycles KEEP LENGTH, SPEED, RESAMPLE; `pitch_keep` 3, older saves 1/2 unchanged | HOST | engine `test_resample`; `tests/pitch.sh` (`g_pitch_resample.png`, caption "SAME PITCH AT ANY BPM"); emulator pitch checks at 144.72 and 99.81 BPM; on the FM-1: user reported RESAMPLE working after flashing `FM-1_8600` (19 Dec 2026), `docs/HARDWARE_CHECK.md` record not yet filled |
+
 ## The pads: GLITCH, DOUBLE and SCRATCH (PRD.md 8.1a)
 
 | ID | P | Requirement | State | Evidence |
@@ -139,6 +145,7 @@ time not measured.
 | H-002 | P1 | SELECT walks HOME's parts and their items | HOST | `tests/scenarios/split.txt`, `home.txt`; 6 Dec 2026 (the fills out) |
 | H-007 | P1 | SELECT the menu; ALGORITHM changes break globally except EDIT (timeline zoom/SUPERZOOM; SELECT selects and centers events at timeline zoom); SCRATCH jog outside EDIT; tempo on TAP, live BPM / EXT at shared header top right when visible | HOST | `controls.txt`, EDIT zoom/event/SUPERZOOM captures in `app/docs/img/edit-zoom-*.png`; 9 Dec 2026 |
 | H-008 | P1 | Superseded: PRESETS no longer changes breaks; its page-specific selection jobs remain | HOST | `controls.txt`, `arp.txt`, `tests/layer_controls.sh`; 8 Dec 2026 |
+| USB AUDIO | P1 | SYSTEM SEL + K3: FOLLOW MASTER / FIXED capture | HOST | `tests/scenarios/usb_audio.txt`: default, selection, SAVE/reboot and RESET ALL, K3 alone stays SPLIT VIEW; physical output check pending; 23 Dec 2026 |
 | H-009 | P1 | GLOBAL as an accordion: CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM, PACK | HOST | `controls.txt`, `midi.txt`, `midimap.txt`, `link.txt`, `link_auto.txt`, `pitch.txt`, `snap.txt`, `reset.txt`, `tests/layer.sh`; 8 Dec 2026. 9 Dec: pack accordion and settings moved to GLO > PACK; new packs open there, ARP remains the live performance page. LINK pairing now explicit with receiver approval; physical two-FM-1 verification pending |
 | H-003 | P1 | Superseded: global ALGORITHM break selection replaces PRESETS break selection | HOST | `controls.txt`, `split.txt`; 8 Dec 2026 |
 | H-004 | P1 | A split on PERFORM: the two halves full size, no top waveform, A / B labels, the latched half lit | HOST | `tests/scenarios/home.txt` (`home_perform_split.png`), `split.txt`; 6 Dec 2026 |

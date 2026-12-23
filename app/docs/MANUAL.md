@@ -1122,7 +1122,7 @@ sections keep their folded summaries and live views. PACK uses the full content 
 | --- | --- | --- |
 | **CONNECT** | MIDI · CHANNEL · LINK | The ports and the clock, the MIDI channel and what goes out (with the whole [MIDI map](#midi-map)), [another CHOPPAH over Bluetooth](#link). Folded, its line lights USB, BT and TRS as MIDI passes, and says LINKED or FOLLOWING |
 | **PLAY** | PITCH · VOICES | Keep length or speed, the grain and the snap; the pack's layer voices. Folded: the pitch mode and the pitch now |
-| **SYSTEM** | | PITCH RANGE, RESET ALL, the version, this FM-1's Bluetooth name, the bars it has played. Folded: the version |
+| **SYSTEM** | | PITCH RANGE, DEBUG, SPLIT VIEW (once unlocked), USB AUDIO (SEL + K3), RESET ALL, the version, this FM-1's Bluetooth name, the bars it has played. Folded: the version |
 | **PACK** | pack sections and items | The pack's pages and settings; SELECT walks items and SEL + SELECT changes the selected item's part |
 
 **SELECT** walks every part in that order (MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM, PACK) and stops at the ends;
@@ -1181,16 +1181,17 @@ Bluetooth only. On an iPhone or iPad, Bluetooth MIDI devices never show in Setti
 connect from a MIDI app's Bluetooth MIDI page (GarageBand: a song's Settings → Advanced → Bluetooth MIDI Devices).
 
 **PLAY > PITCH** (GLO twice): the pitch now in semitones (OCT- / OCT+ move it), a slice as it was against as it
-plays (SPEED: shorter or longer; KEEP LENGTH: as long, cut in its grains), and under it four slices with the points a
-key lands on (the snap) and what that is in this break.
+plays (SPEED: shorter or longer; KEEP LENGTH and RESAMPLE: as long, cut in its grains), and under it four slices with
+the points a key lands on (the snap) and what that is in this break.
 
 | Knob | Sets | |
 | --- | --- | --- |
-| K1 PITCH | KEEP LENGTH (the default) · SPEED | KEEP LENGTH changes the pitch only: each slice keeps its length (a granular pitch shift, its grains the STRETCH pad's GRAIN), so a key pitched +7 still fills its loop. SPEED is the classic repitch: up plays faster and shorter, down slower and longer (K1 left) |
+| K1 PITCH | KEEP LENGTH (the default) · SPEED · RESAMPLE | KEEP LENGTH changes the pitch only: each slice keeps its length (a granular pitch shift, its grains the STRETCH pad's GRAIN), so a key pitched +7 still fills its loop. SPEED is the classic repitch: up plays faster and shorter, down slower and longer (K1 left). RESAMPLE keeps the break's own pitch when the tempo changes: turning the BPM moves the loop on the grid, its grains read at the break's own rate (K1 right) |
 | K3 SNAP | OFF · 1/8 · 1/4 · 1/2 · 1 (the default) · 2 · 4 slices | Where a white key pressed while playing lands: at once (OFF), or at the next point of a grid that many slices apart, counted from the top of the pattern. The panel says what it is in this break (on the 2-bar breaks 1 slice = 1/8, 1/2 slice = 1/16, 2 slices = 1/4). Stopped, keys always play at once |
 
 It covers every pitch in semitones: OCT, a key's pitch, the roll's pitch a repeat, DOUBLE's pitch, steps. The
-tempo's own repitch, HALF, REVERSE's speed, DOUBLE's SPEED, the tape stop and SCRATCH stay speed effects.
+tempo's own repitch (except in RESAMPLE, where the pitch stays the break's own), HALF, REVERSE's speed, DOUBLE's SPEED,
+the tape stop and SCRATCH stay speed effects.
 
 **PLAY > VOICES** (SELECT on from PITCH): how many of a pack's loops and one-shots may sound at once, and how long a
 loop key has to be held to play only while held. The boxes light the voices allowed; LOAD under them is the audio's
@@ -1397,6 +1398,8 @@ first the effects only the break should get, and last the ones everything shares
 | K2 WET | How much goes through the chain (100 %: all; 0 %: AROUND, none) |
 | K3 SEND | How much is thrown into the chain's DELAY and REVERB (or the DUB pad's delay without a DUB in the chain) |
 | K4 DJ | The DJ filter on it, or not (at first on BREAK) |
+
+For USB recording, **GLO → SYSTEM → SEL + K3 USB AUDIO** selects **FOLLOW MASTER** (turn left; default) or **FIXED** (turn right). FIXED sends the stereo mix to USB before the MASTER knob, so you can turn down analog monitoring without changing the recording level. Press **SAVE** to keep the mode.
 
 **MASTER** is what comes after slot 6: the black keys' effect pads, then the limiter and the MASTER pot. **K1 FX** is
 the chain against the dry sound (also HOME's K3), **K2 PADS** the black keys' effects, **K3 CLICK** the metronome and

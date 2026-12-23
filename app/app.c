@@ -183,7 +183,7 @@ typedef struct {
     uint8_t clk_out;                     /* MIDI clock out: 0 off, 1 on (24 a beat while playing, start / stop) */
     uint8_t ble_off;                     /* Bluetooth MIDI: 0 on (the default), 1 off */
     uint8_t midi_to;                     /* where MIDI goes: 0 USB and Bluetooth, 1 USB, 2 Bluetooth */
-    uint8_t pitch_keep;                  /* pitch: 1 KEEP LENGTH (granular; the default), 2 SPEED (repitch) */
+    uint8_t pitch_keep;                  /* pitch: 1 KEEP LENGTH (granular; the default), 2 SPEED (repitch), 3 RESAMPLE (tempo keeps pitch) */
     uint8_t grain_ms;                    /* its grains, 10..80 ms */
     uint8_t gate;                        /* how much of each slice sounds, 5..100 % (100: off) */
     uint8_t snap;                        /* where a key lands while playing: SNAP_SL index + 1 */
@@ -337,6 +337,8 @@ typedef struct {
     uint8_t split_look;                   /* SV_*: the split's view, once INTERCHANGE is unlocked (S-044; appended 23 Dec
                                            * 2026, older saves: 0, INTERCHANGE) */
     uint8_t stretch_release_rsv[2];
+    uint8_t usb_audio_fixed;              /* pre-MASTER USB capture (#278); older saves follow MASTER */
+    uint8_t usb_audio_rsv[3];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 enum { SV_ROADS, SV_TORN, SV_CLASSIC, SV_N };   /* INTERCHANGE, SPLIT, CLASSIC */
@@ -711,7 +713,11 @@ static void settings_defaults(void)
     }
 }
 
-static int pitch_keeps(void) { return set.pitch_keep != 2u; }   /* KEEP LENGTH unless SPEED was chosen */
+static int pitch_keeps(void) { return set.pitch_keep != 2u; }   /* granular (KEEP LENGTH or RESAMPLE), not SPEED */
+static int pitch_resamples(void) { return set.pitch_keep == 3u; }   /* RESAMPLE: the tempo keeps the break's pitch */
+static int pitch_mode(void) { return set.pitch_keep == 2u ? 0 : pitch_resamples() ? 2 : 1; }
+static const char *pitch_mode_short(void) { return set.pitch_keep == 2u ? "SPEED" : pitch_resamples() ? "RESAMPLE" : "KEEP LEN"; }
+static const char *pitch_mode_name(void) { return set.pitch_keep == 2u ? "SPEED" : pitch_resamples() ? "RESAMPLE" : "KEEP LENGTH"; }
 
 /* the snap: where a white key pressed while playing lands, in slices (GLOBAL, second half, K3) */
 #define SNAPS 7u
@@ -728,6 +734,7 @@ static int8_t slot_pitch;                /* the break playing's own pitch and sw
 static uint8_t slot_swing;
 static void settings_apply(void)
 {
+    plat_usb_audio_full(set.usb_audio_fixed == 1u);
     dub_sanitize(1);                   /* the DUB snapshots, with what changed in their legacy CORE fields */
     set.glt_mode = set.glt_mode ? 1u : 0u;
     set.glt_root %= 12u;
@@ -778,7 +785,7 @@ static void settings_apply(void)
     brk_half_pitch_ctx(ch_engine, set.half_pitch);
     brk_glitch_ctx(ch_engine, glt_word());
     brk_random_ctx(ch_engine, rnd_word());
-    brk_pitch_mode_ctx(ch_engine, pitch_keeps(), (float)(set.grain_ms ? set.grain_ms : 30u));
+    brk_pitch_mode_ctx(ch_engine, pitch_mode(), (float)(set.grain_ms ? set.grain_ms : 30u));
     brk_gate_ctx(ch_engine, (float)(set.gate ? set.gate : 100u) * 0.01f);
     brk_snap_ctx(ch_engine, SNAP_SL[snap_index()]);
     {
@@ -2768,6 +2775,7 @@ static void store_load(void)
     if (set.transition_fill >= BRK_LY_SHOTS)
         set.transition_fill = 0xFFu;
     if (set.half_mode > 2u) { set.half_mode = 0u; set_dirty = 1u; }
+    if (set.pitch_keep < 1u || set.pitch_keep > 3u) { set.pitch_keep = 1u; set_dirty = 1u; }
     if (set.play_mode > PM_PLAY)
         set.play_mode = PM_SONG;
     if (set.seq_launch > 2u || set.seq_route > 2u || set.seq_hold > 3u || set.seq_chain_len > 16u) {

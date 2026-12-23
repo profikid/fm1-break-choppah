@@ -87,7 +87,7 @@ The following are the current project constraints and must be revalidated agains
 | Display | 240 × 240 colour TFT | Show waveform, slice markers, lane phases and rhythmic relationships |
 | Keys | 16 white keys and 11 black keys | White keys are slice pads; black keys are performance controls |
 | MIDI | USB MIDI, TRS MIDI input, Bluetooth MIDI | MIDI clock sync; no requirement for synth-note output |
-| USB audio | Master output available as a stereo USB Audio Class recording input to the host | Record performances in a DAW; GLOBAL > SYSTEM identifies the automatic stereo recording capability |
+| USB audio | Master output available as a stereo USB Audio Class recording input to the host | Record performances in a DAW; GLOBAL > SYSTEM SEL + K3 selects FOLLOW MASTER (default) or FIXED (pre-MASTER stereo capture; analog still follows MASTER), persisted by SAVE |
 | Persistence | Torn-write-safe store objects | Version pattern/settings structures; migrate old saves safely |
 
 ---
@@ -164,6 +164,7 @@ HOME is the live instrument view:
 | S-007 | Click-free slice boundaries and retriggers | P0 | No audible clicks during rapid retrigger tests |
 | S-008 | Repitch / speed playback | P0 | Predictable pitch-speed relationship |
 | S-009 | Keep-length pitch mode | P1 | Pitch can change without changing loop duration, within CPU budget |
+| S-009a | Resample pitch mode (19 Dec 2026) | P1 | The break keeps its own pitch when the tempo changes (GLOBAL > PLAY > PITCH K1: KEEP LENGTH · SPEED · RESAMPLE; `pitch_keep` 3; older saves 1/2 unchanged); the grains read at the break's rate while the anchor follows the BPM; engine `test_resample`, scenario `pitch.txt` |
 | S-010 | Reverse playback and reverse gate | P0 | Reverse starts/stops cleanly and remains clock-aligned |
 | S-011 | Per-slice gain, start/end trim and envelope | P1 | Edits do not alter source sample data |
 | S-012 | Transient detection in desktop preparation tool | P1 | Suggested markers can be reviewed and edited |

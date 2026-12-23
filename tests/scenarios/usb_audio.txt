@@ -1,0 +1,74 @@
+# USB capture follows MASTER unless SYSTEM SEL + K3 selects FIXED.
+wait 2600
+expect usb_audio_full 0
+tap GLO
+tap GLO
+tap GLO
+expect gpage 4
+# K3 alone is SPLIT VIEW (S-044), nothing before it is unlocked
+turn K3 1 10
+wait 100
+expect usb_audio_full 0
+shot g_usb_follow.png
+press SEL
+wait 100
+turn K3 1 10
+wait 100
+release SEL
+wait 100
+expect usb_audio_full 1
+tap SAVE
+wait 300
+reboot
+wait 2600
+expect usb_audio_full 1
+tap HOME
+tap GLO
+tap GLO
+tap GLO
+expect gpage 4
+press SEL
+wait 100
+turn K3 -1 10
+wait 100
+release SEL
+wait 100
+expect usb_audio_full 0
+press SEL
+wait 100
+turn K3 1 10
+wait 100
+release SEL
+wait 100
+expect usb_audio_full 1
+shot g_usb_fixed.png
+# unlocked: SEL + K3 leaves the split's view, K3 leaves USB AUDIO
+set_bars 2501
+wait 200
+expect split_look 0
+press SEL
+wait 100
+turn K3 -1 10
+wait 100
+release SEL
+wait 100
+expect usb_audio_full 0
+expect split_look 0
+turn K3 -1 10
+wait 100
+expect split_look 1
+expect usb_audio_full 0
+press SEL
+wait 100
+turn K3 1 10
+wait 400
+shot g_usb_sel.png
+release SEL
+wait 1500
+expect usb_audio_full 1
+expect split_look 1
+shot g_usb_unlocked.png
+turn K4 1 10
+wait 300
+turn K4 1 10
+expect usb_audio_full 0

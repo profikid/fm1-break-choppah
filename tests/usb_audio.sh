@@ -26,6 +26,10 @@ SCENARIO
     cat "$O/capture.log"
     exit 1
 }
+"$H" tests/scenarios/usb_audio.txt "$O" > "$O/usb_audio.log" 2>&1 || {   # USB AUDIO: FOLLOW MASTER / FIXED
+    tail -40 "$O/usb_audio.log"
+    exit 1
+}
 python3 - "$O/usb-capture.wav" <<'PY'
 import math
 import struct

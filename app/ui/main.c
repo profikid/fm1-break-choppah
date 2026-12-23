@@ -747,7 +747,7 @@ static void draw_guide(void)
             break;
         case GP_SYS:
             a = "Review version and device identity.";
-            b = sv_choice() ? "K3 picks the split's view. K4 twice: RESET ALL." : "Turn K4 again to confirm RESET ALL.";
+            b = sv_choice() ? "K3: split view. SEL + K3: USB AUDIO." : "SEL + K3: USB AUDIO. K4 twice: RESET ALL.";
             break;
         case GP_LINK:
             a = "Connect another CHOPPAH over USB or Bluetooth.";
@@ -1611,6 +1611,8 @@ static void input(void)
         ui.redraw |= RG_FOOT;            /* (STRETCH held: K4 is its RELEASE with SEL) */
     if ((ui.page == PG_SPLIT || (ui.page == PG_FX && ui.fx_chain)) && (btn ^ ui.btn) & 1u << B_SEL)
         ui.redraw |= RG_FOOT | (ui.page == PG_SPLIT ? RG_BLOCKS : 0);            /* (the foot names SEL's knobs while it is held) */
+    if (ui.page == PG_GLOBAL && ui.gpage == GP_SYS && (btn ^ ui.btn) & 1u << B_SEL)
+        ui.redraw |= RG_FOOT;            /* (SEL: K3 is USB AUDIO) */
     ui.keys = keys;
     ui.btn = btn;
 }
@@ -2273,7 +2275,7 @@ static const char *foot_knob(uint32_t i, char *t)
 #endif
     const char *name = ui.page == PG_GLOBAL && ui.gpage == GP_PACK ? arp_pack_knob_name(i)
                        : ui.page == PG_MIX && ui.mpage == 2u && !(ui.btn & 1u << B_SEL) ? KN_MIX_GROOVE[i]
-                       : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? (i == 2u && !sv_choice() ? "" : KN_SYS[i])
+                       : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? (i == 2u && sys_usb() ? "USB AUDIO" : i == 2u && !sv_choice() ? "" : KN_SYS[i])
                        : ui.page == PG_GLOBAL && ui.gpage == GP_VOICES ? KN_LAYER[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_CHAN ? KN_CHAN[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_PITCH ? KN_PITCH[i] : ui.page == PG_MIX && (ui.btn & 1u << B_SEL)

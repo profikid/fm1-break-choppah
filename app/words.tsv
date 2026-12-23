@@ -107,7 +107,11 @@ DEG	degrees
 # SL	# slices
 SL	slices
 KEEP LEN	keep length
+RESAMPLE	resample
 TURN 2X	turn twice
+USB AUDIO	USB audio
+FOLLOW MASTER	follow master
+FIXED	fixed
 HALF / X2	half or double
 L / R	turn left or right
 CLR / 4X4	clear or four on the floor
