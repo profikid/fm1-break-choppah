@@ -541,6 +541,8 @@ static void global_value(int i, char *t)
             pitch_range_text(t);
         else if (i == 1)
             text_cat(t, set.play_rsv[0] ? "ON" : "OFF");
+        else if (i == 2 && sv_choice())
+            text_cat(t, sv_look() == SV_ROADS ? "INTERCHG" : SV_NAME[sv_look()]);   /* (its column's room) */
         else if (i == 3)
             text_cat(t, ui.reset_t && plat_ms() - ui.reset_t < 3000u ? "AGAIN!" : "TURN 2X");
         return;
@@ -603,6 +605,12 @@ static void global_turn(int i, int32_t d)
             set.play_rsv[0] = (uint8_t)!set.play_rsv[0];
             app_say("DEBUG MODE", set.play_rsv[0] ? "ON" : "OFF");
             ui.redraw |= RG_HEAD | RG_BLOCKS;
+            changed();
+            return;
+        }
+        if (i == 2 && sv_choice()) {     /* K3, once INTERCHANGE is unlocked: CLASSIC, SPLIT, INTERCHANGE */
+            set.split_look = (uint8_t)clamp((int32_t)sv_look() - (d > 0 ? 1 : -1), 0, SV_N - 1);
+            app_say("SPLIT VIEW", SV_NAME[sv_look()]);
             changed();
             return;
         }

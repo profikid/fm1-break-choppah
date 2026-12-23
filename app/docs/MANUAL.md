@@ -300,6 +300,8 @@ Playing a split:
   other. A block is one time round the loop, in the shape of its waveform: short loops come thick and fast. The one
   sounding is the lightest, and its road kicks up as it comes round. The strips across the screen are gone. The split's
   bass gets a road too, in ice blue.
+- **Pick your view.** With INTERCHANGE comes a choice: GLO, SYSTEM, **K3 SPLIT VIEW**. **CLASSIC** keeps HOME's two
+  waveforms on the screen, both slices lit. **SPLIT** is the torn view above. **INTERCHANGE** is the roads. SAVE keeps it.
 
 ![INTERCHANGE, after 2,500 bars: both loops as roads](img/screen-split-roads.png "The split view: INTERCHANGE")
 
@@ -1249,7 +1251,7 @@ four extras open on the way:
 | 500 bars | **NIGHT RIDE** | The demo: every other WILD RIDE is by night, under a moon |
 | 1,000 bars | **RACER** | CHOPPERS: SEL + PRESETS picks who rides it. It looks different and rides the same |
 | 1,500 bars | **NIGHT CITY** | SEQ's HIGHWAY: the break's slices stand beside the road as buildings, each as tall as its waveform; the one that sounds lights up. From 16 bars down |
-| 2,500 bars | **INTERCHANGE** | The split view: both loops as roads that swing round each other |
+| 2,500 bars | **INTERCHANGE** | The split view: both loops as roads that swing round each other. GLO, SYSTEM, K3 picks CLASSIC, SPLIT or INTERCHANGE |
 
 When one opens, an UNLOCKED screen says so a few seconds after you stop, never while you play. Any touch takes it away and
 does what it always does. NEXT UNLOCK on SYSTEM shows what is next and how many bars are left. RESET ALL doesn't lock
@@ -1432,7 +1434,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | GLOBAL / LINK (SEL: link, approve, unlink; HOME: decline; ENV: USB host) | – | – | – | – |
 | GLOBAL / PITCH | Pitch mode | Inactive | Snap | Inactive |
 | GLOBAL / VOICES | Loop voices | Shot voices | Loop hold | Inactive |
-| GLOBAL / SYSTEM | Pitch range | Debug (measurements in the header) | Inactive | Reset all |
+| GLOBAL / SYSTEM | Pitch range | Debug (measurements in the header) | The split's view, once unlocked | Reset all |
 | SEQ / SESSION REC | Source | Mode | Lanes | Count-in |
 | SEQ / SESSION | Launch | Route | Hold | FX wet; SEL+K3: tool, SEL+K4: run |
 | SEQ / PATTERN | Bars | Next | Quant | Tools |

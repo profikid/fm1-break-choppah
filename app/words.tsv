@@ -12,6 +12,7 @@ FX	effects
 HOME PERFORM	home, perform
 HOME GENERATOR	home, generator
 HOME SPLIT	home, split part
+INTERCHG	interchange
 GLO	global
 GLO MIDI	global, MIDI part
 GLO PITCH	global, pitch part

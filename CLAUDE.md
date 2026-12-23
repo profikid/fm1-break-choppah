@@ -142,7 +142,8 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   0 dB is the 1.5 split but for the seams' ~1 ms fades. `tests/scenarios/split_modes.txt`.
 - **The split view's INTERCHANGE** (PRD S-043, 23 Dec 2026, `CH_SPLIT_ROADS`, ui/keys.c `rd_*`): past `SPLIT_ROADS_BARS`
   bars played (`bars.n`) `draw_duo_band` / `draw_bduo_band` draw two roads, with no `gt_spawn`; `rd_on` is settled in
-  `gt_off` (while no split view is up). Host: `set_bars N`, expect `split_road`. Test: `split_roads.txt`.
+  `gt_off` (while no split view is up) from `sv_look()` (S-044: SYSTEM's K3 picks CLASSIC, SPLIT, INTERCHANGE once
+  unlocked; `duo_keys` is 0 on CLASSIC, `duo_both` asks whatever the look). Host: `set_bars N`, expect `split_road`. Test: `split_roads.txt`.
 - **A break change** (PRD S-002, 6 Dec 2026: no gap): `break_poll` (ui/main.c) takes, in order, the ping-pong when
   both breaks fit `pcm_a` (`break_pcm_target`); else `chg_prepare` / `chg_commit` / `chg_finish` (app.c): the Slice
   Map streamed from the flash (`roles_*`), the decode at the bar's last 16th around the render's read span

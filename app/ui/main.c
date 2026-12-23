@@ -747,7 +747,7 @@ static void draw_guide(void)
             break;
         case GP_SYS:
             a = "Review version and device identity.";
-            b = "Turn K4 again to confirm RESET ALL.";
+            b = sv_choice() ? "K3 picks the split's view. K4 twice: RESET ALL." : "Turn K4 again to confirm RESET ALL.";
             break;
         case GP_LINK:
             a = "Connect another CHOPPAH over USB or Bluetooth.";
@@ -2261,7 +2261,7 @@ static const char *foot_knob(uint32_t i, char *t)
                                               {"P1", "P2", "P3", "MIX"},
                                               {"MODE", "BREAK B", "BAR A", "BAR B"}};
     static const char *const KN_PITCH[4] = {"PITCH", "", "SNAP", ""}   /* (the grains: STRETCH's GRAIN) */;
-    static const char *const KN_SYS[4] = {"PITCH RANGE", "DEBUG", "", "RESET ALL"};
+    static const char *const KN_SYS[4] = {"PITCH RANGE", "DEBUG", "SPLIT VIEW", "RESET ALL"};
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
     static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
@@ -2273,7 +2273,7 @@ static const char *foot_knob(uint32_t i, char *t)
 #endif
     const char *name = ui.page == PG_GLOBAL && ui.gpage == GP_PACK ? arp_pack_knob_name(i)
                        : ui.page == PG_MIX && ui.mpage == 2u && !(ui.btn & 1u << B_SEL) ? KN_MIX_GROOVE[i]
-                       : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? KN_SYS[i]
+                       : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? (i == 2u && !sv_choice() ? "" : KN_SYS[i])
                        : ui.page == PG_GLOBAL && ui.gpage == GP_VOICES ? KN_LAYER[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_CHAN ? KN_CHAN[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_PITCH ? KN_PITCH[i] : ui.page == PG_MIX && (ui.btn & 1u << B_SEL)
@@ -2895,6 +2895,8 @@ void app_frame(void)
             want = (int16_t)(100 + BRK_MAX_SLICES);   /* the split's bass under its break: the split
                                                                          * view, the bass in it (PRD_BASS 10.5) */
 #endif
+        else if (sv_look() == SV_CLASSIC && home_full() && ui.pad_focus < 0 && !ui.key_turned && duo_both(&st, b))
+            ;                            /* CLASSIC (S-044): HOME's two waveforms stay, both slices lit in them */
         else if (kt >= 0 && (ui.key_turned || now - ui.key_since >= KEY_SHOW_MS))
             want = (int16_t)(100 + kt);
         else if (ui.pad_focus >= 0)
@@ -3814,8 +3816,9 @@ int app_expect(const char *what, int *got)
                                     "sb_gain", "sb_from", "sb_view", "sp_part",
                                     "bass_evs", "bass_exact", "bass_pend", "sb_mute", "rp_bass", "ed_bnote",
                                     "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift",
-                                    "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes"};
-    int v[257];
+                                    "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look"};
+    int v[258];
+    v[257] = (int)sv_look();             /* SV_*: the split's view (S-044) */
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;

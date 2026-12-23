@@ -9,7 +9,7 @@ static const struct { uint32_t bars; const char *name, *what; } UL[UL_N] = {   /
     {500u, "NIGHT RIDE", "THE DEMO: WILD RIDE BY NIGHT"},
     {1000u, "RACER", "CHOPPERS: SEL + PRESETS"},
     {1500u, "NIGHT CITY", "SEQ: BESIDE THE HIGHWAY"},
-    {SPLIT_ROADS_BARS, "INTERCHANGE", "SPLIT: A KEY OF A + A KEY OF B"}};
+    {SPLIT_ROADS_BARS, "INTERCHANGE", "HOLD A + B. PICK IT: GLO SYSTEM K3"}};
 static struct { uint8_t ask, on, rides; uint32_t t0, drawn; } ul;   /* (RAM, so empty at power-on) to be told (bits), on the screen (+ 1);
                                           * the demo's rides so far: every other one by night */
 #define UL_ROWS (CH_SPLIT_ROADS ? UL_N : UL_ROADS)   /* (INTERCHANGE's own flag off: not told of) */

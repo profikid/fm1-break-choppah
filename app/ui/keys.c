@@ -297,12 +297,37 @@ static void draw_key_band(int key, const brk_status_t *st, uint32_t now, int32_t
  * loop comes round, its waveform alone jerks sideways in hard steps and strips tear across the whole screen (its colour,
  * white, the ground) for ~125 ms: painted onto the panel last in the frame, the parts under one drawn again as it moves
  * or goes (gt_*) */
-static int duo_keys(const brk_status_t *st, const brk_break_t *b)   /* 1: the main voice is A's, 2: the layer is, 0: none */
+#if CH_SPLIT_ROADS
+static int sv_open(void) { return bars.n > SPLIT_ROADS_BARS; }   /* INTERCHANGE unlocked: SYSTEM's K3 picks the view */
+#endif
+static uint32_t sv_look(void)            /* the split's view (S-044): CLASSIC none (HOME's two waveforms stay), SPLIT the tear,
+                                          * INTERCHANGE the roads; SPLIT until there is a choice */
+{
+#if CH_SPLIT_ROADS
+    if (sv_open())
+        return set.split_look < SV_N ? set.split_look : SV_ROADS;
+#endif
+    return SV_TORN;
+}
+static int sv_choice(void)               /* there is one: SYSTEM's K3 */
+{
+#if CH_SPLIT_ROADS
+    return sv_open();
+#else
+    return 0;
+#endif
+}
+static const char *const SV_NAME[SV_N] = {"INTERCHANGE", "SPLIT", "CLASSIC"};
+static int duo_both(const brk_status_t *st, const brk_break_t *b)   /* 1: the main voice is A's, 2: the layer is, 0: none */
 {                                        /* (the main voice: a key's loop, or the pattern's slice under the layer) */
     if (!b || !b->split || !b->len || !b->pcm || st->slice < 0 || st->layer < 0 || st->layer_pos < 0.0f ||
         (st->slice >= (int32_t)b->split) == (st->layer >= (int32_t)b->split))
         return 0;
     return st->slice < (int32_t)b->split ? 1 : 2;
+}
+static int duo_keys(const brk_status_t *st, const brk_break_t *b)   /* the same, where it has a view of its own */
+{
+    return sv_look() == SV_CLASSIC ? 0 : duo_both(st, b);
 }
 static uint32_t duo_peaks(const brk_break_t *b, float lo, float w, uint8_t *d)   /* each column's peak, the loudest */
 {
@@ -407,7 +432,7 @@ static uint32_t gt_off(void)             /* the split view over: its tears gone 
         }
     ln_v[0].key = ln_v[1].key = -1;
 #if CH_SPLIT_ROADS
-    rd_on = bars.n > SPLIT_ROADS_BARS;   /* (the next one: INTERCHANGE once the FM-1 has played enough) */
+    rd_on = sv_look() == SV_ROADS;       /* (the next one's look) */
 #endif
     gt_next = 0u;                        /* (none thrown in this split view yet) */
     return rg;
@@ -757,7 +782,7 @@ static uint32_t bduo_hits;               /* the notes seen (a new one: its tears
 static int32_t bduo_slice = -2;          /* the break's slice seen (a new one: its jerk, its tears) */
 static int bduo_on(const brk_status_t *st, uint32_t now)
 {
-    if (!set.split || set.sbass_follow == SBF_OFF || !st->playing || ui.page == PG_BASS || ui.page == PG_SEQ) {
+    if (!set.split || sv_look() == SV_CLASSIC || set.sbass_follow == SBF_OFF || !st->playing || ui.page == PG_BASS || ui.page == PG_SEQ) {
                                           /* (EDIT is SUBWAY; SEQ's keys are its timeline: the editor stays) */
         bduo_until = 0u;
         return 0;

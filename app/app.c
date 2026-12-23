@@ -334,9 +334,12 @@ typedef struct {
     uint8_t seq_chain[16];                /* (NPAT) */
     /* (appended 22 Dec 2026: STRETCH's RELEASE; older saves: OFF, off at once as it was) */
     uint8_t stretch_release;              /* STRETCH_TIME's index: OFF, 1/16 .. 4 BARS */
-    uint8_t stretch_release_rsv[3];
+    uint8_t split_look;                   /* SV_*: the split's view, once INTERCHANGE is unlocked (S-044; appended 23 Dec
+                                           * 2026, older saves: 0, INTERCHANGE) */
+    uint8_t stretch_release_rsv[2];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
+enum { SV_ROADS, SV_TORN, SV_CLASSIC, SV_N };   /* INTERCHANGE, SPLIT, CLASSIC */
 enum { SBF_OFF, SBF_B, SBF_A, SBF_N };     /* the split's bass (PRD_BASS 10): the break it follows */
 enum { SBP_KICKS, SBP_HITS, SBP_HOLD, SBP_LINE, SBP_N };   /* what it plays there */
 enum { SBU_FULL, SBU_DUCK, SBU_OUT, SBU_N };   /* that break under it */
@@ -765,6 +768,8 @@ static void settings_apply(void)
     brk_stretch_time_ctx(ch_engine, (float)STRETCH_TIME[set.stretch_time]);
     if (set.stretch_release >= STRETCH_TIMES)
         set.stretch_release = 0u;
+    if (set.split_look >= SV_N)
+        set.split_look = SV_ROADS;
 #if CH_STRETCH_RELEASE
     brk_stretch_release_ctx(ch_engine, (float)STRETCH_TIME[set.stretch_release]);
 #endif

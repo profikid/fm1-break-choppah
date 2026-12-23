@@ -168,6 +168,7 @@ decoded, as before, plus BEAT's swaps or ROLES' Slice Map, a few ms) is unmeasur
 | S-040 | P1 | B TEMPO FIT · KEEP PITCH · MIDDLE · B LEADS; B PITCH; B LEVEL AUTO / dB; the seams faded | HOST | engine `test_split_layouts`; split_modes.txt (lengths, tempos) |
 | S-041 | P2 | The split view: a slice of A and one of B sounding at once tear the key view on a diagonal ("Glitch"), at once, on every page whose keys are the slices; each loop round jerks its waveform and tears strips across the screen | HOST | 7 Dec 2026: `tests/scenarios/split_view.txt` (both orders, a quick press, MIDI, HOME full, GLOBAL, ARP, HOME's SPLIT under the waveform, back to one key, the tears gone); on the FM-1: the tears are painted straight onto the panel each frame (`gt_paint`) and the parts under one redrawn as it moves (header, tabs, foot): frame time unmeasured |
 | S-043 | P2 | INTERCHANGE: the split view as two roads after 2,500 bars played, no tears | HOST | 23 Dec 2026: `tests/scenarios/split_roads.txt` (2,500: not yet; 2,501 with the keys held: not until the next view; HOME, GLOBAL, playing, the bass on SPLIT and PERFORM; back under it); flag off builds; frame time on the FM-1: OPEN |
+| S-044 | P2 | SPLIT VIEW: CLASSIC, SPLIT or INTERCHANGE on GLOBAL > SYSTEM K3, once unlocked | HOST | 23 Dec 2026: `split_roads.txt` (the three, both ends, kept over a power-on) |
 
 ## Break changes without a gap (PRD.md S-002)
 
