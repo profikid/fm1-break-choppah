@@ -77,4 +77,6 @@ CHOPPAH is released under the [Mozilla Public License 2.0](LICENSE).
 
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp), from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (Hügelton Instruments). The generator takes inspiration from the ideas behind the Amen Break Generator app and BB Gen; its implementation is original.
 
+Contributors: [@sarahnvanweeren](https://github.com/sarahnvanweeren) (the RESAMPLE pitch mode) and [@a4180p](https://github.com/a4180p) (USB audio recorded before MASTER). Thank you!
+
 M-VAVE and FM-1 are trademarks of their respective owners. CHOPPAH is an independent, community project and is not affiliated with M-VAVE.

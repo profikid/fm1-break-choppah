@@ -525,6 +525,7 @@ static uint32_t link_input(uint32_t bdn)
     lk.off = 0u; lk.ph_scan = 1u; lk.ph_t = plat_ms(); lk.ph_len = LK_SCAN_MS;
     app_say("LINK", "LOOKING FOR CHOPPAHS"); ui.redraw |= RG_BLOCKS; return 1u << B_SEL;
 }
+static int sys_usb(void) { return !!(ui.btn & 1u << B_SEL); }   /* SYSTEM's SEL + K3: USB AUDIO (K3: SPLIT VIEW) */
 static void global_value(int i, char *t)
 {
     t[0] = 0;
@@ -536,11 +537,13 @@ static void global_value(int i, char *t)
         link_value(i, t);
         return;
     }
-    if (ui.gpage == GP_SYS) {            /* SYSTEM: K1 pitch range, K2 debug, K4 RESET ALL */
+    if (ui.gpage == GP_SYS) {            /* SYSTEM: PITCH RANGE, DEBUG, SPLIT VIEW (SEL: USB AUDIO), RESET ALL */
         if (i == 0)
             pitch_range_text(t);
         else if (i == 1)
             text_cat(t, set.play_rsv[0] ? "ON" : "OFF");
+        else if (i == 2 && sys_usb())
+            text_cat(t, set.usb_audio_fixed == 1u ? "FIXED" : "MASTER");   /* (the foot holds 60 px: the body says FOLLOW) */
         else if (i == 2 && sv_choice())
             text_cat(t, sv_look() == SV_ROADS ? "INTERCHG" : SV_NAME[sv_look()]);   /* (its column's room) */
         else if (i == 3)
@@ -605,6 +608,13 @@ static void global_turn(int i, int32_t d)
             set.play_rsv[0] = (uint8_t)!set.play_rsv[0];
             app_say("DEBUG MODE", set.play_rsv[0] ? "ON" : "OFF");
             ui.redraw |= RG_HEAD | RG_BLOCKS;
+            changed();
+            return;
+        }
+        if (i == 2 && sys_usb()) {       /* SEL + K3: the USB recording before or after MASTER */
+            set.usb_audio_fixed = (uint8_t)(d > 0);
+            app_say("USB AUDIO", set.usb_audio_fixed ? "FIXED" : "FOLLOW MASTER");
+            ui.redraw |= RG_BLOCKS;
             changed();
             return;
         }
@@ -1171,14 +1181,13 @@ static void glo_system(int32_t y)
     }
 #endif
 
-    /* USB audio capture is automatic: the computer receives CHOPPAH's stereo master output. */
+    /* The USB tap is before or after the physical MASTER knob. */
     cv_rect(6, y + 77, 228, 13, C_BLOCK);
     cv_rect(6, y + 77, 2, 13, C_HI);
-    cv_text(13, y + 79, &FONT_XS, "USB AUDIO", C_GRAY);
+    cv_text(13, y + 79, &FONT_XS, "USB AUDIO  SEL+K3", C_GRAY);
     {
-        const char *debug = set.play_rsv[0] ? "DEBUG ON" : "DEBUG OFF";
-        cv_text(229 - text_w(&FONT_XS, debug), y + 79, &FONT_XS, debug,
-                set.play_rsv[0] ? C_HI : C_DIM);
+        const char *mode = set.usb_audio_fixed == 1u ? "FIXED" : "FOLLOW MASTER";
+        cv_text(229 - text_w(&FONT_XS, mode), y + 79, &FONT_XS, mode, C_WHITE);
     }
 
     cv_rect(6, y + 93, 228, 10, armed ? C_HI : C_BLOCK);

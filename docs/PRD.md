@@ -87,7 +87,7 @@ The following are the current project constraints and must be revalidated agains
 | Display | 240 × 240 colour TFT | Show waveform, slice markers, lane phases and rhythmic relationships |
 | Keys | 16 white keys and 11 black keys | White keys are slice pads; black keys are performance controls |
 | MIDI | USB MIDI, TRS MIDI input, Bluetooth MIDI | MIDI clock sync; no requirement for synth-note output |
-| USB audio | Master output available as a stereo USB Audio Class recording input to the host | Record performances in a DAW; GLOBAL > SYSTEM identifies the automatic stereo recording capability |
+| USB audio | Master output available as a stereo USB Audio Class recording input to the host | Record performances in a DAW; GLOBAL > SYSTEM SEL + K3 selects FOLLOW MASTER (default) or FIXED (pre-MASTER stereo capture; analog still follows MASTER), persisted by SAVE |
 | Persistence | Torn-write-safe store objects | Version pattern/settings structures; migrate old saves safely |
 
 ---
