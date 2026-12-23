@@ -8,11 +8,11 @@
 
 | Measure | Count | Notes |
 |---|---:|---|
-| Independent public mention records | ≥12 | Updated through 2026-12-22; lower bound because older source-by-source history is incomplete. |
-| Distinct feature requests | ≥9 | Updated through 2026-12-22; at least four historical requests remain unitemized. |
-| New independent mentions in latest 24h window | 1 | KRATER-KAT Vol. 01 — DAY SHIFT release announcement, 2026-12-21; independent creator explicitly credits CHOPPAH inspiration. |
-| New feature requests in latest 24h window | 0 | No new explicit capability request identified. |
-| Previously seen records with new activity | 1 project | Existing KRATER-KAT creator/project record received release and follow-up activity; release post counted once as a distinct public mention record. |
+| Independent public mention records | ≥13 | Updated through 2026-12-23; lower bound because older source-by-source history is incomplete. |
+| Distinct feature requests | ≥10 | Updated through 2026-12-23; at least four historical requests remain unitemized. |
+| New independent mentions in latest 24h window | 1 | One new meaningful comment on the existing KRATER-KAT release thread, 2026-12-22; exact time unavailable. |
+| New feature requests in latest 24h window | 1 | Suggestion to add USB-stick storage or an SD-card modification for external sample storage, on KRATER-KAT release thread, 2026-12-22. |
+| Previously seen records with new activity | 1 | Existing KRATER-KAT Reddit release thread received new comments, including an external-storage suggestion and a follow-up reaction on 2026-12-23. |
 
 ## Mention tracker — recoverable records
 
@@ -384,3 +384,39 @@ Reporting window: 2026-12-21 08:13 to 2026-12-22 08:13 Europe/Amsterdam.
 ### Source coverage and limits
 - Seven source families queried: GitHub (repositories/releases), firmware directories/catalogues (FM-1 Editor, Mutant, SloppyLoops, Altstrument, Rackears/Synthcoders), Reddit/r/MVaveFM1, YouTube, publicly indexed Instagram, forums/general web, and independent media.
 - GitHub release and repository search results were bounded; no full exhaustive scan of every branch, contributor, issue comment, PR review or release asset counter was completed for all named projects. Web search is not a complete social feed. Instagram is limited to publicly accessible/indexed content; private accounts, Stories, unindexed Reels and many comments are inaccessible. YouTube comments are not exhaustively retrievable. Zero results do not prove zero activity.
+
+
+## Daily watch — 23 December 2026
+
+Reporting window: 2026-12-22 08:15 to 2026-12-23 08:15 Europe/Amsterdam.
+
+### Cumulative totals and activity
+- Cumulative lower bounds: **≥13 independent public mention/comment records; ≥10 distinct feature requests**. Historical archive remains incomplete.
+- **New independent posts:** 0 confirmed.
+- **New meaningful comment records:** 1 confirmed on the existing KRATER-KAT release thread. The comment suggests adding USB-stick support or an SD-card modification for sample storage: https://www.reddit.com/r/MVaveFM1/comments/1yq2n78/kraterkat_is_out_now_a_free_pocket_hiphop_sampler/ . Exact posting time is not exposed; dated 22 Dec in the retrieved thread.
+- **New feature requests:** 1. Normalized as “Support external USB storage or an SD-card modification for sample storage/import.” Label: explicit suggestion (phrased “you might want to add”); source: independent Reddit commenter, r/MVaveFM1; sentiment constructive. USB and SD are alternative implementation routes for the same desired capability; retain as one request pending clearer separate demand.
+- Another 23 Dec comment says “DROP THIS TODAY”; classify as generic enthusiasm/reaction, not a feature request. It is activity on the same thread, not a new post. Do not inflate independent creator counts.
+- KRATER-KAT creator's original and release posts remain deduplicated as separate content items already included in prior totals. Do not add them again.
+
+### Project / catalogue developments
+- **CHOPPAH original:** GitHub topic index says repository updated 22 Dec. Current README describes 1.9 development snapshot and explicitly says physical FM-1 CPU, timing, flash-write and long-soak acceptance is still required. No new public firmware release verified. Sources: https://github.com/profikid/fm1-break-choppah and https://github.com/profikid/fm1-break-choppah/releases .
+- **LOAF BREAKER:** Firmware Hub home/index lists 0.9.137, released 19 Dec. Its list view reports approximately 1,759 installs and 316 this week in one crawl, while another current crawl reports 1,753 installs and 310 this week. Preserve the discrepancy; these are cumulative catalogue installs and weekly installs, not unique users and not 24-hour deltas. Sources: https://thefirmwarehub.com/firmware/loafbreaker/ and https://thefirmwarehub.com/?view=list .
+- **CHOPPAH catalogue installs:** Firmware Hub card reports 2,147 installs for CHOPPAH 1.6 and 34 GitHub stars. This is a current crawl, not a measured daily increase: https://thefirmwarehub.com/firmware/choppah/ .
+- **KRATER-KAT:** no newly verified release after v1.0.0. Creator-reported physical FM-1 test remains the available hardware evidence; no independent install count was found.
+- **Dembow, NyxOverBreaker, SMK37 Pro, KUBYZ and CHOPPAH BOY:** no new release or substantive change verified in this window. CHOPPAH BOY remains affiliated and excluded from independent adoption totals.
+- New broad FM-1 repository discovery: GitHub's M-VAVE topic index surfaced Niagara Drift (evanyerburgh/niagara-drift), updated 22 Dec, and FRASIL (styvesgoupil/frasil), updated 8 Dec. Neither is demonstrably CHOPPAH-derived or explicitly CHOPPAH-inspired in the surfaced evidence; classify as wider FM-1 ecosystem, not a CHOPPAH derivative or mention. Source: https://github.com/topics/m-vave .
+
+### Hardware compatibility / risk
+- Current CHOPPAH README claims compatibility with newer FM-1 flash hardware UC25HQ80; Firmware Hub card identifies newer chip 0xB36014 support. Keep the compatibility statement tied to the published 1.6 build, not automatically to unvalidated 1.9 development.
+- Piano & Synth Magazine's updated 22 Dec firmware guide warns that M-VAVE changed the FM-1 flash chip on newer units and that incompatible custom firmware may brick devices. Users should check each firmware's compatibility notes and recovery procedure: https://pianoandsynth.com/m-vave-fm-1-custom-firmware-collection/ .
+- LOAF Firmware Hub listing also explicitly says newer 0xB36014 chip supported. This is catalogue/maker metadata, not independent laboratory validation.
+
+### Feature request implementation audit
+- New F-010: external USB storage or SD-card mod for sample storage/import — **Development: Unverified / not implemented evidence unavailable; Shipped: Not implemented in KRATER-KAT v1.0.0**. Creator's release notes say sample import is not yet available, but no commitment to implement this suggestion. This is a KRATER-KAT request, not a CHOPPAH firmware request.
+- Existing CHOPPAH request statuses unchanged: TRS MIDI clock input Complete / shipped 1.3; 3/16 slice-loop length Complete / shipped 1.3.1; sub/hoover/Reese bass creator partially implemented in development / not shipped; LOAF-style build/drop transitions partially implemented / partial in 1.6; TRS MIDI OUT not implemented / hardware constrained.
+- Do not transfer KRATER-KAT's sample-import request to CHOPPAH feature-demand totals.
+
+### Source coverage and limits
+- Seven source families searched: GitHub (repositories/topics/releases), The Firmware Hub, FM-1 Editor/firmware directories, Mutant/catalogue references, Reddit/r/MVaveFM1, YouTube, publicly indexed Instagram and wider public web/forums. Platform/source-family count is seven; subdomains and multiple catalogues are grouped.
+- GitHub topic results and web search are bounded; this run did not exhaustively enumerate all repository branches, PR reviews, contributors or asset download counts for every derivative.
+- Instagram coverage is limited to publicly indexed material; private accounts, Stories, unindexed Reels and many comments are unavailable. YouTube comments are not exhaustive. Search-engine silence is not proof of no activity.
