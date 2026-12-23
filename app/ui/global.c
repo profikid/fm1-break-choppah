@@ -568,9 +568,9 @@ static void global_value(int i, char *t)
             text_cat(t, set.midi_out >> (i - 1) & 1u ? "ON" : "OFF");
         return;
     }
-    if (ui.gpage == GP_PITCH) {          /* the pitch: speed or keep length, the grains, the snap */
+    if (ui.gpage == GP_PITCH) {          /* the pitch: speed, keep length or resample, the grains, the snap */
         if (i == 0)
-            text_cat(t, pitch_keeps() ? "KEEP LEN" : "SPEED");
+            text_cat(t, pitch_mode_short());
         else if (i == 2)
             text_cat(t, SNAP_SHORT[snap_index()]);
         return;
@@ -658,14 +658,15 @@ static void global_turn(int i, int32_t d)
         return;
     }
     if (ui.gpage == GP_PITCH) {
-        if (i == 0)
-            set.pitch_keep = d > 0 ? 1u : 2u;   /* right KEEP LENGTH, left SPEED */
+        if (i == 0)                          /* SPEED -> KEEP LENGTH -> RESAMPLE -> SPEED */
+            set.pitch_keep = d > 0 ? (set.pitch_keep == 1u ? 3u : set.pitch_keep == 3u ? 2u : 1u)
+                                   : (set.pitch_keep == 1u ? 2u : set.pitch_keep == 2u ? 3u : 1u);
         else if (i == 2)
             set.snap = (uint8_t)(clamp((int32_t)snap_index() + (d > 0 ? 1 : -1), 0, SNAPS - 1) + 1);
         else
             return;
         global_value(i, t);
-        app_say(i == 0 ? "PITCH" : "SNAP", i == 2 ? SNAP_NAME[snap_index()] : pitch_keeps() ? "KEEP LENGTH" : t);
+        app_say(i == 0 ? "PITCH" : "SNAP", i == 2 ? SNAP_NAME[snap_index()] : pitch_mode_name());
         ui.redraw |= RG_BLOCKS;
         changed();
         return;
@@ -782,7 +783,7 @@ static void glo_summary(uint32_t s, int32_t y)
         return;
     }
     if (s == 1u) {                       /* PLAY: the mode, the pitch now */
-        text_cat(t, pitch_keeps() ? "KEEP LEN  " : "SPEED  ");
+        text_cat(t, pitch_resamples() ? "RESAMPLE  " : pitch_keeps() ? "KEEP LEN  " : "SPEED  ");
         if (set.pitch > 0)
             text_cat(t, "+");
         int_text(set.pitch, v);
@@ -999,8 +1000,8 @@ static void glo_link(int32_t y)
     }
 }
 
-/* PLAY > PITCH: the pitch now, a slice as it plays against as it was (SPEED: shorter or longer; KEEP LENGTH: as
- * long, in grains), where a key lands over four slices (the snap) */
+/* PLAY > PITCH: the pitch now, a slice as it plays against as it was (SPEED: shorter or longer; KEEP LENGTH and
+ * RESAMPLE: as long, in grains), where a key lands over four slices (the snap) */
 static void glo_pitch(int32_t y)
 {
     const brk_break_t *b = brk_get_break_ctx(ch_engine);
@@ -1026,8 +1027,8 @@ static void glo_pitch(int32_t y)
             for (x = 96 + g; x < 96 + w; x += g)
                 cv_rect(x, y + 24, 1, 9, C_BLACK);
     }
-    cv_text(96, y + 38, &FONT_T, pitch_keeps() ? "SAME LENGTH, IN GRAINS" : ratio < 1.0f ? "SHORTER" : ratio > 1.0f
-            ? "LONGER" : "AS IT WAS", C_DIM);
+    cv_text(96, y + 38, &FONT_T, pitch_resamples() ? "SAME PITCH AT ANY BPM" : pitch_keeps() ? "SAME LENGTH, IN GRAINS"
+            : ratio < 1.0f ? "SHORTER" : ratio > 1.0f ? "LONGER" : "AS IT WAS", C_DIM);
     cv_rect(6, y + 58, 228, 1, C_LINE);
     cv_text(6, y + 64, &FONT_T, "SNAP", C_GRAY);
     for (k = 0; k <= 4u; k++)            /* four slices, and where a key lands in them */

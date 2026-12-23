@@ -23,6 +23,9 @@ turn K1 1 10
 wait 300
 shot g_pitch_keep.png
 wav pitch_keep_plus5.wav
+turn K1 1 10
+wait 300
+shot g_pitch_resample.png
 peakreset
 wait 2800
 expect peak_db_min -30
