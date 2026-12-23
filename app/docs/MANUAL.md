@@ -1115,20 +1115,20 @@ whose part you are on.
 
 ## 7. GLOBAL: connections, pack, pitch, system
 
-**GLO** opens the GLOBAL page, an accordion like FX and the MIXER: CONNECT, PLAY, SYSTEM, then PACK. The first three
-sections keep their folded summaries and live views. PACK uses the full content area for the pack accordion.
+**GLO** opens the GLOBAL page. Its four sections are the tabs under the header: CONNECT, PLAY, SYSTEM and PACK. The open
+section's parts are the line under them, the one you are on underlined.
 
 | Section | Its parts | |
 | --- | --- | --- |
-| **CONNECT** | MIDI · CHANNEL · LINK | The ports and the clock, the MIDI channel and what goes out (with the whole [MIDI map](#midi-map)), [another CHOPPAH over Bluetooth](#link). Folded, its line lights USB, BT and TRS as MIDI passes, and says LINKED or FOLLOWING |
-| **PLAY** | PITCH · VOICES | Keep length or speed, the grain and the snap; the pack's layer voices. Folded: the pitch mode and the pitch now |
-| **SYSTEM** | | PITCH RANGE, DEBUG, SPLIT VIEW (once unlocked), USB AUDIO (SEL + K3), RESET ALL, the version, this FM-1's Bluetooth name, the bars it has played. Folded: the version |
+| **CONNECT** | MIDI · CHANNEL · LINK | The ports and the clock, the MIDI channel and what goes out (with the whole [MIDI map](#midi-map)), [another CHOPPAH over Bluetooth](#link). |
+| **PLAY** | PITCH · VOICES | Keep length or speed, the grain and the snap; the pack's layer voices. |
+| **SYSTEM** | | PITCH RANGE, DEBUG, SPLIT VIEW (once unlocked), USB AUDIO (SEL + K3), RESET ALL, the version, the battery, the audio's load, the bars it has played. |
 | **PACK** | pack sections and items | The pack's pages and settings; SELECT walks items and SEL + SELECT changes the selected item's part |
 
 **SELECT** walks every part in that order (MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM, PACK) and stops at the ends;
 **GLO again** opens the next section. In PACK, SELECT walks its section and item list, SEL + SELECT changes the
 selected item's part, and K1–K4 edit it. Press ARP from GLO > PACK to return to the live key-performance page.
-ALGORITHM changes the break here, its name on the right of the tab row. The swing that GLOBAL used to have is the
+ALGORITHM changes the break here, its name in the header. The swing that GLOBAL used to have is the
 MIXER's GROOVE ([§9](#9-the-mixer)).
 
 ![GLOBAL's CONNECT > MIDI, following a clock over USB](img/screen-global.png "The GLOBAL page")
@@ -1203,14 +1203,18 @@ load now, since every voice costs some (if the header says OVERLOAD, use fewer).
 | K2 SHOTS | 1 … 4 (3 the default) | One-shot voices |
 | K3 HOLD | 100 … 600 ms (250 the default) | A loop key held longer than this plays while held; a shorter press latches it |
 
-**SYSTEM** (GLO three times): the firmware's version and this FM-1's Bluetooth name (FM-1 XXXX, as another CHOPPAH's
-LINK lists it), and BARS PLAYED: every bar this FM-1 has played in its life (§12), counting on while it plays. Under it NEXT UNLOCK: what
-those bars open next, and how many are left ([the unlocks](#unlocks)).
+**SYSTEM** (GLO three times): **BARS PLAYED**, every bar this FM-1 has played in its life (§12), counting on while it plays.
+The break's waveform under it fills up on the way to the **NEXT UNLOCK**: what those bars open next, and how many are left
+([the unlocks](#unlocks)); the slice sounding is white. Beside it the firmware's version and the battery. LOAD is how hard the
+audio is working, the white mark its highest since power-on (PEAK); XRUNS counts the times it came too late. Last, USB AUDIO
+(SEL + K3): FOLLOW MASTER or FIXED.
+
+![GLOBAL's SYSTEM: the bars played, the next unlock, the audio's load](img/screen-system.png "GLOBAL: SYSTEM")
 
 | Knob | Sets | |
 | --- | --- | --- |
 | K1 PITCH RANGE | 12 ST (the default) · 24 ST · 36 ST · 48 ST | How far OCT- / OCT+ go, up and down. A smaller range brings a pitch beyond it back to its edge. A key's own pitch keeps its −12 … +12 |
-| K4 RESET ALL | Turn once (the box lights: TURN K4 AGAIN), then again within 3 seconds | Clears everything back to how it came: tempo, generator, FX chain, mixer, keys, slices, GLOBAL, the split, all 16 patterns and the pack's LOOP settings and layer; the first break is chosen and it is saved at once. Bluetooth pairings are kept. The screen says so: LOBOTOMIZED, for 3 seconds (a key or button ends it sooner) |
+| K4 RESET ALL | Turn once (the page asks: TURN K4 AGAIN), then again within 3 seconds | Clears everything back to how it came: tempo, generator, FX chain, mixer, keys, slices, GLOBAL, the split, all 16 patterns and the pack's LOOP settings and layer; the first break is chosen and it is saved at once. Bluetooth pairings are kept. The screen says so: LOBOTOMIZED, for 3 seconds (a key or button ends it sooner) |
 
 ![RESET ALL done: the lobotomy screen](img/screen-lobotomized.png "LOBOTOMIZED")
 

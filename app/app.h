@@ -76,6 +76,11 @@ void app_splash(void);
                                           * open (ui/unlock.c's table), the UNLOCKED screen, GLOBAL > SYSTEM's NEXT UNLOCK.
                                           * 0: none of it (INTERCHANGE has its own flag, above) */
 #endif
+#ifndef CH_GLO_TABS
+#define CH_GLO_TABS 1                    /* the feature flag for GLOBAL as tabs (docs/PRD.md H-009a): CONNECT, PLAY, SYSTEM and
+                                          * PACK across the row under the header, the open one's parts under them, SYSTEM
+                                          * laid out again. 0: the accordion, as before */
+#endif
 #define SPLIT_ROADS_BARS 2500u           /* the FM-1's total (GLOBAL > SYSTEM's BARS PLAYED, R-11) INTERCHANGE opens after */
 #define APP_BLOCK 128u                  /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */

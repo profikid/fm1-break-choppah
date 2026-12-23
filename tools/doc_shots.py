@@ -41,6 +41,7 @@ MAP = {
     "pad-random-twist": "p_rnd_twist",   # pads.txt
     "screen-arp": "a_four",              # arp.txt
     "screen-channel": "mm_channel_set",  # midimap.txt
+    "screen-system": "gt_system",        # glo_tabs.txt
     "screen-fx-more": "v_eq_more",       # fxviews.txt
     "screen-fx-tape": "v_tape",          # fxviews.txt
     "screen-fxchain": "v_filter_mod",    # fxviews.txt

@@ -1897,6 +1897,10 @@ static void draw_tabs(void)
             }
         }
     }
+#if CH_GLO_TABS
+    else if (ui.page == PG_GLOBAL)       /* GLOBAL's sections (the break's name is the header's, PACK's item its own page's) */
+        glo_tabs(x);
+#else
     else if (ui.page == PG_GLOBAL) {     /* the accordion names its section; PACK uses its own selected item */
         if (ui.gpage == GP_PACK) {
             tab(x, "PACK", 1);
@@ -1904,6 +1908,7 @@ static void draw_tabs(void)
         } else
             text_cat(part, break_name(set.brk));
     }
+#endif
     else if (ui.page == PG_MIX) {
         const char *section = ui.mpage == 1u ? "ROUTE" : ui.mpage == 2u ? "GROOVE" : "LEVELS";
         x = crumb(x, "LFO", 0);

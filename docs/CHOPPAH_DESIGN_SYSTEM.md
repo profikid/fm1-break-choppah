@@ -100,7 +100,7 @@ When a feature or module is OFF, every knob that controls that feature must be v
 - Tempo is set on the dedicated **TAP page**. When the shared header is shown, the current numeric tempo stays visible at its top right, labeled **BPM** or **EXT** when an outside clock owns it.
 - **PRESETS** never changes the break. It retains the page task: FX type / shape, route IN AT, EDIT's bass engine, or pattern selection; with SEL held it selects the pattern, except on ARP where it selects the shown effect, loop or shot.
 - A page button opens its page; pressing it again may cycle its documented sections/parts.
-- HOME's parts, FX's chain/parts, MIXER's sections and GLOBAL's accordion should share the same navigation grammar: SELECT walks; the page button advances its documented section.
+- HOME's parts, FX's chain/parts, MIXER's sections and GLOBAL's tabs should share the same navigation grammar: SELECT walks; the page button advances its documented section.
 - Navigation must stop at boundaries unless wrapping is explicitly part of the task (for example a cyclic effect library).
 - Do not use SELECT as both an invisible focus change and a destructive action.
 
@@ -177,7 +177,7 @@ Purpose: inspect and configure the loaded pack without interrupting the ARP perf
 
 - PACK takes GLO's full content area and uses the pack accordion: SELECT walks sections and items; SEL + SELECT changes the selected item's part.
 - K1–K4 edit the selected pack, theme, loop, one-shot, effect pad, slice, pattern or MIDI setting.
-- The header crumb identifies the selected pack or its section, item and part; each section supplies concise controls for its item type.
+- The header (on opening) names the selected pack or its section, item and part, the open section shows them; the row under the header is GLOBAL's tabs; each section supplies concise controls for its item type.
 - Loading a pack opens GLO > PACK. ARP remains on the live keys and performance controls.
 
 ### 4.4 MIXER — levels, routing and groove
@@ -199,7 +199,9 @@ Sections: **LEVELS → ROUTE (BREAK / LOOPS / SHOTS / BASS / MASTER) → GROOVE*
 
 Purpose: configure connectivity and playback/system behaviour, not mix or perform.
 
-Accordion: **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTEM (PITCH RANGE, RESET ALL, the bars played) → PACK**. SELECT walks the first three sections' items; GLO advances sections. PACK uses the full content area for pack pages and settings.
+Tabs (`CH_GLO_TABS`, 23 Dec 2026; the accordion with the flag off): **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTEM (PITCH RANGE, RESET ALL, the bars played) → PACK**. SELECT walks the first three sections' items; GLO advances sections. PACK uses the full content area for pack pages and settings.
+
+The four sections are equal tabs in the row under the header, the open one filled; its parts are a second line, the open one underlined: two levels, two treatments. The break's name is not repeated there. SYSTEM leads with one large thing (BARS PLAYED and its waveform); a label and its value never share a row's pixels. RESET ALL lives in the foot, and its question takes the whole body in `th_warn`.
 
 | Context | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|

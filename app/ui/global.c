@@ -733,6 +733,15 @@ static void midi_time_text(uint32_t ms, char *out)
  * SELECT walks the parts in that order (stopping at the ends); GLO again opens the next section. The open part's
  * body is a live picture of it (ports lit as MIDI passes, the clock's beat, the link); the foot carries the settings,
  * so the body doesn't say them again. (GROOVE left: its swing is the LFO MIXER's GROOVE.) */
+/* CH_GLO_TABS (23 Dec 2026, H-009a): the same sections and parts as tabs. The sections are the row under the header
+ * (glo_tabs, from draw_tabs), the open one's parts a line of their own (glo_parts), the body all the rest: 131 rows, or
+ * SYSTEM's 148. GT(tabs, accordion) is a row's place in either. */
+#if CH_GLO_TABS
+#define GT(t, a) (t)
+#define GP_H 17                          /* the parts' line */
+#else
+#define GT(t, a) (a)
+#endif
 #define GS_H 15                          /* a section's line */
 #define GS_BODY 103                      /* the open section's body: 148 - three lines */
 static void version_text(char *t);      /* (ui/screen.c) */
@@ -768,6 +777,37 @@ static void glo_beats(int32_t x, int32_t y, const brk_status_t *st, int live)
     for (i = 0; i < 4u; i++)
         cv_rect(x + (int32_t)i * 9, y, 6, 6, live && st->playing && i == b ? C_HI : live ? C_GRAY : C_LINE);
 }
+#if CH_GLO_TABS
+static void glo_mid(int32_t x, int32_t w, int32_t y, const char *s, uint16_t c)   /* s in the middle of w */
+{
+    cv_text(x + (w - text_w(&FONT_T, s)) / 2, y, &FONT_T, s, c);
+}
+static void glo_right(int32_t y, const char *s, uint16_t c) { cv_text(234 - text_w(&FONT_T, s), y, &FONT_T, s, c); }
+static void glo_tabs(int32_t x)          /* the four sections, x to the right edge */
+{
+    int32_t w = (238 - x) / (int32_t)GSECS;
+    uint32_t s, open = g_sec(ui.gpage);
+    for (s = 0; s < GSECS; s++, x += w) {
+        cv_rect(x, 0, w - 2, 13, s == open ? C_HI : C_BLOCK);
+        glo_mid(x, w - 2, 1, GSEC_NAME[s], s == open ? C_BLACK : C_GRAY);
+    }
+}
+static int glo_parts(uint32_t s)         /* the open section's parts, the one shown underlined (none: it has only one) */
+{
+    uint32_t i, n = (uint32_t)G_SEC_AT[s + 1u] - G_SEC_AT[s];
+    int32_t w = 240 / (int32_t)n;
+    if (n < 2u)
+        return 0;
+    cv_rect(0, GP_H - 2, 240, 1, C_LINE);
+    for (i = 0; i < n; i++) {
+        uint32_t g = G_ORDER[G_SEC_AT[s] + i];
+        glo_mid((int32_t)i * w, w, 1, GPART[g], g == ui.gpage ? C_WHITE : C_GRAY);
+        if (g == ui.gpage)
+            cv_rect((int32_t)i * w, GP_H - 3, w, 2, C_HI);
+    }
+    return 1;
+}
+#else
 /* a closed section's line: what it holds at a glance, from its right */
 static void glo_summary(uint32_t s, int32_t y)
 {
@@ -825,6 +865,7 @@ static void glo_head(uint32_t s, int32_t y, int open)
         glo_summary(s, y);
     cv_rect(0, y + GS_H - 1, 240, 1, C_LINE);
 }
+#endif
 
 /* CONNECT > MIDI: a tile a port (an amber edge: MIDI TO sends there; its IN and OUT lit as MIDI passes), the clock
  * in and out with the bar's beats, the pack's MIDI arrangement when it has one */
@@ -835,10 +876,10 @@ static void glo_midi(const brk_status_t *st, int32_t y)
     char t[40], v[16];
     uint32_t p;
     for (p = 0; p < NPORTS; p++) {
-        int32_t x = 6 + (int32_t)p * 78, yt = y + 6;
+        int32_t x = 6 + (int32_t)p * 78, yt = y + GT(8, 6);
         int off = p == PORT_BLE && set.ble_off;
         const char *say = "";
-        cv_rect(x, yt, 72, 38, C_BLOCK);
+        cv_rect(x, yt, 72, GT(44, 38), C_BLOCK);
         if (port_to(p))
             cv_rect(x, yt, 72, 2, C_HI);
         cv_text(x + 5, yt + 4, &FONT_T, PORT_NAME[p], off ? C_DIM : C_WHITE);
@@ -848,15 +889,15 @@ static void glo_midi(const brk_status_t *st, int32_t y)
                   : "READY";
         cv_text(x + 67 - text_w(&FONT_T, say), yt + 4, &FONT_T, say,
                 p == PORT_BLE && (plat_ble_connected() || link_up()) ? C_HI : C_GRAY);
-        cv_text(x + 5, yt + 22, &FONT_T, "IN", C_GRAY);
-        glo_dot(x + 19, yt + 26, port_busy(p, 0));
+        cv_text(x + 5, yt + GT(26, 22), &FONT_T, "IN", C_GRAY);
+        glo_dot(x + 19, yt + GT(30, 26), port_busy(p, 0));
         if (p != PORT_TRS) {
-            cv_text(x + 34, yt + 22, &FONT_T, "OUT", C_GRAY);
-            glo_dot(x + 56, yt + 26, port_busy(p, 1));
+            cv_text(x + 34, yt + GT(26, 22), &FONT_T, "OUT", C_GRAY);
+            glo_dot(x + 56, yt + GT(30, 26), port_busy(p, 1));
         }
     }
     /* the clock: IN what it follows, OUT where it goes; the bar's beats beside each, while live */
-    cv_text(6, y + 54, &FONT_T, "CLOCK IN", C_GRAY);
+    cv_text(6, y + GT(63, 54), &FONT_T, "CLOCK IN", C_GRAY);
     t[0] = 0;
     if (!set.clk_in)
         text_cat(t, "OFF");
@@ -867,9 +908,9 @@ static void glo_midi(const brk_status_t *st, int32_t y)
         text_cat(t, ext.port % NPORTS == PORT_BLE ? "BT" : ext.port % NPORTS == PORT_TRS ? "TRS" : "USB");
         text_cat(t, set.clk_x2 ? " X2" : "");
     }
-    cv_text(68, y + 54, &FONT_T, t, ext_active() ? C_HI : set.clk_in ? C_WHITE : C_DIM);
-    glo_beats(202, y + 58, st, ext_active());
-    cv_text(6, y + 70, &FONT_T, "CLOCK OUT", C_GRAY);
+    cv_text(68, y + GT(63, 54), &FONT_T, t, ext_active() ? C_HI : set.clk_in ? C_WHITE : C_DIM);
+    glo_beats(202, y + GT(67, 58), st, ext_active());
+    cv_text(6, y + GT(82, 70), &FONT_T, "CLOCK OUT", C_GRAY);
     t[0] = 0;
     if (!set.clk_out)
         text_cat(t, "OFF");
@@ -879,8 +920,8 @@ static void glo_midi(const brk_status_t *st, int32_t y)
         if (!st->playing)
             text_cat(t, "  ON PLAY");
     }
-    cv_text(68, y + 70, &FONT_T, t, set.clk_out && st->playing ? C_HI : set.clk_out ? C_WHITE : C_DIM);
-    glo_beats(202, y + 74, st, set.clk_out);
+    cv_text(68, y + GT(82, 70), &FONT_T, t, set.clk_out && st->playing ? C_HI : set.clk_out ? C_WHITE : C_DIM);
+    glo_beats(202, y + GT(86, 74), st, set.clk_out);
     if (pk_midi || pk_midi_invalid) {    /* the pack's MIDI arrangement: its state, how far */
         uint32_t count = pk_midi && pk_midi_len >= 16u ? rd32le(pk_midi + 4u) : 0u;
         uint32_t duration = pk_midi && pk_midi_len >= 16u ? rd32le(pk_midi + 8u) : 0u;
@@ -891,9 +932,9 @@ static void glo_midi(const brk_status_t *st, int32_t y)
             shown %= duration;
         if (shown > duration)
             shown = duration;
-        cv_rect(6, y + 84, 228, 1, C_LINE);
-        cv_text(6, y + 87, &FONT_T, "PACK MIDI", C_GRAY);
-        cv_text(68, y + 87, &FONT_T, pk_midi_invalid ? "CAN'T BE READ" : midi_done ? "DONE" : midi_run
+        cv_rect(6, y + GT(103, 84), 228, 1, C_LINE);
+        cv_text(6, y + GT(108, 87), &FONT_T, "PACK MIDI", C_GRAY);
+        cv_text(68, y + GT(108, 87), &FONT_T, pk_midi_invalid ? "CAN'T BE READ" : midi_done ? "DONE" : midi_run
                 ? (looping ? "LOOP" : "PLAYING") : "READY", midi_run ? C_HI : C_WHITE);
         if (pk_midi) {
             t[0] = 0;
@@ -908,12 +949,12 @@ static void glo_midi(const brk_status_t *st, int32_t y)
             text_cat(t, "/");
             midi_time_text(duration, tm);
             text_cat(t, tm);
-            cv_text(234 - text_w(&FONT_T, t), y + 87, &FONT_T, t, C_GRAY);
+            cv_text(234 - text_w(&FONT_T, t), y + GT(108, 87), &FONT_T, t, C_GRAY);
         }
         if (pk_midi && duration) {       /* how far (in 32 bits: the device has no 64-bit division) */
             uint32_t pct = shown >= duration ? 100u : duration > 40000000u ? shown / (duration / 100u)
                            : shown * 100u / duration;
-            cv_rect(6, y + 100, (int32_t)(228u * pct / 100u), 2, C_HI);
+            cv_rect(6, y + GT(125, 100), (int32_t)(228u * pct / 100u), 2, C_HI);
         }
     }
 }
@@ -928,7 +969,7 @@ static void glo_chan(int32_t y)
 {
     uint32_t k;
     for (k = 0; k < 3u; k++) {
-        static const int32_t YK[3] = {6, 38, 58};
+        static const int32_t YK[3] = {GT(10, 6), GT(50, 38), GT(76, 58)};
         int32_t yk = y + YK[k];
         int on = set.midi_out >> k & 1u;
         if (on)
@@ -937,16 +978,16 @@ static void glo_chan(int32_t y)
             cv_frame(6, yk, 44, 13, C_LINE);
         cv_text(6 + (44 - text_w(&FONT_T, MO_NAME[k])) / 2, yk, &FONT_T, MO_NAME[k], on ? C_BLACK : C_GRAY);
     }
-    glo_map(60, y + 6, "48-63", "SLICES");
-    glo_map(148, y + 6, "64-74", "PADS");
-    glo_map(60, y + 20, "24-35", "BREAKS");
-    glo_map(148, y + 20, "36 38 42 39", "K S H P");
-    glo_map(60, y + 38, "20-23", "K1-K4");
-    glo_map(148, y + 38, "24-39", "FX SLOTS");
-    glo_map(60, y + 58, "0-15", "PATTERN");
-    glo_map(148, y + 58, "16-31", "BREAK");
-    cv_rect(6, y + 80, 228, 1, C_LINE);
-    cv_text(6, y + 85, &FONT_T, set.midi_ch ? "IN AND OUT ON THIS CHANNEL ONLY" : "OMNI: IN ON ANY CHANNEL, OUT ON 1",
+    glo_map(60, y + GT(10, 6), "48-63", "SLICES");
+    glo_map(148, y + GT(10, 6), "64-74", "PADS");
+    glo_map(60, y + GT(26, 20), "24-35", "BREAKS");
+    glo_map(148, y + GT(26, 20), "36 38 42 39", "K S H P");
+    glo_map(60, y + GT(50, 38), "20-23", "K1-K4");
+    glo_map(148, y + GT(50, 38), "24-39", "FX SLOTS");
+    glo_map(60, y + GT(76, 58), "0-15", "PATTERN");
+    glo_map(148, y + GT(76, 58), "16-31", "BREAK");
+    cv_rect(6, y + GT(100, 80), 228, 1, C_LINE);
+    cv_text(6, y + GT(108, 85), &FONT_T, set.midi_ch ? "IN AND OUT ON THIS CHANNEL ONLY" : "OMNI: IN ON ANY CHANNEL, OUT ON 1",
             C_DIM);
 }
 
@@ -957,10 +998,10 @@ static void glo_usb_link(int32_t y)
     int st = plat_usb_host_state();
     const char *state = st == USBH_CONNECTED ? "CONNECTED" : st == USBH_LOOKING ? "SEARCHING" : "OFF";
     const char *name = st == USBH_CONNECTED ? plat_usb_host_name() : "";
-    cv_rect(6, y + 82, 228, 1, C_LINE);
-    cv_text(6, y + 85, &FONT_T, "USB MIDI HOST", C_GRAY);
-    cv_text(234 - text_w(&FONT_T, state), y + 85, &FONT_T, state, st == USBH_CONNECTED ? C_HI : C_WHITE);
-    cv_text(6, y + 96, &FONT_T, name[0] ? name : "ENV TOGGLE · POWERED ADAPTER REQUIRED",
+    cv_rect(6, y + GT(92, 82), 228, 1, C_LINE);
+    cv_text(6, y + GT(98, 85), &FONT_T, "USB MIDI HOST", C_GRAY);
+    cv_text(234 - text_w(&FONT_T, state), y + GT(98, 85), &FONT_T, state, st == USBH_CONNECTED ? C_HI : C_WHITE);
+    cv_text(6, y + GT(113, 96), &FONT_T, name[0] ? name : "ENV: ON / OFF. NEEDS A POWERED ADAPTER",
             name[0] ? C_WHITE : C_DIM);
 }
 
@@ -1025,29 +1066,29 @@ static void glo_pitch(int32_t y)
         text_cat(t, "+");
     int_text(set.pitch, v);
     text_cat(t, v);
-    x = cv_text2(6, y + 6, &FONT_B, t, set.pitch ? C_HI : C_WHITE);
-    cv_text(x + 4, y + 22, &FONT_T, "ST", C_GRAY);
-    cv_text(6, y + 40, &FONT_T, "OCT- / OCT+", C_DIM);
+    x = cv_text2(6, y + GT(10, 6), &FONT_B, t, set.pitch ? C_HI : C_WHITE);
+    cv_text(x + 4, y + GT(26, 22), &FONT_T, "ST", C_GRAY);
+    cv_text(6, y + GT(46, 40), &FONT_T, "OCT- / OCT+", C_DIM);
     w = w < 6 ? 6 : w > 138 ? 138 : w;
-    cv_frame(96, y + 10, 120, 9, C_LINE);  /* the slice as it was */
-    cv_rect(96, y + 24, w, 9, C_HI);       /* as it plays */
+    cv_frame(96, y + GT(14, 10), 120, 9, C_LINE);  /* the slice as it was */
+    cv_rect(96, y + GT(28, 24), w, 9, C_HI);       /* as it plays */
     if (pitch_keeps()) {                 /* its grains */
         g = (int32_t)(120.0f * (float)(set.grain_ms ? set.grain_ms : 30u) / (slice_ms > 1.0f ? slice_ms : 1.0f));
         if (g >= 3)
             for (x = 96 + g; x < 96 + w; x += g)
-                cv_rect(x, y + 24, 1, 9, C_BLACK);
+                cv_rect(x, y + GT(28, 24), 1, 9, C_BLACK);
     }
-    cv_text(96, y + 38, &FONT_T, pitch_resamples() ? "SAME PITCH AT ANY BPM" : pitch_keeps() ? "SAME LENGTH, IN GRAINS"
+    cv_text(96, y + GT(46, 38), &FONT_T, pitch_resamples() ? "SAME PITCH AT ANY BPM" : pitch_keeps() ? "SAME LENGTH, IN GRAINS"
             : ratio < 1.0f ? "SHORTER" : ratio > 1.0f ? "LONGER" : "AS IT WAS", C_DIM);
-    cv_rect(6, y + 58, 228, 1, C_LINE);
-    cv_text(6, y + 64, &FONT_T, "SNAP", C_GRAY);
+    cv_rect(6, y + GT(70, 58), 228, 1, C_LINE);
+    cv_text(6, y + GT(80, 64), &FONT_T, "SNAP", C_GRAY);
     for (k = 0; k <= 4u; k++)            /* four slices, and where a key lands in them */
-        cv_rect(60 + (int32_t)k * 43, y + 66, 1, 16, C_GRAY);
-    cv_rect(60, y + 81, 173, 1, C_LINE);
+        cv_rect(60 + (int32_t)k * 43, y + GT(82, 66), 1, 16, C_GRAY);
+    cv_rect(60, y + GT(98, 81), 173, 1, C_LINE);
     if (sn) {
         float step = SNAP_SL[sn] * 43.0f, at;
         for (at = 0.0f; at < 172.5f; at += step)
-            cv_rect(60 + (int32_t)(at + 0.5f), y + 72, 2, 6, C_HI);
+            cv_rect(60 + (int32_t)(at + 0.5f), y + GT(88, 72), 2, 6, C_HI);
         t[0] = 0;
         text_cat(t, "ON ");
         sixteenths_text(SNAP_SL[sn] * sps, v);
@@ -1056,15 +1097,15 @@ static void glo_pitch(int32_t y)
         t[0] = 0;
         text_cat(t, "WHERE YOU PLAY IT");
     }
-    cv_text(60, y + 86, &FONT_T, t, sn ? C_WHITE : C_DIM);
+    cv_text(60, y + GT(106, 86), &FONT_T, t, sn ? C_WHITE : C_DIM);
 }
 
 /* PLAY > VOICES: the layer's voices (lit: those it may use), a loop key's hold, and the audio's load they cost */
 static void glo_bar(int32_t y, const char *name, uint32_t of, uint32_t max, const char *val, uint16_t c)
 {
-    int32_t w = (int32_t)(160u * (of > max ? max : of) / (max ? max : 1u));
+    int32_t w = (int32_t)(GT(140u, 160u) * (of > max ? max : of) / (max ? max : 1u));
     cv_text(6, y, &FONT_T, name, C_GRAY);
-    cv_rect(60, y + 4, 160, 5, C_BLOCK);
+    cv_rect(60, y + 4, GT(140, 160), 5, C_BLOCK);
     cv_rect(60, y + 4, w, 5, c);
     cv_text(234 - text_w(&FONT_T, val), y, &FONT_T, val, C_WHITE);
 }
@@ -1072,24 +1113,24 @@ static void glo_voices(int32_t y)
 {
     uint32_t i, lv = set.ly_lv ? set.ly_lv : 1u, sv = set.ly_sv ? set.ly_sv : 3u, cpu = plat_cpu_pct();
     char t[12];
-    cv_text(6, y + 6, &FONT_T, "LOOPS", C_GRAY);
+    cv_text(6, y + GT(12, 6), &FONT_T, "LOOPS", C_GRAY);
     for (i = 0; i < BRK_LY_LV; i++)
         if (i < lv)
-            cv_rect(60 + (int32_t)i * 40, y + 6, 36, 13, C_HI);
+            cv_rect(60 + (int32_t)i * 40, y + GT(12, 6), 36, 13, C_HI);
         else
-            cv_frame(60 + (int32_t)i * 40, y + 6, 36, 13, C_LINE);
-    cv_text(6, y + 26, &FONT_T, "SHOTS", C_GRAY);
+            cv_frame(60 + (int32_t)i * 40, y + GT(12, 6), 36, 13, C_LINE);
+    cv_text(6, y + GT(36, 26), &FONT_T, "SHOTS", C_GRAY);
     for (i = 0; i < BRK_LY_SV; i++)
         if (i < sv)
-            cv_rect(60 + (int32_t)i * 40, y + 26, 36, 13, C_HI);
+            cv_rect(60 + (int32_t)i * 40, y + GT(36, 26), 36, 13, C_HI);
         else
-            cv_frame(60 + (int32_t)i * 40, y + 26, 36, 13, C_LINE);
+            cv_frame(60 + (int32_t)i * 40, y + GT(36, 26), 36, 13, C_LINE);
     global_value(2, t);
-    glo_bar(y + 48, "HOLD", (set.ly_hold ? set.ly_hold : 25u) - 10u, 50u, t, C_HI);
-    cv_rect(6, y + 68, 228, 1, C_LINE);
+    glo_bar(y + GT(62, 48), "HOLD", (set.ly_hold ? set.ly_hold : 25u) - 10u, 50u, t, C_HI);
+    cv_rect(6, y + GT(86, 68), 228, 1, C_LINE);
     int_text((int32_t)cpu, t);
     text_cat(t, "%");
-    glo_bar(y + 76, "LOAD", cpu, 100u, t, cpu >= 85u ? C_WHITE : C_GRAY);
+    glo_bar(y + GT(98, 76), "LOAD", cpu, 100u, t, cpu >= 85u ? C_WHITE : C_GRAY);
 }
 
 /* SYSTEM's global pitch limit: the stored index is append-only and older saves default to +/-12. */
@@ -1107,6 +1148,105 @@ static void pitch_range_text(char *t)
  * ALL (lit while it waits for K4 again). */
 static uint8_t sys_cpu_peak;            /* audio-render peak since boot; separate from the hub's resettable sample */
 
+#if CH_GLO_TABS
+#define SYS_SEGS 24                      /* AUDIO LOAD's segments */
+/* what this FM-1 has played, large; the break's waveform filling up on the way to the next unlock, the slice that sounds
+ * white; then the audio's load. RESET ALL is the foot's until K4 asks: then the question takes the page. */
+static void glo_reset_ask(uint32_t left)   /* left: of the 3 s, in ms */
+{
+    cv_rect(6, 8, 228, 132, C_BLOCK);
+    cv_frame(6, 8, 228, 132, th_warn);
+    cv_text2(120 - text2_w(&FONT_B, "RESET ALL?") / 2, 18, &FONT_B, "RESET ALL?", th_warn);
+    glo_mid(0, 240, 56, "SETTINGS AND ALL 16 PATTERNS GO", C_WHITE);
+    glo_mid(0, 240, 72, "YOUR PACK AND YOUR BARS STAY", C_GRAY);
+    cv_rect(66, 98, 108, 17, th_warn);
+    glo_mid(66, 108, 100, "TURN K4 AGAIN", C_BLACK);
+    cv_rect(7, 136, (int32_t)(226u * left / 3000u), 3, th_warn);
+}
+static void glo_system(const brk_status_t *st)
+{
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
+    uint32_t i, cpu = plat_cpu_pct(), xruns = plat_xruns(), ago = plat_ms() - ui.reset_t, a = 0u, z = 0u, to = 240u;
+    int battery = plat_battery();
+    char t[24];
+    int32_t x;
+    if (cpu > sys_cpu_peak)
+        sys_cpu_peak = (uint8_t)(cpu > 255u ? 255u : cpu);
+    if (ui.reset_t && ago < 3000u) {
+        glo_reset_ask(3000u - ago);
+        return;
+    }
+    cv_text(6, 4, &FONT_T, "BARS PLAYED", C_GRAY);
+    int_text((int32_t)bars.n, t);
+    cv_text2(6, 15, &FONT_B, t, C_WHITE);
+    version_text(t);
+    glo_right(4, t, C_GRAY);
+    if (battery == 4)
+        glo_right(24, "USB POWER", C_GRAY);
+    else if (battery >= 0) {             /* the battery's four states, a cell each */
+        cv_frame(201, 25, 31, 13, C_GRAY);
+        cv_rect(232, 29, 2, 5, C_GRAY);
+        for (i = 0; i <= (uint32_t)battery && i < 4u; i++)
+            cv_rect(203 + (int32_t)i * 7, 27, 6, 9, battery ? C_HI : th_warn);
+    }
+#if CH_UNLOCKS
+    i = ul_next();
+    if (i < UL_ROWS) {
+        uint32_t from = i ? UL[i - 1u].bars : 0u;
+        to = (bars.n - from) * 240u / (UL[i].bars + 1u - from);
+        x = cv_text(6, 80, &FONT_T, "NEXT UNLOCK", C_GRAY);
+        cv_text(x + 6, 80, &FONT_T, UL[i].name, C_HI);
+        int_text((int32_t)(UL[i].bars + 1u - bars.n), t);
+        text_cat(t, bars.n == UL[i].bars ? " BAR" : " BARS");
+        glo_right(80, t, C_WHITE);
+    } else
+        cv_text(6, 80, &FONT_T, "ALL UNLOCKED", C_HI);
+#endif
+    if (st->playing && b && b->len && st->slice >= 0 && (uint32_t)st->slice < b->nslices) {
+        a = b->slice[st->slice] * 240u / b->len;
+        z = b->slice[st->slice + 1] * 240u / b->len;
+    }
+    for (i = 0; i < 240u; i++) {
+        int32_t p = (int32_t)wave_px[i] * 14 / 24;
+        if (i >= a && i < z)
+            cv_rect((int32_t)i, 61 - p, 1, 2 * p + 1, C_WHITE);
+        else
+            wave_draw_col((int32_t)i, 61, 14, wave_px[i], wave_lo[i], wave_mid[i], wave_hi[i], 24u,
+                          i < to ? WV_LIT : WV_GRAY);
+    }
+    cv_rect(6, 98, 228, 1, C_LINE);
+    cv_text(6, 103, &FONT_T, "LOAD", C_GRAY);
+    for (i = 0; i < SYS_SEGS; i++) {     /* now, lit; the highest since power-on, white */
+        uint32_t on = cpu * SYS_SEGS > i * 100u, pk = sys_cpu_peak && i == (sys_cpu_peak > 99u ? 99u : sys_cpu_peak) * SYS_SEGS / 100u;
+        cv_rect(38 + (int32_t)i * 7, 106, 5, 8, pk ? C_WHITE : on ? (cpu >= 90u ? th_warn : C_HI) : C_BLOCK);
+    }
+    int_text((int32_t)cpu, t);
+    text_cat(t, "%");
+    glo_right(103, t, cpu >= 90u ? th_warn : C_WHITE);
+    x = cv_text(38, 117, &FONT_T, "PEAK", C_GRAY) + 5;
+    int_text((int32_t)sys_cpu_peak, t);
+    text_cat(t, "%");
+    cv_text(x, 117, &FONT_T, t, sys_cpu_peak >= 90u ? th_warn : C_WHITE);
+    x = cv_text(110, 117, &FONT_T, "XRUNS", C_GRAY) + 5;
+    int_text((int32_t)xruns, t);
+    cv_text(x, 117, &FONT_T, t, xruns ? th_warn : C_WHITE);
+    x = cv_text(6, 133, &FONT_T, "USB AUDIO", C_GRAY);   /* (before or after the MASTER knob) */
+    cv_text(x + 6, 133, &FONT_T, set.usb_audio_fixed == 1u ? "FIXED" : "FOLLOW MASTER", C_WHITE);
+    glo_right(133, "SEL + K3", C_DIM);
+}
+static void glo_view(const brk_status_t *st)
+{
+    int32_t y = glo_parts(g_sec(ui.gpage)) ? GP_H : 0;
+    switch (ui.gpage) {
+    case GP_MIDI: glo_midi(st, y); break;
+    case GP_CHAN: glo_chan(y); break;
+    case GP_LINK: glo_link(y); break;
+    case GP_PITCH: glo_pitch(y); break;
+    case GP_VOICES: glo_voices(y); break;
+    default: glo_system(st); break;
+    }
+}
+#else
 static void glo_system(int32_t y)
 {
     int armed = ui.reset_t && plat_ms() - ui.reset_t < 3000u;
@@ -1215,6 +1355,7 @@ static void glo_view(const brk_status_t *st)
         y += GS_BODY;
     }
 }
+#endif
 static void draw_global(const brk_status_t *st)   /* the content area (44..191) in three strips of 60, 60, 28 */
 {
     uint32_t band;
