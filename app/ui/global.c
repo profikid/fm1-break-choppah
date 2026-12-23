@@ -541,6 +541,8 @@ static void global_value(int i, char *t)
             pitch_range_text(t);
         else if (i == 1)
             text_cat(t, set.play_rsv[0] ? "ON" : "OFF");
+        else if (i == 2 && sv_choice())
+            text_cat(t, sv_look() == SV_ROADS ? "INTERCHG" : SV_NAME[sv_look()]);   /* (its column's room) */
         else if (i == 3)
             text_cat(t, ui.reset_t && plat_ms() - ui.reset_t < 3000u ? "AGAIN!" : "TURN 2X");
         return;
@@ -603,6 +605,12 @@ static void global_turn(int i, int32_t d)
             set.play_rsv[0] = (uint8_t)!set.play_rsv[0];
             app_say("DEBUG MODE", set.play_rsv[0] ? "ON" : "OFF");
             ui.redraw |= RG_HEAD | RG_BLOCKS;
+            changed();
+            return;
+        }
+        if (i == 2 && sv_choice()) {     /* K3, once INTERCHANGE is unlocked: CLASSIC, SPLIT, INTERCHANGE */
+            set.split_look = (uint8_t)clamp((int32_t)sv_look() - (d > 0 ? 1 : -1), 0, SV_N - 1);
+            app_say("SPLIT VIEW", SV_NAME[sv_look()]);
             changed();
             return;
         }
@@ -1131,14 +1139,36 @@ static void glo_system(int32_t y)
     cv_text(167, y + 29, &FONT_B, t, sys_cpu_peak >= 90u ? C_HI : C_WHITE);
 
     /* Persistent usage counters remain visible beneath the live meters. */
-    cv_rect(6, y + 52, 111, 20, C_BLOCK);
-    cv_text(11, y + 56, &FONT_XS, "BARS PLAYED", C_GRAY);
+#if CH_UNLOCKS
+#define SYS_CNT_Y 49
+#define SYS_CNT_H 13
+#else
+#define SYS_CNT_Y 52
+#define SYS_CNT_H 20
+#endif
+    cv_rect(6, y + SYS_CNT_Y, 111, SYS_CNT_H, C_BLOCK);
+    cv_text(11, y + SYS_CNT_Y + SYS_CNT_H / 2 - 5, &FONT_XS, "BARS PLAYED", C_GRAY);
     int_text((int32_t)bars.n, t);
-    cv_text(111 - text_w(&FONT_T, t), y + 55, &FONT_T, t, C_WHITE);
-    cv_rect(123, y + 52, 111, 20, C_BLOCK);
-    cv_text(128, y + 56, &FONT_XS, "XRUNS", C_GRAY);
+    cv_text(111 - text_w(&FONT_T, t), y + SYS_CNT_Y + SYS_CNT_H / 2 - 7, &FONT_T, t, C_WHITE);
+    cv_rect(123, y + SYS_CNT_Y, 111, SYS_CNT_H, C_BLOCK);
+    cv_text(128, y + SYS_CNT_Y + SYS_CNT_H / 2 - 5, &FONT_XS, "XRUNS", C_GRAY);
     int_text((int32_t)xruns, t);
-    cv_text(229 - text_w(&FONT_T, t), y + 55, &FONT_T, t, xruns ? C_HI : C_WHITE);
+    cv_text(229 - text_w(&FONT_T, t), y + SYS_CNT_Y + SYS_CNT_H / 2 - 7, &FONT_T, t, xruns ? C_HI : C_WHITE);
+#if CH_UNLOCKS
+    {                                    /* what the bars open next (R-12), the way there filling its row */
+        uint32_t i = ul_next(), from = i ? UL[i - 1u].bars : 0u;
+        cv_rect(6, y + 63, 228, 13, C_BLOCK);
+        if (i < UL_ROWS) {
+            cv_rect(6, y + 63, (int32_t)((bars.n - from) * 228u / (UL[i].bars + 1u - from)), 13, rgb_mix(C_HI, C_BLACK, 176u));
+            x = cv_text(11, y + 65, &FONT_XS, "NEXT UNLOCK", C_GRAY);
+            cv_text(x + 6, y + 65, &FONT_XS, UL[i].name, C_HI);
+            int_text((int32_t)(UL[i].bars + 1u - bars.n), t);
+            text_cat(t, bars.n == UL[i].bars ? " BAR" : " BARS");
+            cv_text(229 - text_w(&FONT_XS, t), y + 65, &FONT_XS, t, C_WHITE);
+        } else
+            cv_text(11, y + 65, &FONT_XS, "ALL UNLOCKED", C_HI);
+    }
+#endif
 
     /* USB audio capture is automatic: the computer receives CHOPPAH's stereo master output. */
     cv_rect(6, y + 77, 228, 13, C_BLOCK);

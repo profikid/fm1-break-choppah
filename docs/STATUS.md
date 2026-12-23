@@ -167,6 +167,8 @@ decoded, as before, plus BEAT's swaps or ROLES' Slice Map, a few ms) is unmeasur
 | S-039 | P2 | ROULETTE: a new B every 8 · 4 · 16 bars | HOST | split_modes.txt (said, in on the bar) |
 | S-040 | P1 | B TEMPO FIT · KEEP PITCH · MIDDLE · B LEADS; B PITCH; B LEVEL AUTO / dB; the seams faded | HOST | engine `test_split_layouts`; split_modes.txt (lengths, tempos) |
 | S-041 | P2 | The split view: a slice of A and one of B sounding at once tear the key view on a diagonal ("Glitch"), at once, on every page whose keys are the slices; each loop round jerks its waveform and tears strips across the screen | HOST | 7 Dec 2026: `tests/scenarios/split_view.txt` (both orders, a quick press, MIDI, HOME full, GLOBAL, ARP, HOME's SPLIT under the waveform, back to one key, the tears gone); on the FM-1: the tears are painted straight onto the panel each frame (`gt_paint`) and the parts under one redrawn as it moves (header, tabs, foot): frame time unmeasured |
+| S-043 | P2 | INTERCHANGE: the split view as two roads after 2,500 bars played, no tears | HOST | 23 Dec 2026: `tests/scenarios/split_roads.txt` (2,500: not yet; 2,501 with the keys held: not until the next view; HOME, GLOBAL, playing, the bass on SPLIT and PERFORM; back under it); flag off builds; frame time on the FM-1: OPEN |
+| S-044 | P2 | SPLIT VIEW: CLASSIC, SPLIT or INTERCHANGE on GLOBAL > SYSTEM K3, once unlocked | HOST | 23 Dec 2026: `split_roads.txt` (the three, both ends, kept over a power-on) |
 
 ## Break changes without a gap (PRD.md S-002)
 
@@ -210,6 +212,7 @@ FM-1 (`docs/HARDWARE_CHECK.md`).
 | R-09 | P0 | The RAM budget | SRC | PR #66's device build: image 574,104 B of 581,564; RAM .data+.bss 95,772 of 98,304; pool 328,360 of 344,064 (15.7 KB spare) |
 | R-10 | P0 | SEL + PLAY: SONG (patterns, session, recorder) or PLAY (the break and your hands; no patterns, no REC) | HOST | `tests/scenarios/play_mode.txt` in `tests/edit.sh`; 15 Dec 2026. By hand on a physical FM-1: open |
 | R-11 | P1 | The bars this FM-1 has played, one total for its life; on GLOBAL > SYSTEM, read over SysEx, logged by the hub under My FM1s | HOST | `tests/scenarios/bars.txt`, `tests/fm1link.test.mjs`; 16 Dec 2026. By hand on a physical FM-1: open (the write 3 s after a stop makes no sound; the total kept over a power-off) |
+| R-12 | P2 | The unlocks: NIGHT RIDE, RACER, NIGHT CITY, INTERCHANGE by bars played; the UNLOCKED screen; NEXT UNLOCK on GLOBAL > SYSTEM | HOST | 23 Dec 2026: `tests/scenarios/unlocks.txt` (at 500 not, at 501 told once and kept over a power-on; three told in a row; every zoom of the city; the bikes; locked, SEL + PRESETS is the riders'); on the FM-1: OPEN (HIGHWAY's frame time with the city, NIGHT RIDE's) |
 
 ## SEQ, the session editor (PRD_TAKE_EDITOR.md)
 

@@ -140,6 +140,10 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   Slice Map, B's level, the seams' fades; engine test `test_split_layouts`); PHRASE is the render's `brk_phrase`
   (the half at each bar line when none is latched), ROULETTE `split_roulette` in the main loop. BAR at FIT, 0 st,
   0 dB is the 1.5 split but for the seams' ~1 ms fades. `tests/scenarios/split_modes.txt`.
+- **The split view's INTERCHANGE** (PRD S-043, 23 Dec 2026, `CH_SPLIT_ROADS`, ui/keys.c `rd_*`): past `SPLIT_ROADS_BARS`
+  bars played (`bars.n`) `draw_duo_band` / `draw_bduo_band` draw two roads, with no `gt_spawn`; `rd_on` is settled in
+  `gt_off` (while no split view is up) from `sv_look()` (S-044: SYSTEM's K3 picks CLASSIC, SPLIT, INTERCHANGE once
+  unlocked; `duo_keys` is 0 on CLASSIC, `duo_both` asks whatever the look). Host: `set_bars N`, expect `split_road`. Test: `split_roads.txt`.
 - **A break change** (PRD S-002, 6 Dec 2026: no gap): `break_poll` (ui/main.c) takes, in order, the ping-pong when
   both breaks fit `pcm_a` (`break_pcm_target`); else `chg_prepare` / `chg_commit` / `chg_finish` (app.c): the Slice
   Map streamed from the flash (`roles_*`), the decode at the bar's last 16th around the render's read span
@@ -283,6 +287,11 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   the engine's 16ths and skips jumps; `bars_keep` (`app_frame`) writes it 3 s after the last sound, never while playing.
   Shown on GLOBAL > SYSTEM (`glo_system`); SysEx 10 {'B'}; fm1link.js `bars`; the hub's My FM1s. Test: `tests/scenarios/bars.txt` (expects `bars`, `bars_saved`).
 
+- **The unlocks** (docs/PRD.md R-12, 23 Dec 2026, `CH_UNLOCKS`, `app/ui/unlock.c`): extras that open past a number of bars
+  played (`bars.n`): the table `UL`, `ul_open(UL_..)` where each is drawn (NIGHT RIDE `demo.night`, RACER `gm.bikes`, NIGHT
+  CITY `hw_city`, INTERCHANGE `rd_on`). Only new things go behind one. `ul_check` (in `bars_keep`) queues what opened since
+  `bars.told`; `ul_frame` (demo.c) shows it when it is quiet. A new one: a row in `UL` in order of bars, its picture's
+  `ul_open`, the manual's table. Host: `set_bars N`. Test: `unlocks.txt`.
 - **A pack's sound and patterns** (docs/PRD_PACKS.md §3.5, 2 Dec 2026, INFO 10): bank 1's `FXCH` (the chain's six slots: `brk_fx_t`,
   `mbc`, `fxx`, then `fx_ext`, `mbc_ext`, `fxx_ext`: 852 B), `SLCE` (`keys`, `slx`, `pads`, 176 B) and `PATN` (GETREC's image) are set by `snd_from_pack`
   (app.c, each checked) when another pack comes in (`pk_take`'s core); GETSND (15, ui/main.c) reads FXCH then SLCE.

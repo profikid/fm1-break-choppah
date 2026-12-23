@@ -1,0 +1,173 @@
+# CHOPPAH: the unlocks (PRD R-12, CH_UNLOCKS): what the FM-1's bars played open. set_bars: the total, as if it had played.
+#   app/build/host/choppah_host tests/scenarios/unlocks.txt app/build/scenarios
+wait 2600
+tap GLO
+tap GLO
+tap GLO
+wait 200
+expect gpage 4
+shot ul_next0.png
+# 500 bars: not yet; the total saved after a stop, nothing told
+set_bars 499
+tap PLAY
+wait 1700
+tap PLAY
+wait 9000
+expect bars 500
+expect bars_saved 500
+expect ul_on 0
+shot ul_next1.png
+listen
+# one more: NIGHT RIDE, told once the sound has stopped and nothing is touched
+tap PLAY
+wait 1700
+expect ul_on 0
+tap PLAY
+wait 3000
+expect ul_on 0
+wait 3000
+expect bars_saved 501
+expect ul_on 1
+said UNLOCKED NIGHT RIDE
+wait 700
+shot ul_night.png
+# a touch takes it away and does what it does
+tap PLAY
+wait 200
+expect ul_on 0
+expect playing 1
+tap PLAY
+wait 9000
+expect ul_on 0
+expect ul_ask 0
+# kept over a power-on: not told again
+reboot
+wait 12000
+expect bars 501
+expect ul_on 0
+expect ul_ask 0
+# the demo: the first WILD RIDE by night, the next by day
+wait 62000
+expect demo 1
+expect night_ride 1
+wait 5000
+shot ul_ride1.png
+wait 2400
+shot ul_ride2.png
+wait 2400
+shot ul_ride3.png
+wait 2400
+shot ul_ride4.png
+wait 2400
+shot ul_ride5.png
+wait 2400
+shot ul_ride6.png
+wait 2400
+shot ul_ride7.png
+wait 2400
+shot ul_ride8.png
+wait 2400
+shot ul_ride9.png
+wait 2400
+shot ul_ride10.png
+wait 2400
+shot ul_ride11.png
+wait 99000
+expect demo 1
+expect night_ride 0
+tap HOME
+wait 300
+expect demo 0
+# three at once (an FM-1 that had played a lot before the update): each told, one after the other
+set_bars 2600
+tap PLAY
+wait 1700
+tap PLAY
+wait 6500
+expect ul_on 2
+wait 700
+shot ul_racer.png
+wait 6000
+expect ul_on 3
+wait 700
+shot ul_city.png
+wait 6000
+expect ul_on 4
+wait 700
+shot ul_roads.png
+wait 6500
+expect ul_on 0
+expect ul_ask 0
+tap HOME
+tap GLO
+tap GLO
+tap GLO
+wait 200
+expect gpage 4
+shot ul_all.png
+# NIGHT CITY: beside the road, from 32 bars down
+road_session
+tap SEQ
+wait 300
+turn ALGO -1 10
+wait 1200
+expect ed_road 1
+shot ul_city_8.png
+turn SELECT 1 10
+wait 1200
+shot ul_city_4.png
+tap PLAY
+wait 3300
+shot ul_city_play.png
+turn SELECT 1 10
+wait 1300
+shot ul_city_2.png
+turn SELECT 1 10
+wait 1400
+shot ul_city_1.png
+turn SELECT 1 10
+wait 1300
+shot ul_city_half.png
+turn SELECT -5 10
+wait 1300
+shot ul_city_16.png
+tap PLAY
+wait 300
+# CHOPPERS: SEL + PRESETS the bikes; PRESETS alone the riders, as before
+turn ALGO -1 10
+wait 1000
+expect ed_road 2
+expect gm_bikes 0
+press SEL
+turn PRESET 1 10
+release SEL
+wait 1500
+expect gm_bikes 1
+shot ul_bikes.png
+wait 16500
+shot ul_bikes_card.png
+press SEL
+turn PRESET 2 10
+release SEL
+wait 200
+expect gm_bikes 3
+press SEL
+turn PRESET -2 10
+release SEL
+wait 200
+expect gm_bikes 1
+tap PLAY
+wait 4600
+shot ul_ride_racer.png
+wait 1500
+shot ul_ride_racer2.png
+tap PLAY
+wait 300
+# locked again under 1000 bars: SEL + PRESETS is the riders'
+set_bars 1000
+wait 100
+press SEL
+turn PRESET 1 10
+release SEL
+wait 200
+expect gm_bikes 1

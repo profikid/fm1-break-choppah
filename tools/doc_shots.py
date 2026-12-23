@@ -72,6 +72,9 @@ MAP = {
     "screen-edit-keys": "ek_1bar",       # edit_keys.txt
     "screen-edit-highway": "hw_play",    # edit_highway.txt
     "screen-choppers": "chopper_ride",   # chopper.txt
+    "screen-unlocked": "ul_city",        # unlocks.txt
+    "screen-night-city": "ul_city_play",
+    "screen-night-ride": "ul_ride9",
     "screen-choppers-title": "chopper_goal",
     "screen-edit-clear": "ec_ask_16",    # edit_clear.txt
     "screen-edit-loop": "el_nudge_bar",         # edit_loop.txt
@@ -94,6 +97,7 @@ MAP = {
     "screen-split": "sp_half_b",         # split.txt
     "screen-split-home": "sp_on",        # split.txt
     "screen-split-layer": "sp_layer",    # split.txt
+    "screen-split-roads": "road_1",      # split_roads.txt (INTERCHANGE, after 2,500 bars)
     "screen-split-beat": "spm_beat",     # split_modes.txt
     "screen-split-phrase": "spm_phrase", # split_modes.txt
     "screen-split-sel": "spm_sel",       # split_modes.txt

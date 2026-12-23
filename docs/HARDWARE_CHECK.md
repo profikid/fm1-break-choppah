@@ -66,6 +66,8 @@ The check page lists these with a box each; tick what passed, say what didn't in
 | #7 | The installer: install, restore stock, install again (each flash variant) | Boots each time |
 | LY-030 | The screen reader on ARP | Says the keys' names (L1 BASS LATCHED, S3 …) |
 | B-54 | The demo, stopped (a minute) and playing (three), a whole round | Each scene smooth, no xruns while playing; the lights in time; a pack still arrives as fast |
+| S-043 | INTERCHANGE (an FM-1 past 2,500 bars): a key of A and one of B held, stopped and playing, both at their shortest LENGTH too; the split's bass | Smooth, no xruns while playing; no strips across the screen |
+| R-12 | An FM-1 past 1,500 bars: HIGHWAY at 16 bars to 1/4 while a full session plays; the demo's first WILD RIDE; the UNLOCKED screen after a stop | Smooth, no xruns; the picture keeps up with the sound; each unlock told once, never while playing |
 
 ## 4. The build's own numbers (#9, LY-055)
 

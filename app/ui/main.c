@@ -335,6 +335,9 @@ static void bars_keep(uint32_t now)
     else if ((int32_t)(now - bars_t) > (int32_t)BARS_QUIET_MS) {
         bars_saved = bars.n;
         bars_t = 0u;
+#if CH_UNLOCKS
+        ul_check();                      /* (what these bars opened: told soon, once) */
+#endif
         (void)plat_store_save(OBJ_BARS, &bars, sizeof bars);
     }
 }
@@ -744,7 +747,7 @@ static void draw_guide(void)
             break;
         case GP_SYS:
             a = "Review version and device identity.";
-            b = "Turn K4 again to confirm RESET ALL.";
+            b = sv_choice() ? "K3 picks the split's view. K4 twice: RESET ALL." : "Turn K4 again to confirm RESET ALL.";
             break;
         case GP_LINK:
             a = "Connect another CHOPPAH over USB or Bluetooth.";
@@ -1570,8 +1573,12 @@ static void input(void)
             else if (home_page())        /* HOME: its parts and their items (SPLIT's MAIN, B) */
                 home_walk(d);
             else if (ui.page == PG_TAP) { /* TAP has no SELECT menu; ALGORITHM selects the break */ }
-        } else if (k == EN_PRESET && gm_on())
-            gm_riders();                 /* CHOPPERS: alone, or against the machine */
+#if CH_UNLOCKS
+        } else if (k == EN_PRESET && ui.page == PG_SEQ && hw_game() && btn & 1u << B_SEL && ul_open(UL_RACER)) {
+            gm_bikes(d);                 /* CHOPPERS: who is on the RACER (R-12) */
+#endif
+        } else if (k == EN_PRESET && ui.page == PG_SEQ && hw_game())
+            gm_riders();                 /* CHOPPERS: alone, or against the machine (SEL's help up too: it says so) */
         else if (k == EN_PRESET && btn & 1u << B_SEL &&
                    ((ui.page == PG_ARP && arp_kind == AK_PAD) ||
                     (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS)))
@@ -2152,7 +2159,11 @@ static void draw_help(void)
         right[0] = ed.road > 1u ? "BACK TO HIGHWAY" : ed.road ? "BACK TO SESSION" : "ZOOM TIMELINE";
         right[3] = ed.road > 1u ? "NOT HERE" : "PUNCH SELECTED ITEM";
         if (ed.road > 1u)
+#if CH_UNLOCKS
+            right[2] = ul_open(UL_RACER) ? "BIKES" : "RIDERS";
+#else
             right[2] = "RIDERS";
+#endif
     }
     if (ui.page == PG_TAP)
         right[1] = "NO PAGE MENU";
@@ -2250,7 +2261,7 @@ static const char *foot_knob(uint32_t i, char *t)
                                               {"P1", "P2", "P3", "MIX"},
                                               {"MODE", "BREAK B", "BAR A", "BAR B"}};
     static const char *const KN_PITCH[4] = {"PITCH", "", "SNAP", ""}   /* (the grains: STRETCH's GRAIN) */;
-    static const char *const KN_SYS[4] = {"PITCH RANGE", "DEBUG", "", "RESET ALL"};
+    static const char *const KN_SYS[4] = {"PITCH RANGE", "DEBUG", "SPLIT VIEW", "RESET ALL"};
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
     static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
@@ -2262,7 +2273,7 @@ static const char *foot_knob(uint32_t i, char *t)
 #endif
     const char *name = ui.page == PG_GLOBAL && ui.gpage == GP_PACK ? arp_pack_knob_name(i)
                        : ui.page == PG_MIX && ui.mpage == 2u && !(ui.btn & 1u << B_SEL) ? KN_MIX_GROOVE[i]
-                       : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? KN_SYS[i]
+                       : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? (i == 2u && !sv_choice() ? "" : KN_SYS[i])
                        : ui.page == PG_GLOBAL && ui.gpage == GP_VOICES ? KN_LAYER[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_CHAN ? KN_CHAN[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_PITCH ? KN_PITCH[i] : ui.page == PG_MIX && (ui.btn & 1u << B_SEL)
@@ -2566,6 +2577,17 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         sp_cat(". BARS PLAYED ");
         int_text((int32_t)bars.n, t);
         sp_cat(t);
+#if CH_UNLOCKS
+        if (ul_next() < UL_ROWS) {       /* (R-12) */
+            sp_cat(". NEXT UNLOCK ");
+            sp_cat(UL[ul_next()].name);
+            sp_cat(" ");
+            int_text((int32_t)(UL[ul_next()].bars + 1u - bars.n), t);
+            sp_cat(t);
+            sp_cat(bars.n == UL[ul_next()].bars ? " BAR" : " BARS");
+        } else
+            sp_cat(". ALL UNLOCKED");
+#endif
     }
     if (all) {                           /* WHERE: the break, the pattern, the tempo, playing or not */
         const brk_break_t *b = brk_get_break_ctx(ch_engine);
@@ -2676,6 +2698,12 @@ void app_frame(void)
             ui.redraw |= RG_ALL;
         }
     }
+#if CH_UNLOCKS
+    if (!up.on && ul_frame(now)) {       /* what the bars played have opened (demo.c) */
+        leds();
+        return;
+    }
+#endif
     if (demo.on) {                       /* the demo: until anything is touched (that touch does nothing else) */
         if (ui.touched) {
             ui.touched = 0u;
@@ -2867,6 +2895,8 @@ void app_frame(void)
             want = (int16_t)(100 + BRK_MAX_SLICES);   /* the split's bass under its break: the split
                                                                          * view, the bass in it (PRD_BASS 10.5) */
 #endif
+        else if (sv_look() == SV_CLASSIC && home_full() && ui.pad_focus < 0 && !ui.key_turned && duo_both(&st, b))
+            ;                            /* CLASSIC (S-044): HOME's two waveforms stay, both slices lit in them */
         else if (kt >= 0 && (ui.key_turned || now - ui.key_since >= KEY_SHOW_MS))
             want = (int16_t)(100 + kt);
         else if (ui.pad_focus >= 0)
@@ -3690,6 +3720,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("%s clear_fuzz: %d clears, %d slots out and back, %d wrong\n", bad ? "FAIL" : "  ok", n, slots, bad);
         return 1;
     }
+    if (!strcmp(cmd, "set_bars")) {      /* set_bars N: the FM-1's bars played (R-11), as if it had */
+        bars.n = (uint32_t)atoi(a);
+        return 1;
+    }
     if (!strcmp(cmd, "rec_room")) {      /* rec_room N: pattern 16's last events away until N slots are free (CLR PAT's undo) */
         while (RC_SLOTS - pats.nev < (uint32_t)atoi(a))
             for (uint32_t p = NPAT; p-- > 0u;)
@@ -3782,8 +3816,9 @@ int app_expect(const char *what, int *got)
                                     "sb_gain", "sb_from", "sb_view", "sp_part",
                                     "bass_evs", "bass_exact", "bass_pend", "sb_mute", "rp_bass", "ed_bnote",
                                     "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift",
-                                    "str_rel", "shown", "str_x10"};
-    int v[252];
+                                    "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look"};
+    int v[258];
+    v[257] = (int)sv_look();             /* SV_*: the split's view (S-044) */
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
     brk_status_t st;
@@ -4106,6 +4141,19 @@ int app_expect(const char *what, int *got)
     v[249] = set.stretch_release;
     v[250] = ui.shown;                   /* the held view: a pad's picture (0..10), -1 none */
     v[251] = (int)(st.stretch * 10.0f + 0.5f);   /* STRETCH's ratio sounding, in tenths */
+#if CH_UNLOCKS
+    v[253] = ul.on;                      /* the UNLOCKED screen (R-12): its row + 1; those still to be told (bits) */
+    v[254] = ul.ask;
+    v[255] = demo.night;
+    v[256] = gm.bikes;
+#else
+    v[253] = v[254] = v[255] = v[256] = 0;
+#endif
+#if CH_SPLIT_ROADS
+    v[252] = rd_on;                      /* the split view is INTERCHANGE (S-043) */
+#else
+    v[252] = 0;
+#endif
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

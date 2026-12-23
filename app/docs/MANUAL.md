@@ -100,6 +100,8 @@ while it plays):
 - **VORTEX:** a tube of twisting rings rushing at you, each in the shape of a slice, its far end bending round to a glowing
   core. A kick jolts it, a snare sends a shockwave down it.
 
+After 500 bars played, every other WILD RIDE is a **NIGHT RIDE**, under a moon ([the unlocks](#unlocks)).
+
 The lights play along. WILD RIDE: the white keys show the slice caught and the next two, a light on the black
 ones swings with the track, and they all flash on a snare.
 BARREL ROLL: the four white keys of the wall the rider is on, the black ones swept as it rolls. VORTEX: two lights swirl
@@ -292,6 +294,16 @@ Playing a split:
 ![Bar 2 (Think) alone: bar 1 is dark](img/screen-split.png "The split, bar 2 latched")
 
 ![A key of A held, a key of B layered over it: the split view](img/screen-split-layer.png "The split view")
+
+- **INTERCHANGE**: once your FM-1 has played more than **2,500 bars** (GLO, SYSTEM: BARS PLAYED), the split view
+  becomes two roads that swing round each other as they come at you, A's in amber and B's in orange, one over, then the
+  other. A block is one time round the loop, in the shape of its waveform: short loops come thick and fast. The one
+  sounding is the lightest, and its road kicks up as it comes round. The strips across the screen are gone. The split's
+  bass gets a road too, in ice blue.
+- **Pick your view.** With INTERCHANGE comes a choice: GLO, SYSTEM, **K3 SPLIT VIEW**. **CLASSIC** keeps HOME's two
+  waveforms on the screen, both slices lit. **SPLIT** is the torn view above. **INTERCHANGE** is the roads. SAVE keeps it.
+
+![INTERCHANGE, after 2,500 bars: both loops as roads](img/screen-split-roads.png "The split view: INTERCHANGE")
 
 <a id="split-bass"></a>**The bass in the split.** SELECT past SPLIT's B opens its third part, **BASS**: EDIT's bass
 (its engine and sound, §EDIT) played under one of the two breaks, in whatever mode the split is in.
@@ -618,6 +630,7 @@ tells you the rules, a card at a time.
 | PLAY | A ride; again: enough of it |
 | SELECT | On the title the lives; on a ride how far you see: 4 bars, 2, 1, 1/2 or 1/4: the less, the faster |
 | PRESETS | Alone, or against the machine (it rides player 2 until someone turns K3 or K4) |
+| SEL + PRESETS | Once the RACER is unlocked: who rides which bike. They look different and ride the same |
 | White keys, black keys | The slices and the pads, for a third hand; the lights show the riders' lanes |
 | ALGORITHM right, or SEQ | Back to HIGHWAY |
 
@@ -1190,7 +1203,8 @@ load now, since every voice costs some (if the header says OVERLOAD, use fewer).
 | K3 HOLD | 100 … 600 ms (250 the default) | A loop key held longer than this plays while held; a shorter press latches it |
 
 **SYSTEM** (GLO three times): the firmware's version and this FM-1's Bluetooth name (FM-1 XXXX, as another CHOPPAH's
-LINK lists it), and BARS PLAYED: every bar this FM-1 has played in its life (§12), counting on while it plays.
+LINK lists it), and BARS PLAYED: every bar this FM-1 has played in its life (§12), counting on while it plays. Under it NEXT UNLOCK: what
+those bars open next, and how many are left ([the unlocks](#unlocks)).
 
 | Knob | Sets | |
 | --- | --- | --- |
@@ -1225,6 +1239,29 @@ LINK is explicit: discovery never connects by itself, and there is no automatic 
 other CHOPPAH, not a chain or a generic Bluetooth MIDI device. A computer/phone MIDI connection already using the
 FM-1's Bluetooth radio must be disconnected before LINK can use it. The receiver's approval to install a shared
 break into bank 2 is a separate confirmation from approving the link.
+
+<a id="unlocks"></a>
+### The unlocks
+
+The more bars you play, the more CHOPPAH shows. Your FM-1 counts every bar in its life (GLO, SYSTEM: BARS PLAYED), and
+four extras open on the way:
+
+| After | What opens | Where |
+| --- | --- | --- |
+| 500 bars | **NIGHT RIDE** | The demo: every other WILD RIDE is by night, under a moon |
+| 1,000 bars | **RACER** | CHOPPERS: SEL + PRESETS picks who rides it. It looks different and rides the same |
+| 1,500 bars | **NIGHT CITY** | SEQ's HIGHWAY: the break's slices stand beside the road as buildings, each as tall as its waveform; the one that sounds lights up. From 16 bars down |
+| 2,500 bars | **INTERCHANGE** | The split view: both loops as roads that swing round each other. GLO, SYSTEM, K3 picks CLASSIC, SPLIT or INTERCHANGE |
+
+When one opens, an UNLOCKED screen says so a few seconds after you stop, never while you play. Any touch takes it away and
+does what it always does. NEXT UNLOCK on SYSTEM shows what is next and how many bars are left. RESET ALL doesn't lock
+anything again.
+
+![UNLOCKED: NIGHT CITY](img/screen-unlocked.png "An unlock")
+
+![HIGHWAY with NIGHT CITY beside it](img/screen-night-city.png "SEQ: HIGHWAY, NIGHT CITY")
+
+![The demo: NIGHT RIDE](img/screen-night-ride.png "The demo: NIGHT RIDE")
 
 ### MIDI map
 
@@ -1397,7 +1434,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | GLOBAL / LINK (SEL: link, approve, unlink; HOME: decline; ENV: USB host) | – | – | – | – |
 | GLOBAL / PITCH | Pitch mode | Inactive | Snap | Inactive |
 | GLOBAL / VOICES | Loop voices | Shot voices | Loop hold | Inactive |
-| GLOBAL / SYSTEM | Pitch range | Debug (measurements in the header) | Inactive | Reset all |
+| GLOBAL / SYSTEM | Pitch range | Debug (measurements in the header) | The split's view, once unlocked | Reset all |
 | SEQ / SESSION REC | Source | Mode | Lanes | Count-in |
 | SEQ / SESSION | Launch | Route | Hold | FX wet; SEL+K3: tool, SEL+K4: run |
 | SEQ / PATTERN | Bars | Next | Quant | Tools |

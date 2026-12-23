@@ -334,9 +334,12 @@ typedef struct {
     uint8_t seq_chain[16];                /* (NPAT) */
     /* (appended 22 Dec 2026: STRETCH's RELEASE; older saves: OFF, off at once as it was) */
     uint8_t stretch_release;              /* STRETCH_TIME's index: OFF, 1/16 .. 4 BARS */
-    uint8_t stretch_release_rsv[3];
+    uint8_t split_look;                   /* SV_*: the split's view, once INTERCHANGE is unlocked (S-044; appended 23 Dec
+                                           * 2026, older saves: 0, INTERCHANGE) */
+    uint8_t stretch_release_rsv[2];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
+enum { SV_ROADS, SV_TORN, SV_CLASSIC, SV_N };   /* INTERCHANGE, SPLIT, CLASSIC */
 enum { SBF_OFF, SBF_B, SBF_A, SBF_N };     /* the split's bass (PRD_BASS 10): the break it follows */
 enum { SBP_KICKS, SBP_HITS, SBP_HOLD, SBP_LINE, SBP_N };   /* what it plays there */
 enum { SBU_FULL, SBU_DUCK, SBU_OUT, SBU_N };   /* that break under it */
@@ -765,6 +768,8 @@ static void settings_apply(void)
     brk_stretch_time_ctx(ch_engine, (float)STRETCH_TIME[set.stretch_time]);
     if (set.stretch_release >= STRETCH_TIMES)
         set.stretch_release = 0u;
+    if (set.split_look >= SV_N)
+        set.split_look = SV_ROADS;
 #if CH_STRETCH_RELEASE
     brk_stretch_release_ctx(ch_engine, (float)STRETCH_TIME[set.stretch_release]);
 #endif
@@ -1112,12 +1117,14 @@ static void mq_load(void)                /* boot: the pack's state as saved, che
  * off doesn't. Counted from the engine's 16ths, so a jump of the clock (a song position, HOME + PLAY's reset) adds none.
  * Not a setting: RESET ALL and a snapshot's restore leave it. Kept in the flash once stopped (bars_keep, ui/main.c). */
 #define BARS_MAGIC 0x53524142u           /* "BARS" */
-static struct { uint32_t magic, n; } bars PLAT_POOL;   /* as in the flash (OBJ_BARS) */
+static struct { uint32_t magic, n, told; } bars PLAT_POOL;   /* as in the flash (OBJ_BARS); told: the unlocks have been
+                                          * shown to here (R-12; a total saved before them has no such word: 0) */
 static uint32_t bars_saved PLAT_POOL, bars_at PLAT_POOL, bars_t PLAT_POOL;   /* the total in the flash; the 16ths seen;
                                           * the last moment something sounded, ms */
 static void bars_load(void)              /* power-on (the pool isn't cleared) */
 {
-    if (plat_store_load(OBJ_BARS, &bars, sizeof bars) != (int)sizeof bars || bars.magic != BARS_MAGIC) {
+    bars.told = 0u;
+    if (plat_store_load(OBJ_BARS, &bars, sizeof bars) < 8 || bars.magic != BARS_MAGIC) {
         bars.magic = BARS_MAGIC;
         bars.n = 0u;
     }
@@ -3618,6 +3625,7 @@ static int layer_quiet_before_flash(uint8_t *resume)
 }
 
 #include "ui/common.c"
+#include "ui/unlock.c"
 #include "ui/bass.c"
 #include "ui/fx.c"
 #include "ui/pads.c"
