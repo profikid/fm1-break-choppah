@@ -151,7 +151,7 @@ The key pressed last (a loop, a shot or an effect pad) is the one shown and edit
 | LY-024 | **Hold ARP on any page** and the keys are ARP's keys while it is held: on HOME with the break running, hold ARP, hit S3, let go, back on the slices. ARP pressed and let go without a key changes page as today (on release) | P0 | Host scenario: HOME, ARP held + S3 fires the shot, the page stays HOME |
 | LY-025 | MIDI: notes 64–79 (E4–G5) fire S1–S16 (velocity = level), notes 80–83 toggle L1–L4 (note on = tap, held over 250 ms = hold) on any channel, as A-75 does for slices | P1 | |
 
-### 3.4 The ARP performance screen
+### 3.4 The ARP performance screen (`CH_ARP_KEYS` 0; since 23 Dec 2026: 3.4b)
 
 ```
 ┌ AMEN                         P1 ┐  header: break and pattern
@@ -178,6 +178,22 @@ Drawn in strips of ≤ 60 rows (the 240 × 60 canvas).
 | ID | Requirement | Pri | Acceptance |
 | --- | --- | --- | --- |
 | LY-030 | The page as drawn above; the screen reader speaks the shown key (`L1 BASS LATCHED`, `S3 BOMBACLOT`) | P0 | PR #16 adds the L1–L4 / S1–S16 prefixes to speech; pending `tools/sr_audit.sh`, device words bundle and physical FM-1 acceptance |
+
+### 3.4b ARP as its black keys (23 Dec 2026, `CH_ARP_KEYS`)
+
+Laurens's pick of nine playable designs, then of three ways to join a pack to it ("Loops run under"). `app/ui/keybed.c`;
+the flag at 0 is 3.4's page. Controls, knobs and gestures are unchanged.
+
+| ID | Requirement | Pri | Acceptance |
+| --- | --- | --- | --- |
+| LY-120 | The eleven black keys stand on the screen as they lie under the hand (3 2 3 2 1). What sounds is **open**, and the shown key; the others are slim. Keys sounding together share the width | P0 | `tests/arp_keys.sh`: three pads held, three open |
+| LY-121 | Each kind has its own mark and colour, never colour alone: a **loop** a ring (its place in its window) in the secondary amber, a **one-shot** an arrow in white, an **effect** its MIX in amber, **nothing** an empty outline | P0 | screenshots `ak_pack.png`, `ak_all.png` |
+| LY-122 | An open key shows what it does: an effect its curve with the settings as modulated now, a one-shot its own waveform draining as it sounds, a loop its window with the playhead | P0 | `ak_three.png`, `ak_shot.png`, `ak_loop.png` |
+| LY-123 | A running loop (from its tap on, while it waits for its point) comes out of the foot of its key into a **lane** under all the keys: its window, its bars, the playhead. The keys get shorter; without a loop they are full height. Two lanes at most (two loops sound at most) | P0 | `kb_lanes`, `kb_h` in `tests/arp_keys.sh` |
+| LY-124 | A one-shot fired is **marked on the lanes** where it fell, until the loop has gone round; and it pushes the keys beside it, outwards | P1 | `kb_marks` |
+| LY-125 | The waveforms are the pack's own, read from the flash a little each frame when ARP opens (80 peaks a loop, 24 a shot), in the memory SUBWAY's rings have on EDIT: no pool, no RAM of their own | P0 | EDIT and back: `kb_read` 20 again |
+| LY-126 | The header is the shown key: its number (lit while it sounds), its name once, its state (ON, HOLD, NEXT BAR, LATCHED, HELD, CUT) and its TARGET; the tempo, REC and EXT stay. Its parts are the foot's first row | P0 | screenshots |
+| LY-127 | A pack in or out puts the shown key's own parts and knobs up when ARP opens (before: the old pad's) | P1 | `arp_kind` 1 after the pack's install |
 
 ### 3.4a GLO > PACK (D8–D11, firmware 1.9)
 
@@ -211,7 +227,7 @@ and the FM-1 plays it while the pack is on (the pack off: every key its pad agai
 | --- | --- | --- |
 | LY-100 | The white keys play the slices on ARP (and with ARP held on another page) | `tests/layer.sh`: w0 on ARP fires no shot |
 | LY-101 | Each black key plays its map's kind; a key mapped to something the pack hasn't got (L3 of a two-loop pack), or a kind the FM-1 doesn't know, is its pad (`bk_kind`, app.c) | `tests/layer.sh` (keys 1–2 loops, 3–5 shots, 6 an unsupported legacy value falling back to its pad, 11 nothing) |
-| LY-102 | ARP keeps all eleven key assignments in the foot strip, lit as they sound; the body shows phase-timed L1–L4 waveform lanes, a shot envelope, or an empty-key mark without covering the title or footer; white keys remain slices | screenshots `layer_loop.png`, `layer_shot.png` |
+| LY-102 | (`CH_ARP_KEYS` 0; else LY-120..LY-126) ARP keeps all eleven key assignments in the foot strip, lit as they sound; the body shows phase-timed L1–L4 waveform lanes, a shot envelope, or an empty-key mark without covering the title or footer; white keys remain slices | screenshots `layer_loop.png`, `layer_shot.png` |
 | LY-103 | On ARP, SELECT walks black keys 1–11 in order, each shown as its kind; a key pressed shows its own | `tests/pack_tab.sh`, `tests/layer.sh` (`arp_key`) |
 | LY-104 | The hub's builder sets the map by dragging a loop or one-shot onto a key (or picking it); the MCP's `pack_keys` reads and sets it; taking a loop or shot out of the pack moves the keys after it (`keysWithout`), reordering follows them (`keysReordered`) | choppah-hub `test/keys.test.mjs` |
 

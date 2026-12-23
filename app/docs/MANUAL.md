@@ -815,17 +815,19 @@ FLANGER, RING MOD, TREMOLO, REVERB, DELAY, EQ, CLIP, BAND GATE; MB COMP stays th
 break, the FX chain and its tails) before the limiter. Hold a key and its effect comes in (a 5 ms fade,
 no click), let go and it goes; REVERB and DELAY stop taking sound in, so their tails ring out.
 
-**SEL + a black key holds it** (HOLD, an amber line under its pad): it stays on until SEL + the key again, also on
+**SEL + a black key holds it** (HOLD, an amber line at its foot): it stays on until SEL + the key again, also on
 the other pages, so you can play HOME's slices through it. Four effects sound at once: a fifth key takes the voice of
 the oldest (a held one let go first; a latched one taken over lets go).
 
 ![ARP: four pads held, DRIVE shown](img/screen-arp.png "ARP")
 
-**The key pressed last is the one shown**: its parts (MAIN, MORE, MOD), its picture live, its modulator and its level
-in and out. Turn **SELECT** to show another key without playing it. **SEL + PRESETS** puts another effect on it (on MOD:
+**The screen is the eleven black keys**, as they lie under your hand. A key that sounds goes down and opens wide with its
+picture; hold more and they share the room. The others are slim: their name, and how high their MIX is.
+
+**The key pressed last is the one shown**: it stays open, its name and state (ON, OFF, HOLD) at the top, its parts (MAIN,
+MORE, MOD) above the knobs. Turn **SELECT** to show another key without playing it. **SEL + PRESETS** puts another effect on it (on MOD:
 the modulator's shape), **K1–K4** set it (as on the FX page, K4 its mix), **ARP again** steps its parts: MORE's extra
-knobs and MOD's tempo-synced modulator work as on the FX page (§6). The pads under the strip name each key's effect
-(LP, HP, BP for the filters), lit while on.
+knobs and MOD's tempo-synced modulator work as on the FX page (§6): the picture moves with it.
 
 | Black key | Effect at the start |
 | --- | --- |
@@ -845,11 +847,13 @@ stays, tap again and it goes; hold it and it plays while held, in time; SEL + th
 **one-shots** (S1–S16: a shout over the break, or a fill that cuts it while it sounds), or **nothing**. (A key in an older pack with a removed key-map type falls back to its effect pad.)
 **The white keys are always the slices**, on ARP too. Pack pages and settings are under GLO > PACK; ARP remains the live performance page.
 
-ARP keeps all eleven key assignments in the strip under the screen: each shows its effect (DLY, LP), loop (L1), shot
-(S3) or empty state; active keys light up and loop / shot assignments have a colored cap. Those keys glow on the panel
-too. The main view names the selected sound and gives L1–L4 dedicated waveform lanes, with a phase marker moving
-across each active loop. When a shot is selected while loops run, their compact lanes stay in the upper half and the
-shot envelope sits below them; the views do not overlap. K1–K4 edit the shown loop or shot (ARP again: MORE); an
+You see what a key plays before you press it: a **loop** has a ring and its waveform in deep amber, a **one-shot** an arrow
+and its waveform in white, an effect just its name. Those keys glow on the panel too.
+
+**A loop you start runs under the keys**: from the foot of its key into a lane across the whole screen, with its bars and
+the playhead, so you always see where you are in it (NEXT BAR: it waits for its point). A second loop gets a second
+lane (GLO > VOICES sets two loops at once). **Every one-shot you fire is marked on the lane** until the loop has gone
+round, so you can hit the same spot again. K1–K4 edit the shown loop or shot (ARP again: MORE); an
 empty key has nothing to turn.
 
 | On a loop or a shot shown | |
@@ -864,10 +868,10 @@ empty key has nothing to turn.
 
 On an effect pad shown, **SEL + FX** sets what it works on: the whole **MIX** (as always), the **LAYER** alone (the
 pack's loops and shots: a low-pass on the loops, the break untouched) or the **BREAK** (everything but the layer). The
-pad's tabs say TO LAYER or TO BREAK while it isn't the mix. (With the overlay routed through the chain, GROOVE's OVL
+header says > LAYER or > BREAK while it isn't the mix. (With the overlay routed through the chain, GROOVE's OVL
 ROUTE, the chain's own sound on the layer stays in both.)
 
-![ARP: a pack's black keys, S3 shown](img/screen-arp-keys.png "ARP keys")
+![ARP: a pack's black keys, two loops running under them, a shot and two effects open](img/screen-arp-keys.png "ARP keys")
 
 They follow the tempo playing (stopped, they keep time by themselves). SAVE keeps the amounts and the knobs.
 

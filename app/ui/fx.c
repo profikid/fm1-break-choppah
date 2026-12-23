@@ -1242,6 +1242,7 @@ static void bgate_picture(uint32_t slot, int32_t top, int32_t height, const floa
 
 /* ARP's shown key (an effect pad, B-55): above, its parts and its picture; below, which key, its modulator's cycle
  * (where it is now, what it moves) and its level in and out. (The FX page's chain is the accordion below, A-49c) */
+#if !CH_ARP_KEYS                         /* (ARP is its keys: ui/keybed.c) */
 static void draw_xview(uint32_t now)
 {
     uint32_t k = fxk(), t = usl(k)->type, i, shape, live;
@@ -1324,6 +1325,8 @@ static void draw_xview(uint32_t now)
     }
     cv_blit(0, 140);
 }
+
+#endif
 
 /* ------------------------------------------------ the FX page's accordion --- */
 /* (PRD A-49c) The chain's six slots (A-49i) one under another in the rows 44..191 (where other pages have the
@@ -2028,10 +2031,12 @@ static void draw_stack(uint32_t now, uint32_t mini)
 static void draw_chain(void)
 {
     uint32_t now = plat_ms(), f = ui.fx_focus % BRK_FX_SLOTS, mb, bg, dub;
+#if !CH_ARP_KEYS
     if (ui.page != PG_FX) {
         draw_xview(now);
         return;
     }
+#endif
     mb = !ui.fx_chain && (*chs(f)).type == FXT_MBCOMP && fx_open(f);
     bg = !ui.fx_chain && (*chs(f)).type == FXT_BGATE && fx_open(f) && FXPG != XP_MOD;
     dub = !ui.fx_chain && dub_chain(f) && fx_open(f);

@@ -81,6 +81,11 @@ void app_splash(void);
                                           * PACK across the row under the header, the open one's parts under them, SYSTEM
                                           * laid out again. 0: the accordion, as before */
 #endif
+#ifndef CH_ARP_KEYS
+#define CH_ARP_KEYS 1                    /* the feature flag for ARP as its black keys (docs/PRD_LAYER.md 3.4b, ui/keybed.c): what
+                                          * sounds is open, a running loop a lane under the keys. 0: the page before (the
+                                          * effect's view, the loop lanes, the shot's envelope, the key strip) */
+#endif
 #define SPLIT_ROADS_BARS 2500u           /* the FM-1's total (GLOBAL > SYSTEM's BARS PLAYED, R-11) INTERCHANGE opens after */
 #define APP_BLOCK 128u                  /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */

@@ -233,6 +233,13 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   overlay (`brk_overlay`, brk.c): ADPCM read from the flash as it plays, marks every 4096 samples, on the bars;
   `brk_overlay_on` while the pack is on; MIXER K2 LOOPS (`set.lane_level`); where it goes into the chain: ROUTE. The builder sends v2 to INFO 3 (`chpk.deviceBanks`) and pulls the
   FM-1's changes back first. Tests: `tests/pack_v2.sh`, `test_overlay`.
+- **ARP is its black keys** (PRD_LAYER 3.4b, 23 Dec 2026, `CH_ARP_KEYS`, `app/ui/keybed.c`): `kb_draw` has rows 28..191 in three
+  bands, `kb_head` the header (from `draw_head`), `kb_parts` the foot's first row; `kb_on()` says when (a held slice's or
+  pad's view and ENV's tempo take the page as before, with the old strip). `kb_step` settles a frame once (widths, lanes,
+  curves by `x_plot`, on the stack), the bands only draw it. The peaks and the marks (`KBM`) are SUBWAY's rings' memory
+  (`swr`): made anew when ARP opens (`kb_open`), as SUBWAY's are when EDIT opens; don't use either from another page. What
+  the keys say goes through `app_say`, then `arp_quiet()`: the header shows it already. Test: `tests/arp_keys.sh`
+  (expects `kb_open` .. `kb_read`).
 - **Releases are tags, not merges** (since 6 Nov 2026): `scripts/release.sh` tags vX.Y and pushes it; the shared
   builder (`zvenson/fm1-build@v1`, via `.github/workflows/release.yml`) builds it on GitHub, signs the build
   provenance, publishes the release and rebuilds the site. The Firmware Hub only shows "Built from source" for
