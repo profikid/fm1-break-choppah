@@ -418,7 +418,7 @@ BRK_COLD static void kb_draw(uint32_t now)
     kb_step(&v, now);
     for (b = 0; b < 3u; b++) {
         int32_t oy = 28 + (int32_t)b * 55;
-        cv_begin(240, b == 2u ? 54u : 55u, C_BLACK);
+        cv_strip(b == 2u ? 54u : 55u);
         for (i = 0; i < NPFX; i++)
             kb_key(&v, i, oy, shown);
         kb_lanes(&v, oy);

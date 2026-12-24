@@ -961,7 +961,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
     char t[24];
     int32_t i, s = st->slice >= 0 ? st->slice : 0;
     uint32_t held = now - ui.pad_since;
-    cv_begin(240, pv_num == 256 ? FX_BAND : top < 100 ? 50u : 48u, C_BLACK);
+    cv_strip(pv_num == 256 ? FX_BAND : top < 100 ? 50u : 48u);
     cv_oy = -top;                        /* (this band's rows of the picture) */
     t[0] = 0;
     text_cat(t, pad == PAD_TAPESTOP && scratching() ? "SCRATCH" : pad == PAD_HALF && doubling() ? "DOUBLE"

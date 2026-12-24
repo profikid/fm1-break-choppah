@@ -650,7 +650,7 @@ static void demo_frame(uint32_t now)
     else
         demo.n = 0u, demo.ride = demo.end = 0.0f;   /* (a new track the next time round) */
     for (top = 0; top < 240; top += 60) {   /* the whole screen, in four strips */
-        cv_begin(240, 60, C_BLACK);
+        cv_strip(60);
         cv_oy = -top;
         if (sc == 0u)
             demo_ride(sec, now);
@@ -754,7 +754,7 @@ static void demo_frame(uint32_t now)
     demo_clock(now);
     sc = demo_scene(now);
     for (top = 0; top < 240; top += 60) {   /* the whole screen, in four strips */
-        cv_begin(240, 60, C_BLACK);
+        cv_strip(60);
         if (sc == 0u)
             demo_wave(now, top);
         else if (sc == 1u)
@@ -999,7 +999,7 @@ static int up_frame(uint32_t now)
     for (top = 0; top < 240; top += 60) {
         const char *nm = up.name;
         int32_t big = text2_w(&FONT_B, nm) <= 216;
-        cv_begin(240, 60, C_BLACK);
+        cv_strip(60);
         demo_wormhole(now, top);
         cv_rect(12, 76 - top, 216, 92, C_BLACK);   /* the panel over the tunnel */
         cv_frame(12, 76 - top, 216, 92, up.done ? C_WHITE : C_HI);
@@ -1081,7 +1081,7 @@ static int ul_frame(uint32_t now)
     int_text((int32_t)UL[i].bars, t);
     text_cat(t, " BARS PLAYED");
     for (top = 0; top < 240; top += 60) {
-        cv_begin(240, 60, C_BLACK);
+        cv_strip(60);
         demo_wormhole(now, top);
         cv_rect(8, 70 - top, 224, 100, C_BLACK);
         cv_frame(8, 70 - top, 224, 100, C_HI);

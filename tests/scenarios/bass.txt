@@ -123,16 +123,16 @@ turn K4 5 10
 wait 100
 expect bass_level 70
 shot bass_mixer_levels.png
-# ROUTE: BASS is the fourth source row (engine source 1): K2 WET through the chain
+# ROUTE: BASS is the fourth source row (engine source 1): K2 its BUS (DRY at first: MASTER, no bus of its own)
 turn SELECT 4 10
 wait 100
 expect mpage 1
 expect rt_row 1
-press SEL
-turn K2 10 10
-release SEL
+expect rt_bus 4
+turn K2 2 10
 wait 100
-expect bass_rt_wet 20
+expect rt_bus 1
+expect bass_rt_wet 100
 shot bass_mixer_route.png
 # kept by SAVE across a reboot
 tap EDIT
@@ -144,7 +144,7 @@ wait 2600
 expect bass_engine 2
 expect bass_level 70
 expect bass_duck 80
-expect bass_rt_wet 20
+expect bass_rt_wet 100
 expect page 11
 expect bass_sec 4
 turn SELECT -3 10

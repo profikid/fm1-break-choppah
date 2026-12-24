@@ -432,6 +432,21 @@ picks the slot it gets on at and rides to the end. The flash had 48 B left: BREA
 | A-56 | **The FX-style LFO MIXER accordion:** LEVELS opens first with faders for BREAK, LOOPS, SHOTS and MASTER OUT; SELECT walks LEVELS, each ROUTE channel and GROOVE, while LFO cycles sections directly. ROUTE shows the six FX slots, source entry points, wet/around paths and MASTER. PRESETS sets IN AT, K1–K3 set source levels on LEVELS and SEL + K1–K4 edit the selected route row; GROOVE's K1 sets swing. Draw the complete 148-row screen in strips (no waveform): the route section shows the six slots above, each source line dotted where it skips slots, an entry marker, a state mark at each FX slot it goes through (amber on, outline bypassed), its around share and level; MASTER follows the chain (FX, PADS, CLICK, OUT) | P1 | `draw_mixer` (ui/mixer.c); `tests/scenarios/route.txt` |
 | A-57 | **The MIXER and FX follow:** LEVELS has four channels (BREAK, LOOPS, SHOTS on K1–K3, FX shown); each FX slot line shows B L S, the sources through it | P1 | `mix_picture`, `st_slot` |
 
+### 8.5a The FX buses (added 24 Dec 2026, `CH_MIX_TABS`, `CH_BUSES`)
+
+Laurens asked for tabs in place of LFO's accordion, a more flexible ROUTE with effects on separate channels, and an effect's
+sound alone sent to another. Of three playable designs (buses, a strip a channel, a matrix) he took the buses. Still six
+slots, each run once a sample, so what a route costs doesn't grow with the sources. Without the flags, 8.2a and 8.5 as before.
+
+| ID | Requirement | Priority | Notes |
+| --- | --- | --- | --- |
+| A-58 | **LFO as tabs:** LEVELS, ROUTE, GROOVE across the row under the header, the open one all the rows; LFO the next, SELECT walks them and ROUTE's rows | P1 | `CH_MIX_TABS`; `tab_row`, `draw_mixer_view` |
+| A-59 | **Four buses and MASTER:** each source on a bus or DRY (MASTER), its SEND to a second bus or to ECHO (A-53's tails); a bus has LEVEL, WET, INTO; the slots shared out over them in an order of their own | P1 | the SDK's `brk_fx_buses_ctx`; settings `fxb`; `rt_picture` |
+| A-60 | **An effect's own sound:** FX TO sends it alone to another bus; DRY OFF takes out what went in. No ring can be made (`bus_reach`), and the engine drops a late feed if one comes in a save | P1 | `fxs_turn`, SDK `test_buses` |
+| A-61 | **The FX page as the buses:** a tab each, the effects and one empty slot, what comes in, where both halves go; FX held + SELECT moves a slot along and onto the next bus | P1 | `fx_list`, `fx_walk`, `slot_place`, `draw_stack` |
+| A-62 | **Older saves sound the same:** the chain cut into buses where a source came in; WET kept (SEL + K2) | P0 | `buses_from_at`; compared sample by sample, 1 step of 16 bits |
+| A-63 | **A pack's chain** (FXCH) comes in on bus A in line, the sources that aren't DRY on it. The buses themselves aren't in a pack yet | P2 | `snd_from_pack` |
+
 ### 8.4 The recorder: patterns as recordings (added 2 Dec 2026, 1.10)
 
 Laurens: REC and PLAY record everything that plays (every slice, the effects, the reloops: everything), pattern to

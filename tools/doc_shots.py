@@ -52,7 +52,7 @@ MAP = {
     "screen-fx-dub-utility": "v_dub_utility", # fxviews.txt
     "screen-bandgate": "g_gate",         # bandgate.txt
     "screen-bandgate-more": "g_gate_more", # bandgate.txt
-    "screen-fx-six": "g_chain_sel",      # bandgate.txt
+    "screen-fx-six": "rt_fx_sel",        # route.txt
     "screen-global": "m_clock_in",       # midi.txt
     "screen-link": "link_auto_looking",  # link_auto.txt
     "screen-held": "u6_held",            # ui.txt
@@ -63,7 +63,7 @@ MAP = {
     "screen-mbcomp-solo": "c_mb_solo",   # mbcomp.txt
     "screen-mbcomp": "c_mb_amount",      # mbcomp.txt
     "screen-mixer": "x_levels2",         # mixer.txt
-    "screen-route": "rt_shots",          # route.txt
+    "screen-route": "rt_loops",          # route.txt
     "screen-roll": "u7_roll",            # ui.txt
     "screen-selhelp": "sel_help",        # controls.txt
     "screen-seq": "q_steps",             # seq.txt

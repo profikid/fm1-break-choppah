@@ -1,7 +1,7 @@
-# CHOPPAH: the FX chain, an accordion (PRD A-49c). FX opens it; SELECT walks one list (CHAIN, each slot and, when
-# it is on, its parts), FX again jumps to the next slot, PRESETS its effect, K1-K4 its settings and mix (on CHAIN each
-# slot's mix), SEL + FX switches it on or bypasses it (it opens or folds), FX held + SELECT moves it along; the
-# MIXER's K4 FX fades the whole chain
+# CHOPPAH: an FX bus's effects (PRD 8.5a, A-49c). FX opens the page, a tab a bus; SELECT walks the open bus's effects and,
+# when one is on, its parts, then the next bus; FX again jumps to the next bus, PRESETS the effect, K1-K4 its settings
+# and mix, SEL + K1-K4 its bus, where it goes and its mix, SEL + FX switches it on or bypasses it (it opens or folds), FX
+# held + SELECT moves it along; the MIXER's MASTER K1 FX fades the whole chain
 #   app/build/host/choppah_host tests/scenarios/fxchain.txt app/build/scenarios
 wait 2600
 tap PLAY
@@ -10,6 +10,12 @@ tap FX
 wait 300
 shot c_default.png
 expect fx_focus 0
+turn PRESET 2 10
+wait 200
+press SEL
+tap FX
+release SEL
+wait 100
 press SEL
 tap FX
 release SEL
@@ -18,14 +24,15 @@ expect fx_focus 0
 turn K2 -8 10
 wait 300
 shot c_crunch_on.png
-tap FX
-turn PRESET 2 10
+turn SELECT 3 10
+turn PRESET 3 10
 wait 200
 turn K1 -10 10
 turn K2 15 10
 wait 300
 shot c_drive.png
-tap FX
+# slot 3, the bus's last; FX held + SELECT moves it one place back along its bus
+turn SELECT 3 10
 turn PRESET 2 10
 wait 200
 expect fx_focus 2
@@ -33,33 +40,36 @@ press FX
 turn SELECT -1 10
 release FX
 wait 300
-expect fx_focus 1
+expect fx_focus 2
+expect fx_slot_bus 0
 shot c_moved.png
-# SELECT walks the list: slot 2's parts (MAIN, MORE, MOD), then slot 3
+# SELECT walks the bus: its parts (MAIN, MORE, MOD), then the effect after it (slot 2, moved behind it)
 turn SELECT 1 10
 wait 100
-expect fx_focus 1
+expect fx_focus 2
 expect fx_page 1
 turn SELECT 2 10
 wait 100
-expect fx_focus 2
+expect fx_focus 1
 expect fx_page 0
-# FX: the next slot's head
+# FX: the next bus, empty: the first slot free
 tap FX
 wait 100
+expect fx_bus 1
 expect fx_focus 3
-# back past the first slot: CHAIN, K1-K4 each slot's mix
+expect fx_type 0
+# back past the first bus's first effect: it stops there; SEL + K4 its mix
 turn SELECT -20 10
 wait 200
-expect fx_chain 1
-turn K1 -25 10
+expect fx_bus 0
+expect fx_focus 0
+expect fx_page 0
+press SEL
+turn K4 -25 10
+release SEL
 wait 300
 expect fx1_mix 64
 shot c_chain.png
-tap FX
-wait 100
-expect fx_chain 0
-expect fx_focus 0
 peakreset
 wav fx_chain.wav
 wait 2000
@@ -69,7 +79,7 @@ wavstop
 tap LFO
 tap LFO
 wait 200
-turn SELECT 4 10
+turn SELECT 8 10
 turn K1 -50 10
 wait 300
 shot c_fx0.png

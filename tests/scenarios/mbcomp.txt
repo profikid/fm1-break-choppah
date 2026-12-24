@@ -62,8 +62,9 @@ press FX
 turn SELECT 1 10
 release FX
 wait 100
-expect fx_focus 1
-expect mb_slot2_thr_low -36
+expect fx_focus 0
+expect fx_slot_bus 1
+expect mb_thr_low -36
 expect fx_page 0
 wav mbcomp.wav
 peakreset

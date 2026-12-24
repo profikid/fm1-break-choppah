@@ -71,16 +71,16 @@ static void version_text(char *t)
 void app_splash(void)
 {
     lcd_fill(0, 0, 240, 240, C_BLACK);
-    cv_begin(240, 60, C_BLACK);
+    cv_strip(60);
     mark(10, 16u, 0);
     cv_blit(0, 50);
-    cv_begin(240, 56, C_BLACK);
+    cv_strip(56);
     title(0);
     cv_blit(0, 118);
     {
         char t[40];
         version_text(t);
-        cv_begin(240, 20, C_BLACK);
+        cv_strip(20);
         cv_text((240 - text_w(&FONT_T, t)) / 2, 2, &FONT_T, t, C_GRAY);
         cv_blit(0, 210);
     }
@@ -94,20 +94,20 @@ static void intro_draw(uint32_t now)
         shown = 16u;
     if (shown != ui.intro_drawn) {       /* the loaded break drops in, slice by slice */
         ui.intro_drawn = (uint8_t)shown;
-        cv_begin(240, 60, C_BLACK);
+        cv_strip(60);
         mark(10, shown, blk_n ? (const uint8_t (*)[BLK_W])blk_px : 0);
         cv_blit(0, 50);
     }
     if (ui.redraw & RG_HEAD) {
         const brk_break_t *b = brk_get_break_ctx(ch_engine);
-        cv_begin(240, 20, C_BLACK);      /* the version, at the top */
+        cv_strip(20);      /* the version, at the top */
         version_text(t);
         cv_text((240 - text_w(&FONT_T, t)) / 2, 2, &FONT_T, t, C_GRAY);
         cv_blit(0, 16);
-        cv_begin(240, 56, C_BLACK);
+        cv_strip(56);
         title(0);
         cv_blit(0, 118);
-        cv_begin(240, 60, C_BLACK);
+        cv_strip(60);
         t[0] = 0;
         text_cat(t, b ? b->name : "");
         cv_text((240 - text_w(&FONT_XS, t)) / 2, 0, &FONT_XS, t, C_GRAY);
@@ -177,7 +177,7 @@ static void draw_tap(const brk_status_t *st, uint32_t now, int full)
     by = py - (int32_t)(68.0f * brk_sin_turns(sw * 0.159155f + 0.25f));
     for (band = full || sig != a_sig ? 0u : 1u; band < 3u; band++) {
         int32_t top = 44 + (int32_t)band * 60, h = band < 2u ? 60 : 28;
-        cv_begin(240, (uint32_t)h, C_BLACK);
+        cv_strip((uint32_t)h);
         cv_oy = -top;                    /* (screen rows: the canvas shows top..top + h - 1) */
         if (band == 0u) {                /* the display: TAP TEMPO, the taps, the tempo, BPM */
             uint16_t on = flash ? C_WHITE : ext ? C_GRAY : C_HI;
@@ -257,7 +257,7 @@ BRK_COLD static void draw_lobotomy(uint32_t elapsed)
         cut = 16u;
     for (band = 0; band < 4u; band++) {
         int32_t top = (int32_t)band * 60, x, i;
-        cv_begin(240, 60, C_BLACK);
+        cv_strip(60);
         cv_oy = -top;
 
         cv_text((240 - text_w(&FONT_T, "CHOPPAH  /  GLOBAL RESET")) / 2, 28, &FONT_T,
@@ -366,7 +366,7 @@ BRK_COLD static void draw_head(const brk_status_t *st, const brk_break_t *b, uin
     char tempo[24];
     if (ui.page == PG_SEQ && ed_superzoom())
         return;                          /* SUPERZOOM's main view owns the header and tab rows too */
-    cv_begin(240, 28, C_BLACK);
+    cv_strip(28);
     if (set.play_rsv[0]) {               /* compact live telemetry; sampled by the UI, never by the audio callback */
         uint32_t cpu = plat_cpu_pct(), xruns = plat_xruns(), shed = brk_fx_shed_ctx(ch_fx);
         char load[32] = "AUD ", faults[40] = "XR ", v[16], bpm[16];
@@ -466,7 +466,7 @@ BRK_COLD static void draw_head(const brk_status_t *st, const brk_break_t *b, uin
 static void draw_wave(const brk_status_t *st, const brk_break_t *b, uint32_t orange)
 {
     uint32_t i;
-    cv_begin(240, 44, C_BLACK);
+    cv_strip(44);
     if (b && b->len) {
         int32_t lit_a = -1, lit_z = -1;
         if (st->slice >= 0) {
@@ -656,7 +656,7 @@ static void draw_home(const brk_status_t *st, uint32_t keys)
     if (home_full()) {                   /* a split: the parts' row at the top (44), the two halves under it */
         for (k = 0; k < 3u; k++) {
             oy = (int32_t)k * 50;
-            cv_begin(240, k == 2u ? 48u : 50u, C_BLACK);
+            cv_strip(k == 2u ? 48u : 50u);
             home_chips(-oy);
             split_half(st, keys, 0u, 14 - oy, 66);
             split_half(st, keys, 1u, 82 - oy, 66);
@@ -667,7 +667,7 @@ static void draw_home(const brk_status_t *st, uint32_t keys)
     }
     for (k = 0; k < 2u; k++) {
         oy = (int32_t)k * 52;
-        cv_begin(240, 52, C_BLACK);
+        cv_strip(52);
         if (!k)
             home_chips(0);
         if (o == 0u || o == 2u)

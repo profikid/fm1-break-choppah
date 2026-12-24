@@ -700,7 +700,7 @@ static void hw_bend(const brk_status_t *st)   /* a pad's effect on the band draw
 }
 static void hw_band(const brk_status_t *st, uint32_t now, uint32_t top, uint32_t h)
 {
-    cv_begin(240, h, C_BLACK);
+    cv_strip(h);
     cv_oy = -(int32_t)top;
     hw_ground(st);
 #if CH_UNLOCKS

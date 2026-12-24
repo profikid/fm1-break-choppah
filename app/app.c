@@ -339,6 +339,9 @@ typedef struct {
     uint8_t stretch_release_rsv[2];
     uint8_t usb_audio_fixed;              /* pre-MASTER USB capture (#278); older saves follow MASTER */
     uint8_t usb_audio_rsv[3];
+    /* (appended 24 Dec 2026: the FX buses, PRD 8.5a; older saves: made from rt_at, buses_from_at. Kept without CH_BUSES
+     * too: the settings are one layout) */
+    brk_fx_buses_t fxb;                   /* each source's and slot's bus, where each bus and each slot's own sound goes */
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 enum { SV_ROADS, SV_TORN, SV_CLASSIC, SV_N };   /* INTERCHANGE, SPLIT, CLASSIC */
@@ -625,6 +628,22 @@ static void bass_defaults(void)
     set.rt_dj &= (uint8_t)~2u;
 }
 
+/* the buses that sound as ROUTE's IN AT did (rt_at, rt_wet): a source all the way around the chain is on MASTER, no bus */
+static void buses_from_at(void)
+{
+#if CH_BUSES
+    uint32_t s;
+    for (s = 0; s < BRK_SRC; s++)
+        if (!set.rt_wet[s])
+            set.rt_at[s] = 0u;
+    brk_fx_buses_from_route(&set.fxb, set.rt_at);
+    for (s = 0; s < BRK_SRC; s++)
+        if (!set.rt_wet[s]) {
+            set.fxb.src[s] = BRK_BUSES;
+            set.rt_wet[s] = 100u;
+        }
+#endif
+}
 static void settings_defaults(void)
 {
     uint32_t k;
@@ -673,6 +692,7 @@ static void settings_defaults(void)
         set.rt_wet[k] = 100u;
     set.rt_dj = 1u;                      /* (the DJ filter on the break; source 1, the bass's since PRD_BASS v2: off) */
     bass_defaults();
+    buses_from_at();
     set.sbass_follow = SBF_OFF;          /* (the split's bass: off; turned on, under B's kicks with B ducked) */
     set.sbass_plays = SBP_KICKS;
     set.sbass_note = 0u;
@@ -1152,7 +1172,7 @@ static void bars_count(const brk_status_t *st)   /* every pass of the main loop 
 /* Caller-owned SDK state replaces the legacy SDK singleton storage. These are conservative
  * host-ABI upper bounds; init checks the actual target ABI sizes before accepting them. */
 #define CH_ENGINE_CONTEXT_BYTES 6096u
-#define CH_FX_CONTEXT_BYTES 48736u
+#define CH_FX_CONTEXT_BYTES 48784u
 #define CH_CONTEXT_ALIGN 8               /* said outright: PI32V2 aligns a uint64_t to 4, so the union alone left the FX
                                           * context at 4 mod 8; the SDK refuses that and app_init stops half-way
                                           * (tools/check_context_alignment.py checks the linked addresses) */
@@ -1859,6 +1879,16 @@ BRK_COLD static int snd_from_pack(void)
             for (i = 0; i < BRK_DUB_PARAM_INSTANCES; i++)
                 dub_slot_from_legacy(i);
         }
+#if CH_BUSES
+        {                                /* a pack's chain is one line of six: on bus A, and the sources on a bus with it */
+            uint8_t was[BRK_SRC];
+            memcpy(was, set.fxb.src, sizeof was);
+            brk_fx_buses_from_route(&set.fxb, (const uint8_t[BRK_SRC]){0});
+            for (i = 0; i < BRK_SRC; i++)
+                if (was[i] >= BRK_BUSES)
+                    set.fxb.src[i] = BRK_BUSES;
+        }
+#endif
         any = 1;
     }
     if (pk_slce) {
@@ -2745,6 +2775,8 @@ static void store_load(void)
                 set.rt_wet[2] = set.rt_wet[3] = 0u;
             if (sz < (int)(offsetof(settings_t, bass_p) + sizeof set.bass_p))
                 bass_defaults();         /* (a save from before the bass's v2: source 1 was the fills', at WET 100) */
+            if (sz < (int)(offsetof(settings_t, fxb) + sizeof set.fxb))
+                buses_from_at();         /* (a save from before the buses) */
         }
         if (set.magic == SET_MAGIC) {
             uint32_t k;
@@ -3456,6 +3488,15 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
 }
 #endif
 
+static float rt_throw(uint32_t s)        /* ROUTE's SEND of source s when it goes into the DELAY and the REVERB (ECHO), not a bus */
+{
+#if CH_BUSES
+    if (set.fxb.send_to[s] < BRK_BUSES)
+        return 0.0f;
+#endif
+    return (float)set.rt_send[s] * 0.01f;
+}
+
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     static float mono[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK];
@@ -3491,8 +3532,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */
             static float lvl = 1.0f;
             float want = (float)set.brk_level * (gm_duck ? 0.0015f : 0.01f);   /* (CHOPPERS: a slice nobody caught) */
-            float sb = (float)set.rt_send[0] * 0.01f, sl = (float)set.rt_send[2] * 0.01f,
-                  ss = (float)set.rt_send[3] * 0.01f;
+            float sb = rt_throw(0u), sl = rt_throw(2u), ss = rt_throw(3u);
             for (i = 0; i < m; i++) {
                 lvl += (want - lvl) * 0.002f;
                 mono[i] *= lvl;
@@ -3542,9 +3582,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         }
 #if CH_BASS_SUBWAY
         brk_fx_sources_ctx(ch_fx, ch_bass ? bass_buf : 0, ovl, rt_shots);
-        if (ch_bass && set.rt_send[1])   /* its SEND into the DELAY and the REVERB */
+        if (ch_bass && rt_throw(1u) > 0.0f)   /* its SEND into the DELAY and the REVERB */
             for (i = 0; i < m; i++) {
-                float t = bass_buf[i] * (float)set.rt_send[1] * 0.01f;
+                float t = bass_buf[i] * rt_throw(1u);
                 echo[i] += t;
                 verb[i] += t;
             }
@@ -3632,6 +3672,23 @@ static int layer_quiet_before_flash(uint8_t *resume)
     return 0;
 }
 
+#ifndef PLAT_HOST
+/* one copy each of the smallest helpers for the UI's code, called instead of written out in every place (-1.2 KB of flash);
+ * the render above keeps its own inline */
+static __attribute__((noinline)) float ui_clampf(float v, float lo, float hi) { return brk_clampf(v, lo, hi); }
+static __attribute__((noinline)) int32_t ui_clamp(int32_t v, int32_t lo, int32_t hi) { return clamp(v, lo, hi); }
+static __attribute__((noinline)) uint32_t ui_ms(void) { return plat_ms(); }
+/* (a call with the font known: one register and a stack slot less, some 400 times) */
+static __attribute__((noinline)) int32_t ui_text_t(int32_t x, int32_t y, const char *s, uint16_t c) { return cv_text(x, y, &FONT_T, s, c); }
+static __attribute__((noinline)) int32_t ui_text_xs(int32_t x, int32_t y, const char *s, uint16_t c) { return cv_text(x, y, &FONT_XS, s, c); }
+static __attribute__((noinline)) int32_t ui_w_t(const char *s) { return text_w(&FONT_T, s); }
+#define cv_text(x, y, f, s, c) ((f) == &FONT_T ? ui_text_t(x, y, s, c) : (f) == &FONT_XS ? ui_text_xs(x, y, s, c) : (cv_text)(x, y, f, s, c))
+#define text_w(f, s) ((f) == &FONT_T ? ui_w_t(s) : (text_w)(f, s))
+#define brk_clampf ui_clampf
+#define clamp ui_clamp
+#define plat_ms ui_ms
+#endif
+static __attribute__((noinline)) void cv_strip(uint32_t h) { cv_begin(240u, h, C_BLACK); }   /* a strip of the screen, its ground */
 #include "ui/common.c"
 #include "ui/unlock.c"
 #include "ui/bass.c"

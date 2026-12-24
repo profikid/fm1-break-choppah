@@ -175,7 +175,7 @@ static void draw_key_band(int key, const brk_status_t *st, uint32_t now, int32_t
     uint32_t c, sig, len;
     int32_t px = -1, x, live;
     (void)now;
-    cv_begin(240, kv_h == 96 ? FX_BAND : 50u, C_BLACK);
+    cv_strip(kv_h == 96 ? FX_BAND : 50u);
     cv_oy = -top;                        /* (this band's rows of the picture) */
     if (!b || !b->len || !b->pcm) {
         cv_oy = 0;
@@ -701,7 +701,7 @@ static void draw_duo_band(int focus, int a_key, const brk_status_t *st, uint32_t
     float lo[2], w[2], pos[2];
     uint32_t sig;
     (void)focus;
-    cv_begin(240, kv_h == 96 ? FX_BAND : 50u, C_BLACK);
+    cv_strip(kv_h == 96 ? FX_BAND : 50u);
     cv_oy = -top;
     /* the two windows, A's first: the engine's own (from the status), cached while they stay */
     key[a_key ? 0 : 1] = st->slice, pos[a_key ? 0 : 1] = st->pos;
@@ -861,7 +861,7 @@ static void draw_bduo_band(const brk_status_t *st, uint32_t now, int32_t top)
     b_side = b && b->split && sl >= 0 && sl < (int32_t)BRK_MAX_SLICES ? (int32_t)(sb_from(b) >> sl & 1u)
            : set.sbass_follow == SBF_B;  /* (the slice's own break: the beat held after the bass is the other's) */
     col = b_side ? C_AMB : C_HI;
-    cv_begin(240, kv_h == 96 ? FX_BAND : 50u, C_BLACK);
+    cv_strip(kv_h == 96 ? FX_BAND : 50u);
     cv_oy = -top;
     if (b && b->len && sl >= 0 && sl < (int32_t)b->nslices) {
         lo = (float)b->slice[sl];

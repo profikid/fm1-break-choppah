@@ -438,6 +438,7 @@ static const struct { uint16_t at, n; uint8_t name, row; } ED_SETTING[] = {
     ED_SET(split_rsv, ES_SPLIT, EA_OTHER),
     ED_SETS(split, split_rsv, ES_SPLIT, EA_BREAK),
     ED_SETS(rt_at, rsv_fill_level, ES_ROUTE, EA_OTHER),
+    ED_SET(fxb, ES_ROUTE, EA_OTHER),
     ED_SETS(ly_lv, ly_hold, ES_LAYER, EA_LAYER),
     ED_SET(fx_ext, ES_PARAM, EA_FX),
     ED_SET(mbc, ES_PARAM, EA_FX),
@@ -616,7 +617,7 @@ static void ed_say(void)                 /* where you are, said */
     else
         text_cat(t, "EMPTY 16TH");
     app_say(ED_LVL[ed.lvl], t);
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
     foot_dirty = 1u;
 }
 static void ed_rec_setup(void)             /* REC held: open SEQ directly on its recording setup card */
@@ -753,7 +754,7 @@ static void ed_lane_turn(int32_t d)      /* SEL + SELECT: the accordion track in
     if (ed_event_edit())
         ed_pick();
     app_say("TRACK", ED_LANE[ed.focus]);
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 
 /* SELECT on SEQ (20 Dec 2026, Laurens's call: as on every page, SELECT walks): the session's bars, a pattern's bars,
@@ -793,7 +794,7 @@ static void ed_chain_toggle(uint32_t pattern)
     set.seq_route = ED_ROUTE_CUSTOM;
     set_dirty = 1u;                      /* (the CHAIN: kept) */
     app_say("CHAIN", set.seq_chain_len ? "PATTERN ADDED" : "EMPTY");
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 static void ed_queue_pattern(uint32_t pattern)
 {
@@ -817,7 +818,7 @@ static void ed_queue_pattern(uint32_t pattern)
         say_int("NEXT P", (int32_t)pattern + 1, set.seq_launch == ED_LAUNCH_NOW ? " NOW" :
                 set.seq_launch == ED_LAUNCH_BEAT ? " BEAT" : " BAR");
     }
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 
 /* --- the nudge: while a white key is held, the part of the session under it goes round, break and recording (128 bars:
@@ -938,7 +939,7 @@ static void ed_nudge_say(void)
         int_text((int32_t)(ed.loop_lo / RC_TPS % 16u) + 1, t + text_len(t));
     }
     app_say("NUDGE", t);
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
     foot_dirty = 1u;
 }
 static void ed_loop_seek(uint32_t t)     /* the playback of the pattern playing, from tick t on */
@@ -1068,7 +1069,7 @@ static void ed_press_end(void)
     if (!ed_event_edit())
         ed.hold = 0u;                    /* (the view with the playhead again) */
     pat_apply();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
     foot_dirty = 1u;
 }
 static int ed_loop_nudge(int32_t d)      /* SELECT with a key held: the part before, after; 0 no key held */
@@ -1220,7 +1221,7 @@ static void ed_key(uint32_t i, int down, int sel)
             app_say("PATTERN", "SELECTED");
         } else if (i != set.pattern % NPAT)
             ed_queue_pattern(i);
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        redraw_bf();
         return;
     }
     if (!sel) {                          /* (a nudge is whole 16ths, one at the least) */
@@ -1243,7 +1244,7 @@ static void ed_key_place(uint32_t i, int sel)   /* a key's place in a pattern: p
         ed_name(ed.pat, n, ed_at(ed.pat, (uint32_t)ed.ev));
     ed.hold = ed.placed = 1u;
     ed_goto(a);
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
     foot_dirty = 1u;
     if (was && !sel) {                   /* the one picked, again: away (the same key puts its slice back) */
         ed_drop(ed.pat, (uint32_t)ed.ev);
@@ -1338,7 +1339,7 @@ static void ed_rec_turn(int i, int32_t d)
     t[0] = 0;
     ed_rec_value(i, t);
     app_say(ED_REC_K[i & 3], t);
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 static const char *ed_knob(uint32_t i)   /* the knob's name */
 {
@@ -1842,7 +1843,7 @@ static void ed_tool(void)                /* SEL + K4 on SESSION or PATTERN: the 
         q->next = (uint8_t)e;
         rc_dirty = 1u;
         say_int("COPIED TO P", (int32_t)e + 1, "");
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        redraw_bf();
         set_dirty = 1u;
         return;
     } else if (tl[0] == 'D') {           /* DOUBLE: the bars again after themselves */
@@ -1885,7 +1886,7 @@ static void ed_tool(void)                /* SEL + K4 on SESSION or PATTERN: the 
     rc_dirty = 1u;
     set_dirty = 1u;
     app_say(tl, "DONE");
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 static void ed_bar_tool(int32_t d)       /* SEL + K3 on BAR: left clears the bar (the lane in focus; asked first), right
                                           * copies it to the next */
@@ -1963,7 +1964,7 @@ static void ed_turn(int i, int32_t d)
             ed_value(i, t);
             app_say(ed_knob((uint32_t)i), t);
         }
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        redraw_bf();
         return;
     }
     if (ed.lvl == ED_PATTERN && !ed_event_edit()) {
@@ -2008,7 +2009,7 @@ static void ed_turn(int i, int32_t d)
             rp_resync(p);                /* (playing: on from after now, nothing sent ahead twice) */
         } else if (i == 2 && sel) {
             ed_bar_tool(d);
-            ui.redraw |= RG_BLOCKS | RG_FOOT;
+            redraw_bf();
             return;
         } else
             return;
@@ -2135,7 +2136,7 @@ static void ed_turn(int i, int32_t d)
                 app_say("EVENT", "COPIED");
             set_dirty = 1u;
             ed.ev = (int16_t)r;
-            ui.redraw |= RG_BLOCKS | RG_FOOT;
+            redraw_bf();
             return;
         } else
             return;
@@ -2144,7 +2145,7 @@ static void ed_turn(int i, int32_t d)
     }
     ed_value(i, t);
     app_say(ed_knob((uint32_t)i), t);
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 
 /* --- the zoomed roll, its four tracks; SUPER uses the header and tab row too. --- */
@@ -3386,7 +3387,7 @@ static void ed_session_launched(uint32_t next)
     if (ed_event_edit())
         ed_pick();
     ed.recit = 0u;
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 static void ed_session_stopped(void)
 {
@@ -3402,7 +3403,7 @@ static void ed_session_stopped(void)
         ed.loop_shift = 0u;
         pat_apply();
     }
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 
 static void draw_edit(const brk_status_t *st)
@@ -3417,12 +3418,12 @@ static void draw_edit(const brk_status_t *st)
     static uint8_t was;
     uint32_t b;
     if (was && !super) {                 /* out of SUPER: the two rows between the header and the tabs are nobody's */
-        cv_begin(240, 2, C_BLACK);
+        cv_strip(2);
         cv_blit(0, 28);
     }
     was = (uint8_t)super;
     for (b = 0; b < count; b++) {
-        cv_begin(240, height[b], C_BLACK);
+        cv_strip(height[b]);
         cv_oy = -(int32_t)top[b];
         ed_scene(st);
         cv_oy = 0;
@@ -3495,7 +3496,7 @@ static void ed_frame(const brk_status_t *st)   /* every frame on SEQ: follow the
             (ed.lvl == ED_SESSION && rp.run && !ed.hold)) {
             ed.pat = (uint8_t)(set.pattern % NPAT);
             ed_goto(bar < pat_bars(ed.pat) || (ed_overview() && bar < RC_BARS_MAX) ? bar * ED_BAR_T : 0u);
-            ui.redraw |= RG_BLOCKS | RG_FOOT;
+            redraw_bf();
         }
     }
     if (run && ed.pat == set.pattern % NPAT && (uint32_t)(plat_ms() - drawn_at) >= 33u) {

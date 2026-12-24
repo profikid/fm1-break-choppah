@@ -154,7 +154,7 @@ static void ly_loop_key(uint32_t i, int down, uint32_t btn, uint32_t now)
             brk_ly_restart_ctx(ch_engine, i);
         }
         ly_say_loop(i, ly_lat & b ? "ON" : "OFF");
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        redraw_bf();
         return;
     }
     lk_sent[i] = now;
@@ -167,7 +167,7 @@ static void ly_loop_key(uint32_t i, int down, uint32_t btn, uint32_t now)
         rc_ly_want(i, 0, LYQ_NOW);
     }
     lk_mode[i] = 0u;
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 static void ly_frame(uint32_t now)       /* every input: a loop key held long enough plays while held */
 {
@@ -228,7 +228,7 @@ static void arp_keys(uint32_t *kdn, uint32_t *kup, uint32_t btn, uint32_t now)
     for (i = 0; i < NPFX; i++) {
         uint32_t m = 1u << BK[i];
         if (shot_pending[i] && (arp_bk & m) && !shot_config[i] && now - shot_hold_at[i] >= 350u) {
-            shot_config[i] = 1u; ly_part = 0u; ui.redraw |= RG_BLOCKS | RG_FOOT;
+            shot_config[i] = 1u; ly_part = 0u; redraw_bf();
             app_say("SHOT", "INSTRUMENT SETTINGS");
         }
     }
@@ -276,7 +276,7 @@ static void arp_keys(uint32_t *kdn, uint32_t *kup, uint32_t btn, uint32_t now)
                 pfx_held |= (uint16_t)b;
             pfx_say(i);
         }
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        redraw_bf();
     }
     pfx_update(now);
 }
@@ -420,7 +420,7 @@ static void arp_pack_select(int32_t d)    /* SELECT on GLO > PACK: sections and 
     while (n-- && !pk_walk(dir))
         ;
     page_say();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 static void arp_pack_next_part(void)      /* SEL + SELECT on GLO > PACK: the selected item's next part */
 {
@@ -430,7 +430,7 @@ static void arp_pack_next_part(void)      /* SEL + SELECT on GLO > PACK: the sel
     else if (pk_parts(pk_section) > 1u)
         ly_part ^= 1u;
     page_say();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 static void arp_pack_enter(int32_t d)    /* GLO > PACK: its first stop, or the last when entering backwards */
 {
@@ -470,7 +470,7 @@ static void arp_select(int32_t d)
         arp_show((at + (dir > 0 ? 1u : NPFX - 1u)) % NPFX);
     }
     page_say();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 static void arp_next_part(void)          /* ARP again: the shown item's next part, round */
 {
@@ -481,7 +481,7 @@ static void arp_next_part(void)          /* ARP again: the shown item's next par
     else
         pfx_part = (uint8_t)((pfx_part + 1u) % fx_npages(pfx_at(pfx_sel)->type));
     page_say();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 
 /* the shown loop's or shot's knobs: MAIN, MORE (docs/PRD_LAYER.md 3.3) */
@@ -708,7 +708,7 @@ static void ly_turn(uint32_t i, int32_t d)
     ly_value(i, t);
     app_say(ly_knob_name(i), t);
     changed();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 
 static void arp_pack_knob_turn(uint32_t i, int32_t d)
@@ -725,7 +725,7 @@ static void arp_pack_knob_turn(uint32_t i, int32_t d)
     if (pk_section == PS_PADS) {
         if (pfx_at(pfx_sel)->type != FXT_EMPTY)
             fx_knob_turn(fxk(), (int)i, d);
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        redraw_bf();
         return;
     }
     if (pk_section == PS_SLICES) {
@@ -737,7 +737,7 @@ static void arp_pack_knob_turn(uint32_t i, int32_t d)
             key_knob_turn((int)pk_item, (int)i, d);
             ui.key_layer = key_layer;
         }
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        redraw_bf();
         return;
     }
     if (pk_section == PS_THEME) {        /* K1 USE: the cursor's theme on */
@@ -769,7 +769,7 @@ static void arp_pack_knob_turn(uint32_t i, int32_t d)
     arp_pack_knob_value(i, t);
     app_say(arp_pack_knob_name(i), t);
     changed();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 
 /* PRESETS on a black key that plays a loop or a shot: which of the pack's loops or shots it plays (LY-021), kept with
@@ -793,7 +793,7 @@ static void ly_presets(int32_t d)
     else
         ly_say_shot(k);
     changed();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 /* SEL + FX on ARP with an effect pad shown: what it works on (LY-035): the whole MIX, the LAYER (the loops and the
  * shots alone) or the BREAK (all but the layer) */
@@ -807,7 +807,7 @@ static void pad_target_step(void)
     app_say(t, PAD_TO_NAME[f->rsv[0]]);
     pfx_update(plat_ms());
     changed();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 
 /* "4 BREAKS", appended */
@@ -1203,7 +1203,7 @@ BRK_COLD static void draw_pack(void)
     for (k = 0; k < 3u; k++) {
         oy = (int32_t)k * 50;
         sh = k == 2u ? 48 : 50;
-        cv_begin(240, (uint32_t)sh, C_BLACK);
+        cv_strip((uint32_t)sh);
         for (s = 0; s < n; s++) {
             uint32_t j = s < o ? s : s - o - 1u;   /* its place in its group (above / below) */
             int32_t x0 = two ? (int32_t)(j & 1u) * 120 : 0, w = two ? 120 : 240;
@@ -1283,7 +1283,7 @@ static void draw_loop_lanes(const brk_ly_status_t *ls, int compact)
     for (band = 0; band < bands; band++) {
         uint32_t r;
         int32_t oy = (int32_t)band * 52;
-        cv_begin(240, 52, C_BLACK);       /* opaque redraw: no trails across another lane or page */
+        cv_strip(52);       /* opaque redraw: no trails across another lane or page */
         for (r = 0; r < rows; r++) {
             uint32_t li = compact ? r : band * 2u + r, b;
             uint32_t on = ls->on >> li & 1u, pending = ls->pend >> li & 1u;
@@ -1319,7 +1319,7 @@ static void draw_layer(void)
     uint32_t i;
     brk_ly_status_ctx(ch_engine, &ls);
     if (ui.shown < 0) {                  /* held keys keep their live view above the performance lanes */
-        cv_begin(240, 44, C_BLACK);
+        cv_strip(44);
         if (arp_kind == AK_LOOP) {
             uint32_t on = ls.on >> arp_li & 1u, pe = ls.pend >> arp_li & 1u;
             cv_rect(8, 10, 3, 24, pe ? C_AMB : on ? C_HI : C_LINE);
@@ -1353,7 +1353,7 @@ static void draw_layer(void)
             uint32_t b;
             int32_t oy = loops ? 0 : (int32_t)i * 52;
             int32_t mid = loops ? 26 : 52;
-            cv_begin(240, 52, C_BLACK);
+            cv_strip(52);
             if (loops)
                 cv_rect(8, 0, 224, 1, C_LINE);
             else if (i == 1u)
@@ -1372,7 +1372,7 @@ static void draw_layer(void)
     } else {
         for (i = 0; i < 2u; i++) {
             int32_t oy = (int32_t)i * 52;
-            cv_begin(240, 52, C_BLACK);
+            cv_strip(52);
             cv_frame(76, 6, 88, 40, C_LINE);
             cv_rect(108, 25, 24, 2, C_DIM);
             cv_blit(0, (uint32_t)(88 + oy));
@@ -1380,14 +1380,18 @@ static void draw_layer(void)
     }
 }
 #endif
-static const char *pfx_short(uint32_t i) /* the foot's label: the key's effect in three letters (FILTER its mode) */
+static const char *fx_short(uint32_t t)  /* an effect in three letters */
 {
     static const char *const FX3[BRK_NFXT] = {"-", "LP", "CRN", "DRV", "PCH", "FLG", "RNG", "TRM", "VRB", "DLY", "EQ",
                                               "TPE", "MB", "CLP", "BGT"};
+    return FX3[t % BRK_NFXT];
+}
+static const char *pfx_short(uint32_t i) /* the foot's label: the key's effect in three letters (FILTER its mode) */
+{
     const brk_fxslot_t *s = pfx_at(i);
     if (s->type == FXT_FILTER)
         return s->p[2] < 0.33f ? "LP" : s->p[2] < 0.67f ? "BP" : "HP";
-    return FX3[s->type % BRK_NFXT];
+    return fx_short(s->type);
 }
 /* the foot's label for black key i: its effect's three letters, L1, S3, nothing; *k its kind */
 static const char *key_short(uint32_t i, char *t, uint32_t *k)

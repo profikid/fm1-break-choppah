@@ -73,7 +73,7 @@ SCRATCH effect pad is held outside SEQ, it becomes the record's jog wheel. Tempo
 its current value stays visible at the header's top right, labeled BPM or EXT when an outside clock owns it.
 **SELECT is the page's menu**: it picks what you edit on the page (an FX slot, SEQ's bars and events,
 GLOBAL's part, HOME's parts, ARP's black keys). **PRESETS never changes the break**: it picks the FX effect,
-the MIXER route's IN AT, or a pattern on the other pages; with SEL held it keeps the pattern action, except on
+where a ROUTE source's send goes, or a pattern on the other pages; with SEL held it keeps the pattern action, except on
 ARP where it selects the shown effect, loop or shot.
 It no longer changes the break. **SEQ is the session editor and sample sequencer**: your recordings, the slices, the pack's one-shots and overlay loops, on one timeline (§5). **EDIT is the bass, SUBWAY** (§5, below). White keys play slices on performance pages, play the bass's scale on EDIT, edit events on SEQ, and tap tempo on ENV. **SEL +
 PRESETS is the pattern on every page** but ARP (the shown key's effect, loop or shot). A page's button pressed again is its next part. **Hold SEL** to show the current page's combinations full screen with its shifted knob names and values; release SEL to return. **SEL + ENV** opens a feature guide
@@ -201,7 +201,7 @@ more than breaks, and CHOPPAH 1.7 plays all of it:
 - **Its colours**: the screen in the pack's theme while one of its breaks plays; a built-in break brings amber back.
 - **An overlay**: a longer loop (4, 8 or 16 bars; a bass line, chords, a vocal: the rest of the track the breaks came
   from) under its breaks, on the bars, with the tempo. It has its own fader on the MIXER (LOOPS), goes into the FX
-  chain where ROUTE says (§9), slows with HALF and the TAPE STOP and stops with the transport; nothing
+  effects where ROUTE says (§9), slows with HALF and the TAPE STOP and stops with the transport; nothing
   else of the pads touches it. Under a built-in break it is quiet.
 - **Its sound and its patterns** (1.11): the FX chain (every slot with its MORE and MOD pages, MB COMP's bands, the
   chain's wet, the DJ filter, the FILTER and DUB pads), the slices' set-up (each white key's loop and each slice's own
@@ -900,15 +900,15 @@ closes in when the break's kicks duck the bass; a new engine flies at you throug
 | TONE | the engine's first | its second | its third | Drive |
 | ENV | Attack | Decay | Sustain | Release |
 | MOD | Rate (1/1 … 1/32, triplets) | Depth | Target (TONE, PITCH, AMP) | Shape (SINE, SAW, SQUARE, RANDOM) |
-| MIX | Level (the MIXER's BASS) | Wet (AROUND or through the chain) | Send (DELAY / REVERB) | Duck |
+| MIX | Level (the MIXER's BASS) | Bus (DRY, or A to D) | Send | Duck |
 
 TONE by engine: **SUB** SHAPE / OCT SUB / PUNCH; **808** DROP / DROP TIME / CLICK; **REESE** CUTOFF / DETUNE / RES;
 **ACID** CUTOFF / RES / ENV; **FM** RATIO / INDEX / OCT SUB; **FOLD** FOLD / FOLD MOD / OCT SUB. MOD's wobble sits on
 the tempo (an outside clock too) and runs free while stopped; its RATE, TARGET and SHAPE are greyed while DEPTH is OFF.
 
 **In the mix.** The bass is a source of its own: the MIXER's LEVELS K4 is **BASS**, and ROUTE has a **BASS** row like
-BREAK, LOOPS and SHOTS (LEVEL, WET, SEND, DJ; PRESETS: IN AT), so it can go through the FX chain at any slot or around
-it. MIX's LEVEL, WET and SEND are the same settings. **DUCK** pulls the bass down on every kick slice of the break (the
+BREAK, LOOPS and SHOTS (LEVEL, BUS, SEND, DJ), so it can have effects of its own on a bus, share one, or stay dry (as it
+starts). MIX's LEVEL, BUS and SEND are the same settings. **DUCK** pulls the bass down on every kick slice of the break (the
 Slice Map's K) while it plays, back in about 150 ms. Everything is saved with SAVE and reset by RESET ALL. MIDI notes
 48–63 still play slices, not the bass.
 
@@ -926,32 +926,34 @@ See [the bass, SUBWAY](../../docs/PRD_BASS.md) for the full spec, the SDK bounda
 pad's delay and the limiter. Each slot holds any effect (two of one are fine), with
 three settings, a mix and a bypass, and more knobs on two more parts (MORE and MOD, below).
 
-The page is an **accordion**: the six slots one under another, each on a line with its number, its effect, a small
-live picture of it and its **mix as a ring** (and the number). A slot that is **on is open**; a bypassed or empty slot
-is **folded** to its line (BYPASS). The slot under the cursor, when on, opens all the way: its picture as it sounds now
-(as its modulator leaves it), its level in and out, and its parts (MAIN, MORE, MOD); the other five shrink to slim
-lines so all six stay in view. Above, after **CHAIN**, a box for
-each slot shows the chain at a glance: amber on, grey bypassed, an outline empty, the cursor's underlined.
+The six slots are shared out over four **buses**, **A** to **D**, and **MASTER**, which every bus ends in. The page has a
+**tab for each**, with a mark for every effect on it. The line under the tabs says **what comes in** (BREAK, BASS, LOOPS,
+SHOTS; BUS: another bus, or an effect's own sound) and where the bus goes. Under it are the bus's effects in their order: a
+slot that is **on** and under the cursor is open, with its picture as it sounds now, its level in and out, its parts (MAIN,
+MORE, MOD), and **two lines that say where its two halves go**: DRY, the sound that went in, and what the effect makes of
+it. The last line is an empty slot, while one is left: PRESETS puts an effect in there.
 
-**SELECT walks one list**, top to bottom: **CHAIN**, then slot 1 and, when it is open, its parts, then slot 2 and
-so on; it stops at either end. On **CHAIN**, K1–K4 are slots 1–4's mixes and **SEL + K1 / K2** slots 5 and 6's
-(the foot names them while SEL is held), so you can balance the whole chain without going into a slot.
-
-![FILTER open in slot 2 on its MOD part: the cutoff swept; CRUNCH on a line, the other slots empty](img/screen-fxchain.png "The FX chain")
+![An effect open on a bus, on its MOD part](img/screen-fxchain.png "An FX bus")
 
 | Control | Does |
 | --- | --- |
-| SELECT | Through the list: CHAIN, each slot and its parts (MAIN, MORE, MOD; an MB COMP its six) |
-| FX again | The next slot (from CHAIN: slot 1), on its first part |
+| SELECT | Through the bus's effects and their parts (MAIN, MORE, MOD; an MB COMP its six), then on to the next bus |
+| FX again | The next bus |
 | PRESETS | The effect in that slot, through the library (EMPTY first); a new effect comes in on, at its own starting settings. On MOD: the modulator's shape |
 | SEL + PRESETS | The pattern |
-| K1–K3 · K4 | Its settings · its mix (on parts with those controls; on CHAIN, K1–K4 are slots 1–4's mixes, SEL + K1 / K2 slots 5 and 6's) |
+| K1–K3 · K4 | Its settings · its mix (on parts with those controls) |
+| SEL + K1 BUS | The bus it is on |
+| SEL + K2 FX TO | Where the effect's own sound goes: **IN LINE**, down its bus as usual, or **another bus, alone**: the sound that went in stays where it was. A bus that comes back round to this one is left out, so nothing can feed back |
+| SEL + K3 DRY | OFF: the sound that went in stops here, and only what the effect makes goes on. What a bus of echoes wants |
+| SEL + K4 | Its mix, on every part |
 | SEL + FX | That slot on (it opens) / bypassed (it folds) |
-| ALGORITHM, or FX held + SELECT | Moves that slot along the chain (the order is the sound: DRIVE before a FILTER is not a FILTER before DRIVE) |
-| ROUTE's MASTER K1 FX (and HOME's K3) | The whole chain against the dry sound: fade every effect in or out at once |
+| ALGORITHM, or FX held + SELECT | Moves that slot along its bus, and past its end onto the next (the order is the sound: DRIVE before a FILTER is not a FILTER before DRIVE) |
+| ROUTE's MASTER K1 FX (and HOME's K3) | Every effect against the dry sound: fade them all in or out at once |
 
-Each slot's line also shows **B L S**: the sources that go through it (BREAK, LOOPS, SHOTS), amber when the
-slot is on, grey when it passes a bypassed slot, dark when that source goes in later (ROUTE, §9).
+**Only the echoes, filtered:** put a DUB on A, where the break is; hold SEL and turn K2 to C. Put a FILTER and a REVERB on
+C. The break stays as it was, and its echoes alone go through both.
+
+A pack's own effects come in on bus A, all six in a line, with every source that isn't DRY.
 
 | Effect | K1 | K2 | K3 |
 | --- | --- | --- | --- |
@@ -980,17 +982,17 @@ PATTERN on STEP and ROLE on SLICE. **GATES** chooses ALL, BAND, BELOW or ABOVE; 
 holds RANGE, ATTACK, RELEASE and TRIGGER. LEVEL opens above the threshold, holds for 10 ms and closes 3 dB below
 it; DUCK closes while the band is loud. STEP opens on a pattern's 16ths (1/4, 1/8, 1/16, OFFBEAT, OFF 16,
 BACKBEAT, TRESILLO, SKIP) and SLICE opens on the break's KICK, SNARE, HAT or PERC hits. New slots start at −40 dB.
-On FX, BAND GATE uses MB COMP's full detail layout with the six slots above it. The upper graph marks the keyed
+On FX, BAND GATE uses MB COMP's full detail layout with its bus's slots above it. The upper graph marks the keyed
 octave on the closed frequency response; the three lower panels show the live input against THRESH (or the selected
 pattern / role for STEP / SLICE), which frequency region GATES, and the envelope as it releases down to RANGE. RANGE
 stays on MORE with ATTACK, RELEASE and TRIGGER.
 STEP also shows its pattern; SLICE shows its role. Gate the hats' band on OFFBEAT for a chopped shuffle, choke the
 kick's low end on SLICE KICK+SNR, or put MOD's ENV on its threshold.
 
-![BAND GATE in slot 5: full detail view, keyed band, live threshold meter, gate scope and release contour](img/screen-bandgate.png "BAND GATE")
+![BAND GATE on MASTER: full detail view, keyed band, live threshold meter, gate scope and release contour](img/screen-bandgate.png "BAND GATE")
 ![BAND GATE MORE: RANGE, ATTACK, RELEASE and TRIGGER](img/screen-bandgate-more.png "BAND GATE MORE")
 
-![CHAIN with SEL held: K1 and K2 are slots 5 and 6's mixes](img/screen-fx-six.png "Six slots")
+![SEL held on FX: the slot's bus, where its own sound goes, its dry sound, its mix](img/screen-fx-six.png "SEL on FX")
 
 **DELAY** in the chain is **DUB**, a stereo ping-pong dub delay: the echoes bounce left, right, left, each darker.
 Its parts are PRESET, CORE (TIME, FEEDBACK, TONE, MIX), COLOR, MOTION and UTILITY. PRESET is first. Its body is the
@@ -1375,48 +1377,41 @@ and what BAND GATE's SLICE trigger listens to.
 
 ## 9. The mixer
 
-**LFO** opens the MIXER's LEVELS section: four horizontal faders show BREAK, LOOPS, SHOTS and MASTER OUT, with their values alongside. K1–K3 set the three source levels. SELECT walks LEVELS, each ROUTE channel, then GROOVE; LFO also cycles directly between those sections. ROUTE shows where each source enters the six-slot FX chain and how much goes through. PRESETS changes IN AT, and holding SEL while turning K1–K4 edits the selected route (MASTER's K4 sets OUT). In GROOVE, K1 changes swing.
+**LFO** opens the MIXER, three tabs across the top: **LEVELS**, **ROUTE** and **GROOVE**. LFO again goes to the next;
+SELECT walks through them and ROUTE's rows. LEVELS has a fader for each source (K1–K4) and shows MASTER's OUT; in GROOVE,
+K1 changes the swing.
 
-![The MIXER: the break, the pack's loops and shots, FX](img/screen-mixer.png "The MIXER")
-
-| Part | K1 | K2 | K3 | K4 |
-| --- | --- | --- | --- | --- |
-| MIXER | BREAK level | LOOPS level | SHOTS level | |
-| SEL + K1–K4 | Selected route row: LEVEL / FX, WET / PADS, SEND / CLICK, DJ / OUT |
-| SELECT | Select BREAK, LOOPS, SHOTS or MASTER | PRESETS: IN AT (1–6) | | |
+![The MIXER: the break, the pack's loops and shots, the bass, MASTER](img/screen-mixer.png "The MIXER")
 
 ### ROUTE: where each sound goes, and how loud
 
-ROUTE has a line for each of the three sources, **BREAK**, **LOOPS** and **SHOTS**, and one for **MASTER**.
-Above them, the chain's six slots as FX's tab bar shows them (amber on, grey bypassed, an outline empty).
+At the left the four sources, **BREAK**, **LOOPS**, **SHOTS** and **BASS**; at the right the four effect **buses A to D**
+and **MASTER**, each with its effects. A wire runs from each source to its bus, a thin one to the bus it is sent to; the row
+you are on lights the whole way its sound goes. A line down the right edge is an effect's own sound on its way to another bus
+(FX, SEL + K2, §8).
 
-![ROUTE: LOOPS in at slot 3, 60 % through; SHOTS in at slot 5](img/screen-route.png "ROUTE")
+![ROUTE: LOOPS on bus B, half of it sent to C](img/screen-route.png "ROUTE")
 
-A source goes into the chain at **one slot** and goes through **every slot after it**: the line is dotted where it
-skips slots, the > is where it goes in, and a square sits on each slot it goes through (amber: on; an outline:
-bypassed). Its **WET** is how much of it goes through; the rest goes **around** the chain (the thin grey line under it)
-and joins after slot 6. The arrows point toward OUT; the small **WET / DRY** legend identifies the two paths. So put
-first the effects only the break should get, and last the ones everything shares.
+So each source can have effects of its own (a bus each), share a bus, or be sent, as much of it as you like, into one bus of
+echoes.
 
-| Control | Does |
-| --- | --- |
-| SELECT | The line: BREAK, LOOPS, SHOTS, MASTER (it stops at both ends) |
-| PRESETS | IN AT: the slot that source goes in at (1–6) |
-| K1 LEVEL | Its level: the same as its fader on LEVELS |
-| K2 WET | How much goes through the chain (100 %: all; 0 %: AROUND, none) |
-| K3 SEND | How much is thrown into the chain's DELAY and REVERB (or the DUB pad's delay without a DUB in the chain) |
-| K4 DJ | The DJ filter on it, or not (at first on BREAK) |
+| Row | K1 | K2 | K3 | K4 |
+| --- | --- | --- | --- | --- |
+| A source | LEVEL: its fader on LEVELS | BUS: DRY (no bus: straight to MASTER), A, B, C, D | SEND: how much goes to a second place as well | DJ: the DJ filter on it, or not (at first on BREAK) |
+| A bus | LEVEL | WET: its effects against what came in | INTO: the bus it runs into, or MASTER | |
+| MASTER | FX: every effect against the dry sound (also HOME's K3) | PADS: the black keys' effects | CLICK: the metronome | OUT: a trim into the limiter (−12 to +6 dB) |
+
+**PRESETS** on a source picks where its SEND goes: **ECHO**, the DUB's and the REVERB's tails alone, wherever they are (or
+the DUB pad's delay without a DUB), or a bus, through all its effects. **SEL + K2** on a source is its own WET: the rest of
+it goes around all the effects.
 
 For USB recording, **GLO → SYSTEM → SEL + K3 USB AUDIO** selects **FOLLOW MASTER** (turn left; default) or **FIXED** (turn right). FIXED sends the stereo mix to USB before the MASTER knob, so you can turn down analog monitoring without changing the recording level. Press **SAVE** to keep the mode.
 
-**MASTER** is what comes after slot 6: the black keys' effect pads, then the limiter and the MASTER pot. **K1 FX** is
-the chain against the dry sound (also HOME's K3), **K2 PADS** the black keys' effects, **K3 CLICK** the metronome and
-**K4 OUT** a trim into the limiter (−12 to +6 dB).
+After MASTER's effects come the black keys' effect pads, then the limiter and the MASTER pot.
 
-Before ROUTE, the former GROOVE page's OVL ROUTE sent the pack's whole layer through the chain or around it: a save from then comes back
-with LOOPS and SHOTS at WET 100 % (CHAIN) or 0 % (AROUND). The MIXER's GROOVE holds swing (50–75 %). HOME keeps the gate, FX and COMPLEXITY to ride (K1, K3, K4)
-and the **DJ filter** (K2), which filters the sources ROUTE gives it as a DJ mixer's filter does. The FLT pad throws it
-the same way.
+A save from before the buses sounds as it did: the chain is cut into buses where a source came in, each running into the next.
+HOME keeps the gate, FX and COMPLEXITY to ride (K1, K3, K4) and the **DJ filter** (K2), which filters the sources ROUTE gives
+it as a DJ mixer's filter does. The FLT pad throws it the same way.
 
 ## 10. Pages and knobs
 
@@ -1433,11 +1428,12 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | FX / slot MAIN | Effect parameter 1 | Effect parameter 2 | Effect parameter 3 | Mix / effect-specific |
 | FX / MORE | Extra parameter 1 | Extra parameter 2 | Extra parameter 3 | Extra parameter / mix |
 | FX / MOD | Rate | Depth | Target | Mix |
-| FX / CHAIN | Slot 1 mix | Slot 2 mix | Slot 3 mix | Slot 4 mix |
+| FX / any slot, SEL held | Bus | FX to | Dry | Mix |
 | ARP / effect pad | Effect parameter 1 | Effect parameter 2 | Effect parameter 3 | Mix |
 | ARP / loop or shot | Object-specific | Object-specific | Object-specific | Object-specific |
 | MIXER / LEVELS | Break level | Loops level | Shots level | Bass level |
-| MIXER / ROUTE source | Level | Wet | Send | DJ filter |
+| MIXER / ROUTE source | Level | Bus (SEL: wet) | Send | DJ filter |
+| MIXER / ROUTE bus | Level | Wet | Into | Inactive |
 | MIXER / ROUTE MASTER | FX | Pads | Click | Output |
 | MIXER / GROOVE | Swing | Inactive | Inactive | Inactive |
 | GLOBAL / MIDI | Clock in | Clock out | Bluetooth | MIDI to |

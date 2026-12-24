@@ -97,7 +97,7 @@ static void undo_swap(void)
     ab_invalidate();                     /* the compare snapshot may no longer describe the restored edit state */
     set_dirty = 1u;
     app_say("UNDO", detail);
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 static void ab_invalidate(void)
 {
@@ -134,7 +134,7 @@ static int ab_swap_fx(uint32_t slot)
     ab_edit.side ^= 1u;
     undo_edit.when = 0u;
     set_dirty = 1u;
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
     return ab_edit.side ? 2 : 1;
 }
 static int playing_now(void)

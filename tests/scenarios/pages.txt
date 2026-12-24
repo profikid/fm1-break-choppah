@@ -19,10 +19,10 @@ tap FX
 wait 120
 expect page 2
 shot n_fx.png
-# FX again: the next slot (A-49c: a slot's parts are SELECT's)
+# FX again: the next bus (PRD 8.5a: its slots and their parts are SELECT's)
 tap FX
 wait 120
-expect fx_focus 1
+expect fx_bus 1
 expect fx_page 0
 shot n_fx2.png
 tap GLO

@@ -1365,7 +1365,7 @@ static void draw_global(const brk_status_t *st)   /* the content area (44..191) 
     }
     for (band = 0; band < 3u; band++) {
         uint32_t top = band * 60u;
-        cv_begin(240, band < 2u ? 60u : 28u, C_BLACK);
+        cv_strip(band < 2u ? 60u : 28u);
         cv_oy = -(int32_t)top;
         glo_view(st);
         cv_oy = 0;
@@ -1429,7 +1429,7 @@ static void sbass_turn(int i, int32_t d)
         set.sbass_under = (uint8_t)clamp((int32_t)(set.sbass_under % SBU_N) + s, 0, SBU_N - 1);
     sbass_value(i, t);
     app_say(SB_KNOB[i], t);
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
     changed();
 }
 #endif
@@ -1811,7 +1811,7 @@ static void loop_turn(int i, int32_t d)
         app_say(LN[i], t);
     }
     break_ask(set.brk);                  /* the break again, at the next bar */
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 /* LOOP open on HOME's accordion, its rows from y: the break, its two bars' 16ths with the window lit */
 static void loop_body(int32_t y)
@@ -1833,7 +1833,7 @@ static void global_part(uint32_t g)      /* GLOBAL open on part g */
     ui.gpage = (uint8_t)g;
     ui.page = PG_GLOBAL;
     ui.reset_t = 0u;                     /* (RESET ALL asks again) */
-    ui.redraw |= RG_FOOT | RG_BLOCKS;
+    redraw_bf();
     page_say();
 }
 static void global_walk(int32_t d)       /* SELECT on GLOBAL: d parts along the accordion, stopping at its ends */

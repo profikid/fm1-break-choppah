@@ -86,6 +86,16 @@ void app_splash(void);
                                           * sounds is open, a running loop a lane under the keys. 0: the page before (the
                                           * effect's view, the loop lanes, the shot's envelope, the key strip) */
 #endif
+#ifndef CH_MIX_TABS
+#define CH_MIX_TABS 1                    /* the feature flag for LFO's MIXER as tabs (docs/PRD.md A-58): LEVELS, ROUTE and
+                                          * GROOVE across the row under the header, the open one the whole page.
+                                          * 0: the accordion under its path, as before */
+#endif
+#ifndef CH_BUSES
+#define CH_BUSES CH_MIX_TABS             /* the feature flag for the FX buses (docs/PRD.md 8.5a): four buses and MASTER in place
+                                          * of one chain, ROUTE and the FX page drawn as them, an effect's own sound sent to
+                                          * another bus. Needs CH_MIX_TABS. 0: the chain and IN AT, as before */
+#endif
 #define SPLIT_ROADS_BARS 2500u           /* the FM-1's total (GLOBAL > SYSTEM's BARS PLAYED, R-11) INTERCHANGE opens after */
 #define APP_BLOCK 128u                  /* bounded render scratch: process 256-frame callbacks in two chunks */
 #define APP_DIM_LEVELS                   /* expose adjustable dim pulse; slice-role LEDs use its 500 ns minimum */

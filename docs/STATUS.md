@@ -155,6 +155,18 @@ time not measured.
 | H-010 | P1 | DUB's held view fills 44–191 on every page, covering a visible waveform; redraw the waveform when released | SRC | `app/ui/pads.c` full-height DUB render; `app/ui/main.c` redraws the covered waveform on release; 11 Dec 2026 |
 | A-57 | P1 | LEVELS' five channels, FX's B F L S | HOST | `mixer.txt`, `route.txt` (screens); 2 Dec 2026 |
 
+| A-58 | P1 | LFO as tabs (`CH_MIX_TABS`) | HOST | 24 Dec 2026: `route.txt`, `mixer.txt`; the flag off draws the accordion pixel for pixel. Not yet seen on an FM-1 |
+| A-59 | P1 | Four buses and MASTER (`CH_BUSES`) | HOST | 24 Dec 2026: SDK `test_buses`, `route.txt` (SAVE, reboot). The render's load on an FM-1: OPEN |
+| A-60 | P1 | FX TO and DRY, no ring | HOST | 24 Dec 2026: SDK `test_buses`, `route.txt` (`fx_to`, `fx_dry`). By ear on a device: OPEN |
+| A-61 | P1 | The FX page as the buses | HOST | 24 Dec 2026: `fxchain.txt`, `bandgate.txt`, `mbcomp.txt`, `controls.txt`, `pages.txt`; `tools/sr_audit.sh` 0 errors |
+| A-62 | P0 | Older saves sound the same | HOST | 24 Dec 2026: a save made by `9b8b0bb` (four effects, four sources in at three slots, WETs, a send), played by both: at most 1 of 65,536 apart |
+| A-63 | P2 | A pack's chain on bus A | HOST | 24 Dec 2026: `tests/pack_sound.sh` |
+
+The buses' cost (24 Dec 2026, on `9b8b0bb`): image 580,532 B (main: 580,744; 1,032 B left), `.ram_text` 18,124 B (+384),
+`.data+.bss` 98,060 (+64), pool 342,008 (+44). They would have taken ~3.4 KB: one copy each of the UI's smallest helpers
+(app.c, before `ui/common.c`: clamp, plat_ms, text in the small faces; `redraw_bf`, `cv_strip`) paid for them. The chain on
+the host: about +3 %. On an FM-1: not measured.
+
 ROUTE's cost (2 Dec 2026, on `4386271`): image 565,812 B with BREAK TURN out of the built-in fills (main: 581,516 B,
 48 B left; without the fill 562,572), `.ram_text` 18,336 B (+732), `.data+.bss` 97,468 (+96), pool 335,100 (+2,064: the
 fills' and the shots' buses; 8,964 spare). The chain on the host: about +15 % with two sources, more with four and the

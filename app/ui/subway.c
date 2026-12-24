@@ -339,7 +339,7 @@ static void sw_draw(uint32_t now)         /* ~30 times a second, the whole scree
     dk = bass_duck_now;
     for (; top < 240u; top += h) {
         h = 60u - top % 60u;
-        cv_begin(240, h, C_BLACK);
+        cv_strip(h);
         cv_oy = -(int32_t)top;
         if (top < 188u)
             sw_tunnel(dk);

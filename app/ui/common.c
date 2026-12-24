@@ -55,7 +55,9 @@ static struct {
     uint8_t env_pending, env_hold, env_return_page; /* ENV: short press opens TAP; hold opens temporary BPM control */
     uint32_t env_since;
     uint8_t fx_page;                     /* the focused slot's part: MAIN, MORE, MOD (an MB COMP: MBP_*) */
-    uint8_t fx_chain;                    /* the FX page's cursor on CHAIN (K1-K4: the slots' mixes), above slot 1 */
+    uint8_t fx_chain;                    /* the FX page's cursor on CHAIN (K1-K4: the slots' mixes), above slot 1; with the
+                                          * buses: the open bus is empty and all six slots are in use */
+    uint8_t fx_bus;                      /* the FX page's open bus, 0..4 (CH_BUSES) */
     float mb_hold[3];                    /* its bands' reduction peaks held (dB), and since when */
     uint32_t mb_hold_t[3];
     uint32_t reset_t;                    /* GLOBAL's RESET ALL: when it was first turned (it asks twice) */
@@ -66,6 +68,16 @@ static struct {
     uint8_t redraw;                      /* RG_* bits: the regions to draw again */
 } ui;
 /* the white keys play slices (or, on TAP, taps; on SEQ they are the view's parts: ed_keys) */
+#if CH_BUSES
+/* the FX buses (PRD 8.5a): A to D, then MASTER; on a source MASTER is DRY, no bus of its own */
+#define BUS_M BRK_BUSES
+static const char *const BUS_NAME[BRK_BUSES + 1u] = {"A", "B", "C", "D", "MASTER"};
+static const char *src_bus_name(uint32_t v) { return v < BUS_M ? BUS_NAME[v] : "DRY"; }
+static void src_bus_turn(uint8_t *v, int32_t d)   /* DRY, A, B, C, D (a SEND's: ECHO, A, B, C, D) */
+{
+    *v = (uint8_t)((clamp((*v + 1) % 5 + (d > 0 ? 1 : -1), 0, 4) + 4) % 5);
+}
+#endif
 static void page_say(void);              /* the header: the page's button and part, as its tabs (main.c) */
 /* GLO's PACK section keeps its controls beside the pack pages while ARP remains the live performance view. */
 static void arp_pack_enter(int32_t d);
@@ -83,6 +95,7 @@ static int home_loop_available(void) { return sset_of(set.brk) != 0; }
 static int home_page(void) { return ui.page == PG_HOME || ui.page == PG_GEN || ui.page == PG_SPLIT ||
                                     (ui.page == PG_LOOP && home_loop_available()); }
 enum { RG_HEAD = 1, RG_WAVE = 2, RG_BLOCKS = 4, RG_FOOT = 8, RG_ALL = 15, RG_FX = 16 };
+static __attribute__((noinline)) void redraw_bf(void) { ui.redraw |= RG_BLOCKS | RG_FOOT; }   /* (one copy: 65 places) */
 #define RG_BREAK (RG_WAVE | RG_BLOCKS)   /* a break lands: its waveform and Slice Map rows redraw in SEQ and HOME */
 /* Edit recovery declarations: implementations live in seq.c, which is included after FX and the shared pages. */
 enum { UNDO_FX_EDIT = 49 };

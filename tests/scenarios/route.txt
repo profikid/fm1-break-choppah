@@ -1,28 +1,11 @@
-# CHOPPAH: LEVELS opens first with source and master faders; ROUTE shows where each source (BREAK, LOOPS, SHOTS, BASS) goes into the chain at
-# its slot (PRESETS: IN AT) and through every slot after it; WET is its share through, the rest goes around; SEND
-# throws it into the chain's DELAY and REVERB; DJ puts it through the DJ filter. MASTER: FX, PADS, CLICK, OUT. The FX
-# page's lines show B L S, the sources through each slot
+# CHOPPAH: the FX buses (docs/PRD.md 8.5a). LFO's tabs: LEVELS (the faders), ROUTE (each source BREAK, LOOPS, SHOTS, BASS on
+# its bus: K1 LEVEL, K2 BUS, K3 SEND, K4 DJ, PRESETS where the send goes; the buses A-D: LEVEL, WET, INTO; MASTER: FX, PADS,
+# CLICK, OUT), GROOVE. The FX page a tab a bus: SEL + K1 BUS, K2 FX TO, K3 DRY, K4 MIX. Kept by SAVE.
 #   app/build/host/choppah_host tests/scenarios/route.txt app/build/scenarios
 wait 2600
 tap PLAY
 wait 600
-# a chain: slots 1, 2 and 4 on, 3 bypassed
-tap FX
-wait 200
-press SEL
-tap FX
-release SEL
-tap FX
-press SEL
-tap FX
-release SEL
-tap FX
-tap FX
-press SEL
-tap FX
-release SEL
-wait 300
-# LFO: master and source levels first, then the route accordion
+# LFO: the levels first; SELECT walks the three tabs' rows, stopping at both ends
 tap LFO
 wait 400
 expect mpage 0
@@ -31,7 +14,13 @@ turn SELECT 1 10
 wait 200
 expect mpage 1
 expect rt_row 0
-turn SELECT 4 10
+expect rt_bus 0
+expect rt_wet 100
+expect rt_dj 1
+turn SELECT 3 10
+expect rt_row 1
+expect rt_bus 4
+turn SELECT 5 10
 wait 200
 expect rt_row 4
 turn SELECT 1 10
@@ -41,58 +30,59 @@ turn SELECT -1 10
 wait 200
 expect mpage 1
 expect rt_row 4
-turn SELECT -4 10
+turn SELECT -12 10
 wait 200
-expect rt_row 0
-wait 200
-expect rt_row 0
-expect rt_at 0
-expect rt_wet 100
-expect rt_dj 1
-shot rt_route.png
-# LOOPS: in at slot 3, 60 % through, through the DJ filter
+expect mpage 0
 turn SELECT 1 10
 wait 200
+shot rt_route.png
+# LOOPS: bus B, half of it sent to C, through the DJ filter
+turn SELECT 1 10
+wait 100
 expect rt_row 2
-turn PRESET 2 10
+turn K2 1 10
+turn K3 25 10
+turn K4 1 10
+expect rt_to 4
+turn PRESET 3 10
 wait 200
-expect rt_at 2
+expect rt_bus 1
+expect rt_send 50
+expect rt_dj 5
+expect rt_to 2
+shot rt_loops.png
+# SEL + K2: a source's own WET
 press SEL
 turn K2 -20 10
-turn K4 1 10
 release SEL
-wait 300
+wait 100
 expect rt_wet 60
-expect rt_dj 5
-shot rt_loops.png
-# SHOTS: in at slot 5, 30 % through, half thrown into the DELAY and REVERB
+# SHOTS: DRY, no bus of its own
 turn SELECT 1 10
-turn PRESET 4 10
-press SEL
-turn K2 -35 10
-turn K3 25 10
-release SEL
-wait 300
+turn K2 -3 10
+wait 200
 expect rt_row 3
-expect rt_at 4
-expect rt_wet 30
-expect rt_send 50
-shot rt_shots.png
-# the BREAK in at slot 2
-turn SELECT -2 10
+expect rt_bus 4
+# bus A runs into C, then past D into MASTER; D can't run into anything but MASTER
+turn SELECT 2 10
+wait 100
+expect rt_row 5
+expect rt_into 4
+turn K3 -2 10
 wait 200
-expect rt_row 0
-turn PRESET 1 10
-wait 200
-expect rt_at 1
+expect rt_into 2
+shot rt_bus.png
+turn SELECT 3 10
+turn K3 -3 10
+wait 100
+expect rt_row 8
+expect rt_into 4
 # MASTER: OUT -3 dB, FX down; the break still sounds
-turn SELECT 4 10
+turn SELECT 1 10
 wait 200
 expect rt_row 4
-press SEL
 turn K4 -3 10
 turn K1 -10 10
-release SEL
 wait 300
 expect out_db -3
 shot rt_master.png
@@ -108,31 +98,97 @@ expect mpage 0
 peakreset
 wait 1500
 expect peak_db_min -30
-# the FX page: B L S on each slot's line
+# the FX page: a DUB on A, its echoes alone to B
 tap FX
-wait 400
-shot rt_fx.png
-# LFO returns to the levels accordion section
-tap LFO
-wait 300
-expect mpage 0
-tap LFO
 wait 200
-expect mpage 1
-# SAVE and a reboot keep the route
+expect fx_bus 0
+turn PRESET 9 10
+wait 200
+expect fx_type 9
+expect fx_dry 1
+expect fx_to 0
+press SEL
+wait 100
+turn K2 1 10
+wait 200
+expect fx_to 2
+shot rt_fx_sel.png
+release SEL
+wait 1200
+shot rt_fx.png
+# A runs into C, so C can't send to A: past B, D and MASTER for a filter on C (A would come round)
+tap FX
+tap FX
+wait 100
+expect fx_bus 2
+turn PRESET 1 10
+wait 100
+press SEL
+turn K2 1 10
+wait 100
+expect fx_to 2
+turn K2 -1 10
+expect fx_to 0
+# DRY off, and on again
+turn K3 -1 10
+wait 100
+expect fx_dry 0
+turn K3 1 10
+expect fx_dry 1
+# the filter to A, whose DUB sends to B
+turn K1 -2 10
+release SEL
+wait 100
+expect fx_slot_bus 0
+expect fx_bus 0
+wait 1200
+shot rt_fx_c.png
+# all six in use, none on D: it says so, and the knobs have nothing there
+turn SELECT 3 10
+turn PRESET 2 10
+turn SELECT 3 10
+turn PRESET 2 10
+turn SELECT 3 10
+turn PRESET 2 10
+turn SELECT 3 10
+turn PRESET 2 10
+wait 100
+tap FX
+wait 200
+expect fx_bus 1
+expect fx_chain 1
+wait 1200
+shot rt_fx_full.png
+turn K1 1 10
+press SEL
+turn K1 1 10
+turn K2 1 10
+release SEL
+turn PRESET 1 10
+wait 100
+expect fx_chain 1
+# SAVE and a reboot keep it all
 tap SAVE
 wait 600
 reboot
 wait 2600
 tap PLAY
 wait 300
-tap HOME
 tap LFO
 wait 300
 expect mpage 0
-turn SELECT -9 10
 turn SELECT 2 10
 wait 200
 expect rt_row 2
-expect rt_at 2
+expect rt_bus 1
 expect rt_wet 60
+expect rt_send 50
+expect rt_to 2
+turn SELECT 3 10
+expect rt_into 2
+tap FX
+turn SELECT -40 10
+wait 100
+expect fx_bus 0
+expect fx_focus 0
+expect fx_to 2

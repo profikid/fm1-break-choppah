@@ -1,5 +1,5 @@
 # CHOPPAH: LFO opens LEVELS (K1-K4 source faders plus MASTER OUT); pressing LFO again opens ROUTE, then GROOVE.
-# SELECT selects a route row; SEL + K1-K4 edits its FX/WET/SEND/DJ control. The DJ filter is HOME's K2 and filters the break
+# SELECT walks the sources, the buses and MASTER; K1-K4 edit the row's own. The DJ filter is HOME's K2 and filters the break
 #   app/build/host/choppah_host tests/scenarios/mixer.txt app/build/scenarios
 wait 2600
 tap PLAY
@@ -21,12 +21,13 @@ shot x_levels2.png
 tap LFO
 wait 200
 expect mpage 1
-turn SELECT 5 10
-press SEL
+turn SELECT 8 10
+expect rt_row 4
 turn K1 -20 10
-release SEL
 wait 300
 shot x_mixer_route.png
+turn SELECT 1 10
+wait 200
 expect mpage 2
 turn K1 10 10
 wait 400

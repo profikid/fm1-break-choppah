@@ -266,6 +266,17 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   `out_db` (`brk_fx_route`, `route_push` every pass). `set.ov_route` stays only for older saves. Source 1 was 2.0's FILLS (removed 6 Dec 2026: the whole fills feature, its page, built-in fills, the pack's FILL chunk; its settings bytes reserved): the arrays keep their four places. To make room, BREAK
   TURN came out of the built-in fills (2 Dec 2026: image 565,812 B). Test: engine `test_route`, `tests/scenarios/route.txt`.
 
+- **The FX buses** (docs/PRD.md 8.5a, 24 Dec 2026, `CH_BUSES`; `CH_MIX_TABS` LFO's tabs; both 0: the two bullets' chain and
+  accordion as before): `set.fxb` (the SDK's `brk_fx_buses_t`, appended) goes in by `brk_fx_buses_ctx` from `route_push`. A
+  slot's byte is its bus (high 4 bits) and its place (low 3, a permutation of the six: only `slot_place` changes it). Anything
+  that sets FX TO or INTO asks `bus_reach` first (no rings). `fx_land` keeps the FX page's cursor on the open bus (`ui.fx_bus`);
+  `ui.fx_chain` 1 now means that bus is empty and all six are in use. ROUTE's rows: the sources 0-3, MASTER 4, the buses from
+  `RT_BUS`. A send with `send_to` 4 is ECHO, the old throw (`rt_throw`). Older saves: `buses_from_at`. Test: `route.txt`.
+- **One copy of the smallest helpers** (24 Dec 2026): before `ui/common.c` app.c turns `clamp`, `brk_clampf`, `plat_ms`, and
+  `cv_text` / `text_w` in FONT_T and FONT_XS into calls (`ui_*`), device builds only; `redraw_bf()` and `cv_strip(h)` are the
+  blocks-and-foot redraw and a strip on the page's ground. Use them: together ~3.6 KB. `chs`, `chm`, `chx` take any slot
+  number (they wrap): no `% BRK_FX_SLOTS` at the call.
+
 - **Snapshots** (docs/PRD_PACKS.md §10.12, 2 Dec 2026): `fm1.toml` `backup = true` (fm1-base device/backup.c: the
   objects in app.h `APP_BACKUP_OBJS`, magic CHBK; never OBJ_PANEL or OBJ_BLE), the hooks `app_backup_*` in ui/main.c
   (`save_all` is SAVE's; `store_load` in app.c is power-on's load, used again after a restore), INFO version 8.

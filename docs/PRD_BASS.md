@@ -51,7 +51,7 @@ needs, per-engine sounds that are kept, and a place in the mix.
 | TONE | the engine's first | its second | its third | DRIVE |
 | ENV | ATTACK (2 MS..0.5 S) | DECAY (25 MS..1.4 S) | SUSTAIN (%) | RELEASE (8 MS..1.1 S) |
 | MOD | RATE (1/1 · 1/2 · 1/4 · 1/8 · 1/8T · 1/16 · 1/16T · 1/32) | DEPTH (OFF, %) | TARGET (TONE · PITCH · AMP) | SHAPE (SINE · SAW · SQUARE · RANDOM) |
-| MIX | LEVEL (= MIXER LEVELS K4) | WET (AROUND, %: = ROUTE BASS K2) | SEND (= ROUTE BASS K3) | DUCK (OFF, %) |
+| MIX | LEVEL (= MIXER LEVELS K4) | BUS (DRY, A–D: = ROUTE BASS K2; WET before the buses, PRD 8.5a) | SEND (= ROUTE BASS K3) | DUCK (OFF, %) |
 
 TONE, by engine:
 

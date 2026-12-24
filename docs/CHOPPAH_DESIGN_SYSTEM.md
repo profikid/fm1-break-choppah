@@ -152,12 +152,12 @@ Parts: **PERFORM → SPLIT (MAIN / B / BASS) → GENERATOR**, with **LOOP** adde
 
 Purpose: build and perform the master processing chain.
 
-- Six ordered slots; SELECT chooses CHAIN / slot / part as implemented.
+- Six slots over four buses A–D and MASTER (`CH_BUSES`, 24 Dec 2026; the chain accordion with the flag off): a tab a bus; SELECT walks the open bus's slots and parts, then the next bus; FX advances the bus.
 - PRESETS selects the effect type for the focused slot.
 - Normal slot view: K1–K3 are the effect's three primary parameters; K4 is MIX.
 - MORE and MOD are explicit subpages, not unrelated screens.
 - MOD uses K1 RATE, K2 DEPTH, K3 TARGET and K4 MIX; PRESETS selects SHAPE.
-- CHAIN uses K1–K4 to set the four visible slot mixes; SEL + K1/K2 exposes slots 5/6 as implemented.
+- SEL + K1–K4: BUS, FX TO (the slot's own sound in line, or alone to another bus), DRY, MIX. The open slot draws both halves' ways.
 - Effect-specific parameter labels and ranges must be generated from the effect definition, not separately invented in each page.
 
 ### 4.3 ARP — performance pads and pack performance
@@ -187,16 +187,17 @@ Purpose: inspect and configure the loaded pack without interrupting the ARP perf
 
 Purpose: make signal flow and levels understandable and controllable.
 
-Sections: **LEVELS → ROUTE (BREAK / LOOPS / SHOTS / BASS / MASTER) → GROOVE**.
+Tabs (`CH_MIX_TABS`, 24 Dec 2026; the accordion with the flag off): **LEVELS → ROUTE (BREAK / LOOPS / SHOTS / BASS / A–D / MASTER) → GROOVE**.
 
 - LEVELS: K1 BREAK, K2 LOOPS, K3 SHOTS, K4 BASS (EDIT's bass, ROUTE's source 1; behind `CH_BASS_SUBWAY`, inactive without it). The view also displays FX as a signal path element.
-- ROUTE source row: K1 LEVEL, K2 WET, K3 SEND, K4 DJ filter.
+- ROUTE source row: K1 LEVEL, K2 BUS, K3 SEND, K4 DJ filter; SEL + K2 WET.
+- ROUTE bus row: K1 LEVEL, K2 WET, K3 INTO; K4 inactive.
 - ROUTE MASTER row: K1 FX, K2 PADS, K3 CLICK, K4 OUT.
 - GROOVE: K1 SWING; K2–K4 inactive in the current implementation.
-- PRESETS on a source route selects IN AT.
-- SEL + K1–K4 edits the selected route row.
+- PRESETS on a source row selects where its SEND goes: ECHO or a bus.
+- On LEVELS, SEL + K1–K4 edits the selected route row; on ROUTE K1–K4 do.
 - The UI must make the selected row and signal path obvious; never show a generic knob label when the source-specific meaning is known.
-- ROUTE shows the wet path through the FX slots and the dry path around them, with directional arrows toward OUT and a persistent WET / DRY legend.
+- ROUTE draws a wire from each source to its bus, a thin one for its SEND, an effect's own sound down the right edge; the selected row lights its whole way.
 
 ### 4.5 GLOBAL — system and connectivity
 
@@ -290,12 +291,13 @@ The following registry is the current as-built baseline, not a claim that every 
 | FX / slot MAIN | effect-specific | effect-specific | effect-specific | MIX / SEND / FREQ | Exact names by effect are listed below |
 | FX / slot MORE | effect-specific | effect-specific | effect-specific | effect-specific / MIX | Use effect metadata and foot labels |
 | FX / slot MOD | RATE | DEPTH | TARGET | MIX | PRESETS selects SHAPE |
-| FX / CHAIN | SLOT 1 MIX | SLOT 2 MIX | SLOT 3 MIX | SLOT 4 MIX | SEL + K1/K2 accesses slots 5/6 |
+| FX / slot, SEL held | BUS | FX TO | DRY | MIX | `CH_BUSES`; all six used and none on the open bus: inactive, the page says so |
 | ARP / effect pad MAIN | PARAM 1 | PARAM 2 | PARAM 3 | MIX | Same parameter semantics as FX |
 | ARP / effect pad MORE / MOD | effect-specific | effect-specific | effect-specific | effect-specific / MIX | Must match FX page |
 | ARP / loop or shot | object-specific | object-specific | object-specific | object-specific | Live performance controls; pack settings are in GLO > PACK |
 | MIXER / LEVELS | BREAK LEVEL | LOOPS LEVEL | SHOTS LEVEL | BASS LEVEL | FX is shown in the mix picture; K4 inactive without `CH_BASS_SUBWAY` |
-| MIXER / ROUTE source | LEVEL | WET | SEND | DJ FILTER | PRESETS = IN AT; sources BREAK, LOOPS, SHOTS, BASS |
+| MIXER / ROUTE source | LEVEL | BUS (SEL: WET) | SEND | DJ FILTER | PRESETS = the send's target; sources BREAK, LOOPS, SHOTS, BASS |
+| MIXER / ROUTE bus | LEVEL | WET | INTO | inactive | A, B, C, D |
 | MIXER / ROUTE MASTER | FX | PADS | CLICK | OUT | Master after FX chain |
 | MIXER / GROOVE | SWING | inactive | inactive | inactive | K1 only |
 | GLOBAL / MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO | CLOCK IN: OFF / FOLLOW / FOLLOW X2 (M-008) |
@@ -323,7 +325,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | EDIT / TONE | engine-specific | engine-specific | engine-specific | DRIVE | SUB SHAPE / OCT SUB / PUNCH; 808 DROP / DROP TIME / CLICK; REESE CUTOFF / DETUNE / RES; ACID CUTOFF / RES / ENV; FM RATIO / INDEX / OCT SUB; FOLD FOLD / FOLD MOD / OCT SUB |
 | EDIT / ENV | ATTACK | DECAY | SUSTAIN | RELEASE | Per engine |
 | EDIT / MOD | RATE | DEPTH | TARGET | SHAPE | Tempo-synced LFO; RATE / TARGET / SHAPE greyed while DEPTH is OFF |
-| EDIT / MIX | LEVEL | WET | SEND | DUCK | LEVEL / WET / SEND = MIXER's BASS; DUCK on the break's kick slices |
+| EDIT / MIX | LEVEL | BUS | SEND | DUCK | LEVEL / BUS / SEND = MIXER's BASS; DUCK on the break's kick slices |
 | TAP | TEMPO | FINE | HALF / DOUBLE | CLICK LEVEL | External clock locks tempo editing |
 | Held white key / loop | LENGTH | PITCH | START | MODE | SEL resets |
 | Held white key + FX | EFFECT | AMOUNT | TONE | LEVEL | Per-slice effect |

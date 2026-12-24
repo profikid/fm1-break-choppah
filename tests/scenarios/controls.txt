@@ -74,14 +74,15 @@ expect pattern 1
 tap FX
 wait 100
 expect fx_focus 0
+turn PRESET 2 10
 turn ALGO 1 10
 wait 300
 expect brk 1
-expect fx_focus 1
-# ALGORITHM reorders the focused FX slot, it does not select a break.
+expect fx_slot_bus 1
+# ALGORITHM moves the focused FX slot (here past its bus's end), it does not select a break.
 turn ALGO -1 10
 wait 100
-expect fx_focus 0
+expect fx_slot_bus 0
 expect brk 1
 press SEL
 turn PRESET 1 10

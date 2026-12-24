@@ -209,7 +209,7 @@ static void ratio_text(float r, char *t) /* "OFF", "2.5:1", "8:1", "LIMIT" */
 }
 static void mb_value(int i, char *t)
 {
-    brk_mbc_t *m = chm(ui.fx_focus % BRK_FX_SLOTS);
+    brk_mbc_t *m = chm(ui.fx_focus);
     float *v;
     i &= 3;
     t[0] = 0;
@@ -243,7 +243,7 @@ static void mb_value(int i, char *t)
 }
 static void mb_knob_turn(int i, int32_t d)
 {
-    brk_mbc_t *m = chm(ui.fx_focus % BRK_FX_SLOTS);
+    brk_mbc_t *m = chm(ui.fx_focus);
     char t[16], n[24];
     i &= 3;
     if (FXPG == MBP_GAIN && i == 3)
@@ -451,6 +451,7 @@ static void x_knob_turn(int i, int32_t d)
 /* The FX page is an accordion of the chain's four slots: a slot on is open (its parts: MAIN MORE MOD, an MB COMP's
  * six), a slot bypassed or empty is folded to one line. SELECT walks one list: CHAIN (K1-K4: each slot's MIX),
  * then each slot and, when it is open, its parts; the list stops at its ends. FX again: the next slot */
+static void mix_text(uint32_t k, char *t);
 static uint32_t fx_open(uint32_t k)      /* chain slot k on (and an effect in it): open */
 {
     const brk_fxslot_t *sl = chs(k);
@@ -464,6 +465,143 @@ static uint32_t fx_nstops(uint32_t k)
 {
     return fx_open(k) ? (*chs(k)).type == FXT_DELAY ? DUB_NPAGES : fx_npages((*chs(k)).type) : 1u;
 }
+#if CH_BUSES
+static uint32_t slot_bus(uint32_t k) { return set.fxb.slot[k] >> 4; }
+static uint32_t slot_to(uint32_t k) { return (*chs(k)).type != FXT_EMPTY ? set.fxb.slot_to[k] : 0u; }
+static uint32_t bus_reach(uint32_t b)    /* the buses bus b's sound gets to (bits), itself with them */
+{
+    uint32_t m = 1u << b, i, k;
+    for (i = 0; i < BRK_BUSES; i++) {
+        for (k = 0; k < BRK_BUSES; k++)
+            if (m >> k & 1u)
+                m |= 1u << set.fxb.into[k];
+        for (k = 0; k < BRK_FX_SLOTS; k++)
+            if (slot_to(k) && m >> slot_bus(k) & 1u)
+                m |= 1u << (slot_to(k) - 1u);
+    }
+    return m;
+}
+/* the open bus's effects in their order, then an empty slot if one is left (PRESETS puts an effect in): how many */
+static uint32_t fx_list(uint8_t *l)
+{
+    uint32_t n = 0u, p, k;
+    for (p = 0; p < BRK_FX_SLOTS; p++)
+        for (k = 0; k < BRK_FX_SLOTS; k++)
+            if (set.fxb.slot[k] == (ui.fx_bus << 4 | p) && (*chs(k)).type != FXT_EMPTY)
+                l[n++] = (uint8_t)k;
+    for (k = 0; k < BRK_FX_SLOTS; k++)
+        if ((*chs(k)).type == FXT_EMPTY) {
+            l[n++] = (uint8_t)k;
+            break;
+        }
+    return n;
+}
+static uint32_t fx_land(int32_t to)      /* the cursor on the open bus: -1 where it is if that is on it, else its first; 1 its last */
+{
+    uint8_t l[BRK_FX_SLOTS];
+    uint32_t n = fx_list(l), i = 0u;
+    ui.fx_chain = !n;
+    while (i < n && (to >= 0 || l[i] != ui.fx_focus))
+        i++;
+    if (n && i == n) {
+        ui.fx_focus = l[to > 0 ? n - 1u : 0u];
+        ui.fx_page = (uint8_t)(to > 0 ? fx_nstops(ui.fx_focus) - 1u : 0u);
+    }
+    return n;
+}
+static void slot_place(uint32_t k, uint32_t b, uint32_t p)   /* slot k onto bus b, at place p of the six; its own sound
+                                          * back in line where the move would send it in a ring */
+{
+    uint32_t j, q = set.fxb.slot[k] & 7u, to = set.fxb.slot_to[k];
+    for (j = 0; j < BRK_FX_SLOTS; j++) {
+        uint32_t at = set.fxb.slot[j] & 7u;
+        if (at > q && at <= p)
+            set.fxb.slot[j]--;
+        else if (at < q && at >= p)
+            set.fxb.slot[j]++;
+    }
+    set.fxb.slot[k] = (uint8_t)(b << 4 | p);
+    set.fxb.slot_to[k] = 0u;
+    if (to && !(bus_reach(to - 1u) >> b & 1u))
+        set.fxb.slot_to[k] = (uint8_t)to;
+}
+static void fx_walk(int32_t d)           /* SELECT: d stops along the open bus's effects and their parts, then the next bus */
+{
+    uint8_t l[BRK_FX_SLOTS];
+    for (; d; d += d > 0 ? -1 : 1) {
+        uint32_t n = fx_land(-1), i = 0u;
+        fx_list(l);
+        while (i < n && l[i] != ui.fx_focus)
+            i++;
+        if (d > 0 && n && ui.fx_page + 1u < fx_nstops(ui.fx_focus))
+            ui.fx_page++;
+        else if (d < 0 && ui.fx_page)
+            ui.fx_page--;
+        else if (d > 0 ? i + 1u < n : i > 0u && n) {
+            ui.fx_focus = l[d > 0 ? i + 1u : i - 1u];
+            ui.fx_page = (uint8_t)(d > 0 ? 0u : fx_nstops(ui.fx_focus) - 1u);
+        } else if (d > 0 ? ui.fx_bus < BUS_M : ui.fx_bus > 0u) {
+            ui.fx_bus = (uint8_t)(d > 0 ? ui.fx_bus + 1u : ui.fx_bus - 1u);
+            fx_land(d > 0 ? 0 : 1);
+        } else
+            break;
+    }
+    page_say();
+    redraw_bf();
+}
+static void fx_next_slot(void)           /* FX again: the next bus */
+{
+    ui.fx_bus = (uint8_t)((ui.fx_bus + 1u) % (BUS_M + 1u));
+    fx_land(0);
+    page_say();
+    redraw_bf();
+}
+/* SEL + K1..K4 on the FX page: the slot's BUS, FX TO (where what it makes goes: IN LINE, or a bus alone), DRY (the sound
+ * that went in, on down the bus or not), its MIX */
+static const char *const FXS_NAME[4] = {"BUS", "FX TO", "DRY", "MIX"};
+static void fxs_value(int i, char *t)
+{
+    uint32_t k = ui.fx_focus % BRK_FX_SLOTS;
+    t[0] = 0;
+    if (ui.fx_chain || (*chs(k)).type == FXT_EMPTY)
+        return;
+    if (i == 3)
+        mix_text(k, t);
+    else
+        text_cat(t, i == 0 ? BUS_NAME[slot_bus(k) % 5u] : i == 2 ? set.fxb.nodry >> k & 1u ? "OFF" : "ON"
+                    : slot_to(k) ? BUS_NAME[(slot_to(k) - 1u) % 5u] : "IN LINE");
+}
+static void fx_knob_turn(uint32_t slot, int i, int32_t d);
+static void fxs_turn(int i, int32_t d)
+{
+    uint32_t k = ui.fx_focus % BRK_FX_SLOTS, b = slot_bus(k);
+    int32_t s = d > 0 ? 1 : -1, v;
+    char t[16];
+    if (ui.fx_chain || (*chs(k)).type == FXT_EMPTY) {
+        app_say("EMPTY", "PRESETS");
+        return;
+    }
+    if (i == 3) {
+        fx_knob_turn(k, 3, d);
+        return;
+    }
+    if (i == 0) {
+        ui.fx_bus = (uint8_t)clamp((int32_t)b + s, 0, BUS_M);
+        slot_place(k, ui.fx_bus, BRK_FX_SLOTS - 1u);
+    } else if (i == 2)
+        set.fxb.nodry = (uint8_t)(d > 0 ? set.fxb.nodry & ~(1u << k) : set.fxb.nodry | 1u << k);
+    else                                 /* (a bus that comes back round to this one is passed over) */
+        for (v = (int32_t)slot_to(k) + s; v >= 0 && v <= (int32_t)BUS_M + 1; v += s)
+            if (!v || !(bus_reach((uint32_t)v - 1u) >> b & 1u)) {
+                set.fxb.slot_to[k] = (uint8_t)v;
+                break;
+            }
+    fxs_value(i, t);
+    app_say(FXS_NAME[i], t);
+    redraw_bf();
+    changed();
+}
+#else
 static void fx_walk(int32_t d)           /* SELECT on the FX page: d stops along the list */
 {
     int32_t n = d < 0 ? -d : d;
@@ -491,7 +629,7 @@ static void fx_walk(int32_t d)           /* SELECT on the FX page: d stops along
             ui.fx_chain = 1u;
     }
     page_say();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
 static void fx_next_slot(void)           /* FX again on the FX page: the next slot (from CHAIN the first), its head */
 {
@@ -499,8 +637,9 @@ static void fx_next_slot(void)           /* FX again on the FX page: the next sl
     ui.fx_chain = 0u;
     ui.fx_page = 0u;
     page_say();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
+#endif
 
 static const char *fx_param_name(uint32_t slot, int i)
 {
@@ -668,7 +807,7 @@ static void fx_knob_turn(uint32_t slot, int i, int32_t d)
             dub_load_preset(slot, (uint32_t)id);
             dub_knob_flash(i, d);
             app_say("PRESET", BRK_DUB_PRESET_NAME[id]);
-            ui.redraw |= RG_BLOCKS | RG_FOOT;
+            redraw_bf();
             changed();
             return;
         }
@@ -725,7 +864,7 @@ static void fx_knob_turn(uint32_t slot, int i, int32_t d)
         }
         dub_value(slot, i, t);
         app_say(dub_knob_name(i), t);
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        redraw_bf();
         changed();
         return;
     }
@@ -820,12 +959,12 @@ static void fx_type_turn(int32_t d, int sel)
         if (!pad) undo_mark_fx(UNDO_FX_EDIT, k);
         x->x[FXX_SHAPE] = (float)s * (1.0f / (float)(BRK_MOD_SHAPES - 1u));
         app_say("SHAPE", BRK_MOD_SHAPE_NAME[s]);
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        redraw_bf();
         changed();
         return;
     }
     if (ui.page == PG_FX && ui.fx_chain) {   /* CHAIN: SELECT into a slot first */
-        app_say("FX", "CHAIN");
+        app_say(CH_BUSES ? "ALL 6" : "FX", CH_BUSES ? "IN USE" : "CHAIN");
         return;
     }
     if (pad && t == FXT_MBCOMP)          /* (MB COMP is the chain's alone) */
@@ -837,6 +976,13 @@ static void fx_type_turn(int32_t d, int sel)
     if ((uint32_t)t == sl->type)
         return;
     if (!pad) undo_mark_fx(UNDO_FX_EDIT, k);
+#if CH_BUSES
+    if (!pad && sl->type == FXT_EMPTY) { /* a new effect: the open bus's last, in line */
+        set.fxb.nodry &= (uint8_t)~(1u << k);
+        set.fxb.slot_to[k] = 0u;
+        slot_place(k, ui.fx_bus, BRK_FX_SLOTS - 1u);
+    }
+#endif
     brk_fx_slot_defaults(sl, (int)t);
     if (!pad && t == FXT_DELAY)
         dub_mirror_legacy(k);            /* (the slot's own DUB snapshot, as it was left) */
@@ -849,10 +995,37 @@ static void fx_type_turn(int32_t d, int sel)
     text_cat(n, pad ? "PAD " : "SLOT ");
     int_text((int32_t)(pad ? k - BRK_FX_SLOTS : k) + 1, n + (pad ? 4 : 5));
     app_say(n, fx_type_name((uint32_t)t));
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
     changed();
 }
 
+#if CH_BUSES
+static void fx_algo(int32_t d, uint32_t sel)   /* FX held + SELECT: the slot one place on or back along its bus, past its end
+                                          * onto the next bus */
+{
+    uint8_t l[BRK_FX_SLOTS];
+    uint32_t k = ui.fx_focus % BRK_FX_SLOTS, n = fx_land(-1), i = 0u;
+    (void)sel;
+    fx_list(l);
+    if (!n || (*chs(k)).type == FXT_EMPTY) {
+        app_say("EMPTY", "PRESETS");
+        return;
+    }
+    while (l[i] != k)
+        i++;
+    i += d > 0 ? 1u : ~0u;
+    if (i < n && (*chs(l[i])).type != FXT_EMPTY)
+        slot_place(k, ui.fx_bus, set.fxb.slot[l[i]] & 7u);
+    else if (d > 0 ? ui.fx_bus < BUS_M : ui.fx_bus > 0u) {
+        ui.fx_bus = (uint8_t)(d > 0 ? ui.fx_bus + 1u : ui.fx_bus - 1u);
+        slot_place(k, ui.fx_bus, d > 0 ? 0u : BRK_FX_SLOTS - 1u);
+    } else
+        return;
+    app_say("BUS", BUS_NAME[ui.fx_bus]);
+    redraw_bf();
+    changed();
+}
+#else
 /* FX held + SELECT on the FX page: the focused slot moves along the chain (sel 0: the next or previous slot) */
 static void fx_algo(int32_t d, uint32_t sel)
 {
@@ -890,8 +1063,9 @@ static void fx_algo(int32_t d, uint32_t sel)
         app_say("MOVED TO", n);
     else
         page_say();
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }
+#endif
 
 /* an MB COMP band as it acts now (its amount of the detail's threshold and ratio): the threshold (dB), the slope
  * (1 - 1/ratio), the ratio, the knee (dB) */
@@ -998,7 +1172,7 @@ static void draw_mbcomp(uint32_t now)
     }
 
     /* ---- above: the parts, the spectrum */
-    cv_begin(240, 52, C_BLACK);
+    cv_strip(52);
     fx_chips(MBP_TAB, NMBP, FXPG, 30, !sl->on ? "BYPASS" : solo ? "SOLO" : "ON",
              !sl->on ? C_DIM : solo ? MB_COL(solo - 1u) : C_HI);
     for (b = 0; b < MB_BANDS; b++)       /* LOW MID HIGH: each its colour under it (the chosen one filled in it) */
@@ -1050,7 +1224,7 @@ static void draw_mbcomp(uint32_t now)
     cv_blit(0, 88);
 
     /* ---- below: each band */
-    cv_begin(240, 52, C_BLACK);
+    cv_strip(52);
     for (b = 0; b < MB_BANDS; b++) {
         int32_t x0 = (int32_t)b * 80, bx = x0 + 3, by = 14, i, cy = 0;
         int dim = !sl->on || (solo && solo != b + 1u);
@@ -1257,7 +1431,7 @@ static void draw_xview(uint32_t now)
     live = eng_slot(k) < BRK_FX_ALL;     /* (while its voice sounds) */
     for (i = 0; i < 4u; i++)             /* the settings as the modulator leaves them (as set while it is off) */
         p[i] = live ? m.p[i] : i < 3u ? sl->p[i] : sl->mix;
-    cv_begin(240, 52, C_BLACK);
+    cv_strip(52);
     {                                    /* held, latched or waiting */
         uint32_t b = pfx_on() >> (k - BRK_FX_SLOTS) & 1u, h = pfx_latched >> (k - BRK_FX_SLOTS) & 1u;
         fx_chips(XP_NAME, NXP, FXPG, 40, h ? "HOLD" : b ? "ON" : "OFF", h ? C_AMB : b ? C_HI : C_DIM);
@@ -1286,7 +1460,7 @@ static void draw_xview(uint32_t now)
             py = y;
         }
     cv_blit(0, 88);
-    cv_begin(240, 52, C_BLACK);
+    cv_strip(52);
     {                                    /* which key, and how it holds */
         nm[0] = 0;
         text_cat(nm, "PAD ");
@@ -1547,12 +1721,12 @@ static void dub_tabs(void)
 }
 static void draw_dub_detail(uint32_t slot, uint32_t now)
 {
-    cv_begin(240, 52, C_BLACK);
+    cv_strip(52);
     dub_tabs();
     dub_visual(slot, now, 0u);
     cv_blit(0, 88);
 
-    cv_begin(240, 52, C_BLACK);
+    cv_strip(52);
     dub_visual(slot, now, 1u);
     cv_blit(0, 140);
 }
@@ -1738,7 +1912,7 @@ static void draw_bgate(uint32_t now)
     in_db = m.in > 0.0039f ? 6.0206f * brk_log2f(m.in) : -60.0f;
 
     /* The MB COMP's upper panel: mode tabs, then the response at the gate's current key and scope. */
-    cv_begin(240, 52, C_BLACK);
+    cv_strip(52);
     fx_chips(XP_NAME, NXP, FXPG, 40, sl->on ? "ON" : "BYPASS", sl->on ? C_HI : C_DIM);
     cv_rect(4, 13, gw, 27, C_BLOCK);
     left = bg_plot_x(key * 0.70710678f, 4, gw - 1);
@@ -1776,7 +1950,7 @@ static void draw_bgate(uint32_t now)
     cv_blit(0, 88);
 
     /* Three compact readouts, like the MB COMP's three band cards. */
-    cv_begin(240, 52, C_BLACK);
+    cv_strip(52);
     for (i = 0; i < 3u; i++)
         cv_frame((int32_t)i * 80 + 1, 0, 78, 52, C_LINE);
 
@@ -1876,6 +2050,38 @@ static void draw_bgate(uint32_t now)
 }
 /* chain slot k at row y (of the strip), h rows: here, the cursor's; full, open under the cursor; mini, a short
  * line (an MB COMP's or BAND GATE's view below) */
+#if CH_BUSES
+static const char *const BUS_TO[BRK_BUSES + 2u] = {"", "> A", "> B", "> C", "> D", "> M"};
+static const char *st_next;              /* what the open slot's bus goes on into: its next effect, or a bus */
+static void lane(int32_t x, int32_t y, const char *name, int on, const char *to, uint16_t c)
+{
+    if (!on)
+        c = C_LINE;
+    cv_text(x, y, &FONT_T, name, c);
+    cv_rect(x + 50, y + 6, 14, 2, c);
+    cv_text(x + 70, y, &FONT_T, on ? to : "OFF", c);
+}
+/* where slot k's two halves go: the sound that went in, and what the effect makes of it */
+static void lanes(uint32_t k, int32_t x, int32_t y)
+{
+    lane(x, y, "DRY", !(set.fxb.nodry >> k & 1u), st_next, C_WHITE);
+    lane(x, y + 11, fx_type_name((*chs(k)).type), 1, slot_to(k) ? BUS_TO[slot_to(k) % 6u] : st_next, C_HI);
+}
+/* the open bus: what comes in (its sources; BUS: another bus, or an effect's own sound), and where it goes */
+static void bus_line(void)
+{
+    static const char *const N[BRK_SRC + 1u] = {"BREAK", "BASS", "LOOPS", "SHOTS", "BUS"};
+    uint32_t b = ui.fx_bus, s, in = 0u;
+    int32_t x = 6;
+    for (s = 0; s < BRK_SRC; s++)
+        in |= (uint32_t)(set.fxb.src[s] == b || (set.fxb.send_to[s] == b && b < BUS_M && set.rt_send[s])) << s;
+    for (s = 0; s < BRK_FX_SLOTS; s++)
+        in |= (uint32_t)(slot_to(s) == b + 1u || (s < b && s < BRK_BUSES && set.fxb.into[s] == b)) << BRK_SRC;
+    for (s = 0; s <= BRK_SRC; s++, x += 34)
+        cv_text(x, -1, &FONT_T, N[s], in >> s & 1u ? C_HI : C_LINE);
+    cv_text(196, -1, &FONT_T, b < BUS_M ? BUS_TO[set.fxb.into[b] % 5u + 1u] : "> OUT", C_WHITE);
+}
+#endif
 static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t full, uint32_t mini, uint32_t now,
                     const brk_fx_meter_t *m)
 {
@@ -1927,6 +2133,10 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
     mix_text(k, v);
     if (!(mini && t == FXT_DELAY && dub_inst(k) < 0))   /* an off DUB's warning stands where its mix would be */
         cv_text(x0 + w - 2 - text_w(&FONT_T, v), y + (mini ? -1 : 3), &FONT_T, v, op ? C_WHITE : C_GRAY);
+#if CH_BUSES
+    if (t && (slot_to(k) || set.fxb.nodry >> k & 1u) && !(full && h > ST_OPEN))   /* its own sound to a bus, or no DRY */
+        cv_text(x0 + (mini && w < 200 ? 78 : 158), y + (mini ? -1 : 3), &FONT_T, slot_to(k) ? BUS_TO[slot_to(k) % 6u] : "WET", C_HI);
+#else
     if (w > 200)                         /* ROUTE (PRD 8.5): B L S, in a dedicated column clear of the picture */
         for (i = 0; i < BRK_SRC; i++) {
             static const char *const SRC[BRK_SRC] = {"B", "", "L", "S"};   /* (source 1, FILLS: gone) */
@@ -1936,8 +2146,13 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
             cv_text((mini ? 168 : 158) + (int32_t)(i ? i - 1u : 0u) * 8, y + (mini ? -1 : 3), &FONT_T, SRC[i],
                     pass && op ? C_HI : pass && t ? C_GRAY : C_BLOCK);
         }
+#endif
     if (!full)
         return;
+#if CH_BUSES
+    if (h > ST_OPEN)
+        lanes(k, 8, top + 50);
+#endif
     cv_rect(4, top, 232, 36, C_BLACK);   /* the picture: the settings as the modulator leaves them now */
     for (i = 0; i < 4u; i++)
         p[i] = m->p[i];
@@ -1980,6 +2195,43 @@ static void st_slot(uint32_t k, int32_t y, int32_t h, uint32_t here, uint32_t fu
                 i == FXPG ? C_BLACK : C_GRAY);
     }
 }
+#if CH_BUSES
+static void draw_stack(uint32_t now, uint32_t mini)   /* the open bus: its line, its effects one under another */
+{
+    uint8_t l[BRK_FX_SLOTS];
+    uint32_t n = fx_land(-1), i, s, f = ui.fx_focus % BRK_FX_SLOTS, open = n && fx_open(f) && !mini;
+    brk_fx_meter_t m;
+    fx_list(l);
+    brk_fx_meter_ctx(ch_fx, f, &m);
+    for (s = 0; s < (mini ? 1u : 3u); s++) {
+        int32_t oy = (int32_t)s * 52, sh = mini || s == 2u ? 44 : 52, y = 12 - oy;
+        cv_strip((uint32_t)sh);
+        if (!s)
+            bus_line();
+        for (i = 0; i < n; i++) {
+            uint32_t k = l[i], here = k == f;
+            int32_t h = mini ? 10 : !open ? ST_ROW : here ? n < 5u ? ST_OPEN + 25 : ST_OPEN : 10;
+            st_x0 = mini && i > 2u ? 120 : 0;
+            st_w = mini ? 120 : 240;
+            if (mini)
+                y = 12 + (int32_t)(i % 3u) * 11;
+            st_next = i + 1u < n && (*chs(l[i + 1u])).type != FXT_EMPTY ? fx_type_name((*chs(l[i + 1u])).type) :
+                      BUS_NAME[ui.fx_bus < BUS_M ? set.fxb.into[ui.fx_bus] % 5u : BUS_M];
+            if (y + h > 0 && y < sh)
+                st_slot(k, y, h, here, here && open, mini || (open && !here), now, &m);
+            if (mini && here && n < 4u)
+                lanes(k, 126, 12);       /* (the free column) */
+            y += h + 2;
+        }
+        st_x0 = 0;
+        st_w = 240;
+        if (!open && !mini)
+            cv_text(6, y + 4, &FONT_T, !n ? "ALL 6 EFFECTS IN USE" : (*chs(f)).type == FXT_EMPTY ? "PRESETS PUTS AN EFFECT IN" :
+                    "SEL + FX SWITCHES IT ON", C_DIM);
+        cv_blit(0, (uint32_t)(ST_TOP + oy));
+    }
+}
+#else
 static void draw_stack(uint32_t now, uint32_t mini)
 {
     uint32_t k, s, f = ui.fx_focus % BRK_FX_SLOTS, here, full, open = !ui.fx_chain && fx_open(f) && !mini;
@@ -1989,7 +2241,7 @@ static void draw_stack(uint32_t now, uint32_t mini)
     for (s = 0; s < (mini ? 1u : 3u); s++) {
         oy = (int32_t)s * 52;
         sh = mini || s == 2u ? 44 : 52;
-        cv_begin(240, (uint32_t)sh, C_BLACK);
+        cv_strip((uint32_t)sh);
         y = mini ? 1 : 2;
         for (k = 0; k < BRK_FX_SLOTS; k++) {
             here = !ui.fx_chain && k == f;
@@ -2025,6 +2277,7 @@ static void draw_stack(uint32_t now, uint32_t mini)
         cv_blit(0, (uint32_t)(ST_TOP + oy));
     }
 }
+#endif
 
 /* the FX page: the accordion, or a full detail view with the six slots above (MB COMP / BAND GATE / DUB); ARP: the
  * shown key's effect */

@@ -36,14 +36,20 @@ static uint8_t *bass_val(uint32_t sec, uint32_t k)   /* the byte knob k edits in
     if (sec == BSEC_ENV) return &set.bass_p[e].env[k];
     if (sec == BSEC_MOD) return k == 0u ? &set.bass_p[e].rate : k == 1u ? &set.bass_p[e].depth
                               : k == 2u ? &set.bass_p[e].target : &set.bass_p[e].shape;
-    if (sec == BSEC_MIX) return k == 0u ? &set.bass_level : k == 1u ? &set.rt_wet[1] : k == 2u ? &set.rt_send[1] : &set.bass_duck;
+    if (sec == BSEC_MIX) return k == 0u ? &set.bass_level : k == 1u ?
+#if CH_BUSES
+                              &set.fxb.src[1]
+#else
+                              &set.rt_wet[1]
+#endif
+                              : k == 2u ? &set.rt_send[1] : &set.bass_duck;
     return k == 1u ? &set.bass_oct : k == 2u ? &set.bass_scale : k == 3u ? &set.bass_glide : &set.bass_engine;
 }
 static const char *bass_knob_name(uint32_t k)
 {
     static const char *const N[BSEC_N][4] = {{"ENGINE", "OCTAVE", "SCALE", "GLIDE"}, {"", "", "", "DRIVE"},
                                              {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"}, {"RATE", "DEPTH", "TARGET", "SHAPE"},
-                                             {"LEVEL", "WET", "SEND", "DUCK"}};
+                                             {"LEVEL", CH_BUSES ? "BUS" : "WET", "SEND", "DUCK"}};
     uint32_t s = set.bass_sec % BSEC_N;
     if (s == BSEC_TONE && k < 3u)
         return BASS_TONE_NAME[set.bass_engine % BASS_ENGINE_COUNT][k];
@@ -107,8 +113,14 @@ static void bass_ui_value(int knob, char *t)
     else if ((s == BSEC_MOD && k == 1u) || (s == BSEC_MIX && k == 3u)) {
         if (!v) text_cat(t, "OFF");
         else { int_text((int32_t)v, t); text_cat(t, "%"); }
-    } else if (s == BSEC_MIX && k == 1u && !v)
+    }
+#if CH_BUSES
+    else if (s == BSEC_MIX && k == 1u)
+        text_cat(t, src_bus_name(v));
+#else
+    else if (s == BSEC_MIX && k == 1u && !v)
         text_cat(t, "AROUND");
+#endif
     else {
         int_text((int32_t)v, t);
         text_cat(t, "%");
@@ -301,6 +313,11 @@ static void bass_ui_turn(int knob, int32_t d)
         x = (x + (d > 0 ? 1 : 3)) % 4;
     else
         x = clamp(x + d * 2, 0, 100);
+#if CH_BUSES
+    if (s == BSEC_MIX && k == 1u)
+        src_bus_turn(v, d);
+    else
+#endif
     *v = (uint8_t)x;
     bass_ui_value(knob, t);
     app_say(bass_knob_name(k), t);
@@ -415,7 +432,7 @@ static void bass_ui_bank_turn(int32_t delta)
     if (!delta) return;
     bass_ui_more ^= 1u;
     app_say("PARAM BANK", bass_ui_more ? "MORE" : "MAIN");
-    ui.redraw |= RG_FOOT | RG_BLOCKS;
+    redraw_bf();
 }
 static void bass_ui_release_all(void)
 {
@@ -478,7 +495,7 @@ static void bass_ui_turn(int knob, int32_t delta)
         bass_ui_send();
         app_say(bass_ui_param_name(index), "UPDATED");
     }
-    ui.redraw |= RG_FOOT | RG_BLOCKS;
+    redraw_bf();
 }
 static void bass_ui_value(int knob, char *text)
 {
@@ -501,7 +518,7 @@ static void bass_ui_draw(void)
 {
     uint32_t i;
     const uint8_t *map = bass_ui_more ? BASS_MORE[bass_ui_engine] : BASS_PRIMARY[bass_ui_engine];
-    cv_begin(240, 148, C_BLACK);
+    cv_strip(148);
     cv_text(8, 8, &FONT_B, BASS_ENGINE_NAME[bass_ui_engine], C_HI);
     cv_text(8, 29, &FONT_T, "WHITE KEYS: AUDITION NOTES", C_GRAY);
     for (i = 0; i < 3u; i++) {

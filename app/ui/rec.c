@@ -1505,5 +1505,5 @@ static void pat_clear(void)              /* SEL + REC anywhere but on SEQ: the w
     pat_apply();
     set_dirty = 1u;
     app_say("CLEARED", "PATTERN");
-    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    redraw_bf();
 }

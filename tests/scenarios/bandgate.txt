@@ -1,7 +1,7 @@
 # CHOPPAH: six slots in the chain (PRD A-49i) and BAND GATE (A-49j). FX again walks to slot 5; PRESETS puts BAND GATE
 # in it (open: keyed-band response, threshold and release); MAIN K3 is GATES, MORE K1 RANGE and K4 TRIGGER (STEP:
 # MAIN K1 becomes the PATTERN); slot
-# 6 takes an effect too; CHAIN's K1-K4 are slots 1-4's mixes and SEL + K1 / K2 slots 5 and 6's; an MB COMP open keeps
+# 6 takes an effect too; SEL + K4 is a slot's mix, SEL + K1 its bus (PRD 8.5a); an MB COMP open keeps
 # its own view with the six slots as two columns of short lines; the MIXER lights six
 #   app/build/host/choppah_host tests/scenarios/bandgate.txt app/build/scenarios
 wait 2600
@@ -15,7 +15,8 @@ tap FX
 tap FX
 tap FX
 wait 200
-expect fx_focus 4
+expect fx_bus 4
+expect fx_focus 0
 expect fx_type 0
 turn PRESET 14 10
 wait 300
@@ -47,53 +48,50 @@ wav bandgate_step.wav
 wait 3000
 wavstop
 expect peak_db_min -40
-# slot 6: a filter
-tap FX
+# slot 2: a filter, on the gate's bus after it
+turn SELECT 3 10
 wait 200
-expect fx_focus 5
+expect fx_focus 1
 turn PRESET 1 10
 wait 300
 expect fx_type 1
 shot g_six.png
-# CHAIN: K1 is slot 1's mix; SEL + K1, K2 slots 5 and 6's
-turn SELECT -40 10
-wait 200
-expect fx_chain 1
+# SEL + K4 is its mix, SEL + K1 its bus: to D, and back to MASTER after the gate
 press SEL
 wait 100
-turn K1 -25 10
-turn K2 -25 10
+turn K4 -25 10
+turn K1 -1 10
 wait 300
-shot g_chain_sel.png
+shot g_sel.png
+expect fx_bus 3
+expect fx_slot_bus 3
+turn K1 1 10
 release SEL
 wait 200
-expect fx5_mix 64
-expect fx6_mix 64
-shot g_chain.png
-# an MB COMP open in slot 1: the six as two columns above its view
+expect fx_slot_bus 4
+# an MB COMP open on bus A: its bus's slots as short lines above its view
 tap FX
 wait 200
-expect fx_focus 0
+expect fx_bus 0
+expect fx_focus 2
 turn PRESET 12 10
 wait 400
 shot g_mb.png
 tap LFO
 wait 400
 shot g_mixer.png
-# back to slot 5: SLICE, opened by a role of the Slice Map
+# back to the gate on MASTER: SLICE, opened by a role of the Slice Map
 tap LFO
 wait 200
 tap FX
 wait 200
-turn SELECT 40 10
-turn SELECT -40 10
-tap FX
 tap FX
 tap FX
 tap FX
 tap FX
 wait 200
-expect fx_focus 4
+expect fx_bus 4
+expect fx_focus 0
 turn SELECT 1 10
 turn K4 1 10
 wait 200
