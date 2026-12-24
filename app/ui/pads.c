@@ -637,8 +637,7 @@ static void draw_chromatic(uint32_t now)
     }
     t[0] = 0;
     if (sample >= 0) {
-        text_cat(t, "SAMPLE ");
-        int_text(sample + 1, t + text_len(t));
+        int_cat(t, "SAMPLE ", sample + 1);
     } else
         text_cat(t, "NO SAMPLE");
     cv_text(6, 90, &FONT_XS, t, sample >= 0 ? C_HI : C_GRAY);

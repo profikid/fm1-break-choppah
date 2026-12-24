@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* CHOPPAH: HIGHWAY, the whole session as a road (docs/PRD_TAKE_EDITOR.md TE-14): the page left of SEQ's SESSION, the
  * whole screen, no header and no foot. Everything recorded comes at you: sixteen lanes, a slice each (its waveform the
- * block, its role's colour); the FX pads gates you drive through; the automation rails along both sides. It only shows
+ * block, its role's colour); the FX pads gates you drive through; the pack's one-shots stones over the middle; the automation rails along both sides. It only shows
  * and zooms (SELECT, 128 bars to a quarter of one): at 128 bars the road is seen from straight above, the closer the lower the eye.
  * What sounds moves it: a kick bumps the road and flies at you, a snare lights both sides, and a pad does to the
  * picture what it does to the break (a roll jumps back, REV drives backwards, STP brakes ...).
@@ -16,6 +16,9 @@ static struct {
     uint32_t count;                      /* how often it had come round, */
     float pos;                           /* and where in the break */
     float n, zoom;                       /* the bars seen; their target's, a pad's pinch on it */
+#if CH_HW_GEMS
+    float was;                           /* the road's bar a frame ago (a one-shot begun or over since) */
+#endif
     float dt, t, off, at;                  /* the session's bar; the picture ahead of it or behind (a pad); a roll's start */
     float hand[BRK_NPADS];               /* each pad held by hand: the bar it went down on */
     uint8_t kick_lane, snare_lane, play, blur, wave_max[BLK_N];
@@ -60,6 +63,12 @@ static float hw_y(float u, float s)      /* its row */
     return y;
 }
 static float hw_u(float bar) { return (bar - hv.lo) / hv.n; }
+static void hw_at(float *p, float x, float u, float h)   /* a point over the road */
+{
+    float s = hw_s(u);
+    p[0] = hv.cx + x * hv.lane * s;
+    p[1] = hw_y(u, s) - h * s * hv.k;
+}
 static int32_t hw_i(float v) { return (int32_t)(v + 4096.5f) - 4096; }   /* rounded, below 0 too */
 static void hw_rect(float x, float y, float w, float h, uint16_t c)
 {
@@ -156,14 +165,6 @@ static float hw_pads(const brk_status_t *st, float bars)   /* the pads sounding 
         hw.off = 0.0f;
     return zoom;
 }
-static void hw_peaks(void)              /* each slice's loudest column (the demo's too) */
-{
-    uint32_t i, c;
-    for (i = 0; i < BLK_N; i++)
-        for (hw.wave_max[i] = 1u, c = 0; c < BLK_W; c++)
-            if (i < blk_n && blk_px[i][c] > hw.wave_max[i])
-                hw.wave_max[i] = blk_px[i][c];
-}
 static void hw_fade(uint32_t now, float up)   /* the pieces fly on, a kick and a snare fade (the demo's too) */
 {
     uint32_t i, c;
@@ -222,7 +223,7 @@ static void hw_build(const brk_status_t *st, uint32_t now)
             hw.hand[i] = hw.t;
     c = game ? 0u : (uint32_t)(st->pads >> PAD_FILTER & 1u) * 7u;
     hw.blur = (uint8_t)(hw.blur + (hw.blur < c) - (hw.blur > c));
-    hw_peaks();
+    blk_peaks(hw.wave_max);
 
     hv.n = hw.n < 100.0f ? hw.n * hw.zoom : hw.n;
     hv.k = brk_clampf((7.0f - brk_log2f_c(hv.n)) * (1.0f / 4.4f), 0.0f, 1.0f);   /* 0 from above .. 1 on the road */
@@ -259,7 +260,8 @@ static void hw_build(const brk_status_t *st, uint32_t now)
     up = hw_u(hv.vt);
     if (st->slice >= 0 && st->slice < 16 && (st->slice != hw.slice || count != hw.count || st->pos + 600.0f < hw.pos)) {
         uint32_t r = ed_slice_roles((uint32_t)st->slice);
-        float s = hw_s(up), x = hv.cx + ((float)st->slice - 7.5f) * hv.lane * s, y = hw_y(up, s);
+        float p[2];
+        hw_at(p, (float)st->slice - 7.5f, up, 6.0f);
         if (r & 1u) {
             hw.kick_at = now;
             hw.kick_lane = (uint8_t)st->slice;
@@ -267,7 +269,7 @@ static void hw_build(const brk_status_t *st, uint32_t now)
         if (r & 2u) {
             hw.snare_at = now;
             hw.snare_lane = (uint8_t)st->slice;
-            hw_spark(x, y - 6.0f, 1u, 2u + (uint32_t)(10.0f * hv.k), 70 + (int32_t)(90.0f * hv.k));
+            hw_spark(p[0], p[1], 1u, 2u + (uint32_t)(10.0f * hv.k), 70 + (int32_t)(90.0f * hv.k));
         }
     }
     hw.slice = st->slice;
@@ -411,51 +413,27 @@ static float hw_value(uint32_t p, uint32_t i)
         return brk_clampf(v.f * 0.5f + 0.5f, 0.05f, 1.0f);
     return v.f <= 1.0f ? brk_clampf(v.f, 0.05f, 1.0f) : brk_clampf(brk_log2f_c(v.f) * 0.07f, 0.05f, 1.0f);   /* Hz, ms */
 }
-static void hw_rails(void)               /* every kind of move its own line; its height holds until its next one */
+static void hw_rail(uint32_t p, uint32_t i, float bar, float end)   /* every kind of move its own line; its height holds until its next one */
 {
-    float next[EA_N], side;
-    uint32_t p, P, i, a, p0 = hv.lo < 8.0f ? 0u : (uint32_t)hv.lo / RC_BARS_MAX, p1 = (uint32_t)(hv.lo + hv.n) / RC_BARS_MAX;
-    for (a = 0; a < EA_N; a++)
-        next[a] = 99999.0f;
-    for (P = hw_last(p1); P + 1u > p0; P--) {
-        p = P % NPAT;
-        for (i = pats.p[p].n; i-- > 0u;) {
-            const rc_ev_t *e = ed_at(p, i);
-            float bar, end, v, b, step;
-            uint32_t op = e->op & (uint8_t)~RC_FRESH, j;
-            uint16_t c;
-            if (!op || op == RC_SHOT_UP || op == RC_CHROM_UP || ed_lane(e) < EF_LAYER || ed_state(p, e) || e->t >= pat_ticks(p))
-                continue;
-#if CH_BASS_SESSION
-            if (ed_lane(e) == EF_BASS)   /* (the bass is the road's line, hw_bass: not a rail) */
-                continue;
-#endif
-            bar = (float)(P * RC_BARS_MAX) + (float)e->t * (1.0f / (float)ED_BAR_T);
-            a = ed_auto_row(e);
-            end = next[a];
-            next[a] = bar;
-            if (bar > hv.lo + hv.n)
-                continue;
-            if (end > bar + 0.5f)
-                end = bar + 0.0625f;
-            if (end < hv.lo)
-                continue;
-            v = hw_value(p, i);
-            c = ed_auto_color(a);
-            side = a & 1u ? 1.0f : -1.0f;
-            step = hv.n * (1.0f / 90.0f);
-            if (step < (end - bar) * 0.125f)
-                step = (end - bar) * 0.125f;
-            for (j = 0, b = bar; b < end && j < 8u; b += step, j++) {
-                float u = hw_u(b), s = hw_s(u), y = hw_y(u, s), h = v * 88.0f * s * hv.k;
-                float x = hv.cx + side * (8.0f * hv.lane + 6.0f + (float)(a >> 1) * 5.0f * hv.k + v * 18.0f * (1.0f - hv.k)) * s;
-                if (u < -0.08f || u > 1.0f || hw_out(y - h, y))
-                    continue;
-                if (hv.k > 0.1f)
-                    hw_rect(x, y - h, 2.0f * s, h, hw_dark(c, 176u - hv.snare * 3u / 8u));
-                hw_rect(x, y - h, 3.0f * s, 2.0f * s, hv.snare ? rgb_mix(c, C_WHITE, hv.snare / 2u) : c);
-            }
-        }
+    uint32_t a = ed_auto_row(ed_at(p, i)), j;
+    float v, b, step, side = a & 1u ? 1.0f : -1.0f;
+    uint16_t c = ed_auto_color(a);
+    if (end > bar + 0.5f)
+        end = bar + 0.0625f;
+    if (end < hv.lo)
+        return;
+    v = hw_value(p, i);
+    step = hv.n * (1.0f / 90.0f);
+    if (step < (end - bar) * 0.125f)
+        step = (end - bar) * 0.125f;
+    for (j = 0, b = bar; b < end && j < 8u; b += step, j++) {
+        float u = hw_u(b), s = hw_s(u), y = hw_y(u, s), h = v * 88.0f * s * hv.k;
+        float x = hv.cx + side * (8.0f * hv.lane + 6.0f + (float)(a >> 1) * 5.0f * hv.k + v * 18.0f * (1.0f - hv.k)) * s;
+        if (u < -0.08f || u > 1.0f || hw_out(y - h, y))
+            continue;
+        if (hv.k > 0.1f)
+            hw_rect(x, y - h, 2.0f * s, h, hw_dark(c, 176u - hv.snare * 3u / 8u));
+        hw_rect(x, y - h, 3.0f * s, 2.0f * s, hv.snare ? rgb_mix(c, C_WHITE, hv.snare / 2u) : c);
     }
 }
 static void hw_gate(float from, float to, uint32_t pad, int on)   /* a pad held: a gate, a frame each time it repeats */
@@ -560,10 +538,97 @@ static void hw_item(int key, float bar, float end, uint32_t a, uint32_t vel)
     else
         hw_gate(bar, end, a, on);
 }
-static void hw_events(int gates)         /* far to near: the slices and (gates) the pads */
+#if CH_BASS_SESSION
+/* the bass (PRD_BASS 11.4): its notes a line painted on the road, across it by pitch (low left, high right), as long
+ * as each plays, ice; the one sounding white; under the slices */
+static void hw_bass(float bar, float end, uint32_t note)
 {
-    uint32_t p, P, i, p0 = hv.lo < 8.0f ? 0u : (uint32_t)hv.lo / RC_BARS_MAX, p1 = (uint32_t)(hv.lo + hv.n) / RC_BARS_MAX;
-    if (hw_game()) {                     /* CHOPPERS: where nothing is recorded, the plain break, a pad of its own */
+    float x = brk_clampf(((float)note - 48.0f) * 0.31f, -7.6f, 7.6f);
+    hw_quad(hw_u(bar), hw_u(end), x - 0.32f, x + 0.32f, hw.play && hv.vt >= bar && hv.vt < end ? C_WHITE : ED_ICE);
+    hw_quad(hw_u(bar), hw_u(bar) + 0.004f, x - 0.6f, x + 0.6f, ED_ICE);   /* (its start: a bar across) */
+}
+#endif
+#ifdef PLAT_HOST
+static uint32_t hw_gems, hw_bursts;      /* (for a script: the one-shots drawn in the last frame, those burst) */
+#endif
+#if CH_HW_GEMS
+/* a one-shot (TE-26): a cut stone over the middle of the road, spinning, its shadow under it, its tail as long as it
+ * sounds. It stops at the playhead, white, while its tail reels in, and bursts when it is over. x: lanes off the middle */
+static void hw_gem(float bar, float end, uint32_t s, float x)
+{
+    float u0 = hw_u(bar > hv.vt ? bar : hv.vt), u1 = hw_u(end), h, z, m, c0 = 0.0f, d0 = 0.0f, c1, d1, p[8], q[2];
+    uint16_t c = ed_snd_color(s), k;
+    uint32_t i, j;
+    int on = hw.play && bar <= hv.vt;
+    if (!cv_oy && hw.play) {             /* (once a frame: its hit, its burst) */
+        int over = end > hw.was && end <= hv.vt;
+        if (over || (bar > hw.was && on)) {
+            hw_at(q, x, hw_u(hv.vt), 40.0f);
+            for (i = 0; over && i < HW_PARTS; i++)   /* (all the pieces are its own) */
+                hw.part[i].life = 0u;
+#ifdef PLAT_HOST
+            hw_bursts += (uint32_t)over;
+#endif
+            hw_spark(q[0], q[1], s + 1u, over ? HW_PARTS : 5u, over ? 170 : 90);
+        }
+    }
+    if (end <= hv.vt || u0 > 1.0f)
+        return;
+#ifdef PLAT_HOST
+    hw_gems += !cv_oy;
+#endif
+    z = hw_s(u0);
+    h = 52.0f + 5.0f * brk_sin_turns(hw.t * 2.0f + bar);
+    m = hv.lane * z * (0.25f + 1.5f * hv.k);   /* its size: from above a small one */
+    hw_at(q, x, u0, h);
+    if (u1 > 1.0f)
+        u1 = 1.0f;
+    if (on)
+        c = rgb_mix(c, C_WHITE, 90u);
+    else if (z < 0.2f)
+        c = hw_dark(c, 64u);
+    k = rgb_mix(C_LINE, C_BLACK, 128u);
+    hw_quad(u0, u1, x - 0.5f, x + 0.5f, k);
+    hw_rect(q[0] - m * 0.8f, q[1] + h * z * hv.k, m * 1.6f, m * 0.24f, k);
+    for (i = 4u; i-- > 0u;) {            /* the tail, narrower and darker up the road */
+        for (j = 0; j < 4u; j++) {
+            float a = (float)(i + j / 2u), w = 0.8f - 0.15f * a;
+            hw_at(p + 2u * j, j - 1u < 2u ? x + w : x - w, u0 + (u1 - u0) * 0.25f * a, h);
+        }
+        demo_quad(p, hw_dark(c, 80u + 36u * i));
+    }
+    for (i = 0; i < 7u; i++, c0 = c1, d0 = d1) {   /* the stone: six sides, those towards you, above and below its girdle */
+        float a = hw.t * 1.1f + bar + (float)i * (1.0f / 6.0f);
+        d1 = brk_sin_turns(a), c1 = brk_sin_turns(a + 0.25f);
+        if (!i || d0 + d1 <= 0.0f)
+            continue;
+        j = (uint32_t)(56.0f * (c0 + c1) + 112.0f);   /* (the light from the left) */
+        p[0] = q[0] + c0 * m, p[1] = q[1] + d0 * m * 0.28f;
+        p[2] = q[0] + c1 * m, p[3] = q[1] + d1 * m * 0.28f;
+        p[4] = p[6] = q[0];
+        p[5] = p[7] = q[1] - m * 1.05f;
+        demo_quad(p, rgb_mix(hw_dark(c, j / 2u), C_WHITE, 180u - j * 3u / 4u));
+        p[5] = p[7] = q[1] + m * 1.25f;
+        demo_quad(p, hw_dark(c, 60u + j * 3u / 4u));
+    }
+    if (z > 0.3f && hv.n <= 6.0f) {      /* its name */
+        const char *t = ed_snd_label(s);
+        int32_t w = 4 * (int32_t)text_len(t) + 3, tx = hw_i(q[0]) - w / 2, ty = hw_i(q[1] - m * 1.05f) - 11;
+        cv_rect(tx, ty, w, 9, C_BLACK);
+        ed_micro_text(tx + 2, ty + 2, t, C_WHITE);
+    }
+}
+#endif
+/* far to near, HE_BLOCKS the slices (and the one-shots), HE_ALL the pads' gates with them, HE_GATES those alone,
+ * HE_BASS the bass's line, HE_RAILS the moves beside the road */
+enum { HE_BLOCKS, HE_ALL, HE_GATES, HE_BASS, HE_RAILS };
+static void hw_events(int what)
+{
+    float next[EA_N], from = CH_HW_GEMS ? hv.lo - 4.0f : hv.lo;   /* (a one-shot sounds on past its pattern's end; next: rails', gems') */
+    uint32_t p, P, i, p0 = from < 8.0f ? 0u : (uint32_t)from / RC_BARS_MAX, p1 = (uint32_t)(hv.lo + hv.n) / RC_BARS_MAX;
+    for (i = 0; i < EA_N; i++)
+        next[i] = 99999.0f;
+    if (hw_game() && what < HE_BASS) {   /* CHOPPERS: where nothing is recorded, the plain break, a pad of its own */
         const brk_break_t *b = brk_get_break_ctx(ch_engine);
         uint32_t k, n = b && b->bars ? b->nslices / b->bars : 0u;
         for (i = 8u; i-- > 0u;) {
@@ -580,59 +645,54 @@ static void hw_events(int gates)         /* far to near: the slices and (gates) 
     for (P = hw_last(p1); P + 1u > p0; P--)
         for (p = P % NPAT, i = pats.p[p].n; i-- > 0u;) {
             const rc_ev_t *e = ed_at(p, i);
-            uint32_t op = e->op & (uint8_t)~RC_FRESH;
-            int key = op == RC_KEY_DN, u;
-            float bar, end;
-            if (key ? gates == 2 : !gates || (op != RC_PAD_DN && op != RC_PFX))
+            uint32_t op = e->op & (uint8_t)~RC_FRESH, lane = ed_lane(e);
+            int key = op == RC_KEY_DN, u, seen, shot = CH_HW_GEMS && !hw_game() && (op == RC_SHOT_DN || op == RC_CHROM_DN);
+            float bar, end, *nx;
+            if (what == HE_RAILS ? !op || op == RC_SHOT_UP || op == RC_CHROM_UP || (lane != EF_LAYER && lane != EF_AUTO) || shot
+                : what == HE_BASS ? op != RC_BASS_DN
+                : key || shot ? what == HE_GATES : what == HE_BLOCKS || (op != RC_PAD_DN && op != RC_PFX))
                 continue;
             if (e->t >= pat_ticks(p) || ed_state(p, e))
                 continue;
             bar = (float)(P * RC_BARS_MAX) + (float)e->t * (1.0f / (float)ED_BAR_T);
-            if (bar > hv.lo + hv.n)
+            seen = bar <= hv.lo + hv.n;
+            if (what == HE_RAILS || shot) {
+                nx = &next[shot ? 0u : ed_auto_row(e)];
+                end = *nx;
+                *nx = bar;
+                if (!seen)
+                    continue;
+#if CH_HW_GEMS
+                if (shot) {              /* (into the next one: beside the middle, that one on it) */
+                    float to = bar + (float)(ed_shot_end(e) - e->t) * (1.0f / (float)ED_BAR_T);
+                    hw_gem(bar, to, ed_snd(e), to <= end ? 0.0f : e->a & 1u ? 2.4f : -2.4f);
+                } else
+#endif
+                    hw_rail(p, i, bar, end);
+                continue;
+            }
+            if (!seen)
                 continue;
             u = ed_up(p, i);
-            end = u >= 0 ? (float)(P * RC_BARS_MAX) + (float)ed_at(p, (uint32_t)u)->t * (1.0f / (float)ED_BAR_T) : bar + 0.0625f;
+            end = u >= 0 ? bar + (float)(ed_at(p, (uint32_t)u)->t - e->t) * (1.0f / (float)ED_BAR_T) : bar + (what == HE_BASS ? 0.25f : 0.0625f);
             if (end < hv.lo)
                 continue;
+#if CH_BASS_SESSION
+            if (what == HE_BASS)
+                hw_bass(bar, end, e->a & 127u);
+            else
+#endif
             if (key || e->a < BRK_NPADS)
                 hw_item(key, bar, end, key ? e->a & 15u : e->a, ed_vel(e));
         }
 }
-#if CH_BASS_SESSION
-/* the bass (PRD_BASS 11.4): its notes a line painted on the road, across it by pitch (low left, high right), as long
- * as each plays, ice; the one sounding white; under the slices */
-static void hw_bass(void)
-{
-    uint32_t p, P, i, p0 = hv.lo < 8.0f ? 0u : (uint32_t)hv.lo / RC_BARS_MAX, p1 = (uint32_t)(hv.lo + hv.n) / RC_BARS_MAX;
-    for (P = hw_last(p1); P + 1u > p0; P--)
-        for (p = P % NPAT, i = pats.p[p].n; i-- > 0u;) {
-            const rc_ev_t *e = ed_at(p, i);
-            float bar, end, x;
-            int u;
-            if ((e->op & (uint8_t)~RC_FRESH) != RC_BASS_DN || e->t >= pat_ticks(p) || ed_state(p, e))
-                continue;
-            bar = (float)(P * RC_BARS_MAX) + (float)e->t * (1.0f / (float)ED_BAR_T);
-            if (bar > hv.lo + hv.n)
-                continue;
-            u = ed_up(p, i);
-            end = u >= 0 ? (float)(P * RC_BARS_MAX) + (float)ed_at(p, (uint32_t)u)->t * (1.0f / (float)ED_BAR_T) : bar + 0.25f;
-            if (end < hv.lo || bar < hv.a || bar >= hv.b)
-                continue;
-            x = ((float)(e->a & 127u) - 48.0f) * 0.31f;
-            x = x < -7.6f ? -7.6f : x > 7.6f ? 7.6f : x;
-            hw_quad(hw_u(bar), hw_u(end), x - 0.32f, x + 0.32f,
-                    hw.play && hv.vt >= bar && hv.vt < end ? C_WHITE : ED_ICE);
-            hw_quad(hw_u(bar), hw_u(bar) + 0.004f, x - 0.6f, x + 0.6f, ED_ICE);   /* (its start: a bar across) */
-        }
-}
-#endif
 static void hw_pieces(void)
 {
     uint32_t i;
     for (i = 0; i < HW_PARTS; i++)
         if (hw.part[i].life)
             cv_rect(hw.part[i].x / 8, hw.part[i].y / 8, hw.part[i].w, hw.part[i].w,
-                    rgb_mix(ed_role_color(hw.part[i].role), C_WHITE, 120u));
+                    rgb_mix(hw.part[i].role > 3u ? ed_row_color(hw.part[i].role) : ed_role_color(hw.part[i].role), C_WHITE, 120u));
 }
 static void hw_front(uint32_t now)       /* what is nearest: the playhead, a kick flying at you, the pieces */
 {
@@ -647,10 +707,8 @@ static void hw_front(uint32_t now)       /* what is nearest: the playhead, a kic
         float g = (float)c * (1.0f / 280.0f), w = 10.0f + 150.0f * g * g, h = w * 0.7f;
         float x = hv.cx + ((float)hw.kick_lane - 7.5f) * hv.lane * s * (1.0f - g), m = y - 6.0f + (126.0f - y) * g;
         uint16_t k = hw_dark(ed_role_color(0u), (uint32_t)(g * 220.0f));
-        cv_rect(hw_i(x - w), hw_i(m - h), hw_i(2.0f * w), 3, k);
-        cv_rect(hw_i(x - w), hw_i(m + h), hw_i(2.0f * w), 3, k);
-        cv_rect(hw_i(x - w), hw_i(m - h), 3, hw_i(2.0f * h), k);
-        cv_rect(hw_i(x + w) - 3, hw_i(m - h), 3, hw_i(2.0f * h), k);
+        for (i = 0; i < 3u; i++)
+            cv_frame(hw_i(x - w) + (int32_t)i, hw_i(m - h) + (int32_t)i, hw_i(2.0f * w) - 2 * (int32_t)i, hw_i(2.0f * h) + 3 - 2 * (int32_t)i, k);
     }
     hw_pieces();
 }
@@ -707,16 +765,16 @@ static void hw_band(const brk_status_t *st, uint32_t now, uint32_t top, uint32_t
     if (!hw_game() && ul_open(UL_CITY))
         hw_city(st);
 #endif
-    hw_rails();
+    hw_events(HE_RAILS);
     if (hw_game())
         gm_scene();
     else {
 #if CH_BASS_SESSION
-        hw_bass();
+        hw_events(HE_BASS);
 #endif
         if (hv.k < 0.3f)
-            hw_events(2);                /* (from above the gates lie under the slices) */
-        hw_events(hv.k >= 0.3f);
+            hw_events(HE_GATES);                /* (from above the gates lie under the slices) */
+        hw_events(hv.k >= 0.3f ? HE_ALL : HE_BLOCKS);
     }
     hw_front(now);
     if (hw.blur || st->pads & ((uint32_t)!hw_game() << PAD_GATE | 1u << PAD_GLITCH | 1u << PAD_TAPESTOP))
@@ -738,6 +796,9 @@ static void hw_draw(const brk_status_t *st, uint32_t now)   /* ~30 times a secon
     if (now - hw.drawn < (ed.road_zoom > 6u ? 28u : 33u) && hw.drawn)   /* (the screen takes ~21 ms of it) */
         return;
     hw_build(st, now);
+#ifdef PLAT_HOST
+    hw_gems = 0u;
+#endif
     if (hw_game()) {
         gm_step(now);
         hv.a = -99999.0f;
@@ -749,6 +810,9 @@ static void hw_draw(const brk_status_t *st, uint32_t now)   /* ~30 times a secon
         hw_band(st, now, top, h);
         rc_poll();                       /* (the recording's events, on time between the bands) */
     }
+#if CH_HW_GEMS
+    hw.was = hv.vt;
+#endif
 }
 static void hw_enter(void)               /* from above, down onto the road */
 {

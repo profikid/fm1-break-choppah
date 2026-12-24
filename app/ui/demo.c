@@ -154,7 +154,7 @@ static void demo_build(const brk_status_t *st, uint32_t now, uint32_t sc)
             demo.to += sc == 1u;
         }
     }
-    hw_peaks();
+    blk_peaks(hw.wave_max);
     hw_fade(now, 0.0f);
     if (sc == 1u) {
         x = demo.roll;
@@ -993,7 +993,7 @@ static int up_frame(uint32_t now)
 #if CH_DEMO_2
     hv.kick = 0u;                        /* (nothing sounds: the tube alone) */
     hw.snare_at = now - 1000u;
-    hw_peaks();
+    blk_peaks(hw.wave_max);
 #endif
     hd = up.done ? "PACK LOADED" : up.again ? "TRYING AGAIN" : "RECEIVING PACK";
     for (top = 0; top < 240; top += 60) {
@@ -1076,7 +1076,7 @@ static int ul_frame(uint32_t now)
 #if CH_DEMO_2
     hv.kick = 0u;
     hw.snare_at = now - (now - ul.t0 < 1000u ? now - ul.t0 : 1000u);   /* (it opens with a shockwave) */
-    hw_peaks();
+    blk_peaks(hw.wave_max);
 #endif
     int_text((int32_t)UL[i].bars, t);
     text_cat(t, " BARS PLAYED");

@@ -580,7 +580,10 @@ everything you recorded on one full-screen road, coming at you. There is nothing
   purple). The lane that sounds lights up.
 - **The gates** are the FX pads: you drive through one for as long as it was held. A pad you hold makes one too, and does
   to the road what it does to the break: a roll jumps back, REV drives backwards, HLF crawls, STP brakes, DUB echoes.
-- **The rails** on both sides are the automation, as high as the value.
+- **A spinning stone** over the middle of the road is one of the pack's one-shots, its name above it when you are close.
+  The tail behind it is how long it sounds. At the playhead it stops and lights up while the tail reels in, then it
+  bursts. The slices pass under it; one still sounding when the next begins stands beside the middle.
+- **The rails** on both sides are the automation and the loops, as high as the value.
 - **A kick** bumps the road and flies at you; **a snare** lights up both sides.
 
 | Control | On HIGHWAY |

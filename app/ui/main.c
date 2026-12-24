@@ -647,6 +647,26 @@ static void ab_toggle(void)
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
 }
 
+static void guide_dub(const char **a, const char **b)   /* DUB's parts: an FX slot's, a pack pad's */
+{
+    static const char *const T[DUB_NPAGES][2] = {
+        {"Choose one of twelve DUB starting sounds.", "K1 selects; PRESETS picks the FX slot."},
+        {"Set echo time, feedback, tone and mix.", "K1-K4 control the DUB core."},
+        {"Shape echo drive, width and filter.", "K1-K4 set colour and cutoff."},
+        {"Add movement and stereo feedback.", "K1-K3 shape motion; K4 freezes."},
+        {"Balance DUB input, output and ducking.", "K1 safety; K4 sets the ducking."}};
+    uint32_t i = FXPG < DUB_UTILITY ? FXPG : DUB_UTILITY;   /* (DUB_PRESET_PAGE ..) */
+    *a = T[i][0];
+    *b = T[i][1];
+}
+static void guide_fx(char *title, uint32_t type)   /* the effect's name, its part's */
+{
+    text_cat(title, fx_type_name(type));
+    if (FXPG) {
+        text_cat(title, " ");
+        text_cat(title, fx_part_name());
+    }
+}
 BRK_COLD static void draw_guide(void)
 {
     static const char *const PAGE_TITLE[NPAGES] = {"PERFORM", "GENERATOR", "FX", "GLOBAL", "SEQUENCER",
@@ -681,43 +701,18 @@ BRK_COLD static void draw_guide(void)
             a = CH_BUSES ? "All six effects are on other buses." : "Order the effects and set their levels.";
             b = CH_BUSES ? "SELECT picks a bus." : "K1-K4 change visible slot mixes.";
         } else if ((*chs(ui.fx_focus)).type == FXT_EMPTY) {
-            text_cat(title, " / SLOT ");
-            int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, title + text_len(title));
+            int_cat(title, " / SLOT ", (int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1);
             a = "Load an effect into this empty slot.";
             b = "Turn PRESETS to load; SELECT picks slots.";
         } else {
             uint32_t type = (*chs(ui.fx_focus)).type;
-            text_cat(title, " / SLOT ");
-            int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, title + text_len(title));
+            int_cat(title, " / SLOT ", (int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1);
             text_cat(title, " ");
-            text_cat(title, fx_type_name(type));
-            if (FXPG) {
-                text_cat(title, " ");
-                text_cat(title, fx_part_name());
-            }
+            guide_fx(title, type);
             if (type == FXT_DELAY) {
-                switch (FXPG) {
-                case DUB_PRESET_PAGE:
-                    a = "Choose one of twelve DUB starting sounds.";
+                guide_dub(&a, &b);
+                if (FXPG == DUB_PRESET_PAGE)
                     b = "K1 selects a sound; PRESETS picks a slot.";
-                    break;
-                case DUB_CORE:
-                    a = "Set echo time, feedback, tone and mix.";
-                    b = "K1-K4 control the DUB core.";
-                    break;
-                case DUB_COLOR:
-                    a = "Shape echo drive, width and filter.";
-                    b = "K1-K4 set colour and cutoff.";
-                    break;
-                case DUB_MOTION:
-                    a = "Add movement and stereo feedback.";
-                    b = "K1-K3 shape motion; K4 freezes.";
-                    break;
-                default:
-                    a = "Balance DUB input, output and ducking.";
-                    b = "K1 safety; K4 sets the ducking.";
-                    break;
-                }
             } else if (type == FXT_MBCOMP) {
                 switch (FXPG) {
                 case MBP_AMOUNT:
@@ -783,12 +778,10 @@ BRK_COLD static void draw_guide(void)
             text_cat(title, " / ");
             text_cat(title, PK_SECTION[pk_section % PS_N]);
             if (pk_section == PS_LOOPS || pk_section == PS_SHOTS || pk_section == PS_SLICES) {
-                text_cat(title, " / ");
-                int_text((int32_t)pk_item + 1, title + text_len(title));
+                int_cat(title, " / ", (int32_t)pk_item + 1);
                 text_cat(title, ly_part ? " MORE" : " MAIN");
             } else if (pk_section == PS_PADS) {
-                text_cat(title, " / ");
-                int_text((int32_t)pfx_sel + 1, title + text_len(title));
+                int_cat(title, " / ", (int32_t)pfx_sel + 1);
             }
             switch (pk_section % PS_N) {
             case PS_PACK:
@@ -822,28 +815,7 @@ BRK_COLD static void draw_guide(void)
                     a = "This black key has no effect loaded.";
                     b = "SEL+PRESETS loads one; hold to hear.";
                 } else if (pfx_at(pfx_sel)->type == FXT_DELAY) {
-                    switch (FXPG) {
-                    case DUB_PRESET_PAGE:
-                        a = "Choose one of twelve DUB starting sounds.";
-                        b = "K1 selects; PRESETS picks the FX slot.";
-                        break;
-                    case DUB_CORE:
-                        a = "Set echo time, feedback, tone and mix.";
-                        b = "K1-K4 control the DUB core.";
-                        break;
-                    case DUB_COLOR:
-                        a = "Shape echo drive, width and filter.";
-                        b = "K1-K4 set colour and cutoff.";
-                        break;
-                    case DUB_MOTION:
-                        a = "Add movement and stereo feedback.";
-                        b = "K1-K3 shape motion; K4 freezes.";
-                        break;
-                    default:
-                        a = "Balance DUB input, output and ducking.";
-                        b = "K1 safety; K4 sets the ducking.";
-                        break;
-                    }
+                    guide_dub(&a, &b);
                 } else if (FXPG == XP_MORE) {
                     a = "Adjust this pad effect's extra settings.";
                     b = "K1-K4 edit; ARP auditions the pad.";
@@ -941,13 +913,11 @@ BRK_COLD static void draw_guide(void)
     case PG_ARP:
         text_cat(title, " / ");
         if (arp_kind == AK_OFF) {
-            text_cat(title, "KEY ");
-            int_text((int32_t)arp_key + 1, title + text_len(title));
+            int_cat(title, "KEY ", (int32_t)arp_key + 1);
             a = "This black key has no mapped sound.";
             b = "Set pack key maps under GLO / PACK.";
         } else if (arp_kind == AK_LOOP) {
-            text_cat(title, "LOOP ");
-            int_text((int32_t)arp_li + 1, title + text_len(title));
+            int_cat(title, "LOOP ", (int32_t)arp_li + 1);
             text_cat(title, ly_part ? " MORE" : " MAIN");
             if (ly_part) {
                 a = "Set the loop window and group.";
@@ -957,8 +927,7 @@ BRK_COLD static void draw_guide(void)
                 b = "K1-K4 set level, filter, quant, auto.";
             }
         } else if (arp_kind == AK_SHOT) {
-            text_cat(title, "SHOT ");
-            int_text((int32_t)arp_si + 1, title + text_len(title));
+            int_cat(title, "SHOT ", (int32_t)arp_si + 1);
             text_cat(title, ly_part ? " MORE" : " MAIN");
             if (ly_part) {
                 a = "Set this shot's trigger behavior.";
@@ -968,8 +937,7 @@ BRK_COLD static void draw_guide(void)
                 b = "K1-K4 set level, pitch, decay, break.";
             }
         } else {
-            text_cat(title, "PAD ");
-            int_text((int32_t)pfx_sel + 1, title + text_len(title));
+            int_cat(title, "PAD ", (int32_t)pfx_sel + 1);
             text_cat(title, " ");
             if (pfx_at(pfx_sel)->type == FXT_EMPTY) {
                 text_cat(title, "EMPTY");
@@ -977,34 +945,9 @@ BRK_COLD static void draw_guide(void)
                 b = "SEL+PRESETS loads one; hold to hear.";
             } else {
                 uint32_t type = pfx_at(pfx_sel)->type;
-                text_cat(title, fx_type_name(type));
-                if (FXPG) {
-                    text_cat(title, " ");
-                    text_cat(title, fx_part_name());
-                }
+                guide_fx(title, type);
                 if (type == FXT_DELAY) {
-                    switch (FXPG) {
-                    case DUB_PRESET_PAGE:
-                        a = "Choose one of twelve DUB starting sounds.";
-                        b = "K1 selects; PRESETS picks the FX slot.";
-                        break;
-                    case DUB_CORE:
-                        a = "Set echo time, feedback, tone and mix.";
-                        b = "K1-K4 control the DUB core.";
-                        break;
-                    case DUB_COLOR:
-                        a = "Shape echo drive, width and filter.";
-                        b = "K1-K4 set colour and cutoff.";
-                        break;
-                    case DUB_MOTION:
-                        a = "Add movement and stereo feedback.";
-                        b = "K1-K3 shape motion; K4 freezes.";
-                        break;
-                    default:
-                        a = "Balance DUB input, output and ducking.";
-                        b = "K1 safety; K4 sets the ducking.";
-                        break;
-                    }
+                    guide_dub(&a, &b);
                 } else if (FXPG == XP_MORE) {
                     a = "Adjust this pad effect's extra settings.";
                     b = "K1-K4 edit; hold the key to hear it.";
@@ -2182,7 +2125,7 @@ static void help_context(char *t)
     } else if (ui.page == PG_FX) {
         text_cat(t, ui.fx_chain ? CH_BUSES ? " BUS" : " CHAIN" : " SLOT ");
         if (!ui.fx_chain) {
-            int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, t + text_len(t));
+            int_cat(t, "", (int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1);
             text_cat(t, " ");
             text_cat(t, fx_type_name((*chs(ui.fx_focus)).type));
             if (FXPG) {
@@ -3955,18 +3898,20 @@ int app_expect(const char *what, int *got)
                                     "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift",
                                     "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look",
                                     "kb_open", "kb_lanes", "kb_h", "kb_marks", "kb_read",
-                                    "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes"};
-    int v[272];
+                                    "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes", "hw_gems", "hw_bursts"};
+    int v[274];
     v[257] = (int)sv_look();             /* SV_*: the split's view (S-044) */
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
-    for (i = 258; i < 272u; i++)
+    for (i = 258; i < 274u; i++)
         v[i] = 0;
+    v[272] = (int)hw_gems;               /* HIGHWAY's one-shots drawn in the last frame, burst so far (TE-26) */
+    v[273] = (int)hw_bursts;
 #if CH_SEQ_ROLLS
     {                                    /* SESSION's rows: SHOTS / LOOPS' sounds, BASS's semitones (TE-25) */
         uint32_t snds;
-        int32_t n;
-        (void)ed_ov_rolls(&snds, &n);
+        int32_t top, n;
+        (void)ed_ov_rolls(0u, 128u, &snds, &top, &n);
         v[270] = (int)ed_rank(snds, ED_SNDS);
         v[271] = (int)n;
     }

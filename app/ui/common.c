@@ -183,6 +183,11 @@ static void int_text(int32_t v, char *b)
         *b++ = t[--n];
     *b = 0;
 }
+static void int_cat(char *d, const char *s, int32_t v)   /* s, then v in figures, on the end of d */
+{
+    text_cat(d, s);
+    int_text(v, d + text_len(d));
+}
 
 static void tenths_text(int32_t v, char *b)   /* 1700 -> "170.0" */
 {

@@ -46,6 +46,7 @@ in time order (a setting's value slots stay behind it); a down and its up pair b
 settings) is never shown (`ed_state`). **HIGHWAY** (TE-14, 16 Dec 2026, `app/ui/highway.c`, `ed.road`, `hw_on()`): the page left of
 SESSION (ALGORITHM left of 128 bars, SEL + SEQ), the session as a road over the whole screen; `app_frame` draws it alone
 (`hw_draw`), in four bands that each read the events again. A new pad or pad mode: give it its turn in `hw_pads` / `hw_bend`.
+**Its one-shots** (TE-26, 24 Dec 2026, `CH_HW_GEMS`): `hw_gem`, from `hw_events` (one walk over the events for all of the road: `HE_BLOCKS` .. `HE_RAILS`). Test: `tests/highway_gems.sh` (`hw_gems`, `hw_bursts`).
 Test: `edit_highway.txt` (`road_session`: a full session, made up). **CHOPPERS** (TE-16, 16 Dec 2026, `app/ui/chopper.c`,
 `ed.road` 2, `gm_on()`): a game on that road, the page left of it. `hw_events` hands every slice and gate to `hw_item`, which
 draws it or, with `hv.who`, lets a rider meet it (`gm_touch`); `gm.by` is a byte a 32nd of a bar, eight bars round. It
@@ -120,7 +121,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   16 Dec 2026: 496 B left, then `font_trim` (fm1.toml: each glyph stored as its lit box, the same pixels) gave 11.5 KB back.
   Code of ours that reads a font's bitmaps itself (`cv_textn`, the big text) must read that format; fm1-base's `cv_text` does.
   CI's image is up to ~100 B bigger than a local one (its version label).
-  With CHOPPERS (~11 KB with its lives and rules): image 581,012 B with the bar counter, ~550 B left; with SEQ's old page out and SHOTS / LOOPS in, image 579,796 B (~1.7 KB left). `font_pack` would give ~3 KB more for slower text.
+  With CHOPPERS (~11 KB with its lives and rules): image 581,012 B with the bar counter, ~550 B left; with SEQ's old page out and SHOTS / LOOPS in, image 579,796 B (~1.7 KB left). `font_pack` is on too since (no more to get there). 24 Dec 2026: 581,288 B, 276 B left; `int_cat(t, s, v)` (a label, then a number) instead of `text_cat` + `int_text`.
   Block-rate engine code is `BRK_COLD` (built for size) and calls the shared maths (`brk_exp2f_c` and the like,
   brk_math.c; the UI too) instead of an inline copy; the FX chain's per-sample loop (`fx_samples`) is `BRK_RAM`:
   .ram_text on the FM-1 (fast, packed in flash), so nothing it reaches may be a call (`BRK_INL` in brk_fx.c forces

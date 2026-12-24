@@ -2407,6 +2407,22 @@ static void break_heard(const brk_break_t *b)
     brk_roles_ctx(ch_engine, roles_now, BRK_MAX_SLICES);
 }
 
+static void slot_head(brk_break_t *d, const bank_slot_t *s, int16_t *pcm)   /* a slot's own numbers into a descriptor */
+{
+    uint32_t k;
+    d->pcm = pcm;
+    d->len = s->len;
+    d->rate = s->rate;
+    d->bpm_x100 = s->bpm_x100;
+    d->bars = s->bars;
+    d->nslices = s->nslices;
+    for (k = 0; k <= s->nslices; k++)
+        d->slice[k] = s->slice[k];
+    for (k = 0; k < 12u; k++)
+        d->name[k] = s->name[k];
+    d->name[12] = 0;
+    d->split = 0u;
+}
 static const brk_break_t *break_load(uint32_t i)
 {
     const uint8_t *bk;
@@ -2415,7 +2431,6 @@ static const brk_break_t *break_load(uint32_t i)
     const brk_break_t *b = 0;
     int gapless = 0;
     int16_t *dst = s ? break_pcm_target(s->len, &gapless) : pcm_a;
-    uint32_t k;
     if (!dst)
         dst = pcm_a;                     /* safe only on the existing muted / fill-covered paths */
     pack_runtime_apply();                /* same pack stays active when the split composes a new break */
@@ -2430,18 +2445,7 @@ static const brk_break_t *break_load(uint32_t i)
     if (s) {
         adpcm_state_t st = {0, 0, 0};
         adpcm_decode(&st, bk + s->data_off, dst, s->len);
-        d->pcm = dst;
-        d->len = s->len;
-        d->rate = s->rate;
-        d->bpm_x100 = s->bpm_x100;
-        d->bars = s->bars;
-        d->nslices = s->nslices;
-        for (k = 0; k <= s->nslices; k++)
-            d->slice[k] = s->slice[k];
-        for (k = 0; k < 12u; k++)
-            d->name[k] = s->name[k];
-        d->name[12] = 0;
-        d->split = 0u;
+        slot_head(d, s, dst);
         slot_apply(d, dst, i);           /* a pack break's own loop, level, tempo, pitch and swing */
         b = d;
     }
@@ -2526,21 +2530,12 @@ static int chg_prepare(uint32_t i)
     roles_acc_t a;
     int16_t buf[CHG_PIECE];
     adpcm_state_t st = {0, 0, 0};
-    uint32_t k, at;
+    uint32_t at;
     if (!s || !chg_can(i))
         return 0;
-    d->pcm = pcm_a;
-    d->len = s->len;
-    d->rate = s->rate;
-    d->bpm_x100 = ss && ss->bpm_x100 >= 4000u ? ss->bpm_x100 : s->bpm_x100;
-    d->bars = s->bars;
-    d->nslices = s->nslices;
-    for (k = 0; k <= s->nslices; k++)
-        d->slice[k] = s->slice[k];
-    for (k = 0; k < 12u; k++)
-        d->name[k] = s->name[k];
-    d->name[12] = 0;
-    d->split = 0u;
+    slot_head(d, s, pcm_a);
+    if (ss && ss->bpm_x100 >= 4000u)
+        d->bpm_x100 = ss->bpm_x100;
     chg.slot = (uint8_t)i;
     chg.gain = chg_gain_of(i);
     chg.src = bk + s->data_off;

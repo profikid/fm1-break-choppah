@@ -219,5 +219,6 @@ for k in no yes; do
     grep "^FAIL" "$O/$k.log" && fail=1
     grep -q "EXPECTATIONS FAILED" "$O/$k.log" && fail=1
 done
+[ "$fail" = 0 ] && tests/highway_gems.sh || fail=1   # (the same pack's one-shots on HIGHWAY)
 [ "$fail" = 0 ] && echo "seq_layer: one-shots and overlay loops put in, changed, played, cleared and kept on SEQ's SHOTS / LOOPS"
 exit "$fail"

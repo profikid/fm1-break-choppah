@@ -473,8 +473,7 @@ static void link_value(int i, char *t)
             text_cat(t, "-");
         else {
             int_text((int32_t)(lk.row % n) + 1, t);
-            text_cat(t, "/");
-            int_text((int32_t)n, t + text_len(t));
+            int_cat(t, "/", (int32_t)n);
         }
     } else if (i == 1)
         text_cat(t, link_up() ? "LINKED" : plat_ble_device() == BLE_DEV_CONNECTING

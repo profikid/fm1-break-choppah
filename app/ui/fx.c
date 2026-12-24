@@ -67,8 +67,7 @@ static void dub_time_text(uint32_t slot, char *t)   /* its division / ms choice,
         uint16_t ms10 = BRK_DUB_MS[d - BRK_DLY_DIVS];
         int_text(ms10 / 10u, t);
         if (ms10 % 10u) {
-            text_cat(t, ".");
-            int_text(ms10 % 10u, t + text_len(t));
+            int_cat(t, ".", ms10 % 10u);
         }
         text_cat(t, "MS");
     } else
@@ -1617,8 +1616,7 @@ static void dub_visual(uint32_t slot, uint32_t now, uint32_t lower)
     if (inst < 0 || !brk_fx_dub_available_ctx(ch_fx, (uint32_t)inst)) {
         if (inst < 0 && dub_live_slot() >= 0) {
             t[0] = 0;
-            text_cat(t, "ONE DUB: SLOT ");
-            int_text(dub_live_slot() + 1, t + text_len(t));
+            int_cat(t, "ONE DUB: SLOT ", dub_live_slot() + 1);
         } else {
             t[0] = 0;
             text_cat(t, "DUB MEMORY UNAVAILABLE");

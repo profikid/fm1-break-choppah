@@ -675,15 +675,13 @@ static void gm_cards(uint32_t now)       /* the title's words: the goal, what is
         if (gm.two) {
             text_cat(t, "P1 ");
             int_text(gm.r[0].score, t + 3);
-            text_cat(t, "   P2 ");
-            int_text(gm.r[1].score, t + text_len(t));
+            int_cat(t, "   P2 ", gm.r[1].score);
         } else {
             int_text(gm.r[0].score, t);
             text_cat(t, " POINTS");
         }
         int_text(gm.rode, u);
-        text_cat(u, " BARS, LEVEL ");
-        int_text(gm.level, u + text_len(u));
+        int_cat(u, " BARS, LEVEL ", gm.level);
         a = u;
         b = !gm.two && gm.rode && gm.rode == gm.best ? "YOUR LONGEST YET" : "EVERY 16 BARS THE GATES GET NARROWER";
         k = 0u;

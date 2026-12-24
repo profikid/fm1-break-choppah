@@ -606,8 +606,7 @@ static void arp_pack_knob_value(uint32_t i, char *t)
             text_cat(t, pack_on() ? "ON" : "OFF");
         else if (i == 1u && pk_them_n > 1u) {
             int_text((int32_t)pk_theme() + 1, t);
-            text_cat(t, "/");
-            int_text((int32_t)pk_them_n, t + text_len(t));
+            int_cat(t, "/", (int32_t)pk_them_n);
         } else if (i == 1u)
             text_cat(t, pk_them ? "1" : "-");
         else if (i == 2u)
@@ -813,9 +812,7 @@ static void pad_target_step(void)
 /* "4 BREAKS", appended */
 static void count_cat(char *t, uint32_t n, const char *one, const char *many)
 {
-    if (t[0])
-        text_cat(t, "  ");
-    int_text((int32_t)n, t + text_len(t));
+    int_cat(t, t[0] ? "  " : "", (int32_t)n);
     text_cat(t, " ");
     text_cat(t, n == 1u ? one : many);
 }
@@ -868,8 +865,7 @@ BRK_COLD static void pk_line(uint32_t s, int32_t x0, int32_t w, int32_t y, const
         if (pic)
             pk_swatch(96, y + 2, pk_theme(), 9, 8);
         int_text((int32_t)pk_theme() + 1, t);
-        text_cat(t, "/");
-        int_text((int32_t)n, t + text_len(t));
+        int_cat(t, "/", (int32_t)n);
         break;
     case PS_LOOPS:
         for (i = 0; i < n; i++) {
@@ -1123,13 +1119,12 @@ BRK_COLD static void pk_body(uint32_t s, int32_t top, int32_t ch, const brk_ly_s
         }
         if (pp->bars) {
             int_text((int32_t)pp->bars, t);
-            text_cat(t, pp->bars > 1u ? " BARS  " : " BAR  ");
-            int_text((int32_t)pp->n, t + text_len(t));
+            int_cat(t, pp->bars > 1u ? " BARS  " : " BAR  ", (int32_t)pp->n);
             text_cat(t, " EVENTS  NEXT ");
             if (pp->next == RC_SELF)
                 text_cat(t, "ITSELF");
             else
-                int_text((int32_t)pp->next + 1, t + text_len(t));
+                int_cat(t, "", (int32_t)pp->next + 1);
         } else
             text_cat(t, "EMPTY");
         cv_text(8, top + wh + 1, &FONT_T, t, C_GRAY);
@@ -1161,8 +1156,7 @@ BRK_COLD static void pk_open(uint32_t s, int32_t y, int32_t h, const brk_ly_stat
         text_cat(t, !n_user ? "" : pack_on() ? "ACTIVE" : "OFF");
     else if (n > 1u) {
         int_text((int32_t)pk_item + 1, t);
-        text_cat(t, "/");
-        int_text((int32_t)n, t + text_len(t));
+        int_cat(t, "/", (int32_t)n);
     }
     pk_rtext(y + 1, t, s == PS_PACK && !pack_on() ? C_AMB : C_HI);
     cv_rect(4, top, 232, ch, C_BLACK);
@@ -1243,8 +1237,7 @@ static void arp_pack_label(char *t)     /* GLO's header: the pack, or its select
     } else {
         text_cat(t, PK_SECTION[pk_section]);
         if (pk_item_count(pk_section) > 1u) {
-            text_cat(t, " ");
-            int_text((int32_t)pk_item + 1, t + text_len(t));
+            int_cat(t, " ", (int32_t)pk_item + 1);
         }
         if (pk_section == PS_PADS && FXPG) {
             text_cat(t, " ");
@@ -1262,8 +1255,7 @@ static void key_label(uint32_t i, char *t)
     uint32_t x, k = bk_kind(i, &x);
     t[0] = 0;
     if (k == BKK_LOOP || k == BKK_SHOT) {
-        text_cat(t, KK_TAG[k]);
-        int_text((int32_t)x + 1, t + text_len(t));
+        int_cat(t, KK_TAG[k], (int32_t)x + 1);
         text_cat(t, " ");
         text_cat(t, k == BKK_LOOP ? lyL[x].name : lyS[x].name);
     } else if (k == BKK_OFF)
