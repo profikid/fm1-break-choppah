@@ -79,6 +79,8 @@ static struct {
     uint32_t join;                       /* SONG picked while playing: the bar line its pattern starts on, 0 none */
     uint16_t ka;                         /* an exact pattern (PF_EXACT): its keys before this tick were sent ahead
                                           * (rp_ahead) */
+    uint8_t look;                        /* rp_look_ahead's fold: the break and the split only */
+    uint32_t looked;                     /* the start it last looked ahead to */
 } rp;
 _Static_assert(RC_TPS == BRK_KEY_TPS, "the recorder's ticks are the engine's timed keys'");
 static uint16_t rc_dn_t[16] PLAT_POOL;   /* an overdub into an exact pattern: each key's down, at the tick it sounds on
@@ -337,10 +339,12 @@ static void rp_key_flush(void)           /* the keys sent ahead and not yet soun
     rp.ka = 0u;
 }
 #define RC_AHEAD_MS 24u                  /* how far ahead a pattern's keys go (a frame drawn, a block) */
+#define RC_HURRY_MS 150u                 /* and while a break change is on its way: over its decoding and its listening, which
+                                          * hold the main loop (break_poll), so no hit at the bar line waits for them */
 static uint32_t rp_ahead_ticks(void)
 {
     uint32_t sl = brk_step_len_samples_ctx(ch_engine);
-    return sl ? RC_AHEAD_MS * (BRK_SR / 1000u) * RC_TPS / sl : 0u;
+    return sl ? (brk_hurry ? RC_HURRY_MS : RC_AHEAD_MS) * (BRK_SR / 1000u) * RC_TPS / sl : 0u;
 }
 static int32_t rc_eff(const pat_t *q, const rc_ev_t *e, int fire);
 static int rc_replacing(uint32_t p, const rc_ev_t *e);
@@ -465,6 +469,7 @@ static void rc_diff(uint32_t t)          /* every changed word of the sound's se
 }
 static void ed_align(void);              /* (ui/edit.c) */
 static void ed_align_ahead(int32_t now, uint32_t b);
+static void ed_look_ahead(int32_t now, uint32_t b);
 static int ed_looping(void);
 static void rc_open(uint32_t p)          /* pattern p recorded into from its start: its events cut, at the end */
 {
@@ -856,11 +861,11 @@ static void rp_set(const rc_ev_t *e)     /* a setting's change, into the setting
         v[3] = (uint8_t)(e[2].t >> 8);
     }
     for (k = 0; k < n; k++)
-        if (o + k < sizeof(settings_t) && rc_musical(o + k) && z[o + k] != v[k]) {
+        if (o + k < sizeof(settings_t) && rc_musical(o + k) && z[o + k] != v[k] && (!rp.look || rc_breakish(o + k))) {
             z[o + k] = v[k];
             if (rc.dub)                  /* (an overdub: the playback's moves aren't yours) */
                 rc_fold[(o + k) / 4u] = rc_fold_of(o + k);
-            rp.apply = 1u;
+            rp.apply |= !rp.look;
             if (rc_breakish(o + k))
                 rp.brk = 1u;
         }
@@ -952,43 +957,94 @@ static uint32_t rc_take_of(uint32_t p)   /* the take pattern p is in: its first 
     }
     return RC_SELF;
 }
-static void rp_state(uint32_t p)         /* as the FM-1 was when pattern p's take played p: its STATE, and every
-                                          * setting the patterns before p in it changed */
+/* the take's patterns from its first, s, up to p: their settings (and s's STATE), p's own at tick 0 only */
+static void rp_fold(uint32_t s, uint32_t p)
 {
-    uint32_t s = rc_take_of(p), k, i;
-    if (s == RC_SELF)
-        return;
-    if (!rp.aside) {                     /* (yours aside, for STOP) */
-        rc_shadow = set;
-        rp.aside = 1u;
-    }
-    {                                    /* the factory's sound, the FM-1's own settings kept */
-        settings_t mine = set;
-        uint8_t *z = (uint8_t *)&set;
-        const uint8_t *m = (const uint8_t *)&mine;
-        settings_defaults();
-        for (i = 0; i < sizeof(settings_t); i++)
-            if (!rc_musical(i))
-                z[i] = m[i];
-        if (set.brk != mine.brk || set.split != mine.split)
-            rp.brk = 1u;
-    }
-    rp.apply = 1u;
-    pfx_latched = 0u;
-    for (k = s; ; k = pats.p[k].next) {  /* the take's patterns before p: their settings (and the STATE's) */
+    uint32_t k, i;
+    for (k = s; ; k = pats.p[k].next) {
         const pat_t *q = &pats.p[k];
         for (i = 0; i < q->n; i += rc_len(&rc_ev[q->first + i])) {
             const rc_ev_t *e = &rc_ev[q->first + i];
-            if (e->op >= RC_SET8 || (k == s && e->t == 0u && (e->op == RC_PFX || e->op == RC_HALF)))
-                rp_fire(e);
             if (k == p && e->t > 0u)
-                break;                   /* (p itself: its tick-0 STATE only) */
+                break;                   /* (what it plays later comes at its own tick) */
+            if (e->op >= RC_SET8 || (!rp.look && k == s && e->t == 0u && (e->op == RC_PFX || e->op == RC_HALF)))
+                rp_fire(e);
         }
         if (k == p || pats.p[k].next >= NPAT)
             break;
     }
+}
+static void rp_aside(void)               /* yours aside, for STOP */
+{
+    if (!rp.aside) {
+        rc_shadow = set;
+        rp.aside = 1u;
+    }
+}
+/* the break and the split as they were against as they are now: asked for only if they differ (the take's own break
+ * loaded over again would be a change, with all a change costs, every time its first pattern comes round) */
+static int rp_break_differs(const uint8_t *was)
+{
+    const uint8_t *z = (const uint8_t *)&set;
+    uint32_t i;
+    for (i = RC_OFF(brk); i < RC_OFF(split_rsv); i++)
+        if (rc_breakish(i) && z[i] != was[i])
+            return 1;
+    return 0;
+}
+static void rp_state(uint32_t p)         /* as the FM-1 was when pattern p's take played p: its STATE, and every
+                                          * setting the patterns before p in it changed */
+{
+    uint32_t s = rc_take_of(p), i;
+    settings_t mine;
+    if (s == RC_SELF)
+        return;
+    rp_aside();
+    {                                    /* the factory's sound, the FM-1's own settings kept */
+        uint8_t *z = (uint8_t *)&set, brk = rp.brk;
+        const uint8_t *m = (const uint8_t *)&mine;
+        mine = set;
+        settings_defaults();
+        for (i = 0; i < sizeof(settings_t); i++)
+            if (!rc_musical(i))
+                z[i] = m[i];
+        rp.apply = 1u;
+        pfx_latched = 0u;
+        rp_fold(s, p);
+        rp.brk = (uint8_t)(brk || rp_break_differs(m));
+    }
     rp.take = (uint8_t)s;
     rp_settle();
+}
+static int rp_restates(uint32_t p, int fresh)   /* pattern p begun: its take's state put in place (fresh: not straight on
+                                          * from the pattern before it; a take's first pattern: its STATE again, every
+                                          * round: the take's changes don't carry into its next round) */
+{
+    const pat_t *q = &pats.p[p % NPAT];
+    return q->bars && q->n && (fresh || (q->flags & PF_TAKE) || rc_take_of(p) != rp.take);
+}
+/* the bar before pattern p's take begins at tick b: its break (and split) asked for now, so it comes in on that bar line
+ * with it, not a bar into it */
+static void rp_look_ahead(uint32_t p, int fresh, int32_t now, uint32_t b)
+{
+    uint32_t s = rc_take_of(p), i;
+    uint8_t *z = (uint8_t *)&set, was[RC_OFF(split_rsv)];
+    if (now >= (int32_t)b || now + 16 * (int32_t)RC_TPS < (int32_t)b || (rp.looked == b && !rp.brk) ||
+        !rp_restates(p, fresh) || s == RC_SELF)
+        return;
+    rp.looked = b;
+    rp_aside();
+    rp.look = 1u;                        /* (rp_set: the break and the split, nothing else) */
+    for (i = RC_OFF(brk); i < RC_OFF(split_rsv); i++) {
+        was[i] = z[i];
+        if (rc_breakish(i))
+            z[i] = 0u;                   /* (settings_defaults') */
+    }
+    rp_fold(s, p % NPAT);
+    rp.look = 0u;
+    rp.brk = 0u;
+    if (rp_break_differs(was))
+        break_ask(set.brk);
 }
 static void rp_begin(uint32_t p, int fresh)   /* pattern p from its start; fresh: not straight on from its take's
                                           * pattern before it (the state to put in place first) */
@@ -1000,8 +1056,7 @@ static void rp_begin(uint32_t p, int fresh)   /* pattern p from its start; fresh
     rp.on = (uint8_t)(q->bars && q->n);
     if (!rp.on)
         return;
-    if (fresh || (q->flags & PF_TAKE) || rc_take_of(p) != rp.take) {   /* (a take's first pattern: its STATE
-                                          * again, every round: the take's changes don't carry into its next round) */
+    if (rp_restates(p, fresh)) {
         rp_release();
         rp_state(p);
     }
@@ -1045,6 +1100,14 @@ static void rc_play_pressed(void)
         rp_state(set.pattern % NPAT);
         rp.pre = 1u;
     }
+}
+static void play_start(void)             /* PLAY from stopped: the take's break in first, then the transport (break_done) */
+{
+    rc_play_pressed();
+    if (brk_next >= 0)
+        play_wait = 1u;
+    else
+        transport(1, 0);
 }
 static void rp_give_back(void)           /* STOP after a playback: your settings again */
 {
@@ -1169,6 +1232,7 @@ static void rc_poll(void)
         int fresh = !rp.run;
         uint32_t base = rp.join && now >= (int32_t)rp.join ? rp.join : 0u;
         rp.run = 1u;
+        rp.looked = 0u;
         rp.t0 = base;
         rp.last = now;
         if (rc.on)
@@ -1306,6 +1370,7 @@ static void rc_poll(void)
         if (seg_at >= segment)           /* (in the blank bars, and no longer to play them out: its next round's end) */
             segment = (seg_at / own + 1u) * own;
         seg_at = (uint32_t)(now - (int32_t)rp.t0);
+        ed_look_ahead(now, rp.t0 + segment);    /* (and its take's break, on its way in the bar before) */
         ed_align_ahead(now, rp.t0 + segment);   /* (the next pattern's first steps from its bar 1: ui/edit.c) */
         if (seg_at >= segment && !ed_looping()) {   /* its end: the next pattern or loop segment */
             uint32_t cur = set.pattern % NPAT, nx;

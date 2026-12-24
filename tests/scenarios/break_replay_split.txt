@@ -1,0 +1,28 @@
+# CHOPPAH: the split's changes at 260 BPM (PRD S-002j, tests/break_change.sh measures the recording). A 16th is 58 ms, so
+# the next split is built before the bar's last 16th begins: it waits for it, and comes in on the bar line. (Until 24 Dec
+# 2026 it came in a 16th early, on a step no slice begins on: quiet until the bar.)
+wait 2600
+tap HOME
+wait 300
+turn K1 1 10
+wait 300
+press ENV
+wait 500
+turn SELECT 100 2
+wait 50
+release ENV
+wait 100
+tap PLAY
+wait 2000
+wav break_replay_split.wav
+midi TRS C0 11 00
+wait 2500
+midi TRS C0 12 00
+wait 2500
+midi TRS C0 13 00
+wait 2500
+midi TRS C0 10 00
+wait 2500
+midi TRS C0 11 00
+wait 2500
+wavstop

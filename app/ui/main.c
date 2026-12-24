@@ -385,7 +385,8 @@ static void chg_learn(uint32_t silent_at)
         chg_need = bar / 2u;             /* (never more than half a bar of quiet) */
 }
 
-static void break_done(const brk_break_t *nb, int playing)
+/* later: the screen's picture and the Slice Map once the swap is in (the caller's), not in front of the bar line */
+static void break_done(const brk_break_t *nb, int playing, int later)
 {
     uint32_t f = set.transition_fill;
     brk_change_lead_ctx(ch_engine, 0u);
@@ -395,9 +396,11 @@ static void break_done(const brk_break_t *nb, int playing)
         brk_swap_break_ctx(ch_engine, nb);              /* on the next step: the bar line */
     else
         brk_set_break_ctx(ch_engine, 0);                /* (no breaks at all: silence) */
-    if (nb)
-        wave_build(nb);                  /* (the screen's picture after the swap: none of it in the quiet) */
     brk_next = -1;
+    if (play_wait)
+        transport(1, 0);                 /* PLAY waited for it (play_start): from its first step */
+    if (nb && !later)
+        break_heard(nb);                 /* (after the swap: none of it in the quiet) */
     ui.redraw |= RG_BREAK;
 }
 
@@ -407,11 +410,10 @@ static int break_cut_set(void)           /* a CUT shot bridges break changes (it
     return f < BRK_LY_SHOTS && lyS[f].d && mq.sset[f].cut;
 }
 
-static uint8_t brk_hurry;                /* a break change on its way: break_poll from app_input_only too (between
-                                          * frames), so it doesn't wait for the next one */
 /* evac's timing (learnt, ms): how long the next break takes to build, and the longest gap between two break_polls (a
  * frame drawing): the canvas is lent as late as both allow, the screen held for no more than that */
-static uint32_t ev_build_ms = 30u, ev_gap_ms = 20u, ev_poll_at;
+static uint32_t ev_build_ms = 30u, ev_gap_ms = 40u, ev_poll_at;
+static uint32_t chg_ms = 45u;            /* and how long chg_commit's decoding takes: later than that is too late */
 static uint8_t ev_fail;                  /* the canvas couldn't hold the span: the lead's quiet for this change */
 static void ev_learn(uint32_t *v, uint32_t x)   /* up at once, down slowly */
 {
@@ -421,12 +423,15 @@ static void break_poll(void)
 {
     static uint32_t mark, miss_at, ev_t0;
     static uint8_t muting;               /* 1: muted at once (stopped), 2: waiting for the bar's end (evac, or the
-                                          * lead's quiet), 3: the playing break's window lent the canvas, 4: swapping */
+                                          * lead's quiet), 3: the playing break's window lent the canvas, 4: swapping,
+                                          * 5: the next one built, waiting for the bar's last 16th */
+    static const brk_break_t *ev_nb;     /* (5) the next break, built */
     static uint8_t miss;                 /* bars the last 16th was seen too late in (chg_commit) */
     brk_status_t st;
     uint32_t now = plat_ms();
-    if (brk_hurry && ev_poll_at)
-        ev_learn(&ev_gap_ms, now - ev_poll_at);
+    if (brk_hurry && now - ev_poll_at > ev_gap_ms)
+        ev_gap_ms = now - ev_poll_at;    /* (the longest: down only from one change to the next, not with every short
+                                          * pass between two frames, which had it forgotten by the bar line) */
     ev_poll_at = now;
     if (chg.state == 2u && !chg_finish())
         return;                          /* (the last change's back first) */
@@ -442,13 +447,18 @@ static void break_poll(void)
             return;
         }
         wave_defer = 1u;
-        {
-            const brk_break_t *nb = break_load((uint32_t)brk_next);
-            brk_status_ctx(ch_engine, &st);
-            break_done(nb, st.playing);  /* on the bar line */
-        }
+        ev_nb = break_load((uint32_t)brk_next);
         wave_defer = 0u;
         ev_learn(&ev_build_ms, plat_ms() - ev_t0);
+        muting = 5u;
+    }
+    if (muting == 5u) {                  /* built: the render swaps on its next step, so not before the bar's last 16th
+                                          * (a build quicker than learnt ends in the one before: the new break came in a
+                                          * 16th early, and was quiet until the bar) */
+        brk_status_ctx(ch_engine, &st);
+        if (st.playing && st.bar16 == 14)
+            return;
+        break_done(ev_nb, st.playing, 1);
         muting = 4u;
         return;
     }
@@ -456,6 +466,8 @@ static void break_poll(void)
         if (brk_get_break_ctx(ch_engine) == &ev_b)
             return;
         evac_end();
+        if (brk_get_break_ctx(ch_engine))
+            break_heard(brk_get_break_ctx(ch_engine));   /* (the bar line past, its hits sent ahead: rp_ahead) */
         ui.redraw |= RG_BREAK;
         muting = 0u;
         brk_hurry = 0u;
@@ -474,7 +486,12 @@ static void break_poll(void)
         return;                         /* (a CUT shot bridging the last change: it lands first) */
     }
     brk_status_ctx(ch_engine, &st);
-    brk_hurry = 1u;
+    if (!brk_hurry) {
+        brk_hurry = 1u;
+        ev_gap_ms -= ev_gap_ms / 8u;
+        if (st.playing)
+            return;                      /* (a pass first: a pattern's hits sent ahead over the work, rp_ahead) */
+    }
     if (muting == 2u) {
         if (st.playing && !ev_fail && !break_cut_set()) {   /* evac: the canvas lent as late as it can be */
             float bpm = brk_get_tempo_ctx(ch_engine);
@@ -508,7 +525,7 @@ static void break_poll(void)
         {
             const brk_break_t *nb = break_load((uint32_t)brk_next);
             brk_status_ctx(ch_engine, &st);
-            break_done(nb, st.playing);
+            break_done(nb, st.playing, 0);
         }
         wave_defer = 0u;
         chg_learn(st.silent_at);
@@ -520,7 +537,7 @@ static void break_poll(void)
         if (brk_renders_ctx(ch_engine) - mark < 2u)   /* the fade out done */
             return;
         wave_defer = 1u;
-        break_done(break_load((uint32_t)brk_next), st.playing);
+        break_done(break_load((uint32_t)brk_next), st.playing, 0);
         wave_defer = 0u;
         muting = 0u;
         return;
@@ -529,7 +546,7 @@ static void break_poll(void)
         chg.state = 0u;
         if (break_pcm_can_load_gapless((uint32_t)brk_next)) {
             wave_defer = 1u;
-            break_done(break_load((uint32_t)brk_next), 0);
+            break_done(break_load((uint32_t)brk_next), 0, 0);
             wave_defer = 0u;
             return;
         }
@@ -542,24 +559,27 @@ static void break_poll(void)
         if (st.bar16 != 15)
             return;                      /* gapless: prepare at the bar's last 16th, the old break playing on */
         wave_defer = 1u;
-        break_done(break_load((uint32_t)brk_next), 1);
+        break_done(break_load((uint32_t)brk_next), 1, 0);
         wave_defer = 0u;
         return;
     }
     if (!break_cut_set() && chg_can((uint32_t)brk_next)) {   /* gapless over the playing break (chg_*) */
         brk_break_t *nb;
         if (chg.state != 1u || chg.slot != (uint8_t)brk_next) {
-            if (chg_prepare((uint32_t)brk_next))
+            int heard = chg_prepare((uint32_t)brk_next);
+            ev_poll_at = plat_ms();      /* (its own time is no gap) */
+            if (heard)
                 return;                  /* (its Slice Map: a pass of its own) */
         } else if (st.bar16 != 15)
             return;
-        else if (st.phase > 0.6f && miss < 4u) {
+        else if (st.to_next * 10u / 441u < chg_ms + 6u && miss < 4u) {
             if (miss_at != st.steps) {   /* seen late in the 16th: the next bar's (it may not end in time) */
                 miss_at = st.steps;
                 miss++;
             }
             return;
-        } else if ((nb = chg_commit(&st)) != 0) {
+        } else if (ev_t0 = plat_ms(), (nb = chg_commit(&st)) != 0) {
+            ev_learn(&chg_ms, plat_ms() - ev_t0);
             brk_change_lead_ctx(ch_engine, 0u);
             brk_swap_break_ctx(ch_engine, nb);          /* on the bar line: its back follows (chg_finish) */
             brk_next = -1;
@@ -1265,9 +1285,9 @@ static void input(void)
             if (!st.playing) {
                 if (set.play_mode != PM_PLAY)
                     ed_play_selected();  /* SEQ: play the selected pattern (the REC item keeps the current one) */
-                rc_play_pressed();       /* (a recording's take: its state in place first) */
-            }
-            transport(!st.playing, 0);
+                play_start();            /* (a recording's take: its state and its break in place first) */
+            } else
+                transport(0, 0);
         }
         muted = 0u;
     }

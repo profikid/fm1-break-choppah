@@ -158,6 +158,12 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   (`ev_build_ms`) and the longest gap between polls (`ev_gap_ms`, a frame drawing), so the screen holds only for
   those ms (`status.to_next`: samples to the next step). Only a CUT shot, or an evac that can't hold the span,
   arms the lead. Test: `tests/break_change.sh`, engine `test_change`.
+  Since 24 Dec 2026 (S-002i, S-002j): the render swaps on its **next step**, so a break built before the bar's last 16th
+  waits for it (`muting` 5); the picture and the Slice Map (`break_heard`) come after the swap; `ev_gap_ms` is the longest
+  gap, eased only from one change to the next; while `brk_hurry`, a pattern's hits go `RC_HURRY_MS` ahead. **A take's
+  breaks**: `rp_state` asks for a break only if it differs, `rp_look_ahead` (from `ed_look_ahead`) asks for the next
+  take's in the bar before it, `play_start` holds the transport until the take's is in (`play_wait`, `break_done`): start
+  playing from the panel through it, not `transport(1, 0)`. The host's loads take no time: a slow one has to be made up.
 - Breaks: `breaks/breaks.txt` (paths relative to `breaks/`) marks with `*` the WAVs built into the firmware;
   `./build.sh` regenerates `app/bank_data.h` (never commit it, never edit it). The bank has 400 KB (`IMAGE_CAPACITY`
   in `tools/prep_breaks.py`) and 16 slots, a break at most `CH_PCM_MAX` 106,496 samples (pool ~326 of 344 KB). The breaks are the bank's only (no bank: silence; brk_synth is test material only,

@@ -3372,6 +3372,22 @@ static int ed_session_launch_due(uint32_t now, uint32_t *next)
     *next = (uint32_t)ed.queued;
     return 1;
 }
+/* what begins next, at tick b (the pattern's end) or a launch before it: its take's break asked for in the bar before */
+static void ed_look_ahead(int32_t now, uint32_t b)
+{
+    uint32_t cur = set.pattern % NPAT, nx = cur;
+    if (rc.on || ui.rec || ed_looping())
+        return;
+    if (ed.queued >= 0 && (int32_t)(ed.queue_at - b) <= 0)
+        rp_look_ahead((uint32_t)ed.queued, 1, now, ed.queue_at);
+    else if (pat_next >= 0)
+        rp_look_ahead((uint32_t)pat_next, (uint32_t)pat_next != cur, now, b);
+    else {
+        if (!ed_session_next(cur, &nx) && pats.p[cur].bars && pats.p[cur].next < NPAT)
+            nx = pats.p[cur].next;
+        rp_look_ahead(nx, 0, now, b);
+    }
+}
 static void ed_session_launched(uint32_t next)
 {
     ed.queued = -1;                      /* (the break: from its bar 1 with the pattern, rp_begin's ed_align) */

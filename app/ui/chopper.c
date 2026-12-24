@@ -355,9 +355,10 @@ static void gm_start(uint32_t human)
     pat_next = ed.queued = ed.loop_pat = -1;
     set.play_mode = PM_SONG;
     pat_apply();
-    if (!play)
-        rc_play_pressed();
-    transport(1, play);
+    if (play)
+        transport(1, 1);
+    else
+        play_start();
     muted = 0u;
     gm.t0 = (float)(set.pattern * RC_BARS_MAX);
     gm.lap = 0u;

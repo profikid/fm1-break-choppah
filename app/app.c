@@ -1191,6 +1191,8 @@ static uint32_t sp_from[2];              /* each descriptor's split: bit k, slic
 #endif
 static uint32_t n_breaks;                /* the pack's breaks, then the bank's valid slots */
 static int32_t brk_next = -1;            /* a break chosen, waiting for the next bar (break_ask), or -1 */
+static uint8_t brk_hurry;                /* a break change on its way: break_poll from app_input_only too (between
+                                          * frames), so it doesn't wait for the next one */
 /* the display's waveform caches live in the pool: main RAM has no room left for them (1 Dec 2026) */
 static uint8_t wave_px[240] PLAT_POOL;   /* peak envelope, 0..24 */
 static uint8_t wave_lo[240];             /* (this and tn_h in RAM: the pool is full with str_layer) */
@@ -2391,7 +2393,20 @@ static int break_pcm_can_load_gapless(uint32_t i)
 
 /* break i into the descriptor the render isn't using. A free extent lets the old break keep playing during decode;
  * otherwise the caller must mute first and the decoder reuses pcm_a. Split mode retains its full-pool layout. */
-static uint8_t wave_defer;               /* break_load leaves the screen's picture to its caller (after the swap) */
+static uint8_t wave_defer;               /* break_load leaves the screen's picture and the Slice Map to its caller (after
+                                          * the swap: break_heard) */
+/* the break loaded, looked at and listened to: the screen's picture and its Slice Map (the kicks, snares, hats and the
+ * rest). Longer than the load itself, and nothing the sound waits for: a change while playing does it after its swap */
+static uint8_t heard_slot;               /* the break break_load loaded (set.brk may be the next one asked by then) */
+static void break_heard(const brk_break_t *b)
+{
+    wave_build(b);
+    roles_hear(b, roles_now);
+    if (!b->split)
+        slot_roles(heard_slot, b);
+    brk_roles_ctx(ch_engine, roles_now, BRK_MAX_SLICES);
+}
+
 static const brk_break_t *break_load(uint32_t i)
 {
     const uint8_t *bk;
@@ -2405,12 +2420,11 @@ static const brk_break_t *break_load(uint32_t i)
         dst = pcm_a;                     /* safe only on the existing muted / fill-covered paths */
     pack_runtime_apply();                /* same pack stays active when the split composes a new break */
     split_phrase_apply();                /* (the PHRASE's halves, or none) */
+    heard_slot = (uint8_t)i;
     if (s && set.split && split_load(i, split_b_of(i), d)) {
         set.brk = (uint8_t)i;
         if (!wave_defer)
-            wave_build(d);
-        roles_hear(d, roles_now);     /* its Slice Map, heard */
-        brk_roles_ctx(ch_engine, roles_now, BRK_MAX_SLICES);
+            break_heard(d);
         return d;
     }
     if (s) {
@@ -2433,11 +2447,8 @@ static const brk_break_t *break_load(uint32_t i)
     }
     set.brk = (uint8_t)i;
     if (b && !wave_defer)
-        wave_build(b);
-    roles_hear(b, roles_now);         /* the Slice Map: the kicks, snares, hats and the rest, heard */
-    slot_roles(i, b);
+        break_heard(b);
     /* pack_runtime_apply() above also covers the split path. */
-    brk_roles_ctx(ch_engine, roles_now, BRK_MAX_SLICES);
     brk_pitch_ctx(ch_engine, (float)(set.pitch + slot_pitch));
     brk_swing_ctx(ch_engine, (float)(slot_swing ? slot_swing : set.swing) * 0.01f);
     return b;
@@ -2992,8 +3003,11 @@ static int ext_active(void)
 
 /* If an external clock is already running without FA, start on its next tick rather than at an
  * arbitrary point between ticks. An explicit restart still returns to bar one. */
+static uint8_t play_wait;                /* PLAY pressed, the take's break on its way: the transport runs once it is in
+                                          * (play_start, break_done) */
 static void transport(int on, int restart)
 {
+    play_wait = 0u;
     if (!on)
         ext.pend = 0u;
     if (on && !restart && !ext.run && ext_active()) {

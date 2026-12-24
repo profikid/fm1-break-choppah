@@ -1,0 +1,44 @@
+# CHOPPAH: break changes in a take, played back (PRD S-002i, R-04; tests/break_change.sh measures the recordings).
+# A take of two bars at 160 BPM (a bar is 1.5 s) begins on AMEN and changes the break in its first bar, nothing before it.
+# Played back: AMEN from PLAY, the next one on bar 2, no quiet; round (SEQ's LINKS), AMEN again on its bar 1, not a bar
+# into it. brk_bpm x100: the break that sounds, 14472 AMEN, 9981 DRUMMER.
+wait 2600
+tap REC
+wait 50
+tap PLAY
+wait 600
+turn ALGO 1 10
+wait 1600
+tap REC
+wait 100
+expect rec_on 0
+expect brk_bpm 9981
+tap PLAY
+wait 300
+tap SEQ
+wait 100
+turn K2 1 10
+wait 50
+expect seq_route 1
+tap HOME
+wait 100
+tap PLAY
+wait 200
+expect playing 1
+expect brk_bpm 14472
+wav break_replay.wav
+wait 700
+expect brk_bpm 14472
+wait 1000
+expect brk_bpm 9981
+wait 1250
+expect pattern 0
+expect brk_bpm 14472
+wait 1500
+expect brk_bpm 9981
+wait 1500
+expect brk_bpm 14472
+wait 1500
+wavstop
+tap PLAY
+wait 300
