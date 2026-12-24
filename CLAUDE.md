@@ -41,7 +41,7 @@ settings' `seq_*` (appended, outside `rc_musical`), the route on from power-on (
 start sets `ed.loop_shift` so the break begins on its bar 1 (`ed_align` in `rp_begin` / `rc_open`, the next start's
 first two steps already by `ed_align_ahead`, `pat_step`); PLAY on SEQ from the bar picked (`ed.start_bar`,
 `ed_loop_begin`); a take ended while playing sets `pat_next` to its first. Host: `seq_state` (a line of where the
-session is), expects `seq_route` .. `brk_shift`. Test: `seq_routes.txt`. **The map** (TE-24, 22 Dec 2026, `CH_SEQ_MAP`): `ed_draw_map` over the open track, `ed_draw_tabs` the closed ones; a slice's name with its role is `ed_slice_name` (`GHOST`: `roles_now` 0, a label only). Test: `seq_map.txt`. Edits change events in place, then `ed_sort` puts the pattern back
+session is), expects `seq_route` .. `brk_shift`. Test: `seq_routes.txt`. **The map** (TE-24, 22 Dec 2026, `CH_SEQ_MAP`): `ed_draw_map` over the open track, `ed_draw_tabs` the closed ones; a slice's name with its role is `ed_slice_name` (`GHOST`: `roles_now` 0, a label only). Test: `seq_map.txt`. **SESSION's rolls** (TE-25, 24 Dec 2026, `CH_SEQ_ROLLS`): `ed_ov_rolls` finds the rows for SHOTS / LOOPS and BASS from the whole session, `ED_OV_UNITS` a track's height (FX, AUTO a line). Host: `roll_session` after `road_session`. Test: `seq_rolls.txt`. Edits change events in place, then `ed_sort` puts the pattern back
 in time order (a setting's value slots stay behind it); a down and its up pair by `ed_up`. A take's STATE (its tick-0
 settings) is never shown (`ed_state`). **HIGHWAY** (TE-14, 16 Dec 2026, `app/ui/highway.c`, `ed.road`, `hw_on()`): the page left of
 SESSION (ALGORITHM left of 128 bars, SEL + SEQ), the session as a road over the whole screen; `app_frame` draws it alone

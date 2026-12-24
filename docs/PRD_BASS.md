@@ -270,7 +270,7 @@ the up before the next. REC's lanes get **BASS** (`RL_BASS`; LANES ALL, FOCUS wi
 The accordion's last track, **BASS**: a piano roll of the pattern's notes, a row a semitone (an octave at the least,
 round them), each note a block in ice from its down to its up, its name in it where there is room, the split's marked
 with a dot; the rows' Cs and the note a key puts in next named on the left. The header counts NOTES, lowest–highest.
-The overview's BASS row, between SHOTS / LOOPS and AUTOMATION, draws each note as long as it plays.
+The overview's BASS row, between SHOTS / LOOPS and AUTOMATION, draws each note as long as it plays, at its pitch (a row a semitone: TE-25, `CH_SEQ_ROLLS`).
 
 | Context | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |

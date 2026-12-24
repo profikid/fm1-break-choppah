@@ -545,7 +545,7 @@ for now (record it to keep it). SAVE keeps all 16 patterns.
 
 ### SEQ: the session roll
 
-**SEQ** opens on **SESSION**, a full 128-bar overview made from 16 fixed eight-bar pattern slots. Compact **SL**, **FX**, **SHOT** and **AUTO** rows show activity; empty tracks are hidden. Shorter patterns leave the unused part of their slot blank, and empty slots keep their place. Bar guides divide the timeline, with stronger pattern boundaries and no horizontal track gridlines. The navigation line shows the selected **BAR n / 128**.
+**SEQ** opens on **SESSION**, a full 128-bar overview made from 16 fixed eight-bar pattern slots. Compact **SL**, **FX**, **SHOT**, **BASS** and **AUTO** rows show activity; empty tracks are hidden. Slices, one-shots and loops, and the bass are small piano rolls: a row for each slice, for each sound the session uses, for each semitone; effects and automation are a single line each. Shorter patterns leave the unused part of their slot blank, and empty slots keep their place. Bar guides divide the timeline, with stronger pattern boundaries and no horizontal track gridlines. The navigation line shows the selected **BAR n / 128**.
 
 On SEQ, **ALGORITHM zooms the horizontal timeline**: the session overview narrows from 128 to 64, 32 and 16 bars. The 16-bar level is eight page-aligned windows; the page number is shown beside the zoom label. Further zoom opens the selected pattern and continues from its full configured length down through bars, beats and 16ths. One final detent
 opens **SUPERZOOM**, which removes the page header, tabs, effect pads and their padding; the editor fills the display

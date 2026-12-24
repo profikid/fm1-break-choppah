@@ -227,6 +227,8 @@ Levels: **SESSION → PATTERN → BAR → EVENT**. SEQ zooms in, SEL + SEQ out; 
 
 Tracks, one open at a time, in this order: **FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION, BASS** (BASS: `CH_BASS_SESSION`; the overview shows its row between SHOTS / LOOPS and AUTOMATION).
 
+The overview (TE-25, `CH_SEQ_ROLLS`): what has a pitch or a sound of its own is a piano roll, never a single lane: SLICES its sixteen, SHOTS / LOOPS a row a sound used in the session (loops below shots), BASS a row a semitone (an octave at the least). Only FX PADS and AUTOMATION are one line, events on it beside their name, two fifths a roll's height. The rows are the whole session's, so they stay put from page to page.
+
 BASS (TE-18): EDIT's bass notes as a piano roll in ice (SUBWAY's colour), a row a semitone, each note from its down to its up, the split's dotted; Cs and the note a key puts in next named on the left. White keys put in, pick and take out as on SLICES; K1 picks the note on an empty place. HIGHWAY paints the notes as a line across the road by pitch.
 
 SHOTS / LOOPS (TE-17): the pack's loops (L1–L4) and one-shots (S1–S16), a row for each one used and for the one a key puts in next; nothing used yet, all the pack has. The black keys are ARP's; a loop or shot pressed is the sound the white keys put in. A one-shot's block is as long as its key is held, with a thin line for how long it sounds. A loop is one block from its on to its off, its bars marked, a white frame when picked (it is too wide to fill white). Without sounds in the pack: `NO SHOTS OR LOOPS`, and the black keys stay the pads.

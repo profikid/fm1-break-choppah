@@ -51,6 +51,11 @@ void app_splash(void);
                                           * with its role wherever it is named (HIT 5 HAT).
                                           * 0: the closed tracks' headers, numbers alone, a box for the blank bars */
 #endif
+#ifndef CH_SEQ_ROLLS
+#define CH_SEQ_ROLLS 1                   /* the feature flag for SESSION's piano rolls (docs/PRD_TAKE_EDITOR.md TE-25): SHOTS /
+                                          * LOOPS a row a sound and BASS a row a semitone, as SLICES has its sixteen; FX and
+                                          * AUTOMATION one line each, lower. 0: only SLICES has rows, all tracks as high */
+#endif
 #ifndef CH_STRETCH_RELEASE
 #define CH_STRETCH_RELEASE 1             /* the feature flag for STRETCH's RELEASE (docs/design/STRETCHER_FX_PAD.md): the pad let
                                           * go, the ratio falls back over that many bars and bounces there; SEL + K4 while it is

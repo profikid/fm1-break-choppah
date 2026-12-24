@@ -3731,6 +3731,29 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("  ok road_session: %u events of %u\n", (unsigned)pats.nev, RC_SLOTS);
         return 1;
     }
+    if (!strcmp(cmd, "roll_session")) {  /* road_session's with shots, loops and a bass line put in (TE-25), every other pattern empty for them */
+        static const uint8_t S[] = {0u, 3u, 1u, 0u, 5u, 1u, 9u, 3u}, B[] = {36u, 36u, 39u, 34u, 43u, 41u, 48u, 31u};
+        uint32_t p, i;
+        for (p = 1u; p < NPAT; p += 2u)
+            ed_rem(p, 0u, pats.p[p].n);
+        for (p = 0; p < NPAT; p += 2u) {
+            uint32_t n = pat_bars(p);
+            if (!pats.p[p].bars)
+                continue;
+            for (i = 0; i < n; i++) {
+                if (!(i & 1u))
+                    ed_add(p, RC_LOOP, RC_PLACED | 4u | (p / 2u + i / 4u) % 3u, i * ED_BAR_T, ED_BAR_T * (n > 1u ? 2u : 1u));
+                ed_add(p, RC_SHOT_DN, S[(p + i) % 8u], i * ED_BAR_T + 4u * RC_TPS, 2u * RC_TPS);
+#if CH_BASS_SESSION
+                ed_add(p, RC_BASS_DN, B[(p + i) % 8u], i * ED_BAR_T, 6u * RC_TPS);
+                ed_add(p, RC_BASS_DN, B[(p + i * 3u + 1u) % 8u], i * ED_BAR_T + 8u * RC_TPS, 7u * RC_TPS);
+#endif
+            }
+            ed_sort(p);
+        }
+        printf("  ok roll_session: %u events of %u\n", (unsigned)pats.nev, RC_SLOTS);
+        return 1;
+    }
     if (!strcmp(cmd, "rec_keep") || !strcmp(cmd, "expect_rec")) {   /* the recordings kept to compare; expect_rec same|other:
                                           * every pattern's table and events against them, and the store in order. Two
                                           * things on one tick may change places, not a key's (a pad's) own down and up */
@@ -3932,13 +3955,22 @@ int app_expect(const char *what, int *got)
                                     "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift",
                                     "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look",
                                     "kb_open", "kb_lanes", "kb_h", "kb_marks", "kb_read",
-                                    "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to"};
-    int v[270];
+                                    "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes"};
+    int v[272];
     v[257] = (int)sv_look();             /* SV_*: the split's view (S-044) */
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
-    for (i = 258; i < 270u; i++)
+    for (i = 258; i < 272u; i++)
         v[i] = 0;
+#if CH_SEQ_ROLLS
+    {                                    /* SESSION's rows: SHOTS / LOOPS' sounds, BASS's semitones (TE-25) */
+        uint32_t snds;
+        int32_t n;
+        (void)ed_ov_rolls(&snds, &n);
+        v[270] = (int)ed_rank(snds, ED_SNDS);
+        v[271] = (int)n;
+    }
+#endif
 #if CH_BUSES
     v[263] = ui.fx_bus;                  /* the FX page's open bus; its slot's bus, FX TO (0 in line), DRY; ROUTE's row (PRD 8.5a) */
     v[264] = (int)slot_bus(ui.fx_focus);
