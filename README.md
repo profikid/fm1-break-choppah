@@ -20,7 +20,7 @@ The 2.0 feature set is organised around four things musicians want to do:
 
 The project will keep evolving beyond 2.0, but its identity stays break-first and sample-led: perform breaks and layered samples, or switch to EDIT for the optional SUB, 808, REESE, ACID, FM and FOLD bass engines.
 
-**2.0 status:** in development. The current main branch is not a released 2.0 build or a hardware-validated release candidate. Physical-device acceptance remains a release gate. See the [2.0 release plan](docs/RELEASE_2.0.md).
+**2.0 status:** released. The engine, the host simulator's scenarios and the pack tools are covered by automated tests; the physical-device acceptance record is still open in [the hardware check](docs/HARDWARE_CHECK.md). See the [release notes](docs/hub/notes_v200.md).
 
 ## Start here
 

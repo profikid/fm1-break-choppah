@@ -1477,7 +1477,8 @@ Undo/redo is a single, temporary edit snapshot: a burst of related changes is gr
 swaps between the before and after states. It covers one master FX slot (including its effect and detail settings). SEQ's last clear has an undo of its own (§5). A/B comparison stores one temporary snapshot of the master FX slot;
 switching to another target replaces it. These snapshots are lost at power-off and are deliberately separate from SAVE.
 The page guide only explains the current screen; it does not change the pattern. A new version keeps what an older
-one saved: new settings start at their defaults. (Version 0.32 changed the layout: what 0.31 and older saved starts
+one saved: new settings start at their defaults. (2.0 is the exception for patterns: it stores them in a new way, so 1.6's
+16 patterns start empty.) (Version 0.32 changed the layout: what 0.31 and older saved starts
 over at the defaults once; Bluetooth pairings stay.) GLOBAL's RESET ALL clears it all on purpose (§7).
 
 **The bars you have played.** The FM-1 counts every whole bar it plays, in one total for its life: GLOBAL > SYSTEM shows it. Connect it to
