@@ -181,7 +181,7 @@ All voices play sample material. A voice can play a full break, a slice, or a su
 | S-021 | Voice stealing policy | P0 | Oldest released voice is stolen first; active voice is last resort |
 | S-022 | Choke groups for sample voices | P1 | Triggering a voice can fade/choke a configured group |
 | S-023 | Per-event slice, pitch, reverse and gate values | P1 | Event parameters are applied without changing the source pattern |
-| S-024 | Voice overload protection | P0 | Shed optional FX / voices before audio underruns; expose overload state |
+| S-024 | Voice overload protection | P0 | Shed optional FX / voices before audio underruns; expose overload state. *25 Dec 2026 (E-7, Laurens: "problem with fx overload"): the chain runs 16 samples through an effect at a time (about a quarter less for a full chain, 14 to 63 % an effect, host instructions; the same sound), and the guard (the SDK's `BRK_FX_SHED_BY_COST`, `fx_guard`) wants two late blocks within 0.2 s, takes off what costs the most, a pad's as well as a slot's, fades it over a block, and tries it again after 2 s, each time it proves too much twice as long (up to 32 s), at once when something is taken off the chain. Not measured on a device yet* |
 
 The implementation must not add oscillator-based fallback voices. If no valid sample is loaded, the relevant trigger is silent and the UI reports the missing sample.
 
