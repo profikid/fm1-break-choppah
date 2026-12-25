@@ -22,8 +22,6 @@ expect split_at 8
 tap HOME
 wait 150
 tap HOME
-wait 150
-tap HOME
 wait 300
 expect page 0
 shot sp_home.png
@@ -84,13 +82,14 @@ wait 200
 tapkey w12
 wait 3000
 expect half 1
-# ALGORITHM with bar 2 latched: break B changes (A stays), at the next bar
+# ALGORITHM with bar 2 latched: break B changes (A stays), at the next bar (four built in: from the last round to the
+# second, past A)
 expect brk 0
 expect split_b 4
 turn ALGO 1 10
 wait 3000
 expect brk 0
-expect split_b 5
+expect split_b 2
 expect half 1
 shot sp_algo_b.png
 press SEL
@@ -102,7 +101,7 @@ expect half -1
 turn ALGO 1 10
 wait 3000
 expect brk 1
-expect split_b 5
+expect split_b 2
 # off: one break again (HOME's next part from PERFORM: SPLIT)
 tap HOME
 wait 300

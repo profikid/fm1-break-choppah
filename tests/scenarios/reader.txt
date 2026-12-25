@@ -7,10 +7,17 @@ tap HOME
 wait 300
 listen
 wait 300
-said AMEN. PATTERN 1. 170.0 BPM. STOPPED.
+said AMEN. PATTERN 1. 160.0 BPM. STOPPED.
 tap FX
 wait 400
-said FX SLOT 1 CRUNCH. BITS
+said FX A EMPTY
+# an effect put in there (the chain starts empty), then its first knob
+turn PRESET 1 10
+turn PRESET 1 10
+wait 600
+where
+wait 200
+said FX A CRUNCH
 turn K1 1 10
 turn K1 1 10
 turn K1 1 10
@@ -37,7 +44,7 @@ wait 400
 said_none
 press SEL
 wait 400
-said SEL HELD
+said PERFORM. ALGORITHM: BREAK
 release SEL
 wait 400
 said HOME
@@ -51,7 +58,7 @@ wait 300
 said UNDO FX SLOT 1
 where
 wait 100
-said 170.0 BPM. STOPPED.
+said 160.0 BPM. STOPPED.
 tap GLO
 wait 100
 turn SELECT 1 10

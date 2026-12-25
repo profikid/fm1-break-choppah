@@ -15,8 +15,6 @@ wait 400
 tap HOME
 wait 150
 tap HOME
-wait 150
-tap HOME
 wait 300
 expect page 0
 tap PLAY

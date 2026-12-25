@@ -1,4 +1,4 @@
-# CHOPPAH: STRETCH let go leaves the sequence in time. tests/stretch.sh runs this twice, once with the pad's lines (PAD)
+# (a template, not a scenario of its own: .in, so tools/release_screens.py does not run it) CHOPPAH: STRETCH let go leaves the sequence in time. tests/stretch.sh runs this twice, once with the pad's lines (PAD)
 # and once without them, and compares the slice on every step after the pad is let go: none may differ (but for
 # the GENERATOR's fills, which are dice). Held, the break is in slow motion (tests/scenarios/stretch.txt).
 wait 2600

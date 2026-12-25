@@ -28,7 +28,7 @@ for f in sys.argv[1:]:
 sys.exit(bad)
 P
 for p in with without; do
-    if [ $p = with ]; then sed 's/^PAD //' tests/scenarios/stretch_seq.txt; else grep -v '^PAD ' tests/scenarios/stretch_seq.txt; fi > "$O/seq_$p.txt"
+    if [ $p = with ]; then sed 's/^PAD //' tests/scenarios/stretch_seq.in; else grep -v '^PAD ' tests/scenarios/stretch_seq.in; fi > "$O/seq_$p.txt"
     app/build/host/choppah_host "$O/seq_$p.txt" "$O" | grep -a '^seq ' > "$O/seq_$p.log"
 done
 python3 - "$O/seq_with.log" "$O/seq_without.log" <<'P'
