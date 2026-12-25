@@ -1171,7 +1171,7 @@ static void bars_count(const brk_status_t *st)   /* every pass of the main loop 
 /* ------------------------------------------------------------------- engine --- */
 /* Caller-owned SDK state replaces the legacy SDK singleton storage. These are conservative
  * host-ABI upper bounds; init checks the actual target ABI sizes before accepting them. */
-#define CH_ENGINE_CONTEXT_BYTES 6096u
+#define CH_ENGINE_CONTEXT_BYTES 6112u
 #define CH_FX_CONTEXT_BYTES 48784u
 #define CH_CONTEXT_ALIGN 8               /* said outright: PI32V2 aligns a uint64_t to 4, so the union alone left the FX
                                           * context at 4 mod 8; the SDK refuses that and app_init stops half-way
