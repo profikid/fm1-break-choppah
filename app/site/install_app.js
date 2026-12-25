@@ -2,6 +2,7 @@
    The four factory breaks stay in firmware. After the firmware is running, add the separate six-break Classic
    Breaks pack only if the FM-1's user-pack storage is empty. Never replace an existing user pack. */
 (() => {
+  const CLASSIC_ID = "b06a4d4e-6a4d-4a3f-9f2a-6b2d0c4a2026";   /* tools/build_classic_bonus.mjs, and the pack on the hub */
   const COLOURS = ["#FFB846", "#E8881E", "#FFFFFF", "#96DCFF", "#78E6A0", "#FF8470"];
   function confetti() {
     const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -68,6 +69,12 @@
     }
     try {
       const status = await link.status();
+      /* the hub's own pack step may just have installed it (choppah-hub src/releasepack.js), or an earlier update did */
+      if (status.pack && status.pack.id === CLASSIC_ID) {
+        ui.progress(100);
+        ui.say("Done. CHOPPAH and the Classic Breaks pack are on the FM-1.");
+        return;
+      }
       if (status.playing) {
         ui.say("Firmware installed. Classic Breaks was skipped because the FM-1 is playing. Stop playback and install the pack from the Hub.");
         return;
@@ -86,7 +93,7 @@
       if (!response.ok) throw new Error(`Classic Breaks bank download failed (HTTP ${response.status})`);
       const bank = new Uint8Array(await response.arrayBuffer());
       const bytes = P.buildPack({ bank, meta: {
-        id: "b06a4d4e-6a4d-4a3f-9f2a-6b2d0c4a2026",
+        id: CLASSIC_ID,
         name: "CLASSIC BREAKS",
         author: "CHOPPAH",
         author_full: "CHOPPAH",
