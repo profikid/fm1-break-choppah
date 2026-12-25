@@ -92,3 +92,13 @@ KRATER-KAT moved from WIP to released project status on 2026-12-21. Its v1.0.0 b
 - **LOAF BREAKER** remains 0.9.137. Firmware Hub currently shows approximately 1,753–1,759 installs across separate crawls and 310–316 weekly installs; preserve the inconsistent snapshots rather than deriving a daily growth figure. Sources: https://thefirmwarehub.com/firmware/loafbreaker/ and https://thefirmwarehub.com/?view=list .
 - **CHOPPAH** Firmware Hub listing reports 2,147 installs for 1.6 in the current crawl: https://thefirmwarehub.com/firmware/choppah/ . This is cumulative catalogue installs, not unique devices or a 24-hour delta.
 - No new release or substantive development was verified for Dembow, NyxOverBreaker, SMK37 Pro, KUBYZ or affiliated CHOPPAH BOY during this window. CHOPPAH BOY remains excluded from independent adoption.
+
+
+## Daily lineage update — 2026-12-25
+
+- No new independent/downstream derivative or installable creator project verified in the 24 Dec 08:05–25 Dec 08:05 window.
+- **KRATER-KAT** remains an independent CHOPPAH-inspired project, not a CHOPPAH code fork; its v1.0.0 is listed on The Firmware Hub. Community replies about sample import and its catalogue listing are dated 23 Dec and are not new in the 25 Dec window. Repository: https://github.com/Julian071799/KRATER-KAT ; listing: https://thefirmwarehub.com/firmware/kraterkatvol01dayshift/ .
+- **NyxOverBreaker** remains a downstream LOAF BREAKER derivative. Latest surfaced commit is the 6 Dec build-artifact rename, not activity in today's window: https://github.com/nyxover/loaf-breaker/commit/5d99ffe6a078b0f5b5806b1a59622d1588101c42 .
+- **SMK37 Pro** remains an independent device port. Its repository links two reusable ecosystem tools: https://github.com/anilalperoner/smk37-first-backup and https://github.com/anilalperoner/smk37-porting-guide ; no evidence these constitute additional firmware derivatives.
+- **KUBYZ BREAKER** remains downstream of LOAF; recent surfaced analytics instrumentation is older than today's window and measures page/try/install actions, not people: https://github.com/fortunto2/kubyz-breaker .
+- CHOPPAH BOY remains affiliated and excluded from independent adoption totals.
