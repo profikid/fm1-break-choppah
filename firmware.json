@@ -5,7 +5,7 @@
   "author": "Laurens Profittlich",
   "license": "MPL-2.0",
   "tagline": "An Amen chopper for the FM-1",
-  "description": "CHOPPAH is a break-first performance instrument for the M-VAVE FM-1. Chop and perform recorded breaks with slices, pads, a live generator, a six-slot FX chain, source routing and packs. EDIT adds an optional monophonic bass instrument with six original engines: SUB, 808, REESE, ACID, FM and FOLD. The SEQ session editor remains sample-based; the bass voice is played directly from EDIT.",
+  "description": "CHOPPAH 2.0 is a break-first performance instrument for the M-VAVE FM-1. Chop a break into sixteen slices, split two breaks across the bar and bend them with eleven performance pads. Layer a pack's loops and one-shots, and play a mono bass with six engines: SUB, 808, REESE, ACID, FM and FOLD. Record it all into a 128-bar session and edit it down to a single hit. Six effects on four buses, with routing for every source. USB and Bluetooth MIDI, USB audio recording, snapshots, and packs from the CHOPPAH Hub.",
   "tags": ["drum-machine", "sampler", "synth"],
   "install": "https://choppah.app/install/",
   "site": "https://choppah.app/",
@@ -14,7 +14,7 @@
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
-    "features": ["bluetooth-midi", "bluetooth-midi-devices", "usb-audio-in", "screen-reader", "backup"]
+    "features": ["bluetooth-midi", "bluetooth-midi-devices", "usb-audio-in", "usb-midi-host", "screen-reader", "backup"]
   },
   "credits": "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
 }
