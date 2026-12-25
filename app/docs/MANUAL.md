@@ -68,7 +68,7 @@ The slicer view, top to bottom:
 
 **Shared control rules.** Every page has four physical knobs, K1–K4, and their assignments are contextual. Read the labels on screen; never assume a knob keeps the same meaning on another page or tab. When a context has more than four meaningful parameters, its primary and **MORE** banks are available (EDIT's bass uses sections instead: SELECT walks them); each page uses its own page-specific bank control. The active bank always determines the K1–K4 assignments. The labels and values always describe the active bank. The shared footer greys both the label and value for explicit OFF, NONE, bypassed and unavailable states. Bypassed FX settings remain adjustable; OFF styling is not an automatic lock. Body-level indicators should follow the same distinction without dimming unrelated controls. The enable/bypass control remains available. A greyed control is not the same as a selected control or a parameter set to zero.
 
-**The rules.** **ALGORITHM changes the break** on every page except SEQ (where it zooms the timeline) and FX (where it moves the slot along the chain); while the
+**The rules.** **ALGORITHM changes the break** on every page except SEQ (where it zooms the timeline) and FX (where it moves the slot along its bus); while the
 SCRATCH effect pad is held outside SEQ, it becomes the record's jog wheel. Tempo is set on the dedicated **TAP page**;
 its current value stays visible at the header's top right, labeled BPM or EXT when an outside clock owns it.
 **SELECT is the page's menu**: it picks what you edit on the page (an FX slot, SEQ's bars and events,

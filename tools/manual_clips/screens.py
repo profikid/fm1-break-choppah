@@ -38,9 +38,12 @@ for i, f in enumerate(FX):
     if f:
         P = PARTS.get(f, ["main", "more", "mod"])
         SETS["fx-" + f] = (0, [(f"fx-{f}-{p}", "turn SELECT 1 10" if k else f"{PLAY}\ntap FX\nturn PRESET {i + 1} 10\nwait 900") for k, p in enumerate(P)])
-SETS["fxchain"] = (0, [("fx-chain", PLAY + "\ntap FX\nturn PRESET 3 10\ntap FX\nturn PRESET 1 10\ntap FX\nturn PRESET 8 10\npress SEL\ntap FX\nrelease SEL\nturn SELECT -12 10\nwait 500")])
-SETS["mixer"] = (1, [("lfo-levels", PLAY + "\ntap LFO"), ("lfo-route", "turn SELECT 1 10"), ("lfo-route-master", "turn SELECT 9 10\nturn SELECT -1 10"), ("lfo-groove", "turn SELECT 9 10")])
-SETS["routesel"] = (0, [("lfo-route-sel", PLAY + "\ntap LFO\ntap LFO\npress SEL\nwait 500"), ("lfo-master-sel", "release SEL\nturn SELECT 4 10\npress SEL\nwait 500")])
+THREE = "tap FX\nturn PRESET 3 10\nturn SELECT 3 10\nturn PRESET 1 10\nturn SELECT 3 10\nturn PRESET 8 10"     # DRIVE, FILTER, REVERB on bus A
+SETS["fxbus"] = (0, [("fx-bus", PLAY + "\n" + THREE + "\nturn SELECT -6 10\nwait 500"), ("fx-sel", "press SEL\nwait 500")])
+# a DUB on A whose echoes go to C, a FILTER there; the loops on B with a CRUNCH, half of them sent to C
+WIRED = ("tap FX\nturn PRESET 9 10\npress SEL\nturn K2 2 60\nrelease SEL\ntap FX\nturn PRESET 2 10\ntap FX\nturn PRESET 1 10\n"
+         "tap LFO\nwait 100\ntap LFO\nwait 200\nturn SELECT 1 10\nturn K2 1 60\nturn PRESET 3 60\nturn K3 25 10")
+SETS["mixer"] = (1, [("lfo-levels", PLAY + "\ntap LFO"), ("lfo-route", WIRED), ("lfo-route-bus", "turn SELECT 5 10"), ("lfo-route-master", "turn SELECT 9 10\nturn SELECT -1 10"), ("lfo-groove", "turn SELECT 9 10")])
 SETS["env"] = (0, [("env-tap", PLAY + "\ntap ENV\nwait 300\ntapkey w3\nwait 270\ntapkey w3\nwait 270\ntapkey w3")])
 SETS["glo"] = (0, [("glo-midi", PLAY + "\ntap GLO\nturn K2 1 10"), ("glo-channel", "turn SELECT 1 10\nturn K1 2 10\nturn K2 1 10"), ("glo-link", "turn SELECT 1 10"),
                    ("glo-pitch", "turn SELECT 1 10\ntap OCT+\ntap OCT+\ntap OCT+"), ("glo-voices", "turn SELECT 1 10"), ("glo-system", "turn SELECT 1 10")])

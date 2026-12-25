@@ -144,16 +144,20 @@ c.say("TAP L1: IT WAITS FOR THE BAR").tap("b0").w(2700).say("IT RUNS UNDER THE K
 c.say("HOLD AN EFFECT OVER IT ALL").down("b7").w(700).tap("b2", 150).w(150).shot().w(700).up("b7").w(300).say("S4: SUB DROP, CUTS THE BREAK").tap("b5", 200).w(1200).say("TAP L1 AGAIN: OUT").tap("b0").w(1700)
 
 # --------------------------------------------------------------------------------------------------------------- FX
-c = clip("fx-build", "Build a chain", PLAYING + "\ntap FX\nwait 700")
-c.say("PRESETS: AN EFFECT IN SLOT 1").turn("PRESET", 1, 500).turn("PRESET", 1, 500).turn("PRESET", 1, 700).say("K1: DRIVE IT").turn("K1", 10, 70).w(500).say("FX AGAIN: SLOT 2").tap("FX").w(500).say("PRESETS: FILTER").turn("PRESET", 1).w(500)
-c.say("K1: CUTOFF").turn("K1", -22, 50).shot().w(400).say("SELECT LEFT: CHAIN, EVERY MIX").turn("SELECT", -9, 40).w(700).say("K1: SLOT 1'S MIX").turn("K1", -14, 50).w(800)
+c = clip("fx-build", "Build a bus", PLAYING + "\ntap FX\nwait 700")
+c.say("PRESETS: AN EFFECT IN THE SLOT").turn("PRESET", 1, 500).turn("PRESET", 1, 500).turn("PRESET", 1, 700).say("K1: DRIVE IT").turn("K1", 10, 70).w(500).say("SELECT: ON TO THE EMPTY SLOT").turn("SELECT", 3, 350).w(500).say("PRESETS: FILTER").turn("PRESET", 1).w(500)
+c.say("K1: CUTOFF").turn("K1", -22, 50).shot().w(900).say("FX AGAIN: BUS B").tap("FX").w(1300)
+
+c = clip("fx-echoes", "Only the echoes go through the filter", PLAYING + "\ntap FX\nwait 200\nturn PRESET 9 10\nwait 900")
+c.say("A DUB ON BUS A").w(900).say("SEL + K2: ITS ECHOES TO BUS C").down("SEL").w(350).turn("K2", 2, 420).w(600).up("SEL").w(700).say("FX, FX: BUS C").tap("FX").w(500).tap("FX").w(600).say("PRESETS: A FILTER THERE").turn("PRESET", 1).w(500)
+c.say("K1: ONLY THE ECHOES CHANGE").turn("K1", -24, 60).shot().w(500).turn("K1", 20, 60).w(900)
 
 FILT = PLAYING + "\ntap FX\nwait 200\nturn PRESET 1 10\nwait 300\nturn K1 -14 10\nturn K2 10 10\nwait 300\n"
 c = clip("fx-mod", "MOD: make a knob move on the tempo", FILT)
 c.say("SELECT: MORE, THEN MOD").turn("SELECT", 1, 600).turn("SELECT", 1, 600).say("K2: DEPTH").turn("K2", 26, 50).w(1700).say("K1: RATE").turn("K1", 2, 300).w(1500).shot().say("PRESETS: SHAPE").turn("PRESET", 1, 700).turn("PRESET", 1, 700).turn("PRESET", 1, 700).w(700)
 
-c = clip("fx-order", "Bypass, compare, move", FILT + "tap FX\nwait 200\nturn PRESET 3 10\nwait 300\n")
-c.say("SEL + FX: BYPASS").down("SEL").w(120).tap("FX").up("SEL").w(1200).say("SEL + FX: BACK ON").down("SEL").w(120).tap("FX").up("SEL").w(1100).shot().say("ALGORITHM: MOVE IT UP THE CHAIN").turn("ALGO", -1).w(1400).say("AND DOWN AGAIN").turn("ALGO", 1).w(1300)
+c = clip("fx-order", "Bypass, compare, move", FILT + "turn SELECT 3 60\nwait 200\nturn PRESET 3 10\nwait 300\n")
+c.say("SEL + FX: BYPASS").down("SEL").w(120).tap("FX").up("SEL").w(1200).say("SEL + FX: BACK ON").down("SEL").w(120).tap("FX").up("SEL").w(1100).shot().say("ALGORITHM: MOVE IT UP THE BUS").turn("ALGO", -1).w(1400).say("AND DOWN AGAIN").turn("ALGO", 1).w(1300)
 
 c = clip("fx-ab", "SEL + LFO: A against B", FILT)
 c.say("SEL + LFO: THIS IS A").down("SEL").w(120).tap("LFO").up("SEL").w(900).say("CHANGE THE SOUND").turn("K1", 24, 45).w(200).turn("K2", 8, 50).w(500).say("SEL + LFO: BACK TO A").down("SEL").w(120).tap("LFO").up("SEL").w(1300).shot().say("AGAIN: B").down("SEL").w(120).tap("LFO").up("SEL").w(1300)
@@ -164,15 +168,15 @@ c.say("K1: MORE ON THE LOWS").turn("K1", 14, 70).w(900).say("K3: LESS ON THE HIG
 c = clip("fx-bandgate", "BAND GATE: a gate that listens to one band", PLAYING + "\ntap FX\nwait 200\nturn PRESET 14 10\nwait 800")
 c.say("K2: THE BAND IT HEARS").turn("K2", 24, 60).w(700).say("K1: THRESHOLD").turn("K1", 12, 70).w(1200).shot().say("MORE, K4: STEP TRIGGER").turn("SELECT", 1).w(300).turn("K4", 2, 300).w(700).say("MAIN, K1: PATTERN").turn("SELECT", -1).w(300).turn("K1", 3, 400).w(1400)
 
-c = clip("fx-dub", "DUB: the chain's delay", PLAYING + "\ntap FX\nwait 200\nturn PRESET 9 10\nwait 900")
+c = clip("fx-dub", "DUB: the delay", PLAYING + "\ntap FX\nwait 200\nturn PRESET 9 10\nwait 900")
 c.say("K1: TWELVE SOUNDS").turn("K1", 1, 1100).turn("K1", 1, 1100).turn("K1", 1, 1100).shot().say("SELECT: CORE").turn("SELECT", 1).w(400).say("K1: TIME").turn("K1", -1, 700).w(600).say("MOTION, K4: FREEZE").turn("SELECT", 2, 200).turn("K4", 1).w(1800)
 
 # ------------------------------------------------------------------------------------------------------------ MIXER
 c = clip("lfo-levels", "The MIXER's faders", "tap PLAY\nwait 2600\ntap LFO\nwait 700", pack=True)
 c.say("K1: THE BREAK DOWN").turn("K1", -40, 35).w(700).say("K2: THE PACK'S LOOPS").turn("K2", -18, 50).w(300).turn("K2", 18, 40).shot().say("K1: AND BACK").turn("K1", 40, 35).w(800)
 
-c = clip("lfo-route", "ROUTE: what goes through which effects", "tap FX\nwait 100\nturn PRESET 2 10\ntap FX\nwait 100\nturn PRESET 1 10\ntap FX\nwait 100\nturn PRESET 8 10\ntap PLAY\nwait 1000\ntap LFO\nwait 100\ntap LFO\nwait 700", pack=True)
-c.say("SELECT: THE LOOPS' LINE").turn("SELECT", 1).w(700).say("PRESETS: IN AT SLOT 3").turn("PRESET", 2, 400).w(900).shot().say("SEL + K2: ONLY 60 % GOES THROUGH").down("SEL").w(700).turn("K2", -20, 45).w(400).up("SEL").w(800).say("SHOTS: IN AT SLOT 2").turn("SELECT", 1).w(300).turn("PRESET", 1).w(1100)
+c = clip("lfo-route", "ROUTE: which bus each sound goes to", "tap FX\nwait 100\nturn PRESET 3 10\ntap FX\nwait 100\nturn PRESET 1 10\ntap FX\nwait 100\nturn PRESET 9 10\ntap PLAY\nwait 1000\ntap LFO\nwait 100\ntap LFO\nwait 700", pack=True)
+c.say("SELECT: THE LOOPS").turn("SELECT", 1).w(700).say("K2: ONTO BUS B").turn("K2", 1).w(1100).say("PRESETS: ITS SEND GOES TO C").turn("PRESET", 3, 300).w(600).say("K3: HOW MUCH").turn("K3", 25, 45).shot().w(900).say("SELECT: THE SHOTS").turn("SELECT", 1).w(400).say("K2: DRY, NO EFFECTS").turn("K2", -1).w(1300)
 
 c = clip("lfo-groove", "GROOVE: swing", PLAYING + "\ntap LFO\nwait 100\ntap LFO\nwait 100\ntap LFO\nwait 600")
 c.say("K1: SWING").turn("K1", 12, 90).w(1500).shot().turn("K1", -6, 90).w(1100)
@@ -248,7 +252,7 @@ c.say("A ROLL INTO THE ONE").down("b1").w(520).up("b1").down("b2").w(520).up("b2
 c.say("SWITCH THE BREAK ON THE BAR").turn("ALGO", 2, 120).w(2300)
 
 c = clip("guide-dub", "Only the snare goes into the echo", PLAYING + "\ntap FX\nwait 200\nturn PRESET 9 10\nwait 200\nturn K4 -60 10\nwait 300\ntap HOME\nwait 500")
-c.say("DUB IN THE CHAIN, ITS MIX AT 0").w(900).say("HOLD A SNARE, PRESS FX").down("w2").w(350).tap("FX").w(300).say("K1: ECHO").turn("K1", 6, 140).w(300).say("K2: HOW MUCH IS THROWN").turn("K2", 10, 60).shot().w(400).up("w2").say("LET GO: EVERY TIME IT PLAYS, IT ECHOES").w(3000)
+c.say("A DUB ON FX, ITS MIX AT 0").w(900).say("HOLD A SNARE, PRESS FX").down("w2").w(350).tap("FX").w(300).say("K1: ECHO").turn("K1", 6, 140).w(300).say("K2: HOW MUCH IS THROWN").turn("K2", 10, 60).shot().w(400).up("w2").say("LET GO: EVERY TIME IT PLAYS, IT ECHOES").w(3000)
 
 # -------------------------------------------------------------------------------------------------------------- GLO
 c = clip("glo-walk", "GLOBAL: four tabs", PLAYING + "\ntap GLO\nwait 500")
