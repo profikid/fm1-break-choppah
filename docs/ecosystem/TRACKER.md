@@ -433,3 +433,46 @@ Reporting window: 2026-12-22 08:15 to 2026-12-23 08:15 Europe/Amsterdam.
 - **Community:** Reddit search surfaced KRATER-KAT's 21 Dec release post and 22 Dec demo post, plus 23 Dec replies about sample import and Firmware Hub listing. All are outside today's exact window; retain as existing records, do not count as new today. Sources: https://www.reddit.com/r/MVaveFM1/comments/1yq2n78/kraterkat_is_out_now_a_free_pocket_hiphop_sampler/ and https://www.reddit.com/r/MVaveFM1/comments/1yqxdx5/i_turned_my_fm1_into_a_tiny_hiphop_dj_setup_heres/ .
 - **Coverage:** 7 source families queried: GitHub, Firmware Hub, FWRadar, Mutant, Reddit, YouTube, and public indexed Instagram/general web. GitHub commit retrieval was limited to the latest 10 commits per repository for six accessible repositories; the supplied Dembow repository path returned 404 through the connector. Web search is indexed/bounded. Instagram private accounts, Stories, unindexed Reels and many comments are inaccessible; YouTube comments are not exhaustive.
 - **Counting:** CHOPPAH BOY remains affiliated and excluded. KRATER-KAT remains an independent CHOPPAH-inspired project (not a code fork); LOAF is an independent derivative; NyxOverBreaker and KUBYZ are downstream lineage. Catalogue installs, GitHub release downloads, stars and commits are not unique-user measures.
+
+
+## Daily watch — 26 December 2026
+
+**Window checked:** 2026-12-25 08:15 to 2026-12-26 08:15 Europe/Amsterdam. Historical completeness remains incomplete; all cumulative figures are lower bounds.
+
+### Executive counters
+- Cumulative independent public mention records: **≥13** (unchanged; no newly verified qualifying CHOPPAH-specific independent post/comment in this exact window).
+- Cumulative distinct feature requests: **≥10** (unchanged).
+- New independent mentions: **0 verified**. New feature requests: **0 verified**. Previously tracked records with new activity: **0 verified**.
+- Seven source families queried: GitHub, Firmware Hub, Mutant, other firmware indexes, Reddit/r/MVaveFM1, YouTube, and public indexed Instagram/general public web.
+
+### Release correction: CHOPPAH 2.0
+- **Important late-discovered correction to the 25 Dec report:** CHOPPAH **2.0 was publicly released on 25 Dec 2026**, from commit **4c902cea** (merged at 03:47 UTC / 04:47 Amsterdam). It was missed in the previous morning's report. The release time falls just before this run's exact 24-hour window, so record it as a newly verified release discovered today, not as a release published inside this window.
+- Firmware Hub identifies release 2.0, dated 25 Dec, built by GitHub Actions from 4c902ce, signed, and compatible with newer flash chip identity 0xB36014. Hub crawl snapshots conflict: individual CHOPPAH page showed 2,424 installs; home page showed 2,324 installs and 445 weekly. Preserve as separate snapshots; do not infer a 100-install delta.
+- 2.0 is a substantial change: break-first sample performance instrument; 16 slices; split-two-across-bar; 11 pads; loops and one-shots; six-engine mono bass; 128-bar session recorder; six effects on four buses; custom break packs. Four built-in breaks. Release notes describe removal of MATHCORE, FREEZE and TAPE effect, and empty starting patterns compared with 1.6.
+- Evidence: https://thefirmwarehub.com/firmware/choppah/ ; https://thefirmwarehub.com/ ; https://altstrument.org/firmware/m-vave-fm-1/choppah ; https://github.com/profikid/fm1-break-choppah/commit/4c902cea8fde694aba452bdd53fdf97fe3bba74e .
+
+### Original repository activity inside the 24h window
+- Long-loop pitch correction: https://github.com/profikid/fm1-break-choppah/commit/0fa102f02b456a8502bce5bc2f58902ca0a033e9 — fixes long-loop pitch drift and bar-line jump; engine context storage grows 32 bytes.
+- Follow-up memory/image-size adjustment: https://github.com/profikid/fm1-break-choppah/commit/18373a8cde79ee46f331f4c48f4afb924f4eae0e — smaller loop fix to keep image and pool within limits.
+- PR #302 merged: https://github.com/profikid/fm1-break-choppah/commit/b8d949161c2eeb08a16afaf30ec62e22236c5de1 — long loops retain pitch.
+- Installer correction: https://github.com/profikid/fm1-break-choppah/commit/312df18ad80339948964bf098f82eb159351c5ec — Classic Breaks already on the FM-1 is correctly reported as done, not skipped.
+- PR #304 merged: https://github.com/profikid/fm1-break-choppah/commit/652e5be5a05ba7d9c233114f1d176a80f105eec5 . These are upstream engineering, not independent community mentions or external adoption.
+
+### Derivative development
+- LOAF BREAKER has two new Atelier/site commits inside the window: https://github.com/FLEXOR-R/loaf-breaker/commit/83ff8a773cc1ca4740f1a8d76ef26bb0e45370a3 (custom build card for next-black, 25 Dec 20:20 UTC) and https://github.com/FLEXOR-R/loaf-breaker/commit/b25e37cac56375a48f4790f0db676bddba995196 (custom build card for next, 25 Dec 13:29 UTC). Treat as active creator customization/web-catalogue work, not new independent mentions.
+- Latest surfaced LOAF Hub snapshot: 1,899 installs, 307 this week; listing still shows 0.9.137 released 19 Dec. This is a cumulative catalogue snapshot, not unique users or a 24h delta. https://thefirmwarehub.com/ .
+- NyxOverBreaker, Dembow and SMK37 Pro recent-commit searches returned no commits in the exact window. Returned recent-commit samples are capped at 5–10 per repository and do not cover all branches/issues/comments.
+
+### New catalogue candidate — not yet lineage-qualified
+- Mutant's current stock index surfaced **WASP CHOPPER**, by **polo317-wav**, firmware identity FM1wasp-latest, marked beta, with maker site/install/download/source actions. This is a new FM-1 chopper-named creator listing worth following: https://mutant.cloud/stock .
+- No source repository URL, explicit CHOPPAH ancestry, or independent community mention was verified from the accessible result. Classify **Unknown / candidate FM-1 chopper project**, not an independent CHOPPAH derivative and do not add it to independent CHOPPAH adoption or mention totals until lineage is evidenced.
+
+### Community / feature requests
+- No new qualifying Reddit post/comment, YouTube video/comment, indexed Instagram item or forum post was verified in the exact 24h window.
+- No new feature request. Existing KRATER-KAT sample-import request remains recurring from earlier comments, but no new activity was verified today.
+- Exclude creator-owned promotional material and CHOPPAH BOY from independent adoption totals.
+
+### Coverage limits
+- GitHub recent-commit retrieval capped at 10 for original, 8 for LOAF, and 5 for each of Dembow, NyxOverBreaker and SMK37 Pro. Search results are not exhaustive across branches, PR reviews or issue comments.
+- Firmware Hub/Mutant counters are provider snapshots, can differ between page crawls, and do not identify unique devices or people.
+- Reddit search does not guarantee exact comment timestamps; YouTube comments are not exhaustively indexed. Instagram covers only publicly accessible/indexed content; private accounts, Stories and unindexed Reels are excluded.
