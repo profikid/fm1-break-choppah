@@ -5,7 +5,7 @@
 **Implementation evidence:** [STATUS.md](STATUS.md)  
 **Physical acceptance:** [HARDWARE_CHECK.md](HARDWARE_CHECK.md)
 
-**State (10 December 2026):** planning only. The current tree is a development snapshot, not a 2.0 release candidate. Physical FM-1 acceptance remains outstanding.
+**State (25 December 2026):** CHOPPAH 2.0 is published as tag `v2.0`. The release firmware (`.fwsc`), app binary, SHA256 checksums, size report and screen archive are attached to GitHub. The tagged firmware build and verification passed, and the release site deployed to choppah.app. Physical FM-1 acceptance remains outstanding. The optional screen-generation job failed on stale `split`, `split_view` and `stretch_seq` scenarios; the archive was still produced. Third-party catalogue propagation is not complete.
 
 ## P0 — scope and software
 
@@ -42,8 +42,12 @@ Follow [HARDWARE_CHECK.md](HARDWARE_CHECK.md). A host test or emulator run is no
 - [ ] Confirm known limitations, rollback and stock-restore instructions.
 - [ ] Prepare release notes, demo clips, screenshots and community posts.
 - [ ] Publish only claims supported by the candidate and evidence.
-- [ ] Tag `v2.0.0`, publish binaries and update the Firmware Hub / catalogue.
-- [ ] Update README, manual and changelog in the release commit.
+- [x] Tag `v2.0`, publish firmware binaries and SHA256 checksums.
+- [x] Build and deploy the release site to choppah.app from the `v2.0` tag.
+- [ ] Refresh The Firmware Hub and other third-party firmware catalogues to 2.0.
+- [ ] Dispatch the `mutant.cloud` workflow manually with tag `v2.0` (the release uses `GITHUB_TOKEN`, so the published-release event does not trigger it).
+- [ ] Fix the optional `split`, `split_view` and `stretch_seq` host screenshot scenarios and rerun the release extras job.
+- [ ] Complete and record physical FM-1 acceptance in `HARDWARE_CHECK.md`.
 
 ## Excluded from the 2.0 claim unless explicitly re-approved
 

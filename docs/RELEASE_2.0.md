@@ -1,6 +1,6 @@
 # CHOPPAH 2.0 — release plan
 
-**Status:** release planning; not released or hardware-validated  
+**Status:** published as CHOPPAH 2.0 on 25 December 2026 (tag `v2.0`); physical FM-1 acceptance remains open and is not claimed  
 **Planning baseline:** 10 December 2026  
 **Previous public generation:** CHOPPAH 1.6 (23 November 2026)  
 **Repository:** `profikid/fm1-break-choppah`
@@ -9,7 +9,7 @@ This is the canonical release plan for CHOPPAH 2.0. It describes the intended re
 
 ## 1. Release position
 
-**Recommended version: 2.0.0.**
+**Published version: 2.0 (tag: `v2.0`).**
 
 CHOPPAH 2.0 is a major evolution of the 1.6 instrument, not a routine patch. The product has grown from a break slicer with user packs into a broader sample-based performance instrument: deeper slice control, layered sample playback, pattern recording/editing, a larger effects system, source routing, richer pack persistence, and expanded connectivity.
 
