@@ -113,3 +113,10 @@ KRATER-KAT moved from WIP to released project status on 2026-12-21. Its v1.0.0 b
 - KUBYZ BREAKER (downstream of LOAF): latest sampled commits 2026-12-01; no new activity verified.
 - KRATER-KAT (independent CHOPPAH-inspired project, not a code fork): latest sampled commit 2026-12-20; no new activity verified.
 - CHOPPAH BOY remains affiliated PortMaster work and is excluded from independent adoption. No new verified lineage project found. WASP CHOPPER remains an unverified Mutant candidate; no ancestry evidence to reclassify it.
+
+
+## Daily lineage update — 2026-12-27
+
+- **LOAF BREAKER** (France; independent derivative): released **1.0.0 on 2026-12-26**. First-install settings-isolation fix prevents CHOPPAH persisted settings being interpreted as LOAF settings. Release: https://github.com/FLEXOR-R/loaf-breaker/commit/9fdbb2bdce9d95de553d74b4031b2924c33e37eb ; fix: https://github.com/FLEXOR-R/loaf-breaker/commit/b5832f5652129a57e484b2251c6df53bcbee3739 ; VST/site update: https://github.com/FLEXOR-R/loaf-breaker/commit/f8e7c29ec6f3f25236c830ecc96474a87f3d7194 . Latest seen 26 Dec; active.
+- Dembow (Mexico): latest sampled commits 25 Nov; no new activity verified. NyxOverBreaker (France, downstream of LOAF): latest sampled commits 6 Dec; no new activity. SMK37 Pro (Türkiye, independent device port): latest sampled commits 2 Dec; README documents backup/restore and CHOPPAH → stock V016 → CHOPPAH round-trip test, not independently retested today. KUBYZ (downstream of LOAF): latest sampled commits 1 Dec. KRATER-KAT (independent inspired project, not code fork): latest sampled commit 20 Dec. No new activity verified for these.
+- CHOPPAH BOY remains affiliated PortMaster work and excluded from independent adoption. No new verified lineage project found. WASP CHOPPER remains unverified; ancestry not established.
