@@ -8,6 +8,8 @@ ble_stack = "own"              # fm1-base's own stack: nothing of JieLi's, ~40 K
 ble_central = 3                # GLOBAL's LINK: the FM-1 connects to another CHOPPAH (any Bluetooth MIDI device) beside a
                                # computer, without pairing (7 Dec 2026)
 ble_midi_time = true          # BLE sender timestamps remove connection batching from clock input
+ble_diag = false              # the link layer's debug counters and rings left out (read by a console CHOPPAH doesn't
+                               # have): 4.5 KB of flash and 2.8 KB of RAM, which the newest fm1-base needs
 midi_stamp = true             # USB/TRS timestamp at hardware arrival, not main-loop read time
 bt_audio = false               # Bluetooth audio out: removed 21 Nov 2026 (v1.5) to make room for the split (PRD S-030)
 usb_audio_in = true            # the FM-1 recordable over USB (PRD A-50)

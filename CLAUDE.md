@@ -403,7 +403,14 @@ scripts/release.sh 0.97  # release this version
   file and switched to at once (`/api/release-site`, signed in by the run's GitHub OIDC token: choppah-hub
   src/release.js accepts site.yml from release.yml on a tag, or by hand on main). GitHub Pages is not used any more.
 
-## Platform facts (fm1-base 2d8ed74, Nov 2026)
+## Platform facts (fm1-base a40f9e8, 26 Dec 2026)
+
+**The newest fm1-base** (27 Dec 2026, from c8e0599 of 13 Nov: 426 commits): `ble_diag = false` (fm1.toml) leaves out the
+Bluetooth link layer's debug counters, 4.5 KB of flash and 2.8 KB of RAM; without it the image is 2.4 KB over the slot and
+RAM 396 B over. Image 579,460 B (2,104 B left), RAM .data+.bss 95,868 of 98,304 B, pool 342,008 of 344,064 B. The browser
+emulator is built with Zig, not Emscripten (`base/tools/setup_toolchain.sh --only zig`; site.yml keeps both, for a rebuild of
+2.0 and older). The panel gets M-VAVE's whole setup (`lcd_panel`, on by default), and so does `app/loader/ldr_screen.c`:
+compare that file with felucca-bsp's at every update of the base.
 
 44.1 kHz stereo, 256-frame blocks; 581,564 B app flash; 96 KB RAM + 336 KB pool; 240×240 screen; 27 keys
 (16 white / 11 black, `PLAT_WHITE_KEYS` / `PLAT_BLACK_KEYS`); 14 buttons (`B_*`), 7 encoders (`EN_*`), MASTER pot.

@@ -3180,7 +3180,7 @@ static void cu_reply(uint32_t cmd, uint32_t code, const uint8_t *d, uint32_t n)
     else
         (void)plat_sysex_send(f, k);
 }
-static uint32_t rd32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
+static uint32_t ch_rd32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 /* STATUS (the hardware check, app/site/check.html): 44 bytes in the layout MATHCORE's status had (the hub reads it as
  * before): [0] its version 1, [1] playing, [25] the 16th of the bar, [31] the bar, [37] the sample (23 us), [38] the
  * audio's load %, [39] its peak since the last STATUS, [40..43] the xruns; the rest zeros (MATHCORE's, gone) */
@@ -3288,9 +3288,9 @@ int app_sysex(const uint8_t *p, uint32_t n)
                                           * FXCH's DUB extension (INFO 13), as the user has
                                           * them (a take playing back: theirs, not the take's), any time */
         const settings_t *z = rp.aside ? &rc_shadow : &set;
-        uint32_t k = rd32(u + 4), size = SND_FX_BYTES + SND_SL_BYTES;
+        uint32_t k = ch_rd32(u + 4), size = SND_FX_BYTES + SND_SL_BYTES;
         uint8_t v[4u + 256u];
-        off = rd32(u);
+        off = ch_rd32(u);
         if (len < 8u || k > 256u || off > size || k > size - off) {
             cu_reply(p[3], 2u, 0, 0u);
             return 1;
@@ -3339,13 +3339,13 @@ int app_sysex(const uint8_t *p, uint32_t n)
         uint32_t size = (uint32_t)sizeof pats + RC_SLOTS * (uint32_t)sizeof(rc_ev_t);
         for (i = 0; i < 4u; i++)
             a[i] = u[i];
-        off = rd32(u);
+        off = ch_rd32(u);
         if (cmd != 12u && (playing_now() || rc.on)) {
             cu_reply(p[3], 1u, 0, 0u);
             return 1;
         }
         if (cmd == 12u) {
-            uint32_t k = rd32(u + 4);
+            uint32_t k = ch_rd32(u + 4);
             uint8_t v[4u + 256u];
             if (k > 256u || off > size || k > size - off) {
                 cu_reply(p[3], 2u, 0, 0u);
@@ -3405,8 +3405,8 @@ int app_sysex(const uint8_t *p, uint32_t n)
             cu_reply(p[3], 0u, (const uint8_t *)v, 24u);
             return 1;
         }
-        off = rd32(u);
-        len = rd32(u + 4);
+        off = ch_rd32(u);
+        len = ch_rd32(u + 4);
         if (len > 256u || off > (cmd == 7u ? GS_SIZE : PK_CAP(bank)) || len > (cmd == 7u ? GS_SIZE : PK_CAP(bank)) - off) {
             cu_reply(p[3], 2u, 0, 0u);
             return 1;
@@ -3437,7 +3437,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
     if (cmd == 8u) {                     /* PUTSET {offset, bytes}: the scenes and the chain into RAM, in GETSET's layout,
                                           * playing or not (no flash: SAVE keeps them). The scenes' magic, the pack's
                                           * tag and the reserved bytes stay; each chain entry checked */
-        off = rd32(u);
+        off = ch_rd32(u);
         if (len < 4u || off < 4u || off - 4u + len > GS_SIZE) {
             cu_reply(p[3], 2u, 0, 0u);
             return 1;
@@ -3490,7 +3490,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
     if (cmd == 2u || cmd == 6u) {        /* BEGIN, DELETE: room made, the bank's breaks gone */
         uint8_t resume = 0u;
         th_prev_on = 0u;                 /* (a preview ends: the pack coming brings its own) */
-        cu_size = cmd == 2u ? rd32(u) : 1u;
+        cu_size = cmd == 2u ? ch_rd32(u) : 1u;
         cu_bank = bank;
         if (!layer_quiet_before_flash(&resume)) {
             app_warn("LAYER BUSY", "FLASH NOT WRITTEN");
@@ -3511,14 +3511,14 @@ int app_sysex(const uint8_t *p, uint32_t n)
         break_ask(0u);
         if (cmd == 2u && !code) {        /* the pack's screen (demo.c): BEGIN's {size, the pack's bytes, those before
                                           * this bank, its name (16)}, when the page says them */
-            up_begin(cu_size, len >= 12u ? rd32(u + 4) : 0u, len >= 12u ? rd32(u + 8) : 0u, len >= 28u ? u + 12 : 0,
+            up_begin(cu_size, len >= 12u ? ch_rd32(u + 4) : 0u, len >= 12u ? ch_rd32(u + 8) : 0u, len >= 28u ? u + 12 : 0,
                      plat_ms());
             app_say("RECEIVING", up.name);
         }
     } else if (cmd == 3u) {              /* DATA: after the header, into what BEGIN erased; answered with its offset (the
                                           * page sends a frame again when its answer is lost, and must tell a late answer
                                           * to an earlier try from this one's) */
-        off = rd32(u);
+        off = ch_rd32(u);
         len -= 4u;
         if (bank != cu_bank || len > 600u || off < 16u || off > cu_size || len > cu_size - off ||
             pk_at(bank, off, u + 4, len))
@@ -3564,7 +3564,7 @@ int app_link_sysex(const uint8_t *p, uint32_t n, uint32_t from)
         return 0;
     cmd = p[3] & 15u;
     if (cmd == 5u || cmd == 7u || cmd == 15u) {
-        if (unpack7(p + 4u, n - 4u, sysex_buf) < 8u || rd32(sysex_buf + 4u) > 128u)
+        if (unpack7(p + 4u, n - 4u, sysex_buf) < 8u || ch_rd32(sysex_buf + 4u) > 128u)
             return 1;                 /* keep one reply below the BLE MIDI queue limit */
     }
     if (cmd != 1u && cmd != 5u && cmd != 7u && cmd != 9u && cmd != 10u && cmd != 15u)

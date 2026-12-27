@@ -157,6 +157,9 @@ def emu(site):
     if not page.exists():
         return
     s = restyle(page, "emu", "", (APP / "site" / "emu.css").read_text(encoding="utf-8"))
+    # fm1-base's own copies of Barlow (../fonts/) aren't on choppah.app beside the beta's and a PR's emulator
+    s = s.replace('<link rel="stylesheet" href="../fonts/fonts.css">', '<link rel="stylesheet" href="https://fonts.'
+                  'googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">')
     m = re.search(r"<header>\s*<h1>([^<]*)</h1>\s*</header>\s*<main>", s)
     if not m:
         raise SystemExit(f"{page}: no <header><h1> then <main> to replace")

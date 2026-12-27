@@ -108,7 +108,8 @@ jobs:
           raqm || { sudo apt-get update -qq && sudo apt-get install -y -qq libfribidi0; }
           raqm && /usr/bin/python3 -c 'import PIL; print("Pillow", PIL.__version__, "with raqm")'
 
-      # Emscripten for the browser emulator. setup-emsdk@v14's own cache uses GitHub's retired cache service (400)
+      # Emscripten for the browser emulator of a release up to 2.0 (its tag's fm1-base builds it with emcc; a newer one
+      # with Zig, below). setup-emsdk@v14's own cache uses GitHub's retired cache service (400)
       # and its install spends ~20 s unpacking .tar.xz, so emsdk is installed by hand and kept with actions/cache.
       - uses: actions/cache@v4
         id: emsdk
@@ -130,6 +131,12 @@ jobs:
           echo "EMSDK=$EMSDK" >> "$GITHUB_ENV"
           echo "EMSDK_NODE=$EMSDK_NODE" >> "$GITHUB_ENV"
           emcc --version | head -1
+
+      # Zig, which a newer fm1-base builds the emulator with: the version and SHA-256 it pins
+      - name: Zig (the browser emulator)
+        run: |
+          if [ -x base/tools/setup_toolchain.sh ]; then base/tools/setup_toolchain.sh --only zig
+          else echo "this release's fm1-base builds the emulator with Emscripten"; fi
 
       - name: Fetch the canonical user manual from CHOPPAH Hub
         run: |

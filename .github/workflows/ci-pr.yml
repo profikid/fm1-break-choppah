@@ -14,9 +14,6 @@ concurrency:
   group: ci-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-env:
-  EMSDK_VERSION: 3.1.74
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -45,24 +42,16 @@ jobs:
           BOOTSTRAP_USB: 0
         run: sh scripts/bootstrap.sh
 
+      # Zig builds the browser emulator (fm1-base's --web, no Emscripten any more): the version and SHA-256 fm1-base pins
       - uses: actions/cache@v4
-        id: emsdk
         with:
-          path: ~/emsdk
-          key: emsdk-${{ env.EMSDK_VERSION }}-${{ runner.os }}
+          path: base/.toolchain
+          key: zig-${{ runner.os }}-${{ hashFiles('base/tools/toolchain.lock') }}
 
-      - name: Emscripten ${{ env.EMSDK_VERSION }}
+      - name: Zig (the browser emulator)
         run: |
-          if [ "${{ steps.emsdk.outputs.cache-hit }}" != true ]; then
-            git clone -q --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
-            "$HOME/emsdk/emsdk" install "$EMSDK_VERSION"
-            "$HOME/emsdk/emsdk" activate "$EMSDK_VERSION"
-            rm -rf "$HOME/emsdk/downloads"
-          fi
-          . "$HOME/emsdk/emsdk_env.sh" >/dev/null 2>&1
-          echo "$EMSDK" >> "$GITHUB_PATH"
-          echo "$EMSDK/upstream/emscripten" >> "$GITHUB_PATH"
-          emcc --version | head -1
+          base/tools/setup_toolchain.sh --only zig
+          base/.toolchain/zig/zig version
 
       - name: Engine tests
         run: ./build.sh test
