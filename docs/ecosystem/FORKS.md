@@ -102,3 +102,14 @@ KRATER-KAT moved from WIP to released project status on 2026-12-21. Its v1.0.0 b
 - **SMK37 Pro** remains an independent device port. Its repository links two reusable ecosystem tools: https://github.com/anilalperoner/smk37-first-backup and https://github.com/anilalperoner/smk37-porting-guide ; no evidence these constitute additional firmware derivatives.
 - **KUBYZ BREAKER** remains downstream of LOAF; recent surfaced analytics instrumentation is older than today's window and measures page/try/install actions, not people: https://github.com/fortunto2/kubyz-breaker .
 - CHOPPAH BOY remains affiliated and excluded from independent adoption totals.
+
+
+## Daily lineage update — 2026-12-27
+
+- **LOAF BREAKER** (France; independent derivative): released **1.0.0 on 2026-12-26**. The first-install settings-isolation fix prevents CHOPPAH's persisted settings being interpreted as LOAF settings. Associated VST/site and testing/documentation updates were committed the same day. Evidence: [1.0.0 release](https://github.com/FLEXOR-R/loaf-breaker/commit/9fdbb2bdce9d95de553d74b4031b2924c33e37eb), [compatibility fix](https://github.com/FLEXOR-R/loaf-breaker/commit/b5832f5652129a57e484b2251c6df53bcbee3739), [VST notes](https://github.com/FLEXOR-R/loaf-breaker/commit/f8e7c29ec6f3f25236c830ecc96474a87f3d7194). Latest seen 2026-12-26; active.
+- Dembow (Mexico): latest sampled commits 2026-11-25; no new activity verified.
+- NyxOverBreaker (France; downstream of LOAF): latest sampled commits 2026-12-06; no new activity verified.
+- SMK37 Pro (Türkiye; independent device port): latest sampled commits 2026-12-02; README documents backup/restore and CHOPPAH → stock V016 → CHOPPAH round-trip testing; not independently retested in this window.
+- KUBYZ BREAKER (downstream of LOAF): latest sampled commits 2026-12-01; no new activity verified.
+- KRATER-KAT (independent CHOPPAH-inspired project, not a code fork): latest sampled commit 2026-12-20; no new activity verified.
+- CHOPPAH BOY remains affiliated PortMaster work and is excluded from independent adoption. No new verified lineage project found. WASP CHOPPER remains an unverified Mutant candidate; no ancestry evidence to reclassify it.
