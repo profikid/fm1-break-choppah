@@ -1206,6 +1206,10 @@ the tape stop and SCRATCH stay speed effects.
 loop key has to be held to play only while held. The boxes light the voices allowed; LOAD under them is the audio's
 load now, since every voice costs some (if the header says OVERLOAD, use fewer).
 
+**OVERLOAD** in the header: the audio ran out of time, so the effect that costs the most is off for now, a black key's as
+well as a slot's. It is tried again after 2 seconds, then after 4, 8 and so on. Turn an effect off or let go of an effect
+pad and it is back at once, if there is room. The heaviest are REVERB, then MB COMP and DELAY, then EQ.
+
 | Knob | Sets | |
 | --- | --- | --- |
 | K1 LOOPS | 1 (the default) · 2 | Loop voices |

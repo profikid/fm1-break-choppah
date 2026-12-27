@@ -127,7 +127,10 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   .ram_text on the FM-1 (fast, packed in flash), so nothing it reaches may be a call (`BRK_INL` in brk_fx.c forces
   inlining; the build fails on "ram_text contains calls"; flash code reaches it through a pointer). CPU: the render
   must stay under its 5.8 ms block, or audio glitches and the watchdog resets the FM-1; `APP_OVERLOAD` sheds FX slots
-  as a last resort (PRD E-7). Compare an engine change's cost on the host against the last release before shipping (`APP_SYS_TEXT` in app.h draws the platform's screens in CHOPPAH's faces,
+  as a last resort (PRD S-024; `fx_guard` in the SDK: the heaviest first, its `COST` table follows a change to an effect).
+  `brk_fx_samples` takes `FXC` (16) samples through one effect at a time, each effect a loop of its own (`EACH` .. `MIXED`).
+  The SDK's contexts must fit `CH_*_CONTEXT_BYTES` (too small: no sound at all); the device build checks it.
+  Compare an engine change's cost on the host against the last release before shipping (`APP_SYS_TEXT` in app.h draws the platform's screens in CHOPPAH's faces,
   saving fm1-base's fonts): check `./build.sh`'s image line;
   the canvas is 240×60 (`APP_CANVAS_PX`), so draw in strips of ≤ 60 rows (draw_fx / draw_key draw two bands).
 - **The split** (PRD S-030 to S-032): `split_load` (app.c) builds one 2-bar break from a bar of break A and a bar of
