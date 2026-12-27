@@ -4,12 +4,13 @@
  * while the firmware builds), in CHOPPAH's colours: black, the slice mark (sixteen bars, two chopped out of line)
  * filling in amber as the app area is written, "UPDATING" in cream, "DO NOT UNPLUG" in amber, a bar of amber
  * segments, and under it where the packs are: "GO TO", "CHOPPAH.APP", "FOR PACKS!". Only the drawing differs from
- * the original: the panel's start (reset, sleep out, RGB565, IPS inversion) and the mark and the bar,
+ * the original: the mark and the bar (the panel's start is felucca-bsp's whole setup, fm1_lcd_init.h),
  * ldr_screen_init and ldr_screen_progress do their own thing,
  * and every buffer is in RAM (the SPI DMA reads RAM only). A host that goes quiet for 2 s mid-install turns the lines
  * to "USB LOST" and "RECONNECT THE CABLE" (the host's next frame turns them back), and at the end "DONE" and
  * "RESTARTING". Part of loader.c's single unit. */
 #include "../boards/fm1/fm1_lcd_hw.h"
+#include "../boards/fm1/fm1_lcd_init.h"
 
 #define SCR_BG 0x0000u                              /* black */
 #define SCR_FG 0xEF3Au                              /* #ede6d4 cream */
@@ -30,7 +31,7 @@
 #define SCR_SWEEP_STEP 6u
 
 static uint16_t scr_strip[240u * SCR_ROWS];         /* one line of text, byte-swapped (the panel takes MSB first) */
-static uint8_t scr_small[8];
+static uint8_t scr_small[14];                      /* 14: a gamma curve (fm1_lcd_init.h) */
 static uint32_t scr_shown;                          /* bar pixels drawn */
 static uint32_t scr_marks;                          /* the mark's bars lit */
 static uint32_t scr_quiet;                          /* polls since the host's last frame */
@@ -145,21 +146,21 @@ static void scr_mark(uint32_t k, int lit)          /* bar k of the mark, written
 
 static void ldr_screen_init(void)
 {
-    uint32_t k;
+    uint32_t i, k;
     fm1_lcd_hw_init();                              /* pins, backlight on, SPI1 */
     fm1_delay_ms(20);
-    scr_cmd(0x01);                                  /* SWRESET */
-    fm1_delay_ms(150);
-    scr_cmd(0x11);                                  /* SLPOUT */
-    fm1_delay_ms(120);
-    scr_cmd(0x3A);                                  /* COLMOD: RGB565 */
-    scr_small[0] = 0x55;
-    scr_data(scr_small, 1);
-    scr_cmd(0x36);                                  /* MADCTL: top-left origin, RGB order */
-    scr_small[0] = 0x00;
-    scr_data(scr_small, 1);
-    scr_cmd(0x21);                                  /* INVON: IPS panel */
-    scr_cmd(0x13);                                  /* NORON */
+    for (i = 0; i < sizeof FM1_LCD_INIT; i += 2u + FM1_LCD_INIT[i + 1u]) {   /* the panel's setup */
+        const uint8_t *c = &FM1_LCD_INIT[i];
+        if (c[0] == FM1_LCD_INIT_WAIT) {
+            fm1_delay_ms(c[2]);
+            continue;
+        }
+        scr_cmd(c[0]);
+        for (k = 0; k < c[1]; k++)                  /* to RAM first: the SPI DMA reads RAM only */
+            scr_small[k] = c[2u + k];
+        if (c[1])
+            scr_data(scr_small, c[1]);
+    }
     scr_fill(0, 0, 240, 240, SCR_BG);
     for (k = 0; k < 16u; k++)
         scr_mark(k, 0);

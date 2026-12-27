@@ -3,7 +3,8 @@
 # A pack into the browser emulator from another page of the same site (PRD_PACKS PH-035, choppah.app's Install):
 # the emulator's parts midi, port and data (fm1.toml emu) carry the hub's SysEx (fm1link.js, the same as over USB)
 # to app_sysex; the pack (both banks, an overlay) must read back byte for byte, show as the pack on the emulated
-# FM-1, and still be there after the emulator's page reloads. Needs Emscripten (./build.sh --web), node and Chrome
+# FM-1, and still be there after the emulator's page reloads. Needs Zig (base/tools/setup_toolchain.sh --only zig),
+# node and Chrome
 # (CHROME=path); puppeteer-core is installed into app/build/emu_install the first time.
 #   tests/emu_install.sh
 set -e

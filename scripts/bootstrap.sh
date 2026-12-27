@@ -13,7 +13,7 @@ set -e
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 FM1_BASE_URL="https://github.com/charlesvestal/fm1-base.git"
-FM1_BASE_REF="${FM1_BASE_REF:-d8ff8f41aa511e03d70a7c565c9fa0f1dd18ae2f}"   # 2026-10-29, felucca-bsp 305c372
+FM1_BASE_REF="${FM1_BASE_REF:-a40f9e8d9f907b8fb741e09f60bc1379c7a21ae1}"   # 2026-12-26, felucca-bsp 5e54988
 JIELI="${JIELI_HOME:-$HOME/.jieli}"
 SDK="${AC79_SDK:-$HOME/fw-AC79_AIoT_SDK}"
 SDK_TAG="AC79NN_SDK_V1.2.1_2023-12-13"
