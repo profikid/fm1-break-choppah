@@ -372,6 +372,12 @@ sheet) and `tools/manual_clips/screens.py OUT` (every page as a still, and `scre
 there). After a UI change run both into the hub's `public/manual/clips` and `public/manual/screens`, then `npm run manual`
 there: it stops on every knob the text names that the FM-1 no longer has.
 
+**The manual, step by step** (the hub's `manual_steps` flag, `docs/manuals/v3/` there) has a still for every step instead of clips:
+`npm run manual:steps` in the hub writes each procedure's script to `public/manual/steps/steps.json`, `tools/manual_clips/steps.py
+../choppah-hub/public/manual/steps [ID ...]` plays them on the host simulator and shoots them (and packs the two starting points the
+browser's play-along loads), and `npm run manual` there stops on a word the screen didn't say at that step. After `./build.sh --web`,
+`EMU=... npm run test:manual3` in the hub plays every step on the emulator.
+
 ## Commands
 
 ```
