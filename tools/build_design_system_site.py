@@ -35,7 +35,7 @@ REDIRECTS = {"install":"https://choppah.app/install/","emu":"https://choppah.app
 
 def redirect_page(target: str, label: str) -> str:
     safe = html.escape(target, quote=True)
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={safe}"><link rel="canonical" href="{safe}"><title>CHOPPAH · {label}</title><script>const u=new URL({target!r});u.search=location.search;if(location.hash)u.hash=location.hash;location.replace(u.href);</script></head><body><p>CHOPPAH {label} has moved to <a href="{safe}">choppah.app</a>.</p></body></html>"""
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url={safe}"><link rel="canonical" href="{safe}"><title>CHOPPAH · {label}</title><script>const u=new URL({target!r});u.search=location.search;if(location.hash)u.hash=location.hash;location.replace(u.href);</script></head><body><p>CHOPPAH {label} has moved to <a href="{safe}">choppah.app</a>.</p></body></html>"""
 
 def build(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
