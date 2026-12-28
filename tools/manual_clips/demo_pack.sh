@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
-# The pack the manual's clips show (JUNGLE KIT: four breaks, two loops, four one-shots, two themes, all made here: the
+# The pack the manual's clips show (JUNGLE KIT: four breaks, two loops, four one-shots, three themes, all made here: the
 # breaks from breaks/classics, the rest synthesised), installed on a simulated FM-1 and kept as a flash image:
 #   tools/manual_clips/demo_pack.sh OUT_DIR   ->  OUT_DIR/pack.flash (FM1B_FLASH for the host simulator)
 set -e
@@ -34,7 +34,8 @@ const shots = [
   sh("SIREN", 0.9, (t) => Math.exp(-t * 1.5) * Math.sin(6.283 * (700 * t - 40 * Math.cos(6.283 * 4 * t)))),
   sh("LASER", 0.35, (t) => Math.exp(-t * 8) * Math.sin(6.283 * 300 * Math.exp(-t * 9) * 8 * t)),
   sh("SUB DROP", 0.9, (t) => Math.exp(-t * 2) * Math.sin(6.283 * (90 * t - 28 * t * t)), { cut: true })];
-const themes = [
+const themes = [                              /* (first the FM-1's own colours: the manual's stills are all in them) */
+  { name: "CHOPPAH", bg: "#000000", panel: "#18181e", text: "#a4a4ae", dim: "#4c4c58", hi: "#ffb846", mid: "#e8881e", wave: "#ffb846", warn: "#ff6848" },
   { name: "RAGGA", bg: "#0a1a0a", panel: "#16301a", text: "#e8f0d8", dim: "#4a6a40", hi: "#ffd21e", mid: "#e83a1e", wave: "#3cc84a", warn: "#ff3a1e" },
   { name: "NIGHT", bg: "#05050f", panel: "#141430", text: "#c8c8f0", dim: "#40406a", hi: "#7ad0ff", mid: "#b46aff", wave: "#7ad0ff", warn: "#ff6a8a" }];
 const meta = { id: "7d1b6f0a-2a50-4c0e-9d3e-0c2f1a2b2026", name: "JUNGLE KIT", author: "CHOPPAH", slots: [{}, {}], themes };
@@ -54,6 +55,6 @@ for k, img in enumerate(b):
     for kind, f in c.frames(img, k + 1):
         print("sysex " + c.hexs(f)); print("wait 20" if kind == "data" else "wait 200")
 P
-    printf 'wait 3000\nexpect n_user 2\nexpect ly_nl 2\nexpect ly_ns 4\nexpect pk_themes 2\nturn K2 1 10\nwait 200\nturn K2 -1 10\ntap SAVE\nwait 500\nshot pack.png\nflash_dump out:pack.flash\n'
+    printf 'wait 3000\nexpect n_user 2\nexpect ly_nl 2\nexpect ly_ns 4\nexpect pk_themes 3\nturn K2 1 10\nwait 200\nturn K2 -1 10\ntap SAVE\nwait 500\nshot pack.png\nflash_dump out:pack.flash\n'
 } > "$O/pack.txt"
 "$H" "$O/pack.txt" "$O" | grep -v sysex | tail -12
