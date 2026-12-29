@@ -1,0 +1,114 @@
+# CHOPPAH: S950, HALF SPEED's fourth MODE (docs/design/S950_CYCLIC.md, CH_CYCLIC): the ratio on the screen is the one
+# heard, under 100 % too; its settings are its own; let go it is off at once; no hole between slices.
+#   app/build/host/choppah_host tests/scenarios/s950.txt app/build/s950   (tests/s950.sh)
+wait 2600
+tap PLAY
+wait 800
+# STRETCH set apart: 5.0x, its GRAIN and TIME; then S950, one MODE on
+key b5 down
+wait 100
+turn K1 2 60
+turn K2 -30 10
+turn K3 4 30
+wait 100
+turn K1 1 60
+wait 100
+expect half_mode 3
+expect cyc_ratio 400
+expect cyc_time 500
+expect cyc_auto 0
+expect cyc_poly 0
+wait 600
+expect shown 5
+expect str_x10 40
+shot s950_400.png
+stretch_from
+wait 900
+expect_stretch 38 42
+# RATIO: up to 2000 %, down to 25 %
+turn K2 90 5
+wait 200
+expect cyc_ratio 2000
+expect str_x10 200
+wait 700
+shot s950_2000.png
+turn K2 -140 5
+wait 100
+expect cyc_ratio 25
+wait 200
+stretch_from
+wait 90
+expect_stretch 2 3
+shot s950_25.png
+turn K2 35 5
+expect cyc_ratio 200
+turn K2 20 5
+wait 100
+expect cyc_ratio 400
+# D-TIME both ends; TYPE with SEL + K4, the picture staying
+turn K3 100 5
+wait 600
+expect cyc_time 2000
+shot s950_long.png
+turn K3 -145 5
+wait 600
+expect cyc_time 20
+shot s950_short.png
+press SEL
+wait 100
+expect help 0
+expect shown 5
+turn K4 1 10
+wait 100
+expect cyc_poly 1
+shot s950_type.png
+release SEL
+wait 500
+shot s950_poly.png
+# AUTO-D: a cycle from the break; K3 takes it over by hand
+turn K4 1 10
+wait 200
+expect cyc_auto 1
+shot s950_auto.png
+turn K3 1 10
+wait 100
+expect cyc_auto 0
+turn K3 -145 5
+turn K3 60 5
+wait 200
+# let go: off at once, the page back
+key b5 up
+wait 150
+expect str_x10 10
+expect shown -1
+shot s950_off.png
+# STRETCH is as it was left
+key b5 down
+wait 100
+turn K1 -1 10
+wait 300
+expect half_mode 2
+expect str_x10 50
+shot s950_stretch.png
+turn K1 1 10
+wait 100
+expect half_mode 3
+key b5 up
+wait 200
+# slices played with it held
+key b5 down
+wait 200
+wav keys.wav
+key w3 down
+wait 260
+key w3 up
+key w8 down
+wait 260
+key w8 up
+key w1 down
+wait 400
+key w1 up
+wait 600
+wavstop
+key b5 up
+wait 300

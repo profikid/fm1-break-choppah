@@ -71,6 +71,11 @@ void app_splash(void);
                                           * bass's LFO go as slowly as the break and come back with it (3.3 KB of pool).
                                           * 0: they keep the tempo, as before */
 #endif
+#ifndef CH_CYCLIC
+#define CH_CYCLIC 1                      /* the feature flag for S950, HALF SPEED's fourth MODE (docs/design/S950_CYCLIC.md): the
+                                          * old Akai samplers' cyclic stretch, with settings and a picture of its own.
+                                          * 0: HALF, DOUBLE and STRETCH, as before */
+#endif
 #ifndef CH_DEMO_2
 #define CH_DEMO_2 1                      /* the feature flag for the demo's 2.0 scenes (docs/PRD.md B-54): CATCH, BARREL ROLL and
                                           * VORTEX (the pack's screen too), each with its lights.
@@ -130,7 +135,6 @@ void app_splash(void);
  * app_loop every pass of the main loop (MIDI in), app_tick at 1 kHz (clock out on time); Bluetooth starts at
  * power-on as the saved setting says, advertising as "CHOPPAH XXXX" */
 #define APP_LOOP
-#define APP_USB_HOST_NAME             /* show the connected USB MIDI peer in GLOBAL > LINK */
 #define APP_OVERLOAD                     /* the render over 90 % of its time: the FX chain sheds slots (PRD E-7) */
 void app_loop(void);
 #define APP_TICK

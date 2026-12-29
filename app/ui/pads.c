@@ -19,7 +19,9 @@ static const char *const STOP_MODE_NAME[BRK_STOP_MODES] = {"TAPE", "SCRATCH", "C
 static const char *const RND_MODE_NAME[BRK_RND_MODES] = {"SHUFFLE", "DRIFT", "TWIST"};
 static const char *const RND_K4[BRK_RND_MODES] = {0, "RANGE", "TWIST"};   /* RANDOM's K4, by its MODE */
 static const char *const RND_TWIST_TAG[BRK_RT] = {"-", "REV", "RPT", "X2"};
-static const char *const HALF_MODE_NAME[3] = {"HALF", "DOUBLE", "STRETCH"};
+#define HALF_MODES (3u + CH_CYCLIC)
+static const char *const HALF_MODE_NAME[4] = {"HALF", "DOUBLE", "STRETCH", "S950"};
+static const char *const CYC_KNOB[5] = {"MODE", "RATIO", "D-TIME", "AUTO-D", "TYPE"};   /* HALF SPEED in S950 (SEL + K4: TYPE) */
 static const char *const STR_KNOB[4] = {"MODE", "RATE", "GRAIN", "TIME"};   /* HALF SPEED in STRETCH */
 static const char *const DBL_KNOB[4] = {"MODE", "RATE", "STYLE", "PITCH"};   /* HALF SPEED in DOUBLE */
 static const char *const GLT_GRID_NAME[BRK_GLT_GRIDS] = {"1/16", "1/8", "1/4"};
@@ -62,10 +64,11 @@ static const char *const GLT_KIND_TAG[BRK_GK] = {"", "STUT", "BUZZ", "CRSH", "DO
 static int scratching(void) { return set.pads.stop_mode == STOP_SCRATCH; }   /* TAPE STOP is the record */
 static int doubling(void) { return set.half_mode == 1u; }                    /* HALF SPEED is DOUBLE */
 static int stretching(void) { return set.half_mode == 2u; }                   /* HALF SPEED is STRETCH */
+static int cycling(void) { return CH_CYCLIC && set.half_mode == 3u; }        /* HALF SPEED is S950 */
 static int key_tuned(void);               /* (keys.c) */
-static int stretch_sel(void)              /* SEL with STRETCH held: K4 is its RELEASE, the picture stays (no list of combinations) */
+static int stretch_sel(void)              /* SEL with STRETCH held: K4 is its RELEASE (S950: its TYPE), the picture stays (no list of combinations) */
 {
-    return CH_STRETCH_RELEASE && ui.pad_focus == PAD_HALF && stretching() && key_tuned() < 0 && (plat_buttons() & 1u << B_SEL);
+    return ui.pad_focus == PAD_HALF && ((CH_STRETCH_RELEASE && stretching()) || cycling()) && key_tuned() < 0 && (plat_buttons() & 1u << B_SEL);
 }
 static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEED's: by its MODE) */
 {
@@ -78,6 +81,7 @@ static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEE
     if (pad == PAD_HALF) {
         if (stretching()) return k == 3 && stretch_sel() ? "RELEASE" : STR_KNOB[k];
         if (doubling()) return DBL_KNOB[k];
+        if (cycling()) return CYC_KNOB[k == 3 && stretch_sel() ? 4 : k];
     }
     return PAD_KNOB[pad][k];
 }
@@ -142,13 +146,18 @@ static void pad_knob_value(int pad, int k, char *t)
         else int_text((int32_t)(set.glt_var ? set.glt_var : 1u), t);
         break;
     case PAD_HALF:
-        if (k == 0) text_cat(t, HALF_MODE_NAME[set.half_mode <= 2u ? set.half_mode : 0u]);
+        if (k == 0) text_cat(t, HALF_MODE_NAME[set.half_mode & 3u]);
         else if (stretching() && k == 1) { t[0] = 'x'; tenths_text((int32_t)(set.stretch_ratio * 10.0f + 0.5f), t + 1); }
         else if (stretching() && k == 2) { int_text(set.grain_ms ? set.grain_ms : 30, t); text_cat(t, " MS"); }
         else if (stretching()) text_cat(t, STRETCH_TIME_NAME[(stretch_sel() ? set.stretch_release : set.stretch_time) % STRETCH_TIMES]);
         else if (doubling() && k == 1) { t[0] = 'x'; int_text((int32_t)(2u + p->dbl_rate % BRK_DBL_RATES), t + 1); }
         else if (doubling() && k == 2) text_cat(t, DBL_MODE_NAME[p->dbl_mode % BRK_DBL_MODES]);
         else if (doubling() && k == 3) signed_tenths(p->dbl_pitch, "ST", t);
+#if CH_CYCLIC
+        else if (cycling() && k == 1) { int_text(set.cyc_ratio, t); text_cat(t, "%"); }
+        else if (cycling() && k == 2) int_text((int32_t)cyc_time(), t);
+        else if (cycling()) text_cat(t, stretch_sel() ? (set.cyc_poly ? "POLY" : "MONO") : set.cyc_auto ? "ON" : "OFF");
+#endif
         else if (!doubling() && !stretching() && k == 1) times_text(p->half_speed, t);
         else if (!doubling() && !stretching() && k == 3) signed_tenths((float)set.half_pitch, "ST", t);
         break;
@@ -252,14 +261,31 @@ static void pad_knob_turn(int pad, int k, int32_t d)
         else
             set.glt_var = (uint8_t)clamp((int32_t)(set.glt_var ? set.glt_var : 1u) + d, 1, 99);
         break;
-    case PAD_HALF:                       /* MODE cycles HALF, DOUBLE and STRETCH */
-        if (k == 0) set.half_mode = (uint8_t)(((int32_t)(set.half_mode <= 2u ? set.half_mode : 0u) + (d > 0 ? 1 : -1) + 3) % 3);
+    case PAD_HALF:                       /* MODE cycles HALF, DOUBLE, STRETCH and S950 */
+        if (k == 0) set.half_mode = (uint8_t)((set.half_mode + (d > 0 ? 1u : HALF_MODES - 1u)) % HALF_MODES);
         else if (stretching() && k == 1) set.stretch_ratio = brk_clampf(set.stretch_ratio + (float)d * 0.1f, 2.0f, 32.0f);
         else if (stretching() && k == 2) set.grain_ms = (uint8_t)clamp((int32_t)(set.grain_ms ? set.grain_ms : 30u) + d * 5, 10, 80);   /* (KEEP LENGTH's grains too) */
         else if (stretching()) {
             uint8_t *v = stretch_sel() ? &set.stretch_release : &set.stretch_time;
             *v = (uint8_t)clamp((int32_t)(*v % STRETCH_TIMES) + d, 0, (int32_t)STRETCH_TIMES - 1);
         }
+#if CH_CYCLIC
+        else if (cycling() && k == 1) {  /* RATIO: finer where it is small */
+            int32_t v = set.cyc_ratio, by = v + (d < 0 ? -1 : 0) < 200 ? 5 : v + (d < 0 ? -1 : 0) < 1000 ? 10 : 50;
+            set.cyc_ratio = (uint16_t)clamp(v + d * by, 25, 2000);
+        } else if (cycling() && k == 2) {   /* D-TIME: by hand again, on from the one heard */
+            int32_t v = (int32_t)cyc_time(), by = v + (d < 0 ? -1 : 0) < 100 ? 2 : v + (d < 0 ? -1 : 0) < 500 ? 10 : 25;
+            set.cyc_auto = 0u;
+            set.cyc_len = (uint16_t)clamp((v + d * by) / by * by, 20, 2000);
+        } else if (cycling()) {
+            if (stretch_sel())
+                set.cyc_poly = (uint8_t)(d > 0);
+            else {
+                set.cyc_auto = (uint8_t)(d > 0);
+                cyc_heard = 0u;
+            }
+        }
+#endif
         else if (!doubling() && !stretching() && k == 1) p->half_speed = knob_f(p->half_speed, d, 0.05f, 0.25f, 0.75f);
         else if (!doubling() && !stretching() && k == 3) set.half_pitch = (int8_t)clamp((int32_t)set.half_pitch + d, -12, 12);
         else if (doubling() && k == 1) p->dbl_rate = (uint8_t)clamp((int32_t)(p->dbl_rate % BRK_DBL_RATES) + d, 0, BRK_DBL_RATES - 1);
@@ -952,6 +978,143 @@ static void draw_tunnel(void)            /* in the view's own rows: always the w
     pv_raw = raw;
 }
 
+#if CH_CYCLIC
+/* S950's picture (docs/design/S950_CYCLIC.md): the tape as a ribbon, flying off the head and twisting on its way. Every
+ * cycle that goes out is a piece of it: new sound white, a cycle played again amber, a line at every splice, wide where
+ * TYPE's fade is; the tape's back is dark. The pieces go by at a pace an eye can follow, as many amber ones to a white one
+ * as RATIO says; a piece is as long as D-TIME, and shows the break's own samples there. Beside the head, which time the
+ * cycle is heard; under it all, where in the break it has got to */
+#define TP_N 10u                         /* the pieces still in the air (206 columns, 26 or more each, and one going) */
+#define TP_X 206                         /* the head's column */
+#define TP_CY 76                         /* the ribbon's middle, in the view's 148 rows */
+static struct {
+    uint32_t since, last;                /* the press it belongs to; the last frame */
+    float hop, fed;                      /* the piece going out, 0..1; the pieces since the last new one */
+    uint32_t at[TP_N];                   /* where in the break each piece begins, the newest first; */
+    uint8_t rep[TP_N];                   /* which time it is heard (0 the first) */
+    float up[TP_N];                      /* how much its wave is drawn up (a quiet one still shows) */
+    float sway, turn;                    /* the ribbon's two waves, in turns */
+    struct { uint8_t y, h, a, z, c; } col[TP_X];   /* this frame's columns: the middle, half the width, the wave from a to z,
+                                          * c: 1 a copy, 2 the back, 4 a splice */
+} tp;
+static uint32_t tape_len(const brk_break_t *b) { return cyc_time() * b->rate / 44100u; }   /* a cycle, in the break's samples */
+static void tape_hop(const brk_break_t *b, uint32_t at, float x)   /* the next piece; at: where the slow break is */
+{
+    uint32_t i, fresh, n = tape_len(b);
+    int32_t pk = 0;
+    tp.fed += 1.0f;
+    fresh = tp.fed >= x;
+    for (i = TP_N - 1u; i; i--)
+        tp.at[i] = tp.at[i - 1u], tp.rep[i] = tp.rep[i - 1u], tp.up[i] = tp.up[i - 1u];
+    if (fresh) {
+        tp.fed = x > 1.0f && tp.fed < x + 1.0f ? tp.fed - x : 0.0f;
+        tp.at[0] = at % b->len;
+        tp.rep[0] = 0u;
+        for (i = 0; i < 48u; i++) {
+            int32_t v = b->pcm[(tp.at[0] + i * n / 48u) % b->len];
+            pk = v > pk ? v : -v > pk ? -v : pk;
+        }
+        tp.up[0] = 1.0f / (5000.0f + 0.7f * (float)pk);
+    } else if (tp.rep[0] < 255u)
+        tp.rep[0]++;
+}
+static float tape_cycle(void) { return brk_log2f_c((float)cyc_time() * 0.05f) * 0.1505f; }   /* D-TIME, 0..1, by its doublings */
+static float tape_wave(float t) { return brk_sin_turns(t); }   /* (one copy of it) */
+static void tape_cols(const brk_break_t *b)   /* the frame's columns, from the head to the left edge */
+{
+    float w = 26.0f + 62.0f * tape_cycle(), step = (float)tape_len(b), line = set.cyc_poly ? 5.0f : 2.0f;
+    int32_t i, j;
+    for (i = 0; i < TP_X; i++) {
+        float u = (float)i / w - tp.hop, amp = i < 90 ? (float)i * (1.0f / 90.0f) : 1.0f, f, tw, h, y, up;
+        int32_t k = u < 0.0f ? 0 : 1 + (int32_t)u, lo = 0, hi = 0, i0, a, z;
+        uint32_t back;
+        if (k >= (int32_t)TP_N)
+            k = (int32_t)TP_N - 1;
+        f = u < 0.0f ? -u : 1.0f - (u - (float)(int32_t)u);
+        tw = 1.0f - amp + amp * tape_wave(0.25f + (float)i * 0.00334f - tp.turn);   /* (flat at the head, turning from there) */
+        y = (float)TP_CY + 22.0f * amp * tape_wave((float)i * 0.0051f - tp.sway);
+        back = tw < 0.0f;
+        h = (back ? -tw : tw) * 30.0f + 2.0f;
+        i0 = (int32_t)tp.at[k] + (int32_t)(f * step);
+        for (j = 0; j < 6; j++) {        /* (a few of the column's samples will do) */
+            int32_t v = b->pcm[(uint32_t)(i0 + (int32_t)((float)j * step * 0.003f)) % b->len];
+            lo = v < lo ? v : lo;
+            hi = v > hi ? v : hi;
+        }
+        up = h * tp.up[k] * (back ? -1.0f : 1.0f);   /* (from behind it is upside down) */
+        a = (int32_t)(y - up * (float)(back ? lo : hi));
+        z = (int32_t)(y - up * (float)(back ? hi : lo));
+        tp.col[i].y = (uint8_t)y;
+        tp.col[i].h = (uint8_t)h;
+        tp.col[i].a = (uint8_t)clamp(a, (int32_t)(y - h), (int32_t)(y + h));
+        tp.col[i].z = (uint8_t)clamp(z, (int32_t)(y - h), (int32_t)(y + h));
+        tp.col[i].c = (uint8_t)((tp.rep[k] ? 1u : 0u) | back << 1 | (k && (u - (float)(int32_t)u) * w < line ? 4u : 0u));
+    }
+}
+static void tape_build(const brk_status_t *st, uint32_t now)   /* a frame on */
+{
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
+    float x = st->stretch;
+    uint32_t i;
+    if (!b || !b->len)
+        return;
+    if (tp.since != ui.pad_since) {
+        tp.since = ui.pad_since;
+        tp.last = now;
+        tp.hop = 0.0f;
+        for (i = TP_N; i--;) {           /* (what came before: the break as it was) */
+            tp.fed = 99.0f;
+            tape_hop(b, (uint32_t)st->pos + b->len - i * (b->len >> 5), 1.0f);
+        }
+        tp.fed = 99.0f;
+    }
+    if (st->slice >= 0) {
+        float go = (float)(now - tp.last > 100u ? 100u : now - tp.last) * 0.001f *
+                   (3.2f + (x > 1.0f ? 1.1f * brk_log2f_c(x) : 0.0f) + 2.2f * (1.0f - tape_cycle()));
+        tp.hop += go;
+        tp.sway += go * 0.0875f;
+        tp.turn += go * 0.0525f;
+        tp.sway -= (float)(int32_t)tp.sway;
+        tp.turn -= (float)(int32_t)tp.turn;
+    }
+    tp.last = now;
+    if (tp.hop >= 1.0f) {
+        tp.hop -= 1.0f;
+        tape_hop(b, (uint32_t)st->pos, x);
+    }
+    tape_cols(b);
+}
+static void draw_tape(const brk_status_t *st)   /* in the view's own rows: always the whole area (pad_full) */
+{
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
+    int32_t raw = pv_raw, i;
+    char t[12];
+    if (!b || !b->len)
+        return;
+    pv_raw = 1;
+    for (i = 0; i < TP_X; i++) {
+        int32_t x = TP_X - 1 - i, y = tp.col[i].y, h = tp.col[i].h;
+        uint32_t copy = tp.col[i].c & 1u, back = tp.col[i].c & 2u;
+        cv_rect(x, y - h, 1, 2 * h, back ? rgb_mix(C_AMB, C_BLACK, 236u) : copy ? rgb_mix(C_HI, C_BLACK, 216u) : C_BLOCK);
+        if (tp.col[i].c & 4u)
+            cv_rect(x, y - h, 1, 2 * h, back ? C_GRAY : C_WHITE);
+        else
+            cv_rect(x, tp.col[i].a, 1, tp.col[i].z - tp.col[i].a + 1, back ? (copy ? rgb_mix(C_AMB, C_BLACK, 130u) : C_GRAY)
+                    : !copy ? C_WHITE : i < 120 ? C_HI : C_AMB);
+        cv_rect(x, y - h, 1, 1, back ? C_DIM : C_AMB);
+        cv_rect(x, y + h, 1, 1, back ? C_DIM : C_AMB);
+    }
+    cv_rect(TP_X, TP_CY - 40, 3, 80, C_WHITE);
+    int_text(tp.rep[0] + 1, t);          /* which time this cycle is heard */
+    cv_text(TP_X + 7, TP_CY - 7, &FONT_B, t, tp.rep[0] ? C_HI : C_WHITE);
+    for (i = 0; i < 228; i += 2) {       /* the break, and where in it */
+        int32_t h = 1 + (int32_t)wave_px[i * 240 / 228] / 4;
+        cv_rect(6 + i, 139 - h, 1, 2 * h, C_DIM);
+    }
+    cv_rect(6 + (int32_t)(st->pos * 226.0f / (float)b->len), 131, 2, 16, C_WHITE);
+    pv_raw = raw;
+}
+#endif
 static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t top)
 {
     const brk_padset_t *p = &set.pads;
@@ -964,7 +1127,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
     cv_oy = -top;                        /* (this band's rows of the picture) */
     t[0] = 0;
     text_cat(t, pad == PAD_TAPESTOP && scratching() ? "SCRATCH" : pad == PAD_HALF && doubling() ? "DOUBLE"
-                : pad == PAD_HALF && stretching() ? "STRETCH" : pad == PAD_GLITCH && set.glt_mode ? "CHROMATIC" : PAD_TITLE[pad]);
+                : pad == PAD_HALF && set.half_mode >= 2u ? HALF_MODE_NAME[set.half_mode & 3u] : pad == PAD_GLITCH && set.glt_mode ? "CHROMATIC" : PAD_TITLE[pad]);
     if (pad <= PAD_ROLL32) {
         text_cat(t, " ");
         text_cat(t, BRK_ROLL_DIV_NAME[p->roll_div[pad] % BRK_ROLL_DIVS]);
@@ -978,6 +1141,15 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
     }
     if (pad == PAD_RANDOM)
         cv_text(12 + text_w(&FONT_B, t), 3, &FONT_XS, RND_MODE_NAME[set.rnd_mode % BRK_RND_MODES], C_GRAY);
+#if CH_CYCLIC
+    if (pad == PAD_HALF && cycling()) {
+        char v[8];
+        cv_text(12 + text_w(&FONT_B, t), 3, &FONT_XS, set.cyc_poly ? "POLY" : "MONO", C_GRAY);
+        int_text((int32_t)(st->stretch * 100.0f + 0.5f), v);
+        text_cat(v, "%");
+        cv_text(234 - text_w(&FONT_B, v), 0, &FONT_B, v, C_WHITE);
+    }
+#endif
 #if CH_STRETCH_RELEASE
     if (pad == PAD_HALF && stretching() && set.stretch_release) {
         int32_t x = 12 + text_w(&FONT_B, t);
@@ -1033,6 +1205,12 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
             draw_tunnel();
             break;
         }
+#if CH_CYCLIC
+        if (cycling()) {
+            draw_tape(st);
+            break;
+        }
+#endif
         int32_t off = (int32_t)((float)held * 0.05f * p->half_speed);
         for (i = 0; i < 240; i++) {
             uint32_t q = (uint32_t)((i + off) / 2) % 240u;
@@ -1179,13 +1357,17 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
 
 /* (drawn in bands: the canvas is 60 rows; under the waveform two of FX_BAND, the whole area 50, 50 and 48) */
 static int key_full(void);              /* (mixer.c: no waveform on the screen) */
-static int pad_full(int pad) { return pad == PAD_DUB || (pad == PAD_HALF && stretching()); }   /* these two take the
+static int pad_full(int pad) { return pad == PAD_DUB || (pad == PAD_HALF && set.half_mode >= 2u); }   /* these take the
                                           * whole area whatever the page, the waveform's rows with it */
 static void draw_fx(int pad, const brk_status_t *st, uint32_t now)
 {
     int32_t full = key_full() || pad_full(pad), k;
     if (pad == PAD_HALF && stretching())
         tunnel_build(st, now);
+#if CH_CYCLIC
+    if (pad == PAD_HALF && cycling())
+        tape_build(st, now);
+#endif
     pv_num = full ? (148 - PV_TOP) * 256 / (96 - PV_TOP) : 256;   /* (Q8: 431, 128 rows for 76) */
     pv_rs = full ? 358 : 256;            /* (the round things 1.4 times: the wheel keeps clear of its slice) */
     for (k = 0; k < (full ? 3 : 2); k++)

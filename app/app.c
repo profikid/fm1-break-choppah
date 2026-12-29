@@ -284,7 +284,7 @@ typedef struct {
     uint8_t rec_mode;                    /* RM_*: NEW (a take), MERGE (overdub adds), REPLACE (overdub replaces) */
     uint8_t rec_lanes;                   /* RL_ALL, RL_FOCUS (SEQ's track), or one legacy lane; AUTO combines LAYER + MOVES */
     uint8_t rec_count;                   /* the count-in: 0 none, 1 or 2 bars of clicks */
-    /* (appended 7 Dec 2026: GLOBAL's LINK, another CHOPPAH over Bluetooth; older saves: none, no reconnecting) */
+    /* (appended 7 Dec 2026 for GLOBAL's LINK, gone 29 Dec 2026: kept for older saves, never read) */
     uint8_t link_auto;                   /* reconnect to link_name at power-on and when the link is lost */
     char link_name[15];                  /* the device last linked to, as it advertises (cut to 14) */
     /* (appended 7 Dec 2026: CLOCK IN x2, PRD M-008; older saves: the clock as it comes) */
@@ -344,6 +344,13 @@ typedef struct {
     /* (appended 24 Dec 2026: the FX buses, PRD 8.5a; older saves: made from rt_at, buses_from_at. Kept without CH_BUSES
      * too: the settings are one layout) */
     brk_fx_buses_t fxb;                   /* each source's and slot's bus, where each bus and each slot's own sound goes */
+    /* (appended 29 Dec 2026: S950, HALF SPEED's fourth MODE; older saves: these defaults, the MODE they had. Kept without
+     * CH_CYCLIC too) */
+    uint16_t cyc_ratio;                   /* RATIO, 25..2000 % */
+    uint16_t cyc_len;                     /* D-TIME, 20..2000 samples at 44.1 kHz */
+    uint8_t cyc_auto;                     /* AUTO-D: D-TIME from the break */
+    uint8_t cyc_poly;                     /* TYPE: 0 MONO (a hard splice), 1 POLY (a wide one) */
+    uint8_t cyc_rsv[2];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 enum { SV_ROADS, SV_TORN, SV_CLASSIC, SV_N };   /* INTERCHANGE, SPLIT, CLASSIC */
@@ -695,6 +702,8 @@ static void settings_defaults(void)
     set.rt_dj = 1u;                      /* (the DJ filter on the break; source 1, the bass's since PRD_BASS v2: off) */
     bass_defaults();
     buses_from_at();
+    set.cyc_ratio = 400u;
+    set.cyc_len = 500u;
     set.sbass_follow = SBF_OFF;          /* (the split's bass: off; turned on, under B's kicks with B ducked) */
     set.sbass_plays = SBP_KICKS;
     set.sbass_note = 0u;
@@ -754,6 +763,39 @@ static uint32_t snap_index(void) { return set.snap && set.snap <= SNAPS ? set.sn
 
 static int8_t slot_pitch;                /* the break playing's own pitch and swing (its pack's), on top of the global ones */
 static uint8_t slot_swing;
+#if CH_CYCLIC
+/* S950's D-TIME as it sounds: the one set, or with AUTO-D the break's own (heard once a break, a few ms of the main loop;
+ * it follows the tempo by itself) */
+static uint32_t cyc_heard;               /* the break AUTO-D heard (its slot + 1; 0 none), */
+static float cyc_d, cyc_t;               /* what it found, at which tempo */
+static uint32_t cyc_time(void)
+{
+    return set.cyc_auto && cyc_heard ? (uint32_t)brk_clampf(cyc_d * cyc_t / brk_get_tempo_ctx(ch_engine), 20.0f, 2000.0f) : set.cyc_len;
+}
+static void cyc_send(void)
+{
+    brk_cyclic_ctx(ch_engine, (float)set.cyc_ratio * 0.01f, cyc_time(), set.cyc_poly ? 60u : 12u);
+}
+static void cyc_poll(void)               /* every pass: AUTO-D on, and another break sounds */
+{
+    static const brk_break_t *was;
+    static uint32_t len, rate, sent;
+    const brk_break_t *b = brk_get_break_ctx(ch_engine);
+    if (!set.cyc_auto || set.half_mode != 3u || !b)
+        return;
+    if (!cyc_heard || b != was || b->len != len || b->bpm_x100 != rate || cyc_heard != 1u + set.brk) {
+        was = b, len = b->len, rate = b->bpm_x100;
+        cyc_t = brk_get_tempo_ctx(ch_engine);
+        cyc_d = (float)brk_cyclic_auto_ctx(ch_engine);
+        cyc_heard = 1u + set.brk;
+        foot_dirty = 1u;
+    }
+    if (sent != cyc_time()) {
+        sent = cyc_time();
+        cyc_send();
+    }
+}
+#endif
 static void settings_apply(void)
 {
     plat_usb_audio_full(set.usb_audio_fixed == 1u);
@@ -801,6 +843,13 @@ static void settings_apply(void)
         set.split_look = SV_ROADS;
 #if CH_STRETCH_RELEASE
     brk_stretch_release_ctx(ch_engine, (float)STRETCH_TIME[set.stretch_release]);
+#endif
+#if CH_CYCLIC
+    if (set.cyc_ratio < 25u || set.cyc_ratio > 2000u)
+        set.cyc_ratio = 400u;
+    if (set.cyc_len < 20u || set.cyc_len > 2000u)
+        set.cyc_len = 500u;
+    cyc_send();
 #endif
     if (set.half_pitch < -12 || set.half_pitch > 12)
         set.half_pitch = 0;
@@ -1173,10 +1222,11 @@ static void bars_count(const brk_status_t *st)   /* every pass of the main loop 
 /* ------------------------------------------------------------------- engine --- */
 /* Caller-owned SDK state replaces the legacy SDK singleton storage. init checks the actual target ABI sizes before
  * accepting them (too small: no sound at all), tools/check_context_alignment.py at the device build. */
-#define CH_ENGINE_CONTEXT_BYTES 6112u
 #ifdef PLAT_HOST
+#define CH_ENGINE_CONTEXT_BYTES 6256u
 #define CH_FX_CONTEXT_BYTES 48864u       /* (64-bit pointers) */
 #else
+#define CH_ENGINE_CONTEXT_BYTES 6112u
 #define CH_FX_CONTEXT_BYTES 48800u
 #endif
 #define CH_CONTEXT_ALIGN 8               /* said outright: PI32V2 aligns a uint64_t to 4, so the union alone left the FX
@@ -1209,7 +1259,7 @@ static uint8_t wave_mid[240] PLAT_POOL, wave_hi[240] PLAT_POOL; /* frequency ban
 static uint32_t str_layer[BRK_STRETCH_LAYER_BYTES / 4u] PLAT_POOL;   /* STRETCH's grains of the pack's loops and shots */
 #endif
 static uint8_t tn_h[240];                   /* STRETCH's tunnel: the wave's height in each column of this frame */
-static uint8_t blk_px[BLK_N][BLK_W] PLAT_POOL;   /* each slice's peak envelope, 0..19 */
+static uint8_t blk_px[BLK_N][BLK_W];   /* each slice's peak envelope, 0..19 */
 static uint8_t blk_n;                    /* blocks with a slice behind them */
 static volatile uint8_t muted;
 static volatile float meter_brk;         /* the MIXER's channel: the break, before the chain */
@@ -2702,11 +2752,8 @@ static void evac_end(void)               /* the canvas back to the screen */
 
 static void store_load(void);
 static void rc_break_schema_migrate(void);
-static void link_boot(void);             /* (ui/global.c: GLOBAL's LINK from the start) */
-static int link_sx(uint32_t pkt);        /* (ui/global.c: the link's own SysEx, from a Bluetooth link) */
 void app_init(void)
 {
-    link_boot();
     chg.state = 0u;                      /* (a break change: none) */
     cv_lent = 0u;
     th_prev_on = 0u;                     /* (a preview never outlives a start) */
@@ -2818,7 +2865,7 @@ static void store_load(void)
         set.brk = 0u;
     if (set.transition_fill >= BRK_LY_SHOTS)
         set.transition_fill = 0xFFu;
-    if (set.half_mode > 2u) { set.half_mode = 0u; set_dirty = 1u; }
+    if (set.half_mode > 2u + CH_CYCLIC) { set.half_mode = 0u; set_dirty = 1u; }
     if (set.pitch_keep < 1u || set.pitch_keep > 3u) { set.pitch_keep = 1u; set_dirty = 1u; }
     if (set.play_mode > PM_PLAY)
         set.play_mode = PM_SONG;
@@ -3010,7 +3057,7 @@ static uint32_t midi_dest(void)
 static int ext_active(void);
 /* where the clock and the transport go: MIDI TO's ports, but with clock in on never back to the link the clock (or the
  * START before it) last came from (two CHOPPAHs, or a DAW, each with clock out on: no loop). Kept between runs, not only
- * while the clock is heard: in a chain of FM-1s (GLOBAL's LINK) a follower's first ticks after the leader's START come
+ * while the clock is heard: in a chain of devices a follower's first ticks after the leader's START come
  * before the leader's, and sent back they'd be followed upstream as a second clock */
 static uint32_t clock_dest(void)
 {
@@ -3088,7 +3135,7 @@ static void ext_tempo(void)              /* the clock's tempo (x2: twice it) int
 #if CH_X2_CC
 #define EXT_BAR 96u                      /* the clock's ticks in a bar */
 static uint8_t x2_ask;                   /* CC 45's, waiting for the clock's bar: 1 FOLLOW, 2 FOLLOW X2 */
-static void link_x2(uint32_t v);         /* CC 45 (ui/global.c) */
+static void clock_x2(uint32_t v);         /* CC 45 (ui/global.c) */
 static void x2_go(void)                  /* the switch: from the same place in the loop, at the new tempo at once */
 {
     uint8_t x2 = x2_ask == 2u;
@@ -3118,8 +3165,6 @@ void app_loop(void)
     while (plat_midi_in(&pkt, &port)) {
         if (port == PORT_USB && plat_usb_host_state() == USBH_CONNECTED)
             usb_midi_rx_count++;
-        if (link_sx(pkt))                /* (GLOBAL's LINK: two CHOPPAHs saying hello) */
-            continue;
         uint32_t st = pkt >> 8 & 0xFFu, t = plat_ms(), t24 = plat_midi_in_t24();
         /* The host simulator advances simulated time much faster than wall time. Its plat_ticks24()
          * is therefore not a valid event timestamp for scripted MIDI; use the simulator's millisecond clock.
@@ -3135,7 +3180,7 @@ void app_loop(void)
             continue;
 #if CH_X2_CC
         if ((st & 0xF0u) == 0xB0u && d1 == CC_X2) {   /* (the clock's, not a sound's: CC IN off leaves it) */
-            link_x2(d2);
+            clock_x2(d2);
             continue;
         }
 #endif

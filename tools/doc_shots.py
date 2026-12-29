@@ -33,6 +33,7 @@ MAP = {
     "pad-stop": "p_stop",                # pads.txt
     "pad-double": "p_dbl",               # pads.txt
     "pad-stretch": "p_stretch",
+    "pad-s950": "p_s950",
     "pad-glitch": "p_glt",               # pads.txt
     "pad-chromatic": "p_chromatic",     # pads.txt
     "pad-scratch": "p_scratch",          # pads.txt
@@ -54,7 +55,6 @@ MAP = {
     "screen-bandgate-more": "g_gate_more", # bandgate.txt
     "screen-fx-six": "rt_fx_sel",        # route.txt
     "screen-global": "m_clock_in",       # midi.txt
-    "screen-link": "link_auto_looking",  # link_auto.txt
     "screen-held": "u6_held",            # ui.txt
     "screen-keyloop": "k_pingpong",      # keys.txt
     "screen-slice-map": "home_perform",   # home.txt (the Slice Map's K S H P on the slice blocks)

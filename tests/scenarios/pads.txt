@@ -104,6 +104,12 @@ wait 100
 turn K2 4 10
 wait 350
 shot p_stretch.png
+# and its fourth: S950, the old Akai samplers' cyclic stretch
+turn K1 1 10
+wait 1400
+shot p_s950.png
+turn K1 -1 10
+wait 100
 key b5 up
 wait 250
 # Return to HALF

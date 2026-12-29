@@ -100,18 +100,12 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   page switches it, `APP_BLE_AT_BOOT` follows the saved setting. It costs ~40 KB of flash. Bluetooth audio out
   (A2DP) was removed 21 Nov 2026 (v1.5, Laurens's call) to make room for the split (`bt_audio = false`; its
   settings byte `bta_on` stays as reserved). **GLOBAL is an accordion** (7 Dec 2026, PRD H-009, ui/global.c `glo_*`,
-  `draw_global`; since 23 Dec 2026 drawn as tabs, H-009a, `CH_GLO_TABS`: `glo_tabs` from draw_tabs, `glo_parts`, `GT(tabs, accordion)` a row's place in either; test `glo_tabs.txt`): sections CONNECT (MIDI, CHANNEL, LINK), PLAY (PITCH, VOICES), SYSTEM (RESET ALL), and PACK. The first
+  `draw_global`; since 23 Dec 2026 drawn as tabs, H-009a, `CH_GLO_TABS`: `glo_tabs` from draw_tabs, `glo_parts`, `GT(tabs, accordion)` a row's place in either; test `glo_tabs.txt`): sections CONNECT (MIDI, CHANNEL), PLAY (PITCH, VOICES), SYSTEM (RESET ALL), and PACK. The first
   three use the whole content area (no waveform: `nowave`); PACK uses it for the pack accordion. `ui.gpage` keeps the parts' old numbers (`GP_*`: GROOVE's 4 is SYSTEM's; the swing is
   the MIXER's GROOVE); SELECT walks `G_ORDER` (`global_walk`, stopping at the ends), GLO again the next section
   (`global_button`). The open part's body is a live picture, never the knobs' values again (they are the foot's).
-  **LINK** (8 Dec 2026, `GP_LINK`, ui/global.c `link_*`): one-to-one Choppah pairing over the existing BLE-MIDI link.
-  Discovery alternates scan/advertise; it never connects automatically. The sender presses SEL on one discovered
-  `FM-1 XXXX`; the receiver is taken to an incoming-request screen and must approve with SEL (HOME declines).
-  The sender waits for that approval; both sides then negotiate the lead/follow role from their time on the LINK page
-  and device ID. No manual role or AUTO-reconnect controls; exactly two devices, no chain. A generic Bluetooth MIDI
-  device is not offered as a Choppah. The receiver's later bank-2 install approval is a separate destructive action.
-  The one-link stack limit remains: a computer link blocks LINK. Tests: `link.txt`, `link_auto.txt`; physical two-FM-1
-  approval and disconnect tests are still required.
+  **LINK is gone** (29 Dec 2026, Laurens's call, for S950's room: 12.5 KB): no pairing over Bluetooth, no `ble_central`;
+  settings `link_auto` / `link_name` are reserved bytes, `GP_RSV` its old number. USB HOST moved to MIDI's SEL + K3.
 - Flash: the app slot is 581,564 B (`APP_SLOT` 0x8DFBC in base/tools/fm1pkg_make.py: not 581 KiB); 549,084 B used on
   21 Nov 2026 (the split, Bluetooth audio out): **~32 KB left**; by 30 Nov 2026 the layer had taken it to 580,584 B
   (980 B left), and HOT PANTS came out of the built-in bank (45 KB) for 1.9's pack pages; 2 Dec 2026 (six FX slots,
@@ -121,7 +115,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   16 Dec 2026: 496 B left, then `font_trim` (fm1.toml: each glyph stored as its lit box, the same pixels) gave 11.5 KB back.
   Code of ours that reads a font's bitmaps itself (`cv_textn`, the big text) must read that format; fm1-base's `cv_text` does.
   CI's image is up to ~100 B bigger than a local one (its version label).
-  With CHOPPERS (~11 KB with its lives and rules): image 581,012 B with the bar counter, ~550 B left; with SEQ's old page out and SHOTS / LOOPS in, image 579,796 B (~1.7 KB left). `font_pack` is on too since (no more to get there). 24 Dec 2026: 581,288 B, 276 B left; `int_cat(t, s, v)` (a label, then a number) instead of `text_cat` + `int_text`.
+  With CHOPPERS (~11 KB with its lives and rules): image 581,012 B with the bar counter, ~550 B left; with SEQ's old page out and SHOTS / LOOPS in, image 579,796 B (~1.7 KB left). `font_pack` is on too since (no more to get there). 24 Dec 2026: 581,288 B, 276 B left; 29 Dec 2026, LINK out and S950 in: ~570.6 KB, ~11 KB left; `int_cat(t, s, v)` (a label, then a number) instead of `text_cat` + `int_text`.
   Block-rate engine code is `BRK_COLD` (built for size) and calls the shared maths (`brk_exp2f_c` and the like,
   brk_math.c; the UI too) instead of an inline copy; the FX chain's per-sample loop (`fx_samples`) is `BRK_RAM`:
   .ram_text on the FM-1 (fast, packed in flash), so nothing it reaches may be a call (`BRK_INL` in brk_fx.c forces
@@ -133,6 +127,10 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   Compare an engine change's cost on the host against the last release before shipping (`APP_SYS_TEXT` in app.h draws the platform's screens in CHOPPAH's faces,
   saving fm1-base's fonts): check `./build.sh`'s image line;
   the canvas is 240×60 (`APP_CANVAS_PX`), so draw in strips of ≤ 60 rows (draw_fx / draw_key draw two bands).
+- **S950** (PRD PD-001c, 29 Dec 2026, `CH_CYCLIC`, docs/design/S950_CYCLIC.md): HALF SPEED's MODE 3, the SDK's CYCLIC
+  (`brk_cyclic_ctx`), settings `cyc_*`; `cyc_time()` is D-TIME as it sounds, `cyc_poll` hears AUTO-D once a break. The
+  picture: `tape_build` once a frame, `draw_tape` in the three bands. A new pad mode must also be in `HALF_MODES`,
+  `pad_full` and highway.c's `hw_bend`. Test: `tests/s950.sh`.
 - **The split** (PRD S-030 to S-032): `split_load` (app.c) builds one 2-bar break from a bar of break A and a bar of
   break B (repitched to A's bar) in `pcm_a`; `brk_break_t.split` is its first half's slice count, which the engine
   uses for the half latch (`brk_half`) and the layer (a second key lane, `kl[1]`, with voices `lv[2]`). ALGORITHM's break turn (`break_turn`, ui/main.c) moves break B while bar 2 is latched. Without a

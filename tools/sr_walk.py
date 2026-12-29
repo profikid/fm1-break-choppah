@@ -34,10 +34,10 @@ for t in range(14):
         here(steps=20)
         c("tap FX")
     c("tap HOME", "wait 100", "tap FX")
-# GLOBAL's accordion, SELECT's order: CONNECT's MIDI, CHANNEL, LINK (not its K2: linking), PLAY's PITCH, VOICES,
+# GLOBAL's accordion, SELECT's order: CONNECT's MIDI, CHANNEL, PLAY's PITCH, VOICES,
 # SYSTEM (not RESET ALL)
 c("tap GLO")
-for knobs in [(1, 2, 3, 4), (1, 2, 3, 4), (), (1, 2, 3), (1, 2, 3), ()]:
+for knobs in [(1, 2, 3, 4), (1, 2, 3, 4), (1, 2, 3), (1, 2, 3), ()]:
     here(knobs, 20)
     c("turn SELECT 1 10")
 c("tap HOME")

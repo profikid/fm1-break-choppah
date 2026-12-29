@@ -770,10 +770,6 @@ BRK_COLD static void draw_guide(void)
             a = "Review version and device identity.";
             b = sv_choice() ? "K3: split view. SEL + K3: USB AUDIO." : "SEL + K3: USB AUDIO. K4 twice: RESET ALL.";
             break;
-        case GP_LINK:
-            a = "Connect another CHOPPAH over USB or Bluetooth.";
-            b = "ENV toggles USB host; SEL handles Bluetooth.";
-            break;
         default: /* PACK's open section has its own sections and items. */
             text_cat(title, " / ");
             text_cat(title, PK_SECTION[pk_section % PS_N]);
@@ -1051,8 +1047,6 @@ static void input(void)
             ui.redraw |= RG_ALL;
         }
     }
-    if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
-        bdn &= ~link_input(bdn);        /* LINK owns SEL (link/approve) and HOME (decline) here */
     for (i = 0; i < 27u; i++) {          /* NOTES OUT: the white keys (where they play slices) and the black keys */
         uint32_t b = i < 16u ? WK[i] : BK[i - 16u];
         if (pk >> b & 1u && (i >= 16u || (slices_page() && !ed_keys())))
@@ -1587,7 +1581,7 @@ static void input(void)
         ui.redraw |= RG_FOOT;            /* (STRETCH held: K4 is its RELEASE with SEL) */
     if ((ui.page == PG_SPLIT || (ui.page == PG_FX && (CH_BUSES || ui.fx_chain)) || (CH_BUSES && ui.page == PG_MIX)) && (btn ^ ui.btn) & 1u << B_SEL)
         ui.redraw |= RG_FOOT | (ui.page == PG_SPLIT ? RG_BLOCKS : 0);            /* (the foot names SEL's knobs while it is held) */
-    if (ui.page == PG_GLOBAL && (ui.gpage == GP_SYS || chan_page()) && (btn ^ ui.btn) & 1u << B_SEL)
+    if (ui.page == PG_GLOBAL && (ui.gpage == GP_SYS || ui.gpage == GP_MIDI || chan_page()) && (btn ^ ui.btn) & 1u << B_SEL)
         ui.redraw |= RG_FOOT;            /* (SEL: K3 is USB AUDIO; CHANNEL: what comes in) */
     ui.keys = keys;
     ui.btn = btn;
@@ -2166,8 +2160,6 @@ BRK_COLD static void draw_help(void)
         right[1] = "SELECT SHOWN KEY";
     else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)
         right[1] = "PACK PART / ITEM";
-    else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
-        right[1] = "SELECT DEVICE";
     else if (ui.page == PG_GLOBAL)
         right[1] = "GLOBAL ITEM";
     else if (ui.page == PG_FX)
@@ -2225,9 +2217,9 @@ BRK_COLD static void draw_help(void)
     } else if (ui.page == PG_ARP) {
         left[8] = "+ FX";
         right[8] = "OPEN FX PAGE";
-    } else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK) {
-        left[8] = "SEL";
-        right[8] = "CONNECT / APPROVE";
+    } else if (ui.page == PG_GLOBAL && ui.gpage == GP_MIDI) {
+        left[8] = "+ K3";
+        right[8] = "USB HOST ON / OFF";
     } else if (ui.page == PG_SEQ) {
         left[8] = "+ WHITE KEY";
         right[8] = ed.road > 1u ? "PLAYS A SLICE" : ed_overview() ? "ADD / REMOVE CHAIN" : "SELECT PLACE ONLY";
@@ -2293,8 +2285,6 @@ static const char *foot_knob(uint32_t i, char *t)
 #define CHAN_KNOB(i) KN_CHAN[i]
 #endif
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
-    if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
-        return 0;                       /* LINK is button-driven: SEL link/approve, HOME decline */
 #if CH_BASS_SUBWAY
     if (ui.page == PG_BASS)
         return bass_ui_knob(i, t);      /* EDIT: the bass's section */
@@ -2303,6 +2293,7 @@ static const char *foot_knob(uint32_t i, char *t)
                        : ui.page == PG_MIX && ui.mpage == 2u && !mix_routed() ? KN_MIX_GROOVE[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? (i == 2u && sys_usb() ? "USB AUDIO" : i == 2u && !sv_choice() ? "" : KN_SYS[i])
                        : ui.page == PG_GLOBAL && ui.gpage == GP_VOICES ? KN_LAYER[i]
+                       : i == 2u && ui.page == PG_GLOBAL && ui.gpage == GP_MIDI && midi_host() ? "USB HOST"
                        : ui.page == PG_GLOBAL && ui.gpage == GP_CHAN ? CHAN_KNOB(i)
                        : ui.page == PG_GLOBAL && ui.gpage == GP_PITCH ? KN_PITCH[i] : ui.page == PG_MIX && mix_routed()
                        ? rt_knob((int)i) : KN[ui.page][i];
@@ -2522,8 +2513,6 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat("SELECTS SHOWN KEY");
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_PACK)
             sp_cat("CHANGES PACK PART OR ITEM");
-        else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
-            sp_cat("SELECTS DEVICE");
         else if (ui.page == PG_GLOBAL)
             sp_cat("CHANGES GLOBAL ITEM");
         else if (ui.page == PG_FX)
@@ -2558,8 +2547,8 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat(" FX BYPASSES");
         else if (ui.page == PG_ARP)
             sp_cat(arp_kind == AK_PAD ? " FX SETS PAD TARGET." : " FX OPENS FX PAGE.");
-        else if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
-            sp_cat(" SELECT CONNECTS OR APPROVES.");
+        else if (ui.page == PG_GLOBAL && ui.gpage == GP_MIDI)
+            sp_cat(" K3 SWITCHES USB HOST.");
         else if (ui.page == PG_SEQ)
             sp_cat(ed.road > 1u ? "" : ed.road ? " WHITE KEY CHAINS." : ed_overview() ? " WHITE KEY ADDS OR REMOVES CHAIN." : " WHITE KEY SELECTS PLACE ONLY.");
         else if (ui.page != PG_BASS)     /* (EDIT's white keys play the bass) */
@@ -2720,7 +2709,9 @@ void app_frame(void)
     input();
     break_poll();
     bars_keep(now);
-    link_poll();                         /* GLOBAL's LINK: the scan, the link coming and going (ui/global.c) */
+#if CH_CYCLIC
+    cyc_poll();                          /* S950's AUTO-D: another break */
+#endif
     split_roulette();                    /* (the split's ROULETTE: a new B every n bars) */
     brk_ly_gain_ctx(ch_engine, (float)set.lane_level * 0.01f, (float)set.shot_level * 0.01f);   /* the MIXER's LOOPS, SHOTS */
     route_push();                        /* ROUTE: where each source goes in, its share, the DJ filter, MASTER */
@@ -3155,7 +3146,6 @@ void app_frame(void)
 static uint8_t sysex_buf[576] PLAT_POOL;
 typedef char sysex_buf_fits[sizeof sysex_buf >= 525u ? 1 : -1];
 /* Nonzero only while servicing a read-only request from the linked FM-1. */
-static uint32_t cu_reply_to;
 static uint32_t cu_size, cu_bank;        /* the bytes BEGIN made room for, in which bank */
 static uint32_t pack7(const uint8_t *s, uint32_t n, uint8_t *d)
 {
@@ -3190,10 +3180,7 @@ static void cu_reply(uint32_t cmd, uint32_t code, const uint8_t *d, uint32_t n)
     f[5] = (uint8_t)code;
     k = 6u + pack7(d, n, f + 6);
     f[k++] = 0xF7;
-    if (cu_reply_to)
-        link_reply_send(f, k, cu_reply_to);
-    else
-        (void)plat_sysex_send(f, k);
+    (void)plat_sysex_send(f, k);
 }
 static uint32_t ch_rd32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 /* STATUS (the hardware check, app/site/check.html): 44 bytes in the layout MATHCORE's status had (the hub reads it as
@@ -3442,10 +3429,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
                 k += pack7(g, 4u + len - i < 7u ? 4u + len - i : 7u, f + k);
             }
             f[k++] = 0xF7;
-            if (cu_reply_to)
-                link_reply_send(f, k, cu_reply_to);
-            else
-                (void)plat_sysex_send(f, k);
+            (void)plat_sysex_send(f, k);
         }
         return 1;
     }
@@ -3567,27 +3551,6 @@ int app_sysex(const uint8_t *p, uint32_t n)
         app_warn("BREAK NOT LOADED", code == 4u ? "IT DOESN'T CHECK" : "FLASH OR SIZE");
     cu_reply(p[3], code, 0, 0u);
     return 1;
-}
-
-/* The linked peer may inspect packs, but destructive commands stay unavailable
- * until a receiver-side confirmation flow exists. */
-int app_link_sysex(const uint8_t *p, uint32_t n, uint32_t from)
-{
-    uint32_t cmd;
-    int handled;
-    if (n < 4u || p[0] != 0x7Du || p[1] != 0x43u || p[2] != 0x48u)
-        return 0;
-    cmd = p[3] & 15u;
-    if (cmd == 5u || cmd == 7u || cmd == 15u) {
-        if (unpack7(p + 4u, n - 4u, sysex_buf) < 8u || ch_rd32(sysex_buf + 4u) > 128u)
-            return 1;                 /* keep one reply below the BLE MIDI queue limit */
-    }
-    if (cmd != 1u && cmd != 5u && cmd != 7u && cmd != 9u && cmd != 10u && cmd != 15u)
-        return 1;
-    cu_reply_to = from;
-    handled = app_sysex(p, n);
-    cu_reply_to = 0u;
-    return handled;
 }
 
 #ifdef PLAT_HOST
@@ -3888,8 +3851,8 @@ int app_expect(const char *what, int *got)
                                     "pk_tag", "mq_tag", "x69", "nslices", "brk_bpm", "slot_pitch", "tile",
                                     "role0", "slot_swing", "pal_hi", "th_bg", "ov_have", "ov_loud", "ss0_steps", "brk_wait",
                                     "ly_nl", "ly_ns", "ly_on", "ly_shots", "ly_cut", "ly_lat", "arp_kind", "ly_pads",
-                                    "pfx0_type", "ly_s2_decay", "link", "link_rows", "link_role",
-                                    "link_peer", "link_scan", "link_up", "pk_on", "pk_theme", "pk_themes", "th_pack",
+                                    "pfx0_type", "ly_s2_decay", "cyc_ratio", "cyc_time", "cyc_auto",
+                                    "cyc_poly", "cyc_rep", "half_mode", "pk_on", "pk_theme", "pk_themes", "th_pack",
                                     "arp_key", "kmap", "bk_kind4", "split_mode", "split_opt", "split_tempo",
                                     "split_pitch", "split_gain", "brk_len", "x111", "x112", "fx_mix", "x114", "guide_page",
                                     "ly_l0_group", "ly_l0_level", "ly_l1_level", "ly_s0_pitch", "ly_key0", "bk_x0",
@@ -4067,12 +4030,6 @@ int app_expect(const char *what, int *got)
         v[90] = pfx_at(0)->type;
         v[91] = mq.sset[2].decay;
     }
-    v[92] = plat_ble_device();           /* GLOBAL's LINK: BLE_DEV_*, the devices heard, the ROLE */
-    v[93] = (int)link_found();
-    v[94] = (int)link_role();
-    v[95] = lk.peer;                     /* the other's a CHOPPAH: 1 our hello waits, 2 agreed */
-    v[96] = lk.scanning;                 /* the radio's turn: scanning */
-    v[97] = link_up();                   /* linked (either side) */
     v[98] = pack_on();                    /* the pack on (GLO > PACK, K1) */
     v[99] = (int)pk_theme();              /* its theme shown (K2), of */
     v[100] = (int)pk_them_n;              /* the themes it brought */
@@ -4272,6 +4229,16 @@ int app_expect(const char *what, int *got)
     v[246] = set.seq_chain_len;
     v[247] = ed.hold;                    /* the view held where it was walked to (not following the playhead) */
     v[248] = ed.loop_shift;              /* the break's steps on from the transport's: its pattern's bar 1 */
+#if CH_CYCLIC
+    v[92] = set.cyc_ratio;               /* S950: RATIO, D-TIME as it sounds, AUTO-D, TYPE; the copy its picture is at */
+    v[93] = (int)cyc_time();
+    v[94] = set.cyc_auto;
+    v[95] = set.cyc_poly;
+    v[96] = tp.rep[0];
+#else
+    v[92] = v[93] = v[94] = v[95] = v[96] = 0;
+#endif
+    v[97] = set.half_mode;
     v[249] = set.stretch_release;
     v[250] = ui.shown;                   /* the held view: a pad's picture (0..10), -1 none */
     v[251] = (int)(st.stretch * 10.0f + 0.5f);   /* STRETCH's ratio sounding, in tenths */

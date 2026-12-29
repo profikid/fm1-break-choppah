@@ -414,7 +414,7 @@ every page, covering the waveform while held; the waveform returns when DUB is r
 | R8 · R16 · R32 | Roll from the next 16th | Rate (1/2, 3/8, 1/4, 3/16, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T, 1/64) | Decay: DOWN (each repeat quieter) or UP (a swell up to full) | Pitch a repeat: −12 … +12 semitones in tenths (0.1 a detent, 0.5 when turned quickly), up to three octaves in all | Level of the repeats (5–100 %: low for ghost notes) |
 | REV | Reverse | Speed | | | |
 | GLT | GLITCH: the bar cut into parts on the grid. CHROMATIC: the active slice played by the other 26 keys | Mode: GLITCH or CHROMATIC | GLITCH: grid. CHROMATIC: root | GLITCH: amount. CHROMATIC: scale | GLITCH: pattern. CHROMATIC: octave |
-| HLF | HALF, DOUBLE or pitch-preserving STRETCH while held; let go, normal playback again (STRETCH: over its RELEASE) | Mode: HALF · DOUBLE · STRETCH | HALF: speed. DOUBLE: rate (x2, x3, x4). STRETCH: rate (x2 … x32) | DOUBLE: style, CHOP or SPEED. STRETCH: grain (10 … 80 ms) | HALF: pitch (−12 … +12). DOUBLE: pitch (−12 … +12). STRETCH: time (OFF, 1/16 … 4 BARS); with SEL: release (OFF, 1/16 … 4 BARS) |
+| HLF | HALF, DOUBLE, pitch-preserving STRETCH or S950 while held; let go, normal playback again (STRETCH: over its RELEASE) | Mode: HALF · DOUBLE · STRETCH · S950 | HALF: speed. DOUBLE: rate (x2, x3, x4). STRETCH: rate (x2 … x32). S950: ratio (25 … 2000 %) | DOUBLE: style, CHOP or SPEED. STRETCH: grain (10 … 80 ms). S950: D-Time (20 … 2000) | HALF: pitch (−12 … +12). DOUBLE: pitch (−12 … +12). STRETCH: time (OFF, 1/16 … 4 BARS); with SEL: release (OFF, 1/16 … 4 BARS). S950: Auto-D; with SEL: type (MONO, POLY) |
 | STP | Tape stop; let go and it spins back up. In SCRATCH mode: the record under your hand (below) | Mode: TAPE (the tape stop) or SCRATCH | Stop time (beats) | Spin-up (16ths) | |
 | GAT | Gate | Rate (1/8, 1/16, 1/32) | Length | | |
 | RND | Random slices, by its MODE (below) | Mode: SHUFFLE, DRIFT or TWIST | Amount (the steps rolled) | Random pitch (0–12 semitones) | DRIFT: range (1–8 slices). TWIST: twist (0–100 %) |
@@ -439,6 +439,25 @@ The screen zooms out as the stretch grows. The white frame holds the break as it
 stretch (X2, X4, X8 …), and the number at the top is the stretch you hear now.
 
 ![STRETCH held: the break in its white frame, sinking away as the wave stretches](img/pad-stretch.png "STRETCH held")
+
+**S950.** HLF's fourth MODE stretches the way the old Akai samplers did, the metallic sound of 90s jungle. The break
+plays at its own pitch, but short pieces of it are played again and again (or left out) to make it last longer. It has
+its own settings and never touches STRETCH's:
+
+| Knob | Range | |
+| --- | --- | --- |
+| K2 RATIO | 25 … 2000 % | How long the break lasts. 100 % is as it is, 400 % four times as long, 50 % twice as fast at the same pitch |
+| K3 D-TIME | 20 … 2000 | How long a piece is, in samples. Short buzzes with a note of its own, long stutters |
+| K4 AUTO-D | OFF · ON | Picks the D-TIME that suits the break, for the smoothest stretch. Turn D-TIME and it is yours again |
+| SEL + K4 TYPE | MONO · POLY | MONO cuts hard between the pieces, POLY fades them into each other |
+
+Keys, the pack's loops and one-shots stretch with it. The patterns and the MIDI clock keep the tempo. Let go and the
+break is back at once, where it would have been.
+
+The screen shows the tape flying off the head. White is new sound, amber is a piece played again, and the number says
+which time you are hearing it. Every line is a splice.
+
+![S950 held: the tape as a twisting ribbon, white where the sound is new, amber where it is played again](img/pad-s950.png "S950 held")
 
 **GLITCH.** Hold GLT in GLITCH mode and the one-bar loop is cut into parts on the grid (K2: 1/16, 1/8 or 1/4),
 and each part gets its own treatment: **STUT** repeats its first 1/32, **BUZZ** its first 1/64, **CRSH** crushes it,
@@ -1129,12 +1148,12 @@ section's parts are the line under them, the one you are on underlined.
 
 | Section | Its parts | |
 | --- | --- | --- |
-| **CONNECT** | MIDI · CHANNEL · LINK | The ports and the clock, the MIDI channel and what goes out (with the whole [MIDI map](#midi-map)), [another CHOPPAH over Bluetooth](#link). |
+| **CONNECT** | MIDI · CHANNEL | The ports and the clock, the MIDI channel and what goes out (with the whole [MIDI map](#midi-map)). |
 | **PLAY** | PITCH · VOICES | Keep length or speed, the grain and the snap; the pack's layer voices. |
 | **SYSTEM** | | PITCH RANGE, DEBUG, SPLIT VIEW (once unlocked), USB AUDIO (SEL + K3), RESET ALL, the version, the battery, the audio's load, the bars it has played. |
 | **PACK** | pack sections and items | The pack's pages and settings; SELECT walks items and SEL + SELECT changes the selected item's part |
 
-**SELECT** walks every part in that order (MIDI, CHANNEL, LINK, PITCH, VOICES, SYSTEM, PACK) and stops at the ends;
+**SELECT** walks every part in that order (MIDI, CHANNEL, PITCH, VOICES, SYSTEM, PACK) and stops at the ends;
 **GLO again** opens the next section. In PACK, SELECT walks its section and item list, SEL + SELECT changes the
 selected item's part, and K1–K4 edit it. Press ARP from GLO > PACK to return to the live key-performance page.
 ALGORITHM changes the break here, its name in the header. The swing that GLOBAL used to have is the
@@ -1179,11 +1198,12 @@ settings into the pack (CHOPPAH 1.9: GETSET).
 | K1 CLOCK IN | OFF · FOLLOW · FOLLOW X2 | FOLLOW X2 follows the clock twice as fast (80 BPM in plays at 160, locked to it; the picture's CLOCK IN line says X2). Following, MIDI clock from USB, the TRS jack or Bluetooth sets the tempo (TAP reports EXT; tempo editing waits), START plays from bar 1, CONTINUE from the song position the clock last sent (SONG POSITION), STOP stops, and the loop eases onto the clock's beat every beat |
 | K2 CLOCK OUT | OFF · ON | While playing, 24 clocks a beat (straight, whatever the swing); PLAY sends START, stopping sends STOP, HOME + PLAY sends START again |
 | K3 BLUETOOTH | ON · OFF | Bluetooth MIDI: the FM-1 shows up as **CHOPPAH XXXX** in a computer's, phone's or tablet's Bluetooth MIDI settings. Off ends the link and stops advertising; at power-on it starts as saved |
+| SEL + K3 USB HOST | OFF · ON | The USB port for a MIDI device on it (a powered USB-C adapter), in place of a computer. Off again after a restart |
 | K4 MIDI TO | USB+BT · USB · BT | Where MIDI goes out: the clock, and the notes, CC and program changes CHANNEL sends |
 
 A tile for each port, USB, BT and TRS: an amber edge where MIDI TO sends, IN and OUT lit as notes, CC and program
 changes pass (the clock has no light), and Bluetooth's state (READY, PAIRING, COMPUTER when a computer, phone or tablet is
-connected, LINKED, OFF). Under them the clock: CLOCK IN says where it follows from (its tempo is shown as EXT on TAP),
+connected, OFF). Under them the clock: CLOCK IN says where it follows from (its tempo is shown as EXT on TAP),
 CLOCK OUT where it goes, each with the bar's four beats lit as they pass. A pack with a MIDI arrangement adds a line
 for it: playing, done or looping, its events and time. The FM-1 has no MIDI out jack: MIDI goes out over USB and
 Bluetooth only. On an iPhone or iPad, Bluetooth MIDI devices never show in Settings → Bluetooth:
@@ -1246,17 +1266,6 @@ program changes, each lit while it goes out.
 
 What comes in is never sent back out, so a DAW recording CHOPPAH's notes and knobs can play them back into it, and a
 MIDI thru loop doesn't feed itself.
-
-**CONNECT > LINK** (SELECT on from CHANNEL): pair two CHOPPAHs over the existing Bluetooth MIDI connection. Leave
-GLOBAL > LINK open on both devices. When one appears as **CHOPPAH NEARBY**, press **SEL** on the device that will
-start the link. The other FM-1 shows **LINK REQUEST**; press **SEL** to approve or **HOME** to decline. The sender
-waits for approval. Once linked, both screens show the other device; press **SEL** on either side to disconnect.
-The lead/follow roles are agreed automatically from which device entered LINK first (device ID breaks a tie).
-
-LINK is explicit: discovery never connects by itself, and there is no automatic reconnect. It supports exactly one
-other CHOPPAH, not a chain or a generic Bluetooth MIDI device. A computer/phone MIDI connection already using the
-FM-1's Bluetooth radio must be disconnected before LINK can use it. The receiver's approval to install a shared
-break into bank 2 is a separate confirmation from approving the link.
 
 <a id="unlocks"></a>
 ### The unlocks
@@ -1350,20 +1359,12 @@ other ports, but never back to the one the clock comes from, so two devices that
 **Two CHOPPAHs** (or a CHOPPAH and anything else) play together over one MIDI link: the one that leads has CLOCK OUT
 and NOTES OUT on, the one that follows CLOCK IN on FOLLOW. The leader's PLAY starts both, its slices play the
 follower's (at the leader's velocity: the panel's keys are full) and its pads the follower's pads; the follower's own
-keys go back to the leader as notes if its NOTES OUT is on. The FM-1 has no MIDI out jack: the link is Bluetooth, straight
-from one FM-1 to the other (LINK, below), or a computer, phone or tablet both are connected to passing MIDI on.
+keys go back to the leader as notes if its NOTES OUT is on. The FM-1 has no MIDI out jack: the link is
+a computer, phone or tablet both are connected to, passing MIDI on, or a USB cable with USB HOST (below).
 
-<a id="link"></a>
-
-**CONNECT > LINK** (SELECT on from CHANNEL) has no knobs. **SEL** links the CHOPPAH the page found, approves a request, or
-unlinks; **HOME** declines a request. Open LINK on both with Bluetooth on: CHOPPAH NEARBY shows, SEL on one asks, SEL on
-the other approves. The one that was on LINK first leads.
-
-![LINK: looking for the other CHOPPAH](img/screen-link.png "GLOBAL's LINK")
-
-The FM-1's Bluetooth holds one link at a time: linked to another CHOPPAH, it can't also be connected to a computer, phone
-or tablet over Bluetooth. **ENV** on this page switches USB host mode on or off: a USB MIDI device (another FM-1) on the USB
-port through an externally **powered** USB-C adapter or hub (the FM-1 supplies no power). While it is on, the port can't talk
+The FM-1's Bluetooth holds one connection at a time. **USB HOST** (GLOBAL > MIDI, SEL + K3) lets a USB MIDI device, another
+FM-1 too, play over the USB port through an externally **powered** USB-C adapter or hub (the FM-1 supplies no power). While it
+is on, the port can't talk
 to a computer.
 
 ## 8. The Slice Map
@@ -1443,9 +1444,8 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | MIXER / ROUTE bus | Level | Wet | Into | Inactive |
 | MIXER / ROUTE MASTER | FX | Pads | Click | Output |
 | MIXER / GROOVE | Swing | Inactive | Inactive | Inactive |
-| GLOBAL / MIDI | Clock in | Clock out | Bluetooth | MIDI to |
+| GLOBAL / MIDI | Clock in | Clock out | Bluetooth (SEL: USB host) | MIDI to |
 | GLOBAL / CHANNEL | MIDI channel | Notes out | CC out | Program change out |
-| GLOBAL / LINK (SEL: link, approve, unlink; HOME: decline; ENV: USB host) | – | – | – | – |
 | GLOBAL / PITCH | Pitch mode | Inactive | Snap | Inactive |
 | GLOBAL / VOICES | Loop voices | Shot voices | Loop hold | Inactive |
 | GLOBAL / SYSTEM | Pitch range | Debug (measurements in the header) | The split's view, once unlocked | Reset all |

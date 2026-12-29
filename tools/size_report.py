@@ -25,7 +25,7 @@ FAMILIES = [   # (family, regex on the symbol's name), first match wins
     ("pictures (splash, logo, theme)", r"^(SPLASH|TITLE|LOGO|EGG|PIC)_|_png$|^img_"),
     ("fonts", r"(?i)font|glyph|barlow"),
     ("words (the screen reader's tables)", r"(?i)^words?_|_words$|^WORD|^sr_|^speak|screen_text"),
-    ("Bluetooth (MIDI, LINK)", r"(?i)^ble|_ble|bt_|l2cap|att_|gatt|smp_|hci|^link_"),
+    ("Bluetooth MIDI", r"(?i)^ble|_ble|bt_|l2cap|att_|gatt|smp_|hci"),
     ("FX chain (six slots, BAND GATE, MB comp, reverb, delay...)",
      r"^(brk_fx|fx_|dl_|svf|eq_|mb_|mbc|verb|rev_|rv_|pfx_|st_chain|dub_|comb|allpass|knee|tape|clip|gate_|bg_|draw_fx)"),
     ("split (BAR, BEAT, ROLES, PHRASE, ROULETTE)", r"(?i)split|^brk_half|^brk_phrase"),

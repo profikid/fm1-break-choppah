@@ -256,7 +256,7 @@ c.say("A DUB ON FX, ITS MIX AT 0").w(900).say("HOLD A SNARE, PRESS FX").down("w2
 
 # -------------------------------------------------------------------------------------------------------------- GLO
 c = clip("glo-walk", "GLOBAL: four tabs", PLAYING + "\ntap GLO\nwait 500")
-for s in ("CONNECT: MIDI", "CHANNEL", "LINK", "PLAY: PITCH", "VOICES", "SYSTEM"):
+for s in ("CONNECT: MIDI", "CHANNEL", "PLAY: PITCH", "VOICES", "SYSTEM"):
     c.say("SELECT: " + s).w(1000).turn("SELECT", 1)
 c.still = 3300
 c.w(400)

@@ -455,8 +455,6 @@ BRK_COLD static void draw_head(const brk_status_t *st, const brk_break_t *b, uin
         if (ui.rec)
             cv_text(x + 4, 9, &FONT_T, "REC", C_AMB);
     }
-    if (lk.peer == 2u)
-        cv_text(1, 1, &FONT_T, link_role() == LR_LEAD ? "L" : "F", C_HI);
     cv_rect(0, 27, 240, 1, C_LINE);
     cv_blit(0, 0);
 }

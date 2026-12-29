@@ -5,8 +5,6 @@ usb_manufacturer = "CHOPPAH"
 usb_product = "CHOPPAH FM-1"
 ble = true                     # Bluetooth MIDI (PRD A-71): on and off on the GLOBAL page
 ble_stack = "own"              # fm1-base's own stack: nothing of JieLi's, ~40 KB
-ble_central = 3                # GLOBAL's LINK: the FM-1 connects to another CHOPPAH (any Bluetooth MIDI device) beside a
-                               # computer, without pairing (7 Dec 2026)
 ble_midi_time = true          # BLE sender timestamps remove connection batching from clock input
 ble_diag = false              # the link layer's debug counters and rings left out (read by a console CHOPPAH doesn't
                                # have): 4.5 KB of flash and 2.8 KB of RAM, which the newest fm1-base needs

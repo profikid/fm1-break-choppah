@@ -1,14 +1,16 @@
-# CHOPPAH USB MIDI host: the host role is explicit; the peer remains a normal USB device.
+# CHOPPAH USB MIDI host (GLO > CONNECT > MIDI, SEL + K3): the host role is explicit; the peer remains a normal USB device.
 # Requires the host simulator's USB-host model (fm1-base tests/usbh_app contract).
 wait 300
 tap GLO
 wait 100
-turn SELECT 2 10
 wait 100
-expect gpage 5
+expect gpage 0
 expect usb_host 0
-tap ENV
+press SEL
+wait 60
+turn K3 1 10
 wait 100
+release SEL
 expect usb_host 1
 expect usbh 1
 usbh plug Test_Keys_25
@@ -21,8 +23,11 @@ expect usb_rx 1
 usbh unplug
 wait 80
 expect usbh 1
-tap ENV
+press SEL
+wait 60
+turn K3 -1 10
 wait 100
+release SEL
 expect usb_host 0
 expect usbh 0
 reboot
