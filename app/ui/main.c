@@ -73,7 +73,7 @@ static void draw_env_bpm(void)
         tp_digit(90, 88, (int)(v / 10u % 10u), on);
         cv_rect(126, 132, 6, 6, on);
         tp_digit(138, 88, (int)(v % 10u), on);
-        cv_text(190, 122, &FONT_XS, ext_active() ? "EXT" : "BPM", ext_active() ? C_AMB : C_GRAY);
+        cv_text(190, 122, &FONT_XS, tempo_label(ext_active()), ext_active() ? C_AMB : C_GRAY);
         cv_text((240 - text_w(&FONT_B, "SELECT: BPM")) / 2, 166, &FONT_B, "SELECT: BPM", C_HI);
         cv_text((240 - text_w(&FONT_T, "ALGORITHM: FINE")) / 2, 190, &FONT_T, "ALGORITHM: FINE", C_WHITE);
         cv_text((240 - text_w(&FONT_XS, "RELEASE ENV TO RETURN")) / 2, 222, &FONT_XS,
@@ -760,7 +760,7 @@ BRK_COLD static void draw_guide(void)
             break;
         case GP_CHAN:
             a = "Set MIDI channel and output routing.";
-            b = "K2-K4 enable notes, CC and PC.";
+            b = CH_MIDI_IN ? "K2-K4: what goes out. SEL + K2-K4: in." : "K2-K4 enable notes, CC and PC.";
             break;
         case GP_VOICES:
             a = "Limit simultaneous loops and shots.";
@@ -1575,7 +1575,7 @@ static void input(void)
             pattern_pick(d);             /* elsewhere: the pattern */
         else if (key_tuned() >= 0)       /* a white key held: K1-K4 tune its loop */
             key_knob_turn(key_tuned(), k - EN_K1, d);
-        else if (ui.pad_focus >= 0)      /* a pad held: K1-K4 tune it */
+        else if (ui.pad_focus >= 0 && !chan_page())   /* a pad held: K1-K4 tune it */
             pad_knob_turn(ui.pad_focus, k - EN_K1, d);
         else
             knob_turn(k, d);
@@ -1587,8 +1587,8 @@ static void input(void)
         ui.redraw |= RG_FOOT;            /* (STRETCH held: K4 is its RELEASE with SEL) */
     if ((ui.page == PG_SPLIT || (ui.page == PG_FX && (CH_BUSES || ui.fx_chain)) || (CH_BUSES && ui.page == PG_MIX)) && (btn ^ ui.btn) & 1u << B_SEL)
         ui.redraw |= RG_FOOT | (ui.page == PG_SPLIT ? RG_BLOCKS : 0);            /* (the foot names SEL's knobs while it is held) */
-    if (ui.page == PG_GLOBAL && ui.gpage == GP_SYS && (btn ^ ui.btn) & 1u << B_SEL)
-        ui.redraw |= RG_FOOT;            /* (SEL: K3 is USB AUDIO) */
+    if (ui.page == PG_GLOBAL && (ui.gpage == GP_SYS || chan_page()) && (btn ^ ui.btn) & 1u << B_SEL)
+        ui.redraw |= RG_FOOT;            /* (SEL: K3 is USB AUDIO; CHANNEL: what comes in) */
     ui.keys = keys;
     ui.btn = btn;
 }
@@ -2287,6 +2287,11 @@ static const char *foot_knob(uint32_t i, char *t)
     static const char *const KN_SYS[4] = {"PITCH RANGE", "DEBUG", "SPLIT VIEW", "RESET ALL"};
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
     static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
+#if CH_MIDI_IN
+#define CHAN_KNOB(i) (i && chan_in() ? MI_NAME[i - 1u] : KN_CHAN[i])   /* SEL: what comes in */
+#else
+#define CHAN_KNOB(i) KN_CHAN[i]
+#endif
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
     if (ui.page == PG_GLOBAL && ui.gpage == GP_LINK)
         return 0;                       /* LINK is button-driven: SEL link/approve, HOME decline */
@@ -2298,7 +2303,7 @@ static const char *foot_knob(uint32_t i, char *t)
                        : ui.page == PG_MIX && ui.mpage == 2u && !mix_routed() ? KN_MIX_GROOVE[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? (i == 2u && sys_usb() ? "USB AUDIO" : i == 2u && !sv_choice() ? "" : KN_SYS[i])
                        : ui.page == PG_GLOBAL && ui.gpage == GP_VOICES ? KN_LAYER[i]
-                       : ui.page == PG_GLOBAL && ui.gpage == GP_CHAN ? KN_CHAN[i]
+                       : ui.page == PG_GLOBAL && ui.gpage == GP_CHAN ? CHAN_KNOB(i)
                        : ui.page == PG_GLOBAL && ui.gpage == GP_PITCH ? KN_PITCH[i] : ui.page == PG_MIX && mix_routed()
                        ? rt_knob((int)i) : KN[ui.page][i];
     t[0] = 0;
@@ -2933,7 +2938,7 @@ void app_frame(void)
             back_on = 0u;
         if (ui.help)                     /* SEL held: its combinations */
             want = -2;
-        else if (hw_on() || ed_asking())
+        else if (hw_on() || ed_asking() || chan_page())
             ;                            /* (HIGHWAY shows a held pad itself) */
         else if (slices_page() && duo_keys(&st, b) && (ui.pad_focus < 0 || (kt >= 0 && ui.pad_since <= ui.key_since)))
             want = (int16_t)(100 + (kt >= 0 ? kt : st.slice));   /* a slice of each split break at once: the split view,
@@ -3008,6 +3013,16 @@ void app_frame(void)
     if (hdr != ui.last_hdr) {
         ui.last_hdr = hdr;
         ui.redraw |= RG_HEAD | (ui.page == PG_TAP ? RG_BLOCKS : 0);
+    }
+    {                                    /* the tempo an outside clock moves, its label (EXT, EXT X2): the header follows */
+        static const char *head_label;
+        static uint16_t head_tempo;
+        const char *l = tempo_label(ext_active());
+        if (set.tempo_x10 != head_tempo || l != head_label) {
+            head_tempo = set.tempo_x10;
+            head_label = l;
+            ui.redraw |= RG_HEAD;
+        }
     }
     if (set.play_rsv[0] && now - debug_head_at >= 100u) {  /* UI-only refresh; no audio callback work */
         debug_head_at = now;
@@ -3898,8 +3913,8 @@ int app_expect(const char *what, int *got)
                                     "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift",
                                     "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look",
                                     "kb_open", "kb_lanes", "kb_h", "kb_marks", "kb_read",
-                                    "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes", "hw_gems", "hw_bursts"};
-    int v[274];
+                                    "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes", "hw_gems", "hw_bursts", "midi_in_off", "clk_x2"};
+    int v[276];
     v[257] = (int)sv_look();             /* SV_*: the split's view (S-044) */
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
@@ -3907,6 +3922,8 @@ int app_expect(const char *what, int *got)
         v[i] = 0;
     v[272] = (int)hw_gems;               /* HIGHWAY's one-shots drawn in the last frame, burst so far (TE-26) */
     v[273] = (int)hw_bursts;
+    v[274] = set.midi_in_off;            /* GLOBAL > CHANNEL: MO_* ignored coming in (M-009) */
+    v[275] = set.clk_in ? 1 + set.clk_x2 : 0;   /* CLOCK IN: OFF, FOLLOW, FOLLOW X2 */
 #if CH_SEQ_ROLLS
     {                                    /* SESSION's rows: SHOTS / LOOPS' sounds, BASS's semitones (TE-25) */
         uint32_t snds;

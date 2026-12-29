@@ -189,7 +189,7 @@ static void draw_tap(const brk_status_t *st, uint32_t now, int full)
             tp_digit(x + 124, 50, (int)(v % 10u), on);
             for (i = 0; i < 8; i++)      /* this run's taps, two rows of four */
                 cv_rect(186 + (i & 3) * 11, 54 + (i >> 2) * 10, 8, 7, (uint32_t)i < ui.ntaps ? C_HI : C_LINE);
-            cv_text(186, 84, &FONT_XS, ext ? "EXT" : "BPM", ext ? C_AMB : C_GRAY);
+            cv_text(186, 84, &FONT_XS, tempo_label(ext), ext ? C_AMB : C_GRAY);
         }
         if (band >= 1u) {                /* the metronome */
             for (i = 106; i < 190; i++) { /* its body: a tall triangle, the apex up */
@@ -394,7 +394,7 @@ BRK_COLD static void draw_head(const brk_status_t *st, const brk_break_t *b, uin
         tenths_text(set.tempo_x10, tempo);
         tx = HD_TEMPO_R - text_w(&FONT_B, tempo);
         cv_text(tx, 6, &FONT_B, tempo, C_HI);
-        wl = 3 + text_w(&FONT_T, ext ? "EXT" : "BPM");
+        wl = 3 + text_w(&FONT_T, tempo_label(ext));
         /* the left: a play triangle, or a stop square */
         if (st->playing) {
             int32_t r;
@@ -439,7 +439,7 @@ BRK_COLD static void draw_head(const brk_status_t *st, const brk_break_t *b, uin
         }
         if (lab) {
             lx = tx - wl;
-            cv_text(lx, 9, &FONT_T, ext ? "EXT" : "BPM", ext ? C_AMB : C_GRAY);
+            cv_text(lx, 9, &FONT_T, tempo_label(ext), ext ? C_AMB : C_GRAY);
         }
         x = 22;
         if (!b)

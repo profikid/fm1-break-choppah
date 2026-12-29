@@ -1,0 +1,110 @@
+# CHOPPAH: sync only (PRD M-009, CH_MIDI_IN). GLOBAL > CHANNEL, SEL + K2..K4: NOTES, CC and PC IN, each ignored on its
+# own, on the channel in use; the clock and the transport still followed; what a kind held is let go when it goes off
+#   app/build/host/choppah_host tests/scenarios/midi_in.txt app/build/scenarios
+wait 2600
+tap GLO
+wait 100
+spin K1 1
+wait 100
+turn SELECT 1 10
+wait 150
+expect gpage 2
+expect midi_ch 0
+expect midi_in_off 0
+shot mi_before.png
+# all in, as before: a note plays slice 1 and holds a pad
+midi USB 90 30 64
+midi USB 90 40 64
+wait 60
+expect key 0
+expect pads 1
+# NOTES IN off while they are held: both let go
+press SEL
+wait 60
+spin K2 -1
+wait 60
+shot mi_sel.png
+release SEL
+wait 100
+expect midi_in_off 1
+expect midi_out 0
+expect key -1
+expect pads 0
+# the notes are ignored, a break note too; a CC and a program change still come in
+midi USB 90 31 64
+midi USB 90 41 64
+midi USB 90 19 64
+wait 60
+expect key -1
+expect pads 0
+expect brk 0
+midi USB 80 31 00
+midi USB 80 41 00
+midi USB B0 32 7F
+wait 60
+expect pads 1
+midi USB B0 32 00
+wait 60
+expect pads 0
+midi USB C0 11 00
+wait 100
+expect brk 1
+# another gear's note off leaves a key held on the panel alone
+key w0 down
+wait 60
+expect key 0
+midi USB 80 30 00
+wait 60
+expect key 0
+key w0 up
+wait 60
+# CC and PC off too: sync only
+press SEL
+wait 60
+spin K3 -1
+spin K4 -1
+wait 60
+release SEL
+wait 1500
+expect midi_in_off 7
+shot mi_sync.png
+midi USB B0 32 7F
+midi USB C0 10 00
+wait 100
+expect pads 0
+expect brk 1
+midi USB B0 32 00
+# the clock and START / STOP lead as ever, with notes in between
+midi USB FA 00 00
+clock 48 21
+midi USB 90 30 64
+clock 48 21
+expect playing 1
+expect key -1
+expect_bpm 117 121
+midi USB FC 00 00
+wait 200
+expect playing 0
+# what goes out is its own: NOTES OUT on, a key sends its note
+spin K2 1
+wait 60
+expect midi_out 1
+expect midi_in_off 7
+out
+tapkey w0
+wait 60
+expect_out USB 90 30 64
+# NOTES IN on again
+press SEL
+wait 60
+spin K2 1
+wait 60
+release SEL
+wait 60
+expect midi_in_off 6
+midi USB 90 30 64
+wait 60
+expect key 0
+midi USB 80 30 00
+wait 60
+expect key -1

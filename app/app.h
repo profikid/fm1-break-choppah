@@ -91,6 +91,15 @@ void app_splash(void);
                                           * PACK across the row under the header, the open one's parts under them, SYSTEM
                                           * laid out again. 0: the accordion, as before */
 #endif
+#ifndef CH_MIDI_IN
+#define CH_MIDI_IN 1                     /* the feature flag for GLOBAL > CHANNEL's NOTES, CC and PC IN (docs/PRD.md M-009): SEL +
+                                          * K2..K4, each ignored on its own; the clock and the transport are the MIDI part's.
+                                          * 0: all of them come in, always, as before */
+#endif
+#ifndef CH_X2_CC
+#define CH_X2_CC 1                       /* the feature flag for CC 45, CLOCK IN's FOLLOW X2 without the menu (docs/PRD.md M-010),
+                                          * landing on the clock's bar. 0: CC 45 does nothing, as before */
+#endif
 #ifndef CH_ARP_KEYS
 #define CH_ARP_KEYS 1                    /* the feature flag for ARP as its black keys (docs/PRD_LAYER.md 3.4b, ui/keybed.c): what
                                           * sounds is open, a running loop a lane under the keys. 0: the page before (the
