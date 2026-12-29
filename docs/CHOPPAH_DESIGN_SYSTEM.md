@@ -203,21 +203,20 @@ Tabs (`CH_MIX_TABS`, 24 Dec 2026; the accordion with the flag off): **LEVELS →
 
 Purpose: configure connectivity and playback/system behaviour, not mix or perform.
 
-Tabs (`CH_GLO_TABS`, 23 Dec 2026; the accordion with the flag off): **CONNECT (MIDI / CHANNEL / LINK) → PLAY (PITCH / VOICES) → SYSTEM (PITCH RANGE, RESET ALL, the bars played) → PACK**. SELECT walks the first three sections' items; GLO advances sections. PACK uses the full content area for pack pages and settings.
+Tabs (`CH_GLO_TABS`, 23 Dec 2026; the accordion with the flag off): **CONNECT (MIDI / CHANNEL) → PLAY (PITCH / VOICES) → SYSTEM (PITCH RANGE, RESET ALL, the bars played) → PACK**. SELECT walks the first three sections' items; GLO advances sections. PACK uses the full content area for pack pages and settings.
 
 The four sections are equal tabs in the row under the header, the open one filled; its parts are a second line, the open one underlined: two levels, two treatments. The break's name is not repeated there. SYSTEM leads with one large thing (BARS PLAYED and its waveform); a label and its value never share a row's pixels. RESET ALL lives in the foot, and its question takes the whole body in `th_warn`.
 
 | Context | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|
-| MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO |
+| MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH (SEL: USB HOST) | MIDI TO |
 | CHANNEL | MIDI CHANNEL | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) |
-| LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
 | PITCH | PITCH MODE (KEEP LENGTH / SPEED / RESAMPLE) | inactive | SNAP | inactive |
 | VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive |
 | SYSTEM | PITCH RANGE (±12 / 24 / 36 / 48 semitones) | DEBUG | SPLIT VIEW (CLASSIC / SPLIT / INTERCHANGE), once INTERCHANGE is unlocked; inactive until then. SEL + K3: USB AUDIO, FOLLOW MASTER (the foot: MASTER) / FIXED | RESET ALL confirmation |
 | PACK | ACTIVE | THEME | AUTO | Changes with the selected pack item |
 
-LINK has no K1–K4 actions. Discovery does not auto-connect; the sender selects a nearby CHOPPAH with SEL, the receiver explicitly approves with SEL or declines with HOME, and either side disconnects with SEL. The body shows request, connecting, linked, nearby and no-device-found states. The Bluetooth radio supports one peer at a time.
+LINK (pairing two CHOPPAHs over Bluetooth) is gone since 29 Dec 2026.
 
 ### 4.6 SEQ — session editor
 
@@ -306,7 +305,6 @@ The following registry is the current as-built baseline, not a claim that every 
 | MIXER / GROOVE | SWING | inactive | inactive | inactive | K1 only |
 | GLOBAL / MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO | CLOCK IN: OFF / FOLLOW / FOLLOW X2 (M-008; CC 45, M-010). The header's tempo label: BPM, EXT, EXT X2, TO X2 / TO X1 while CC 45 waits for the bar |
 | GLOBAL / CHANNEL | MIDI CHANNEL | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) | IN: `CH_MIDI_IN`, on by default (PRD M-009); a kind ignored coming in is dim in the map |
-| GLOBAL / LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
 | GLOBAL / PITCH | PITCH MODE | inactive | SNAP | inactive | GRAIN is the STRETCH pad's |
 | GLOBAL / VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive | |
 | GLOBAL / SYSTEM | PITCH RANGE | DEBUG | SPLIT VIEW (once unlocked, PRD S-044); SEL + K3 USB AUDIO | RESET ALL | K4 requires two-turn confirmation |
@@ -340,6 +338,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | Held black key / HALF | MODE | SPEED | inactive | PITCH | |
 | Held black key / DOUBLE | MODE | RATE | STYLE | PITCH | HALF SPEED in DOUBLE mode |
 | Held black key / STRETCH | MODE | RATE (x2.0–x32.0) | GRAIN (10–80 ms) | TIME (OFF, 1/16–4 BARS) | HALF SPEED in STRETCH mode; GRAIN also sets KEEP LENGTH's; SEL + K4 = RELEASE (OFF, 1/16–4 BARS), the picture staying on. Let go, the picture stays until it is back, the knobs already the page's |
+| Held black key / S950 | MODE | RATIO (25–2000 %) | D-TIME (20–2000 samples) | AUTO-D (OFF / ON) | HALF SPEED in S950 mode (`CH_CYCLIC`); SEL + K4 = TYPE (MONO / POLY), the picture staying on; turning D-TIME takes AUTO-D off |
 | Held black key / TAPE STOP | MODE | STOP | SPIN UP | inactive | MODE selects TAPE / SCRATCH |
 | Held black key / GATE | RATE | LENGTH | inactive | inactive | |
 | Held black key / RANDOM | MODE | AMOUNT | PITCH | mode-dependent | K4 inactive in SHUFFLE, RANGE in DRIFT, TWIST in TWIST |

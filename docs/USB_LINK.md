@@ -1,5 +1,7 @@
 # CHOPPAH USB LINK
 
+> **Since 29 Dec 2026** USB host mode is on GLOBAL > MIDI, SEL + K3: the LINK page is gone.
+
 **Status:** firmware USB-host integration in progress; physical direct-cable operation is not supported by the current FM-1 power design.
 
 ## What this implementation uses

@@ -1,5 +1,7 @@
 # CHOPPAH — LINK SESSION
 
+> **Removed 29 Dec 2026:** GLOBAL's LINK is gone from the firmware (its room went to S950). Kept for the record.
+
 **Shared brand and interaction base:** [CHOPPAH shared design system](https://choppah.app/hub/developers/#design-system). **FM-1 controls:** [FM-1 design-system extension](CHOPPAH_DESIGN_SYSTEM.md). This spec follows both.
 
 **Feature PRD** · v0.1 · 7 Dec 2026 · Owner: Laurens  

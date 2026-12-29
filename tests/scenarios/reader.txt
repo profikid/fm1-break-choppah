@@ -65,7 +65,6 @@ turn SELECT 1 10
 wait 100
 turn SELECT 1 10
 wait 400
-said GLO LINK
 unsaid GLO CHANNEL
 tap HOME
 wait 150
