@@ -17,6 +17,7 @@
   let s = F.seed >>> 0;
   const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const CAP = [63 * 4096, 23 * 4096], flash = CAP.map((c) => new Uint8Array(c).fill(0xFF));
+  const alone = [false, false];                /* a v2 bank that checks and has no breaks: the overlay, loops or shots alone */
   const st = { cuSize: 0, cuBank: -1, pkN: [0, 0], frames: 0, dropIn: 0, dropOut: 0, slow: 0, reboots: 0, data: 0, dup: 0 };
   const seen = new Set();
   /* MATHCORE (proto 4): GETSET's memory (the scenes, the chain, the LOOP settings), PUTSET into it, STATUS, MCCTL */
@@ -94,7 +95,9 @@
   }
   function check(k) {
     const f = flash[k], n = f[6] | f[7] << 8, size = rd32(f, 8);
-    st.pkN[k] = rd32(f, 0) === 0x31424843 && n && n <= 16 && size <= CAP[k] - 16 && crc32(f.subarray(16, 16 + size)) === rd32(f, 12) ? n : 0;
+    const ok = rd32(f, 0) === 0x31424843 && n <= 16 && size <= CAP[k] - 16 && crc32(f.subarray(16, 16 + size)) === rd32(f, 12);
+    st.pkN[k] = ok ? n : 0;
+    alone[k] = ok && !n && (f[4] | f[5] << 8) === 2;
   }
   function send(data) {
     if (down) throw new DOMException("disconnected", "InvalidStateError");
@@ -205,7 +208,7 @@
     if (cmd === 4) {
       let code = 0;
       if (k !== st.cuBank || u.length < 16) code = 3;
-      else { for (let i = 0; i < 16; i++) flash[k][i] &= u[i]; check(k); if (!st.pkN[k]) code = 4; else if (k === 0 && F.proto >= 10) packSound(); }
+      else { for (let i = 0; i < 16; i++) flash[k][i] &= u[i]; check(k); if (!st.pkN[k] && !alone[k]) code = 4; else if (k === 0 && F.proto >= 10) packSound(); }
       return reply(c, code);
     }
   }

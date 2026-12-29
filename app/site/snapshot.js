@@ -412,7 +412,7 @@ export async function restoreTo(fm1, midi, bytes, onEvent = () => {}, { anyFirmw
     let sent = 0;
     for (let k = 0; k < 2; k++) {
       const img = s.banks[k];
-      if (!img) { if (st.counts[k]) await fm1.sendBank(k, null); continue; }
+      if (!img) { await fm1.sendBank(k, null); continue; }   /* (always: a bank may hold a pack's loops alone, which INFO doesn't count) */
       await fm1.sendBank(k, img, (off) => onEvent("progress", 0.9 * (sent + off) / total, `Writing the pack: bank ${k + 1}… ${Math.round(100 * (sent + off) / total)}%`),
         { total, before: sent, name: (s.meta.pack && s.meta.pack.name) || "SNAPSHOT" });
       sent += img.length;
