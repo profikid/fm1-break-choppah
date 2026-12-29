@@ -304,7 +304,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | MIXER / ROUTE bus | LEVEL | WET | INTO | inactive | A, B, C, D |
 | MIXER / ROUTE MASTER | FX | PADS | CLICK | OUT | Master after FX chain |
 | MIXER / GROOVE | SWING | inactive | inactive | inactive | K1 only |
-| GLOBAL / MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO | CLOCK IN: OFF / FOLLOW / FOLLOW X2 (M-008) |
+| GLOBAL / MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO | CLOCK IN: OFF / FOLLOW / FOLLOW X2 (M-008; CC 45, M-010). The header's tempo label: BPM, EXT, EXT X2, TO X2 / TO X1 while CC 45 waits for the bar |
 | GLOBAL / CHANNEL | MIDI CHANNEL | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) | IN: `CH_MIDI_IN`, on by default (PRD M-009); a kind ignored coming in is dim in the map |
 | GLOBAL / LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
 | GLOBAL / PITCH | PITCH MODE | inactive | SNAP | inactive | GRAIN is the STRETCH pad's |

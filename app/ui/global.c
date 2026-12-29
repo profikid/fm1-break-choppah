@@ -696,6 +696,9 @@ static void global_turn(int i, int32_t d)
         return;
     }
     if (i == 0) {                        /* OFF, FOLLOW, FOLLOW X2 (PRD M-008: x2 on the next tempo learnt) */
+#if CH_X2_CC
+        x2_ask = 0u;
+#endif
         int32_t at = clamp((set.clk_in ? 1 + (int32_t)set.clk_x2 : 0) + (d > 0 ? 1 : -1), 0, 2);
         if (at)
             set.clk_x2 = at == 2;
@@ -721,6 +724,30 @@ static void global_turn(int i, int32_t d)
     changed();
 }
 
+#if CH_X2_CC
+/* CC 45: FOLLOW X2 or FOLLOW, no menu. A running clock's: on its next bar; else at once. X2 turns CLOCK IN on too, but
+ * never on a LINK's lead (it would follow its own follower) */
+static void link_x2(uint32_t v)
+{
+    uint8_t x2 = v >= 64u;
+    if (!set.clk_in) {
+        if (!x2 || (link_up() && link_role() == LR_LEAD))
+            return;
+        set.clk_in = 1u;
+    } else if (x2 == set.clk_x2) {
+        x2_ask = 0u;                     /* (one that waited is taken back) */
+        return;
+    }
+    if (x2_ask == 1u + x2)
+        return;
+    x2_ask = (uint8_t)(1u + x2);
+    if (!ext.run || plat_ms() - ext.last > 250u)
+        x2_go();
+    app_say("CLOCK IN", x2 ? "FOLLOW X2" : "FOLLOW");
+    ui.redraw |= RG_BLOCKS;
+    foot_dirty = 1u;
+}
+#endif
 static void midi_time_text(uint32_t ms, char *out)
 {
     uint32_t sec = ms / 1000u, min = ms / 60000u;

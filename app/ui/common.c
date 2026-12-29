@@ -91,6 +91,18 @@ static void arp_pack_draw(void);
 /* GLOBAL > CHANNEL: its knobs stay its own, whatever keys and pads are held (by notes coming in, just when NOTES IN is
  * wanted off: M-009) */
 static int chan_page(void) { return CH_MIDI_IN && ui.page == PG_GLOBAL && ui.gpage == GP_CHAN; }
+/* the tempo's label: BPM; EXT, an outside clock's; EXT X2, at twice it; TO X2 / TO X1, CC 45 waiting for the clock's
+ * bar (M-010) */
+static const char *tempo_label(int ext)
+{
+#if CH_X2_CC
+    if (ext && x2_ask)
+        return x2_ask == 2u ? "TO X2" : "TO X1";
+    if (ext && set.clk_x2)
+        return "EXT X2";
+#endif
+    return ext ? "EXT" : "BPM";
+}
 static int slices_page(void) { return ui.page != PG_TAP; }
 static int ed_layer_on(void);            /* SEQ's SHOTS / LOOPS open: the black keys are ARP's there (ui/edit.c) */
 static int pads_page(void) { return ui.page != PG_ARP && !ed_layer_on(); }   /* the black keys are the pads (not ARP's) */

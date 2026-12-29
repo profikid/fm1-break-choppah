@@ -292,7 +292,8 @@ static void sw_chrome(int32_t top, uint32_t now)   /* header, tabs and foot, ove
         cv_text(232 - text_w(&FONT_T, t), 3, &FONT_T, t, C_WHITE);
         t[0] = 0;
         int_text(set.tempo_x10 / 10, t);
-        text_cat(t, ext_active() ? " EXT" : " BPM");
+        text_cat(t, " ");
+        text_cat(t, tempo_label(ext_active()));
         cv_text(232 - text_w(&FONT_XS, t), 15, &FONT_XS, t, ext_active() ? C_AMB : C_GRAY);
         x = cv_text(8, 23, &FONT_T, "EDIT", C_GRAY);
         x = cv_text(x + 4, 23, &FONT_T, ">", C_DIM);

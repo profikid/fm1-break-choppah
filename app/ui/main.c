@@ -73,7 +73,7 @@ static void draw_env_bpm(void)
         tp_digit(90, 88, (int)(v / 10u % 10u), on);
         cv_rect(126, 132, 6, 6, on);
         tp_digit(138, 88, (int)(v % 10u), on);
-        cv_text(190, 122, &FONT_XS, ext_active() ? "EXT" : "BPM", ext_active() ? C_AMB : C_GRAY);
+        cv_text(190, 122, &FONT_XS, tempo_label(ext_active()), ext_active() ? C_AMB : C_GRAY);
         cv_text((240 - text_w(&FONT_B, "SELECT: BPM")) / 2, 166, &FONT_B, "SELECT: BPM", C_HI);
         cv_text((240 - text_w(&FONT_T, "ALGORITHM: FINE")) / 2, 190, &FONT_T, "ALGORITHM: FINE", C_WHITE);
         cv_text((240 - text_w(&FONT_XS, "RELEASE ENV TO RETURN")) / 2, 222, &FONT_XS,
@@ -3014,6 +3014,16 @@ void app_frame(void)
         ui.last_hdr = hdr;
         ui.redraw |= RG_HEAD | (ui.page == PG_TAP ? RG_BLOCKS : 0);
     }
+    {                                    /* the tempo an outside clock moves, its label (EXT, EXT X2): the header follows */
+        static const char *head_label;
+        static uint16_t head_tempo;
+        const char *l = tempo_label(ext_active());
+        if (set.tempo_x10 != head_tempo || l != head_label) {
+            head_tempo = set.tempo_x10;
+            head_label = l;
+            ui.redraw |= RG_HEAD;
+        }
+    }
     if (set.play_rsv[0] && now - debug_head_at >= 100u) {  /* UI-only refresh; no audio callback work */
         debug_head_at = now;
         ui.redraw |= RG_HEAD;
@@ -3903,8 +3913,8 @@ int app_expect(const char *what, int *got)
                                     "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift",
                                     "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look",
                                     "kb_open", "kb_lanes", "kb_h", "kb_marks", "kb_read",
-                                    "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes", "hw_gems", "hw_bursts", "midi_in_off"};
-    int v[275];
+                                    "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes", "hw_gems", "hw_bursts", "midi_in_off", "clk_x2"};
+    int v[276];
     v[257] = (int)sv_look();             /* SV_*: the split's view (S-044) */
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;
@@ -3913,6 +3923,7 @@ int app_expect(const char *what, int *got)
     v[272] = (int)hw_gems;               /* HIGHWAY's one-shots drawn in the last frame, burst so far (TE-26) */
     v[273] = (int)hw_bursts;
     v[274] = set.midi_in_off;            /* GLOBAL > CHANNEL: MO_* ignored coming in (M-009) */
+    v[275] = set.clk_in ? 1 + set.clk_x2 : 0;   /* CLOCK IN: OFF, FOLLOW, FOLLOW X2 */
 #if CH_SEQ_ROLLS
     {                                    /* SESSION's rows: SHOTS / LOOPS' sounds, BASS's semitones (TE-25) */
         uint32_t snds;

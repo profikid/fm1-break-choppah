@@ -207,6 +207,112 @@ expect_bpm 117 121
 expect step >10
 expect step <14
 midi BLE 80 31 00
+# CC 45 (M-010) from a controller: the follower at twice the lead's clock, on its bar; still the follower; and back
+midi USB B0 2D 7F
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+expect clk_x2 2
+expect link_role 2
+expect_bpm 236 241
+midi BLE FC 00 00
+wait 60
+midi USB B0 2D 00
+wait 60
+expect clk_x2 1
 midi BLE FC 00 00
 wait 60
 # the lead lets go (its SysEx), then asks again, on its page for less time than us: we lead
@@ -230,6 +336,11 @@ wait 200
 expect link_up 1
 expect link_role 1
 expect midi_in_off 1
+# the lead stays the lead: CC 45 doesn't make it follow
+midi USB B0 2D 7F
+wait 60
+expect clk_x2 0
+expect link_role 1
 out
 tap PLAY
 wait 300
