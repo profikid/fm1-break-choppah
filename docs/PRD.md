@@ -512,6 +512,7 @@ Use one high-resolution master transport clock and a deterministic event schedul
 | M-005 | No MIDI note instrument mode | Explicit non-goal | MIDI notes must not trigger synthesized voices |
 | M-006 | A CC-only controller (issue #6, 30 Nov 2026): the break and the pattern by a CC's value (40, 41) and by steps (42, 43), PLAY by CC 44 and MMC, the black keys by CC 50–60 | P1 | `tests/midi_cc.sh`; the manual's MIDI map |
 | M-008 | CLOCK IN x2 (7 Dec 2026): GLOBAL's MIDI part, K1 CLOCK IN's third step (OFF · FOLLOW · FOLLOW X2): an outside clock followed twice as fast (80 BPM in plays at 160), its phase locked to the doubled clock; clock out sends CHOPPAH's own tempo | P2 | `tests/scenarios/clock_x2.txt` |
+| M-009 | What comes in, by kind (29 Dec 2026, Laurens; flag `CH_MIDI_IN`, on): GLOBAL > CHANNEL, SEL + K2 NOTES IN, K3 CC IN, K4 PC IN, each on or ignored, apart from CLOCK IN, CLOCK OUT, the channel and what goes out. All three off: sync only. The clock, start / stop / continue, song position and MMC are not notes, CC or PC: always the MIDI part's. A kind turned off lets go what it held. Older saves: all in | P1 | `tests/scenarios/midi_in.txt` |
 
 ---
 

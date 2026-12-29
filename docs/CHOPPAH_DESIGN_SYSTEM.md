@@ -210,7 +210,7 @@ The four sections are equal tabs in the row under the header, the open one fille
 | Context | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|
 | MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO |
-| CHANNEL | MIDI CHANNEL | NOTES OUT | CC OUT | PROGRAM CHANGE OUT |
+| CHANNEL | MIDI CHANNEL | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) |
 | LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
 | PITCH | PITCH MODE (KEEP LENGTH / SPEED / RESAMPLE) | inactive | SNAP | inactive |
 | VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive |
@@ -305,7 +305,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | MIXER / ROUTE MASTER | FX | PADS | CLICK | OUT | Master after FX chain |
 | MIXER / GROOVE | SWING | inactive | inactive | inactive | K1 only |
 | GLOBAL / MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO | CLOCK IN: OFF / FOLLOW / FOLLOW X2 (M-008) |
-| GLOBAL / CHANNEL | MIDI CHANNEL | NOTES OUT | CC OUT | PROGRAM CHANGE OUT | |
+| GLOBAL / CHANNEL | MIDI CHANNEL | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) | IN: `CH_MIDI_IN`, on by default (PRD M-009); a kind ignored coming in is dim in the map |
 | GLOBAL / LINK | — | — | — | — | Button-driven: SEL starts / disconnects; incoming request uses SEL to approve or HOME to decline |
 | GLOBAL / PITCH | PITCH MODE | inactive | SNAP | inactive | GRAIN is the STRETCH pad's |
 | GLOBAL / VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive | |

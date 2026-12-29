@@ -50,7 +50,7 @@ static void slx_knob_turn(int key, int k, int32_t d)
 /* the key K1-K4 tune: the white key held, unless a pad was pressed after it */
 static int key_tuned(void)
 {
-    if (ui.key_focus < 0 || !slices_page())
+    if (ui.key_focus < 0 || !slices_page() || chan_page())
         return -1;
     return ui.pad_focus >= 0 && ui.pad_since > ui.key_since ? -1 : ui.key_focus;
 }

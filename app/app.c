@@ -217,7 +217,9 @@ typedef struct {
     uint8_t midi_ch;                     /* the channel notes, CC and program changes come in on (and go out on):
                                           * 0 any (out: 1), 1..16 that one */
     uint8_t midi_out;                    /* MO_*: what goes out besides the clock */
-    uint8_t rsv4[2];
+    uint8_t midi_in_off;                 /* MO_*: what is ignored coming in (29 Dec 2026, M-009; was reserved: 0, all of
+                                          * it in, in older saves) */
+    uint8_t rsv4;
     /* (appended 21 Nov 2026: the split, PRD S-030, GLOBAL's SPLIT part; 0 = off, older saves too) */
     uint8_t split;                       /* 1: the break is two: bar 1 of break A (brk), bar 2 of break B */
     uint8_t split_b;                     /* break B: its number + 1 (0: the break after A) */
@@ -2872,6 +2874,14 @@ static void midi_fx_cc(uint32_t i, uint32_t v);
 
 static int midi_ch_ok(uint32_t st) { return !set.midi_ch || (st & 15u) + 1u == set.midi_ch; }
 static uint32_t midi_dest(void);
+#if CH_MIDI_IN
+static uint16_t midi_slices;             /* the slices notes hold (bit s), to let go when NOTES IN goes off */
+static int midi_in_ok(uint32_t st)       /* GLOBAL > CHANNEL's IN lets this kind of message in */
+{
+    uint32_t k = st >> 4;
+    return !(set.midi_in_off & (k == 8u || k == 9u ? MO_NOTES : k == 0xBu ? MO_CC : k == 0xCu ? MO_PC : 0u));
+}
+#endif
 /* a channel message out on the channel (OMNI: 1), when GLOBAL's CHANNEL part sends that kind */
 static void midi_send3(uint32_t st, uint32_t a, uint32_t b, uint32_t kind)
 {
@@ -2936,6 +2946,27 @@ static uint8_t rc_from_midi;             /* what is played now came in by MIDI (
 static void rc_midi_moves(int after);    /* (around MIDI's CCs and changes: REC's SOURCE for moves, ui/rec.c) */
 static volatile uint8_t count_click;     /* REC's count-in: the metronome's level while it counts (0: set.click's) */
 static void midi_drum(uint32_t role);
+#if CH_MIDI_IN
+static void midi_in_set(uint32_t kind, int on)   /* CHANNEL's IN: that kind in or ignored */
+{
+    uint32_t s;
+    if (on) {
+        set.midi_in_off &= (uint8_t)~kind;
+        return;
+    }
+    set.midi_in_off |= (uint8_t)kind;
+    if (kind != MO_PC)                   /* what it held is let go: its release won't come in any more */
+        midi_pad_held = midi_pad_down = 0u;
+    if (kind == MO_NOTES) {
+        rc_from_midi = 1u;
+        for (s = 0; s < 16u; s++)
+            if (midi_slices >> s & 1u)
+                midi_slice((int)s, 0, 16u);
+        rc_from_midi = 0u;
+        midi_slices = 0u;
+    }
+}
+#endif
 #define MS_PER_SAMPLE (1000.0f / (float)BRK_SR)
 #define CLKQ 2u
 /* Clock output is consumed by the 1 kHz tick. A byte timestamp is sufficient: two ticks
@@ -3075,6 +3106,10 @@ void app_loop(void)
         uint32_t d1 = pkt >> 16 & 0x7Fu, d2 = pkt >> 24 & 0x7Fu;
         if (st >= 0x80u && st < 0xF0u && !midi_ch_ok(st))
             continue;
+#if CH_MIDI_IN
+        if (!midi_in_ok(st))
+            continue;
+#endif
         rc_from_midi = (uint8_t)(st >= 0x80u && st < 0xF0u);   /* (a channel message: what it plays is MIDI's, for
                                           * REC's SOURCE) */
         mo_quiet = 1u;
@@ -3096,9 +3131,13 @@ void app_loop(void)
                 rc_midi_moves(1);
             }
             mo_quiet = 0u;
-            if (note >= MIDI_SLICE0 && note < MIDI_SLICE0 + 16u)
+            if (note >= MIDI_SLICE0 && note < MIDI_SLICE0 + 16u) {
+#if CH_MIDI_IN
+                uint32_t b = 1u << (note - MIDI_SLICE0);
+                midi_slices = (uint16_t)(on ? midi_slices | b : midi_slices & ~b);
+#endif
                 midi_slice((int)(note - MIDI_SLICE0), (int)on, on ? (d2 * 16u + 126u) / 127u : 16u);
-            else if (note >= MIDI_PAD0 && note < MIDI_PAD0 + 11u) {
+            } else if (note >= MIDI_PAD0 && note < MIDI_PAD0 + 11u) {
                 uint32_t b = 1u << (note - MIDI_PAD0);
                 if (on) {
                     midi_pad_held |= b;

@@ -88,6 +88,9 @@ static void arp_pack_knob_value(uint32_t i, char *t);
 static void arp_pack_knob_turn(uint32_t i, int32_t d);
 static void arp_pack_label(char *t);
 static void arp_pack_draw(void);
+/* GLOBAL > CHANNEL: its knobs stay its own, whatever keys and pads are held (by notes coming in, just when NOTES IN is
+ * wanted off: M-009) */
+static int chan_page(void) { return CH_MIDI_IN && ui.page == PG_GLOBAL && ui.gpage == GP_CHAN; }
 static int slices_page(void) { return ui.page != PG_TAP; }
 static int ed_layer_on(void);            /* SEQ's SHOTS / LOOPS open: the black keys are ARP's there (ui/edit.c) */
 static int pads_page(void) { return ui.page != PG_ARP && !ed_layer_on(); }   /* the black keys are the pads (not ARP's) */

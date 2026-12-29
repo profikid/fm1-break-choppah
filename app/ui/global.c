@@ -525,6 +525,12 @@ static uint32_t link_input(uint32_t bdn)
     app_say("LINK", "LOOKING FOR CHOPPAHS"); ui.redraw |= RG_BLOCKS; return 1u << B_SEL;
 }
 static int sys_usb(void) { return !!(ui.btn & 1u << B_SEL); }   /* SYSTEM's SEL + K3: USB AUDIO (K3: SPLIT VIEW) */
+#if CH_MIDI_IN
+static int chan_in(void) { return !!(ui.btn & 1u << B_SEL); }   /* CHANNEL's SEL + K2..K4: what comes in */
+static const char *const MI_NAME[3] = {"NOTES IN", "CC IN", "PC IN"};
+#else
+#define chan_in() 0
+#endif
 static void global_value(int i, char *t)
 {
     t[0] = 0;
@@ -567,7 +573,7 @@ static void global_value(int i, char *t)
             else
                 text_cat(t, "OMNI");
         } else
-            text_cat(t, set.midi_out >> (i - 1) & 1u ? "ON" : "OFF");
+            text_cat(t, (chan_in() ? ~(uint32_t)set.midi_in_off : set.midi_out) >> (i - 1) & 1u ? "ON" : "OFF");
         return;
     }
     if (ui.gpage == GP_PITCH) {          /* the pitch: speed, keep length or resample, the grains, the snap */
@@ -653,7 +659,12 @@ static void global_turn(int i, int32_t d)
         changed();
         return;
     }
-    if (ui.gpage == GP_CHAN) {           /* K1 the channel (OMNI, 1..16), K2..K4 notes, CC, program changes out */
+    if (ui.gpage == GP_CHAN) {           /* K1 the channel (OMNI, 1..16), K2..K4 notes, CC, program changes out (SEL: in) */
+#if CH_MIDI_IN
+        if (i && chan_in())
+            midi_in_set(1u << (i - 1), d > 0);
+        else
+#endif
         if (i == 0)
             set.midi_ch = (uint8_t)clamp((int32_t)set.midi_ch + d, 0, 16);
         else if (d > 0)
@@ -661,7 +672,11 @@ static void global_turn(int i, int32_t d)
         else
             set.midi_out &= (uint8_t)~(1u << (i - 1));
         global_value(i, t);
+#if CH_MIDI_IN
+        app_say(!i ? "CHANNEL" : chan_in() ? MI_NAME[i - 1] : MO_NAME[i - 1], t);
+#else
         app_say(i ? MO_NAME[i - 1] : "CHANNEL", t);
+#endif
         ui.redraw |= RG_BLOCKS;
         changed();
         return;
@@ -958,36 +973,46 @@ static void glo_midi(const brk_status_t *st, int32_t y)
     }
 }
 
-/* CONNECT > CHANNEL: the MIDI map, a row a kind (lit: K2..K4 send it out) */
-static void glo_map(int32_t x, int32_t y, const char *num, const char *what)
+/* CONNECT > CHANNEL: the MIDI map, a row a kind (lit: K2..K4 send it out), dim when it is ignored coming in
+ * (SEL + K2..K4) */
+static void glo_map(int32_t x, int32_t y, const char *num, const char *what, int in)
 {
-    x = cv_text(x, y, &FONT_T, num, C_WHITE);
-    cv_text(x + 4, y, &FONT_T, what, C_GRAY);
+    x = cv_text(x, y, &FONT_T, num, in ? C_WHITE : C_LINE);
+    cv_text(x + 4, y, &FONT_T, what, in ? C_GRAY : C_LINE);
 }
 static void glo_chan(int32_t y)
 {
     uint32_t k;
+#if CH_MIDI_IN
+    uint32_t in = ~(uint32_t)set.midi_in_off & 7u, lit = set.midi_out;
+#else
+    uint32_t in = 7u, lit = set.midi_out;
+#endif
+    int n = (int)(in & MO_NOTES), c = (int)(in & MO_CC), p = (int)(in & MO_PC);
     for (k = 0; k < 3u; k++) {
         static const int32_t YK[3] = {GT(10, 6), GT(50, 38), GT(76, 58)};
         int32_t yk = y + YK[k];
-        int on = set.midi_out >> k & 1u;
+        int on = lit >> k & 1u;
         if (on)
             cv_rect(6, yk, 44, 13, C_HI);
         else
             cv_frame(6, yk, 44, 13, C_LINE);
         cv_text(6 + (44 - text_w(&FONT_T, MO_NAME[k])) / 2, yk, &FONT_T, MO_NAME[k], on ? C_BLACK : C_GRAY);
     }
-    glo_map(60, y + GT(10, 6), "48-63", "SLICES");
-    glo_map(148, y + GT(10, 6), "64-74", "PADS");
-    glo_map(60, y + GT(26, 20), "24-35", "BREAKS");
-    glo_map(148, y + GT(26, 20), "36 38 42 39", "K S H P");
-    glo_map(60, y + GT(50, 38), "20-23", "K1-K4");
-    glo_map(148, y + GT(50, 38), "24-39", "FX SLOTS");
-    glo_map(60, y + GT(76, 58), "0-15", "PATTERN");
-    glo_map(148, y + GT(76, 58), "16-31", "BREAK");
+    glo_map(60, y + GT(10, 6), "48-63", "SLICES", n);
+    glo_map(148, y + GT(10, 6), "64-74", "PADS", n);
+    glo_map(60, y + GT(26, 20), "24-35", "BREAKS", n);
+    glo_map(148, y + GT(26, 20), "36 38 42 39", "K S H P", n);
+    glo_map(60, y + GT(50, 38), "20-23", "K1-K4", c);
+    glo_map(148, y + GT(50, 38), "24-39", "FX SLOTS", c);
+    glo_map(60, y + GT(76, 58), "0-15", "PATTERN", p);
+    glo_map(148, y + GT(76, 58), "16-31", "BREAK", p);
     cv_rect(6, y + GT(100, 80), 228, 1, C_LINE);
-    cv_text(6, y + GT(108, 85), &FONT_T, set.midi_ch ? "IN AND OUT ON THIS CHANNEL ONLY" : "OMNI: IN ON ANY CHANNEL, OUT ON 1",
-            C_DIM);
+    cv_text(6, y + GT(108, 85), &FONT_T, !in ? (set.clk_in ? "SYNC ONLY: CLOCK, START, STOP" : "NOTHING IN: CLOCK IN IS OFF") : set.midi_ch ? "IN AND OUT ON THIS CHANNEL ONLY"
+            : "OMNI: IN ON ANY CHANNEL, OUT ON 1", in ? C_DIM : C_WHITE);
+#if CH_MIDI_IN
+    cv_text(234 - text_w(&FONT_T, "SEL: IN"), y + GT(108, 85), &FONT_T, "SEL: IN", C_GRAY);
+#endif
 }
 
 /* USB LINK shares the existing MIDI transport: this unit is the host, the other remains a normal USB device.
