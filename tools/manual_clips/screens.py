@@ -27,6 +27,7 @@ for i, p in enumerate(PADS):
 SETS["pads"] = (0, L)
 SETS["pads2"] = (0, [("pad-glt-chromatic", PLAY + "\nkey b4 down\nwait 200\nturn K1 1 10\nwait 200\nkey w4 down"),
                      ("pad-hlf-double", "key w4 up\nkey b4 up\nwait 300\nkey b5 down\nturn K1 1 10\nwait 700"), ("pad-hlf-stretch", "turn K1 1 10\nwait 900"),
+                     ("pad-hlf-s950", "turn K1 1 10\nwait 1400"),
                      ("pad-rnd-drift", "key b5 up\nwait 300\nkey b8 down\nturn K1 1 10\nwait 900"), ("pad-rnd-twist", "turn K1 1 10\nwait 900"),
                      ("pad-stp-scratch", "key b8 up\nkey b6 down\nturn K1 1 10\nkey b6 up\nwait 900\nkey b6 down\nwait 200\nturn ALGO 6 30")])
 SETS["bass"] = (0, [("edit-engine", PLAY + "\ntap EDIT\nturn PRESET 2 10\nwait 1500\nkey w0 down\nwait 500\nkey w0 up\nkey w3 down\nturn SELECT -1 10"), ("edit-tone", "turn SELECT 1 10"),
@@ -45,10 +46,10 @@ WIRED = ("tap FX\nturn PRESET 9 10\npress SEL\nturn K2 2 60\nrelease SEL\ntap FX
          "tap LFO\nwait 100\ntap LFO\nwait 200\nturn SELECT 1 10\nturn K2 1 60\nturn PRESET 3 60\nturn K3 25 10")
 SETS["mixer"] = (1, [("lfo-levels", PLAY + "\ntap LFO"), ("lfo-route", WIRED), ("lfo-route-bus", "turn SELECT 5 10"), ("lfo-route-master", "turn SELECT 9 10\nturn SELECT -1 10"), ("lfo-groove", "turn SELECT 9 10")])
 SETS["env"] = (0, [("env-tap", PLAY + "\ntap ENV\nwait 300\ntapkey w3\nwait 270\ntapkey w3\nwait 270\ntapkey w3")])
-SETS["glo"] = (0, [("glo-midi", PLAY + "\ntap GLO\nturn K2 1 10"), ("glo-channel", "turn SELECT 1 10\nturn K1 2 10\nturn K2 1 10"), ("glo-link", "turn SELECT 1 10"),
-                   ("glo-pitch", "turn SELECT 1 10\ntap OCT+\ntap OCT+\ntap OCT+"), ("glo-voices", "turn SELECT 1 10"), ("glo-system", "turn SELECT 1 10")])
+SETS["glo"] = (0, [("glo-midi", PLAY + "\ntap GLO\nturn K2 1 10"), ("glo-channel", "turn SELECT 1 10\nturn K1 2 10\nturn K2 1 10"), ("glo-channel-in", "press SEL\nwait 300"),
+                   ("glo-pitch", "release SEL\nwait 200\nturn SELECT 1 10\ntap OCT+\ntap OCT+\ntap OCT+"), ("glo-voices", "turn SELECT 1 10"), ("glo-system", "turn SELECT 1 10")])
 SETS["pack"] = (1, [("home-loop", PLAY + "\nturn SELECT 9 10\nturn K1 1 10\nwait 1500"), ("glo-pack", "tap GLO\ntap GLO\ntap GLO\ntap GLO"), ("glo-pack-themes", "turn SELECT 1 10"),
-                    ("glo-pack-loops", "turn SELECT 2 10"), ("glo-pack-shots", "turn SELECT 2 10"), ("glo-pack-pads", "turn SELECT 4 10"), ("glo-pack-slices", "turn SELECT 11 10"),
+                    ("glo-pack-loops", "turn SELECT 3 10"), ("glo-pack-shots", "turn SELECT 2 10"), ("glo-pack-pads", "turn SELECT 4 10"), ("glo-pack-slices", "turn SELECT 11 10"),
                     ("arp-loop", "tap ARP\ntap b0\nwait 100\ntapkey b1\nwait 1700"), ("arp-loop-more", "tap ARP"), ("arp-shot", "tapkey b2\nwait 1100\ntapkey b2\nwait 1100\ntapkey b2"), ("arp-shot-more", "tap ARP\nwait 100\ntapkey b2")])
 ROAD = "road_session\ntap SEQ\nwait 900"
 SETS["seq"] = (0, [("seq-session", ROAD), ("seq-pattern", "tap SEQ"), ("seq-bar", "tap SEQ"), ("seq-event", "tap SEQ\nturn SELECT 1 10")])
