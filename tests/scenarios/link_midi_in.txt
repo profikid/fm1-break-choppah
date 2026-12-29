@@ -1,0 +1,249 @@
+# CHOPPAH: LINK with NOTES IN off (PRD M-009): another CHOPPAH (its hello by script, over Bluetooth) asks, SEL approves.
+# Following, NOTES IN on: the lead's keys play the slices; off, set while the lead holds one: let go, then only its
+# clock and transport followed, the pairing's own SysEx still read. Leading with NOTES IN off: the clock and the keys go
+# out, the follower's notes are left alone
+#   app/build/host/choppah_host tests/scenarios/link_midi_in.txt app/build/scenarios
+wait 2600
+ble connect
+wait 200
+tap GLO
+wait 100
+turn SELECT 2 10
+wait 300
+expect gpage 5
+# the other has been on its page longer: it leads (F0 7D 43 4C 01, its time, its id, HERE + CEN, F7)
+midi BLE F0 7D 43
+midi BLE 4C 01 10
+midi BLE 00 01 02
+midi BLE 03 04 05
+midi BLE F7 00 00
+wait 100
+tap SEL
+wait 200
+expect link_up 1
+expect link_role 2
+expect midi_in_off 0
+# the lead's START, clock and a held key: slice 1 sounds
+midi BLE FA 00 00
+midi BLE 90 30 64
+wait 60
+expect playing 1
+expect key 0
+# NOTES IN off while it is held
+turn SELECT -1
+wait 150
+expect gpage 2
+press SEL
+wait 60
+spin K2 -1
+wait 60
+release SEL
+wait 60
+expect midi_in_off 1
+expect key -1
+expect link_up 1
+midi BLE 80 30 00
+midi BLE 90 34 64
+midi BLE 90 40 64
+wait 60
+expect key -1
+expect pads 0
+midi BLE 80 34 00
+midi BLE 80 40 00
+# STOP and START from the lead, then three beats of its clock (21 ms a tick: ~119 BPM), its keys played in between
+midi BLE FC 00 00
+wait 60
+expect playing 0
+midi BLE FA 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE 90 31 64
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+midi BLE F8 00 00
+wait 19
+expect playing 1
+expect key -1
+expect_bpm 117 121
+expect step >10
+expect step <14
+midi BLE 80 31 00
+midi BLE FC 00 00
+wait 60
+# the lead lets go (its SysEx), then asks again, on its page for less time than us: we lead
+midi BLE F0 7D 43
+midi BLE 4C 02 F7
+wait 200
+expect link_up 0
+ble connect
+wait 200
+turn SELECT 1
+wait 2500
+expect gpage 5
+midi BLE F0 7D 43
+midi BLE 4C 01 00
+midi BLE 00 01 02
+midi BLE 03 04 05
+midi BLE F7 00 00
+wait 100
+tap SEL
+wait 200
+expect link_up 1
+expect link_role 1
+expect midi_in_off 1
+out
+tap PLAY
+wait 300
+expect_out BLE FA 00 00
+expect_out BLE F8 00 00
+key w0 down
+wait 50
+expect_out BLE 90 30 64
+key w0 up
+wait 200
+midi BLE 90 34 64
+wait 60
+expect key -1
+midi BLE 80 34 00
+tap PLAY
+wait 100
+expect_out BLE FC 00 00
