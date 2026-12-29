@@ -354,7 +354,9 @@ export class FM1Link {
     try {
       for (let k = 0; k < dev.caps.length; k++) {
         const img = imgs[k] || null;
-        if (!img) { if (dev.counts[k]) await this.sendBank(k, null); continue; }
+        /* always, also when INFO lists no breaks in it: a bank may hold a pack's overlay, loops or shots alone, and they
+           would play on under this pack */
+        if (!img) { await this.sendBank(k, null); continue; }
         await this.sendBank(k, img, (off, again) => progress((sent + off) / total,
           `Writing bank ${k + 1}${again ? ` again (try ${again + 1})` : ""}… ${Math.round(100 * (sent + off) / total)}%${note}`),
           { total, before: sent, name });

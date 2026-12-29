@@ -1250,8 +1250,8 @@ $("send").onclick = async () => {
     onRetry = (t) => { note = ` · a frame lost on the way, sent again (${t})`; };
     for (let k = 0; k < dev.caps.length; k++) {
       const img = imgs[k], b = k << 4;
-      if (!img) {                        /* a bank the pack doesn't need: emptied */
-        if (dev.counts[k]) await sendBank(k, null);
+      if (!img) {                        /* a bank the pack doesn't need: emptied, always (it may hold a pack's loops alone, */
+        await sendBank(k, null);         /* which INFO doesn't count) */
         continue;
       }
       await sendBank(k, img, (off, again) => {
@@ -1329,7 +1329,7 @@ $("devDelete").onclick = async () => {
   if (!confirm("Delete your breaks from the FM-1? The seven built-in breaks stay, and so does the pack here.")) return;
   try {
     for (let k = 0; k < dev.caps.length; k++)
-      if (dev.counts[k]) await sendBank(k, null);
+      await sendBank(k, null);             /* (also one that lists no breaks: a pack's loops may be in it) */
     say($("sendStatus"), "Your breaks are deleted from the FM-1.");
     await info();
   } catch (e) { say($("sendStatus"), "Not deleted: " + e.message, true); }

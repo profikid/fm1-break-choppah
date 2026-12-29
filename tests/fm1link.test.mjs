@@ -85,6 +85,22 @@ for (const faults of [{ proto: 3, name: "CHOPPAH 1.7.0" },
   link.close();
 }
 
+/* bank 2 with the overlay alone (INFO lists no breaks in it): a smaller pack empties it all the same, or its overlay
+   would play on under the new one (pk_chunks reads both banks) */
+{
+  const F = fm1({ proto: 3, name: "CHOPPAH 1.7.0" });
+  const link = await FM1Link.open();
+  await link.info();
+  const imgs = P.installImages(pack(["ONE", "TWO"], 100000, { name: "LOOPED" }), 3);
+  assert.equal(new DataView(imgs[1].buffer, imgs[1].byteOffset).getUint16(6, true), 0, "bank 2: the overlay, no breaks");
+  const on = await link.install(imgs);
+  assert.deepEqual([on.counts[0], on.counts[1]], [2, 0]);
+  assert.ok(same(F.flash[1], imgs[1]), "the overlay is on it");
+  await link.install(P.installImages(pack(["ONE"], 20000, { overlay: false, name: "PLAIN" }), 3));
+  assert.ok(F.flash[1].subarray(0, 16).every((v) => v === 0xFF), "and gone with the next pack");
+  link.close();
+}
+
 /* a 1.6: the breaks alone, v1 banks; no pack to read back */
 {
   const F = fm1({ proto: 2, name: "CHOPPAH 1.6.0" });
