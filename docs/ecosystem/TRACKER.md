@@ -543,3 +543,60 @@ Reporting window: 2026-12-22 08:15 to 2026-12-23 08:15 Europe/Amsterdam.
 - **GitHub metadata snapshot:** Altstrument reports original CHOPPAH 34 stars, 9 forks (3 active), 1 watcher, 6 contributors, 1,685 commits, 47 closed / 5 open issues, and 231/252 PRs merged, with data dated 2026-12-28. This is a separate provider snapshot; preserve source and date, do not reconcile against other crawls. Source: https://altstrument.org/firmware/m-vave-fm-1/choppah .
 - **Independent community coverage:** Reddit search surfaced a 2026-12-28 FM-1 updater detection troubleshooting post, but it does not mention CHOPPAH or a descendant and is excluded from the CHOPPAH mention tracker. No qualifying new CHOPPAH/derivative post, comment, YouTube item or publicly indexed Instagram item was verified. Sources searched include GitHub, Firmware Hub, Mutant/catalogue indexes, FW Radar, Reddit/r/MVaveFM1, YouTube, and public indexed Instagram/general web (7 source families).
 - **Coverage limits:** GitHub commit retrieval sampled up to five recent commits for eight repositories; issues/PR search queried five principal repositories with top 10 results each for the date window and returned no matching updated issues/PRs. This is not a full branch, review-comment, watcher or contributor audit. Instagram excludes private accounts, Stories and unindexed Reels; YouTube comments and Reddit timestamps are incomplete. Zero found is not proof of zero activity.
+
+
+## Daily watch — 30 December 2026
+
+**Window checked:** 2026-12-29 08:42 to 2026-12-30 08:42 Europe/Amsterdam.
+
+### Cumulative totals
+- Independent public mention records: **≥13** (historical lower bound; no new qualifying independent mention found in this window).
+- Distinct feature requests: **≥10** (historical lower bound; no new feature request found).
+- New independent mentions: **0 verified**; repeats with new activity: **0 verified**.
+- New feature requests: **0**.
+- Do not count the maker's own release notes/catalogue entries or affiliated CHOPPAH BOY as independent mentions/adoption.
+
+### Major upstream release: CHOPPAH 2.1
+- Version **2.1**, released **2026-12-29**, confirmed by Altstrument, DJGoons and The Firmware Hub.
+- Adds an **Akai S950-style cyclic stretch mode** as the fourth HALF SPEED mode. The release notes say S950 was tried by the maintainer; this is maker-reported device testing, not independent validation.
+- Adds MIDI sync without note messages and steadier stacked effects; removes the two-unit LINK feature.
+- Release commit: https://github.com/profikid/fm1-break-choppah/commit/df293381d0112eaa99006aa88ab0bfe11ce2c5e0
+- S950 feature merge: https://github.com/profikid/fm1-break-choppah/commit/fe4c41b3ed284e29f82fe2cc1893394590640840
+- S950 implementation: https://github.com/profikid/fm1-break-choppah/commit/ca58a2e2609389d454fb005439e0abd9f796b03a
+- Catalogue evidence: https://thefirmwarehub.com/firmware/choppah/ ; https://djgoons.com/firmware/m-vave-fm-1 ; https://altstrument.org/firmware/m-vave-fm-1/choppah .
+
+### Original repository activity in the 24h window
+- 2026-12-30 03:54 UTC: removed 19 CH_* firmware feature switches; commit says device image is byte-for-byte unchanged: https://github.com/profikid/fm1-break-choppah/commit/1ad9246847895631b0bee24bd7cd2f7f5240e756 . This is code cleanup, not a shipped feature or adoption.
+- 2026-12-30 03:37 UTC: MIDI clock restart correction after silence; commit explicitly says new MIDI test has not yet been tried on an FM-1: https://github.com/profikid/fm1-break-choppah/commit/772650548ea81572a7e21ad92a8c803b83e30617 . Treat as development work, not hardware-validated release functionality.
+- 2026-12-29 09:31–10:10 UTC: S950 mode, release notes and manual updates. These fall within the checked window.
+- 2026-12-29 08:02 and 08:15 UTC: MIDI FOLLOW X2 / CC45 and MIDI-in-switch merge; timestamps are before 08:42 window start, so do not count as in-window activity.
+
+### Project review
+- LOAF BREAKER: latest sampled commits 28 Dec 22:35 and 20:40 UTC are website/branding artwork only, explicitly no firmware file. Latest release remains 1.0.1 (26 Dec). https://github.com/FLEXOR-R/loaf-breaker/commit/579b3027ed26b51adc7595844e323d82703efd62
+- Dembow: latest sampled commit 25 Nov 2026; no in-window update.
+- NyxOverBreaker: latest sampled commit 6 Dec 2026; no in-window update.
+- SMK37 Pro: latest sampled commit 2 Dec 2026; no in-window update.
+- KUBYZ BREAKER: latest sampled commit 1 Dec 2026; no in-window update.
+- KRATER-KAT: latest sampled commit 20 Dec 2026; no in-window update.
+- CHOPPAH BOY (affiliated): latest sampled commit 16 Dec 2026; excluded from independent adoption.
+
+### Distribution and repository metrics (retrieved 30 Dec)
+- The Firmware Hub CHOPPAH 2.1 page reports **2,844 hub installs**, 34 GitHub stars, and compatibility with every FM-1 including newer 0xB36014 flash. Hub installs are catalogue installs, not unique devices/users. https://thefirmwarehub.com/firmware/choppah/
+- DJGoons lists CHOPPAH v2.1 dated 29 Dec and 36 GitHub stars: https://djgoons.com/firmware/m-vave-fm-1 .
+- Altstrument reports 34 stars, 9 forks (3 active), 1 watcher, 6 contributors, 47 closed / 5 open issues, and 231/252 PRs merged, with data dated 28 Dec: https://altstrument.org/firmware/m-vave-fm-1/choppah . These are dated repository metrics, not all 30 Dec counts.
+- Catalogue star counts disagree (34 vs 36); preserve source-specific snapshots, do not average.
+- Release asset download totals were not authoritatively refreshed for this run.
+
+### New public mentions and feature requests
+- No new independent CHOPPAH-specific Reddit post/comment, YouTube video/comment, indexed Instagram item or forum post was verified in the exact window.
+- The official M-VAVE YouTube open-firmware tutorial (published 21 Oct; crawled recently) and wider FM-1 videos are not new CHOPPAH-specific mentions. No new mention counted.
+- No new feature request. S950 mode is a maker-shipped feature, not evidence of an external request. The MIDI clock correction is a bug fix, not a feature request.
+
+### Lineage and classifications
+- No new CHOPPAH-derived project or port established.
+- Keep existing classifications: original CHOPPAH; independent derivatives Dembow, LOAF BREAKER, SMK37 Pro; downstream NyxOverBreaker and KUBYZ BREAKER; independent CHOPPAH-inspired KRATER-KAT; affiliated CHOPPAH BOY; other FM-1 firmware projects remain unknown/unrelated unless direct lineage evidence emerges.
+
+### Coverage and retrieval limits
+- Seven source families searched: GitHub, Firmware Hub, Mutant/catalogue indexes, other firmware directories (Altstrument, DJGoons, Rackears), Reddit, YouTube, publicly indexed Instagram/general public web.
+- GitHub recent-commit retrieval capped at 8 commits per repository for 8 repositories. It is not a full scan of all branches, contributors, PR reviews, issues/comments or release asset downloads.
+- Instagram is limited to publicly accessible/indexed content; private accounts, Stories, unindexed Reels and many comments are inaccessible. YouTube comments and Reddit timestamps are not exhaustively available. Zero results do not prove zero activity.
