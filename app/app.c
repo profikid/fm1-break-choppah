@@ -3034,6 +3034,7 @@ static struct {
     float bpm;
     uint16_t spp;
     uint8_t fit_n, run, cont, pend, port;
+    uint32_t start;                      /* the last START / CONTINUE (ms) */
     uint8_t from;                        /* where the clock comes from (plat_midi_in_from): ours isn't sent back there */
 } ext;
 
@@ -3043,7 +3044,8 @@ static int ext_fit(uint32_t t24, float *bpm, float *at)
 {
     uint32_t elapsed = t24 - ext.anchor24;
     uint32_t intervals = (uint32_t)ext.fit_n - 1u;
-    if (ext.fit_n < (ext.bpm > 0.0f ? EXT_FIT : EXT_FIT0) || !elapsed)
+    int first = ext.bpm <= 0.0f && (ext.fit_n == 3u || ext.fit_n == 6u);   /* no tempo yet: two ticks' time, then five's */
+    if (!elapsed || (!first && ext.fit_n < (ext.bpm > 0.0f ? EXT_FIT : EXT_FIT0)))
         return 0;
     *bpm = (float)intervals * 60000000.0f / (float)elapsed;
     *at = 0.0f;
@@ -3231,6 +3233,9 @@ void app_loop(void)
             continue;
         if (st == 0xF8u) {
             float bpm, at = 0.0f;
+            /* the same clock on a second link (USB and Bluetooth): one is followed, until it has been quiet a while */
+            if (ext.i && (uint8_t)port != ext.port && t - ext.last < 250u)
+                continue;
             if (ext.i && ((uint32_t)(t24 - ext.prev24) > 250u * 24000u || t - ext.last > 2000u)) {
                 ext.i = 0u;
                 ext.fit_n = 0u;
@@ -3248,10 +3253,16 @@ void app_loop(void)
             ext.port = (uint8_t)port;
             ext.from = (uint8_t)plat_midi_in_from();
             if (ext_fit(t24, &bpm, &at) && bpm >= 40.0f && bpm <= 300.0f) {
-                ext.fit_n = 0u;
                 float d = bpm - ext.bpm;
-                ext.bpm = ext.bpm > 0.0f ? ext.bpm + d * 0.35f : bpm;
-                ext_tempo();
+                if (ext.bpm <= 0.0f && ext.fit_n < EXT_FIT0) {   /* (a first tempo: the window goes on) */
+                    ext.bpm = bpm;
+                    ext_tempo();
+                    ext.bpm = 0.0f;
+                } else {
+                    ext.fit_n = 0u;      /* (over 5 % off: the tempo was changed, taken whole) */
+                    ext.bpm = ext.bpm > 0.0f && d < ext.bpm * 0.05f && d > ext.bpm * -0.05f ? ext.bpm + d * 0.35f : bpm;
+                    ext_tempo();
+                }
             } else {
                 at = 0.0f;
                 if (ext.fit_n >= (ext.bpm > 0.0f ? EXT_FIT : EXT_FIT0))
@@ -3273,7 +3284,8 @@ void app_loop(void)
                     brk_play_ctx(ch_engine, 1);
                     muted = 0u;
                 } else if (bs.playing && bs.steps) {
-                    ext.n = (bs.steps * 6u + (uint32_t)(bs.phase * 6.0f + 0.5f)) >> set.clk_x2;
+                    ext.n = ((bs.steps - 1u) * 6u + (uint32_t)   /* (steps: those begun, this one too) */
+                             (bs.phase * 6.0f + 0.5f)) >> set.clk_x2;
                     ext.run = 1u;
                 }
             }
@@ -3296,6 +3308,15 @@ void app_loop(void)
             if (set.clk_out)             /* (the transport on, as the clock goes on: never back where it came from) */
                 plat_midi_send(0x3u | 0xF2u << 8 | d1 << 16 | d2 << 24, midi_dest() & ~plat_midi_in_from());
         } else if (st == 0xFAu || st == 0xFBu) {
+            if (ext.run && (uint8_t)port != ext.port && ext.i && t - ext.start < 100u)
+                continue;                /* (the same START on a second link) */
+            ext.start = t;
+            ext.fit_n = 0u;              /* the tempo's window never spans a START ... */
+            if (t - ext.last > 250u) {   /* ... and a clock that was silent is new: this START is its own, not forgotten
+                                          * at the first tick */
+                ext.i = 0u;
+                ext.bpm = 0.0f;
+            }
             ext.from = (uint8_t)plat_midi_in_from();
             if (set.clk_out)
                 plat_midi_send(PKT_RT(st), midi_dest() & ~plat_midi_in_from());

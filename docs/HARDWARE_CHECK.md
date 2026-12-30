@@ -64,6 +64,7 @@ The check page lists these with a box each; tick what passed, say what didn't in
 | 1.9 | ARP's keys | White keys the slices; each black key what the map says; the screen shows the map |
 | #8 | A groove scene with ghosts and accents | Ghosts softer, accents louder; a ghost never cuts the main hit beside it |
 | #6 | A CC controller | CC 40 / 41 the break / pattern, CC 44 PLAY, CC 50–60 the black keys |
+| M-002 | A DAW's clock: play, stop for two seconds, play again, ten times (USB, then Bluetooth); again with SWING at 66 % | On the DAW's beat each time within the first beat; the swing as without a clock |
 | #7 | MIDI clock from a DAW for 10 minutes | No drift; polymeter lanes stay in phase (MM-LE-004) |
 | #7 | The installer: install, restore stock, install again (each flash variant) | Boots each time |
 | LY-030 | The screen reader on ARP | Says the keys' names (L1 BASS LATCHED, S3 …) |

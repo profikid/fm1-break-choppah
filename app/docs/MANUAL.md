@@ -1352,7 +1352,7 @@ start while playing, or a stop while stopped, does nothing.
 **Clock and transport** (with CLOCK IN on FOLLOW): 24 clocks a beat set the tempo (the first half beat already, so a
 clock that only runs while its host plays is followed from its first bar); START plays from bar 1, CONTINUE
 from the last SONG POSITION (counted from the top of the song, so bar 5 of a DAW's song is the loop's first step
-again), STOP stops. Out (CLOCK OUT on): 24 clocks a beat while playing, START with PLAY, STOP when it stops.
+again), STOP stops. The same clock on two links (USB and Bluetooth) counts once. Out (CLOCK OUT on): 24 clocks a beat while playing, START with PLAY, STOP when it stops.
 Following a clock with CLOCK OUT on, CHOPPAH passes the clock, START, CONTINUE, SONG POSITION and STOP on to its
 other ports, but never back to the one the clock comes from, so two devices that both send clock don't loop.
 

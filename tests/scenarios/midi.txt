@@ -47,7 +47,7 @@ midi USB F8 00 00
 wait 20
 shot m_clock_waiting.png
 tap PLAY
-clock 120 96
+clock 96 21
 wait 100
 expect playing 1
 expect_bpm 119 121

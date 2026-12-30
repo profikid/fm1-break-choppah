@@ -1,0 +1,192 @@
+# CHOPPAH: an outside clock stopped and started again (PRD M-001, M-002). A clock silent for a second, then START: the
+# transport is on the clock's 16th, not one ahead; another tempo after the silence is followed at once; one START after
+# a short silence too; the same clock over USB and Bluetooth counts once
+#   app/build/host/choppah_host tests/scenarios/midi_restart.txt app/build/scenarios
+wait 2600
+tap GLO
+wait 300
+turn K1 1 10
+wait 200
+midi USB FA 00 00
+clock 49 21
+expect step 8
+midi USB FC 00 00
+wait 1000
+# 48 ticks after the START: 16th 8 has begun (it was 9)
+midi USB FA 00 00
+clock 49 21
+expect step 8
+expect_bpm 118 120
+midi USB FC 00 00
+wait 1000
+# another tempo (161), right within a beat
+midi USB FA 00 00
+clock 25 16
+expect step 4
+expect_bpm 155 157
+midi USB FC 00 00
+# a short silence (150 ms) isn't part of the tempo
+wait 150
+midi USB FA 00 00
+clock 25 16
+expect_bpm 155 157
+expect step 4
+midi USB FC 00 00
+wait 1000
+# the same clock on both links (21 ms a tick): one is followed
+ble connect
+wait 300
+midi USB FA 00 00
+midi BLE FA 00 00
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+midi USB F8 00 00
+midi BLE F8 00 00
+wait 17
+expect step 8
+expect_bpm 117 121
+midi USB FC 00 00
+wait 100
+expect playing 0

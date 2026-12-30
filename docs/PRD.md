@@ -507,7 +507,7 @@ Use one high-resolution master transport clock and a deterministic event schedul
 
 | ID | Requirement | Priority | Acceptance |
 | --- | --- | --- | --- |
-| M-001 | MIDI clock input (24 PPQN) | P0 | Stable external sync |
+| M-001 | MIDI clock input (24 PPQN) | P0 | Stable external sync: on the clock's 16th after any START, however long the clock was silent; SWING kept; the same clock on two links counted once (30 Dec 2026, `midi_restart.txt`) |
 | M-002 | MIDI Start / Stop / Continue handling | P0 | Transport follows external host |
 | M-003 | Optional MIDI clock output | P1 | Sends clock aligned to internal transport |
 | M-004 | MIDI CC mapping for performance parameters | P1 | Assignable to selected sample / FX controls |
