@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
-# ARP as its black keys (docs/PRD_LAYER.md 3.4b, CH_ARP_KEYS, app/ui/keybed.c) in the host simulator: a pack with two
+# ARP as its black keys (docs/PRD_LAYER.md 3.4b, app/ui/keybed.c) in the host simulator: a pack with two
 # loops (4 and 2 bars), two one-shots and the FM-1's own pads on the rest. What sounds is open; a running loop has a
 # lane under the keys and the keys make room; a shot fired is marked on it; a pad held, latched and let go; a held
 # slice's view over the page and the keys back after it; EDIT (whose memory the waveforms share) and back; the pack

@@ -41,12 +41,12 @@ settings' `seq_*` (appended, outside `rc_musical`), the route on from power-on (
 start sets `ed.loop_shift` so the break begins on its bar 1 (`ed_align` in `rp_begin` / `rc_open`, the next start's
 first two steps already by `ed_align_ahead`, `pat_step`); PLAY on SEQ from the bar picked (`ed.start_bar`,
 `ed_loop_begin`); a take ended while playing sets `pat_next` to its first. Host: `seq_state` (a line of where the
-session is), expects `seq_route` .. `brk_shift`. Test: `seq_routes.txt`. **The map** (TE-24, 22 Dec 2026, `CH_SEQ_MAP`): `ed_draw_map` over the open track, `ed_draw_tabs` the closed ones; a slice's name with its role is `ed_slice_name` (`GHOST`: `roles_now` 0, a label only). Test: `seq_map.txt`. **SESSION's rolls** (TE-25, 24 Dec 2026, `CH_SEQ_ROLLS`): `ed_ov_rolls` finds the rows for SHOTS / LOOPS and BASS from the whole session, `ED_OV_UNITS` a track's height (FX, AUTO a line). Host: `roll_session` after `road_session`. Test: `seq_rolls.txt`. Edits change events in place, then `ed_sort` puts the pattern back
+session is), expects `seq_route` .. `brk_shift`. Test: `seq_routes.txt`. **The map** (TE-24, 22 Dec 2026): `ed_draw_map` over the open track, `ed_draw_tabs` the closed ones; a slice's name with its role is `ed_slice_name` (`GHOST`: `roles_now` 0, a label only). Test: `seq_map.txt`. **SESSION's rolls** (TE-25, 24 Dec 2026): `ed_ov_rolls` finds the rows for SHOTS / LOOPS and BASS from the whole session, `ED_OV_UNITS` a track's height (FX, AUTO a line). Host: `roll_session` after `road_session`. Test: `seq_rolls.txt`. Edits change events in place, then `ed_sort` puts the pattern back
 in time order (a setting's value slots stay behind it); a down and its up pair by `ed_up`. A take's STATE (its tick-0
 settings) is never shown (`ed_state`). **HIGHWAY** (TE-14, 16 Dec 2026, `app/ui/highway.c`, `ed.road`, `hw_on()`): the page left of
 SESSION (ALGORITHM left of 128 bars, SEL + SEQ), the session as a road over the whole screen; `app_frame` draws it alone
 (`hw_draw`), in four bands that each read the events again. A new pad or pad mode: give it its turn in `hw_pads` / `hw_bend`.
-**Its one-shots** (TE-26, 24 Dec 2026, `CH_HW_GEMS`): `hw_gem`, from `hw_events` (one walk over the events for all of the road: `HE_BLOCKS` .. `HE_RAILS`). Test: `tests/highway_gems.sh` (`hw_gems`, `hw_bursts`).
+**Its one-shots** (TE-26, 24 Dec 2026): `hw_gem`, from `hw_events` (one walk over the events for all of the road: `HE_BLOCKS` .. `HE_RAILS`). Test: `tests/highway_gems.sh` (`hw_gems`, `hw_bursts`).
 Test: `edit_highway.txt` (`road_session`: a full session, made up). **CHOPPERS** (TE-16, 16 Dec 2026, `app/ui/chopper.c`,
 `ed.road` 2, `gm_on()`): a game on that road, the page left of it. `hw_events` hands every slice and gate to `hw_item`, which
 draws it or, with `hv.who`, lets a rider meet it (`gm_touch`); `gm.by` is a byte a 32nd of a bar, eight bars round. It
@@ -57,7 +57,7 @@ tools and BAR's K3 all go through `ed_ask` (asked in red, the same control again
 `rc_ev` (`rc_bin`) for SEL + SAVE (`ed_undo`). Code that starts a pattern anew or loads other recordings ends that undo (`rc_bin_drop`, `rc_bin.on = 0`).
 Tests: `edit_clear.txt`, `edit_clear_tools.txt` (`rec_keep`, `expect_rec same|other`, `clear_fuzz N`, `rec_room N`). SEQ's old page (HITS, the KICK, SNARE and HAT lanes) is gone: the lanes'
 bytes stay in `pat_t.rsv`, never played; the SDK's `brk_drum_lanes` isn't called. Expects: `ed_lvl` .. `ed_on`, `ed_rec`, `rec_dub`, `rec_count`, `rec_punch`, `ed_vel`, `ed_lights`, `ed_place`, `loop_pat` .. `brk_off`. Test: `tests/edit.sh`.
-**BASS** (TE-18, 20 Dec 2026, `EF_BASS`, `CH_BASS_SESSION`, docs/PRD_BASS.md §11): the bass's notes, `RC_BASS_DN` / `RC_BASS_UP` (the note in `a`, `RC_BASS_EXACT` the split's at its tick / an up's legato), mono (`ed_k` 0), lane `RL_BASS`; EDIT's notes wait for the keys' SNAP in the render (`bass_pend`), the split's are recorded through `sb_rec` and stay quiet while a pattern plays its own (`sb_mute`). Test: `bass_session.txt`.
+**BASS** (TE-18, 20 Dec 2026, `EF_BASS`, docs/PRD_BASS.md §11): the bass's notes, `RC_BASS_DN` / `RC_BASS_UP` (the note in `a`, `RC_BASS_EXACT` the split's at its tick / an up's legato), mono (`ed_k` 0), lane `RL_BASS`; EDIT's notes wait for the keys' SNAP in the render (`bass_pend`), the split's are recorded through `sb_rec` and stay quiet while a pattern plays its own (`sb_mute`). Test: `bass_session.txt`.
 **SHOTS / LOOPS** (TE-17, 16 Dec 2026, `EF_LAYER`): the pack's sounds as a track, `ed_snd` 0..3 its loops, 4..19 its shots (`ed.sound` goes in
 next; `ed_layer_on()`: the black keys are ARP's there, `arp_here`). A loop put in is an RC_LOOP on and off, both marked `RC_PLACED`: one block (`ed_up`
 pairs them, `ed_tail` hides the off), played by `rp_loop_off` / `rp_loops_go` (rec.c): the off waits a few passes so the
@@ -74,6 +74,9 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
 
 ## Hard rules
 
+- **No feature flags in this firmware** (Laurens, 30 Dec 2026: flags are for the phone app and the CHUNKER). A feature is
+  plain code: no `CH_*` 0 / 1 switch in app.h, no old version kept beside the new one (git has it). Work that isn't ready
+  waits on a branch. The last 19 switches were taken out that day, the image the same byte for byte.
 - **The design system is authoritative** (`docs/CHOPPAH_DESIGN_SYSTEM.md`, on the shared system it extends). Every UI feature and refactor must follow the shared product identity and its page grammar and exact K1–K4 registry. Update the registry and relevant PRD/manual in the same change whenever behaviour changes. Do not invent a universal K1–K4 meaning; mappings are explicit per page, subpage and selected object. No silent no-op controls.
 
 - `app/dsp/` stays platform-free: no `plat_*`, no fm1-base headers, no libc beyond `<stdint.h>`. It must build with
@@ -100,7 +103,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   page switches it, `APP_BLE_AT_BOOT` follows the saved setting. It costs ~40 KB of flash. Bluetooth audio out
   (A2DP) was removed 21 Nov 2026 (v1.5, Laurens's call) to make room for the split (`bt_audio = false`; its
   settings byte `bta_on` stays as reserved). **GLOBAL is an accordion** (7 Dec 2026, PRD H-009, ui/global.c `glo_*`,
-  `draw_global`; since 23 Dec 2026 drawn as tabs, H-009a, `CH_GLO_TABS`: `glo_tabs` from draw_tabs, `glo_parts`, `GT(tabs, accordion)` a row's place in either; test `glo_tabs.txt`): sections CONNECT (MIDI, CHANNEL), PLAY (PITCH, VOICES), SYSTEM (RESET ALL), and PACK. The first
+  `draw_global`; since 23 Dec 2026 drawn as tabs, H-009a: `glo_tabs` from draw_tabs, `glo_parts`; test `glo_tabs.txt`): sections CONNECT (MIDI, CHANNEL), PLAY (PITCH, VOICES), SYSTEM (RESET ALL), and PACK. The first
   three use the whole content area (no waveform: `nowave`); PACK uses it for the pack accordion. `ui.gpage` keeps the parts' old numbers (`GP_*`: GROOVE's 4 is SYSTEM's; the swing is
   the MIXER's GROOVE); SELECT walks `G_ORDER` (`global_walk`, stopping at the ends), GLO again the next section
   (`global_button`). The open part's body is a live picture, never the knobs' values again (they are the foot's).
@@ -127,7 +130,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   Compare an engine change's cost on the host against the last release before shipping (`APP_SYS_TEXT` in app.h draws the platform's screens in CHOPPAH's faces,
   saving fm1-base's fonts): check `./build.sh`'s image line;
   the canvas is 240×60 (`APP_CANVAS_PX`), so draw in strips of ≤ 60 rows (draw_fx / draw_key draw two bands).
-- **S950** (PRD PD-001c, 29 Dec 2026, `CH_CYCLIC`, docs/design/S950_CYCLIC.md): HALF SPEED's MODE 3, the SDK's CYCLIC
+- **S950** (PRD PD-001c, 29 Dec 2026, docs/design/S950_CYCLIC.md): HALF SPEED's MODE 3, the SDK's CYCLIC
   (`brk_cyclic_ctx`), settings `cyc_*`; `cyc_time()` is D-TIME as it sounds, `cyc_poll` hears AUTO-D once a break. The
   picture: `tape_build` once a frame, `draw_tape` in the three bands. A new pad mode must also be in `HALF_MODES`,
   `pad_full` and highway.c's `hw_bend`. Test: `tests/s950.sh`.
@@ -142,7 +145,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   Slice Map, B's level, the seams' fades; engine test `test_split_layouts`); PHRASE is the render's `brk_phrase`
   (the half at each bar line when none is latched), ROULETTE `split_roulette` in the main loop. BAR at FIT, 0 st,
   0 dB is the 1.5 split but for the seams' ~1 ms fades. `tests/scenarios/split_modes.txt`.
-- **The split view's INTERCHANGE** (PRD S-043, 23 Dec 2026, `CH_SPLIT_ROADS`, ui/keys.c `rd_*`): past `SPLIT_ROADS_BARS`
+- **The split view's INTERCHANGE** (PRD S-043, 23 Dec 2026, ui/keys.c `rd_*`): past `SPLIT_ROADS_BARS`
   bars played (`bars.n`) `draw_duo_band` / `draw_bduo_band` draw two roads, with no `gt_spawn`; `rd_on` is settled in
   `gt_off` (while no split view is up) from `sv_look()` (S-044: SYSTEM's K3 picks CLASSIC, SPLIT, INTERCHANGE once
   unlocked; `duo_keys` is 0 on CLASSIC, `duo_both` asks whatever the look). Host: `set_bars N`, expect `split_road`. Test: `split_roads.txt`.
@@ -241,7 +244,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   overlay (`brk_overlay`, brk.c): ADPCM read from the flash as it plays, marks every 4096 samples, on the bars;
   `brk_overlay_on` while the pack is on; MIXER K2 LOOPS (`set.lane_level`); where it goes into the chain: ROUTE. The builder sends v2 to INFO 3 (`chpk.deviceBanks`) and pulls the
   FM-1's changes back first. Tests: `tests/pack_v2.sh`, `test_overlay`.
-- **ARP is its black keys** (PRD_LAYER 3.4b, 23 Dec 2026, `CH_ARP_KEYS`, `app/ui/keybed.c`): `kb_draw` has rows 28..191 in three
+- **ARP is its black keys** (PRD_LAYER 3.4b, 23 Dec 2026, `app/ui/keybed.c`): `kb_draw` has rows 28..191 in three
   bands, `kb_head` the header (from `draw_head`), `kb_parts` the foot's first row; `kb_on()` says when (a held slice's or
   pad's view and ENV's tempo take the page as before, with the old strip). `kb_step` settles a frame once (widths, lanes,
   curves by `x_plot`, on the stack), the bands only draw it. The peaks and the marks (`KBM`) are SUBWAY's rings' memory
@@ -274,8 +277,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   `out_db` (`brk_fx_route`, `route_push` every pass). `set.ov_route` stays only for older saves. Source 1 was 2.0's FILLS (removed 6 Dec 2026: the whole fills feature, its page, built-in fills, the pack's FILL chunk; its settings bytes reserved): the arrays keep their four places. To make room, BREAK
   TURN came out of the built-in fills (2 Dec 2026: image 565,812 B). Test: engine `test_route`, `tests/scenarios/route.txt`.
 
-- **The FX buses** (docs/PRD.md 8.5a, 24 Dec 2026, `CH_BUSES`; `CH_MIX_TABS` LFO's tabs; both 0: the two bullets' chain and
-  accordion as before): `set.fxb` (the SDK's `brk_fx_buses_t`, appended) goes in by `brk_fx_buses_ctx` from `route_push`. A
+- **The FX buses** (docs/PRD.md 8.5a, 24 Dec 2026; LFO is tabs since the same day): `set.fxb` (the SDK's `brk_fx_buses_t`, appended) goes in by `brk_fx_buses_ctx` from `route_push`. A
   slot's byte is its bus (high 4 bits) and its place (low 3, a permutation of the six: only `slot_place` changes it). Anything
   that sets FX TO or INTO asks `bus_reach` first (no rings). `fx_land` keeps the FX page's cursor on the open bus (`ui.fx_bus`);
   `ui.fx_chain` 1 now means that bus is empty and all six are in use. ROUTE's rows: the sources 0-3, MASTER 4, the buses from
@@ -313,7 +315,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   the engine's 16ths and skips jumps; `bars_keep` (`app_frame`) writes it 3 s after the last sound, never while playing.
   Shown on GLOBAL > SYSTEM (`glo_system`); SysEx 10 {'B'}; fm1link.js `bars`; the hub's My FM1s. Test: `tests/scenarios/bars.txt` (expects `bars`, `bars_saved`).
 
-- **The unlocks** (docs/PRD.md R-12, 23 Dec 2026, `CH_UNLOCKS`, `app/ui/unlock.c`): extras that open past a number of bars
+- **The unlocks** (docs/PRD.md R-12, 23 Dec 2026, `app/ui/unlock.c`): extras that open past a number of bars
   played (`bars.n`): the table `UL`, `ul_open(UL_..)` where each is drawn (NIGHT RIDE `demo.night`, RACER `gm.bikes`, NIGHT
   CITY `hw_city`, INTERCHANGE `rd_on`). Only new things go behind one. `ul_check` (in `bars_keep`) queues what opened since
   `bars.told`; `ul_frame` (demo.c) shows it when it is quiet. A new one: a row in `UL` in order of bars, its picture's
@@ -325,7 +327,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   `getSound`, `packSound`. A change to `brk_fx_t`, `brk_mbc_t`, `brk_fxx_t`, `brk_keyset_t`, `brk_slicefx_t` or
   `brk_padset_t` changes these chunks: their `_Static_assert` in app.c says so. Test: `tests/pack_sound.sh`.
 
-- **The demo** (docs/PRD.md 12.4, B-54, `CH_DEMO_2`, `app/ui/demo.c`): WILD RIDE, BARREL ROLL, VORTEX, 40 s each. `demo_build`
+- **The demo** (docs/PRD.md 12.4, B-54, `app/ui/demo.c`): WILD RIDE, BARREL ROLL, VORTEX, 40 s each. `demo_build`
   once a frame (what sounds, the roll), then each scene a band at a time. WILD RIDE (23 Dec 2026, `ride_*`): `RIDE` is the
   table of pieces, each level at both ends; `ride_piece` lays them, `ride_at` a beat's direction, `ride_build` the track as
   the camera sees it (2.2 KB, on `demo_frame`'s stack). A new piece: a row there, then check the rider stays on the screen

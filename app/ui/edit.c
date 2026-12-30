@@ -10,18 +10,14 @@
 
 enum { ED_SESSION, ED_PATTERN, ED_BAR, ED_EVENT, ED_NLVL };
 enum { EF_ALL, EF_PADS, EF_SLICES, EF_LAYER, EF_AUTO,
-#if CH_BASS_SESSION
        EF_BASS,                          /* the bass's notes (PRD_BASS 11.3) */
-#endif
        EF_N };
 enum { ED_LAUNCH_NOW, ED_LAUNCH_BEAT, ED_LAUNCH_BAR, ED_LAUNCH_N };
 enum { ED_ROUTE_ORDER, ED_ROUTE_LINKS, ED_ROUTE_CUSTOM, ED_ROUTE_N };
 enum { ED_LOOP_ONE, ED_LOOP_TWO, ED_LOOP_FOUR, ED_LOOP_PATTERN, ED_LOOP_N };
 static const char *const ED_LVL[ED_NLVL] = {"SESSION", "PATTERN", "BAR", "EVENT"};
 static const char *const ED_LANE[EF_N] = {"ALL", "FX PADS", "SLICES", "SHOTS / LOOPS", "AUTOMATION",
-#if CH_BASS_SESSION
                                           "BASS",
-#endif
 };
 static struct {
     uint8_t lvl, pat, bar, step;         /* the level, and what is framed at each */
@@ -72,10 +68,8 @@ static uint32_t ed_focus_mask(void)    /* REC's FOCUS follows the visible track;
 {
     /* Generator and split controls live outside SEQ's event lanes. Their setting changes still belong to the
      * take's AUTOMATION lane, whichever performance lane is the focused one. */
-#if CH_BASS_SESSION
     if (ed.focus == EF_BASS)
         return (1u << RL_BASS) | (1u << RL_MOVES);
-#endif
     return ed.focus == EF_ALL ? RL_EVERY : ed.focus == EF_SLICES ? (1u << RL_HITS) | (1u << RL_MOVES) :
            ed.focus == EF_PADS ? (1u << RL_PADS) | (1u << RL_MOVES) :
            ed.focus == EF_LAYER ? (1u << RL_LAYER) | (1u << RL_MOVES) : 1u << RL_MOVES;
@@ -128,9 +122,7 @@ static uint32_t ed_lane(const rc_ev_t *e)
     case RC_KEY_DN: case RC_KEY_UP: return EF_SLICES;
     case RC_SHOT_DN: case RC_SHOT_UP: case RC_CHROM_DN: case RC_CHROM_UP: case RC_LOOP: return EF_LAYER;
     case RC_HALF: case RC_JOG: case RC_ROLE: return EF_AUTO;
-#if CH_BASS_SESSION
     case RC_BASS_DN: case RC_BASS_UP: return EF_BASS;
-#endif
     default: return e->op >= RC_SET8 ? EF_AUTO : 0u;
     }
 }
@@ -494,18 +486,15 @@ static void ed_key_sound(uint32_t k, uint32_t x)   /* a black key pressed there:
     if (ed_layer_on() && (k == BKK_LOOP || k == BKK_SHOT))
         ed.sound = (uint8_t)(k == BKK_LOOP ? x : BRK_LY_LOOPS + x);
 }
-#if CH_SEQ_MAP
 static int ed_ghost(uint32_t slice)      /* a slice too quiet for the Slice Map: no role of its own (GHOST: this page's
                                           * word for it, nothing plays by it) */
 {
     const brk_break_t *b = brk_get_break_ctx(ch_engine);
     return b && slice < b->nslices && !(roles_now[slice] & ((1u << N_ROLES) - 1u));
 }
-#endif
 static void ed_slice_name(uint32_t slice, char *t)   /* "5 HAT", "1 K+H": a slice's number, what it was heard as (added to t) */
 {
     int_cat(t, "", (int32_t)slice + 1);
-#if CH_SEQ_MAP
     {
         static const char *const NAME[N_ROLES] = {"KICK", "SNARE", "HAT", "PERC"};
         uint32_t r, roles = roles_now[slice] & ((1u << N_ROLES) - 1u), one = !(roles & (roles - 1u)), n = 0u;
@@ -518,7 +507,6 @@ static void ed_slice_name(uint32_t slice, char *t)   /* "5 HAT", "1 K+H": a slic
         if (ed_ghost(slice))
             text_cat(t, " GHOST");
     }
-#endif
 }
 static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in words: "HIT 5 HAT", "PAD R8", "BREAK AMEN" */
 {
@@ -537,7 +525,6 @@ static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in word
         break;
     case RC_HALF: text_cat(t, "HALF "); int_text((int32_t)e->a, t + 5); break;
     case RC_JOG: text_cat(t, "SCRATCH"); break;
-#if CH_BASS_SESSION
     case RC_BASS_DN: {
         char n[8];
         note_text((int32_t)(e->a & 127u), n);
@@ -545,7 +532,6 @@ static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in word
         text_cat(t, n);
         break;
     }
-#endif
     case RC_ROLE: text_cat(t, "ROLE "); int_text(e->a, t + 5); break;
     default:
         if (op >= RC_SET8) {
@@ -1106,13 +1092,11 @@ static void ed_hear(const rc_ev_t *e)    /* stopped: the hit picked or put in so
         brk_ly_hit_ctx(ch_engine, e->a & 15u, 1);
         brk_ly_hit_ctx(ch_engine, e->a & 15u, 0);
     }
-#if CH_BASS_SESSION
     if (op == RC_BASS_DN && !playing_now()) {   /* (a short note: its release rings) */
         bass_command_note((uint8_t)(e->a & 127u), 110u);
         bass_command_note(0u, 0u);
         return;
     }
-#endif
     if (op != RC_KEY_DN || playing_now())
         return;
     brk_key_vel_ctx(ch_engine, (int)(e->a & 15u), 1, ed_vel(e));
@@ -1141,11 +1125,9 @@ static int ed_hit_add(void)              /* the slice (SHOTS / LOOPS: the sound)
         app_warn("NOT ADDED", "PACK HAS NO SOUNDS");
         return 0;
     }
-#if CH_BASS_SESSION
     if (ed.focus == EF_BASS)             /* (the note used last, a 16th long, on the grid: as EDIT's keys) */
         r = ed_add(ed.pat, RC_BASS_DN, ed.bnote & 127u, a, b);
     else
-#endif
     r = ed.focus == EF_LAYER ? ed_snd_put(ed.pat, a, b) : ed_add(ed.pat, RC_KEY_DN, ed.slice, a, b);
     if (r < 0) {
         app_warn("SEQ", "RECORDING FULL");
@@ -1254,9 +1236,7 @@ static void ed_key_place(uint32_t i, int sel)   /* a key's place in a pattern: p
     if (!was)
         ed.ev = (int16_t)ed_first_in(ed.pat, a, b);
     if (ed.ev < 0 && !sel && ed_event_edit() && (ed.focus == EF_SLICES || ed.focus == EF_LAYER
-#if CH_BASS_SESSION
                                                  || ed.focus == EF_BASS
-#endif
                                                  )) {
         if (ed_hit_add()) {
             ed_name(ed.pat, n, ed_at(ed.pat, (uint32_t)ed.ev));
@@ -1271,10 +1251,8 @@ static void ed_key_place(uint32_t i, int sel)   /* a key's place in a pattern: p
             ed.slice = (uint8_t)(e->a & 15u);
         if (ed_lane(e) == EF_LAYER)
             ed.sound = (uint8_t)ed_snd(e);
-#if CH_BASS_SESSION
         if ((e->op & (uint8_t)~RC_FRESH) == RC_BASS_DN)
             ed.bnote = (uint8_t)(e->a & 127u);
-#endif
         ed_hear(e);
     } else
         text_cat(n, "EMPTY");
@@ -1307,10 +1285,8 @@ static void ed_rec_value(int i, char *t)
             text_cat(t, "SLICES");
         else if (set.rec_lanes == RL_FOCUS + RL_PADS)
             text_cat(t, "FX PADS");
-#if CH_BASS_SESSION
         else if (set.rec_lanes == RL_FOCUS + RL_BASS)
             text_cat(t, "BASS");
-#endif
         else
             text_cat(t, set.rec_lanes == RL_FOCUS + RL_LAYER ? "AUTOMATION" : "SHOT/LOOP");
     }
@@ -1325,11 +1301,7 @@ static void ed_rec_turn(int i, int32_t d)
     else if (i == 1)
         set.rec_mode = (uint8_t)clamp((int32_t)set.rec_mode + d, 0, RM_N - 1);
     else if (i == 2)                     /* ALL, FOCUS, SLICES, FX PADS, AUTOMATION, SHOT/LOOP (, BASS) */
-#if CH_BASS_SESSION
         set.rec_lanes = (uint8_t)clamp((int32_t)set.rec_lanes + d, 0, (int32_t)(RL_FOCUS + RL_BASS));
-#else
-        set.rec_lanes = (uint8_t)clamp((int32_t)set.rec_lanes + d, 0, (int32_t)(RL_FOCUS + RL_MOVES));
-#endif
     else
         set.rec_count = (uint8_t)clamp((int32_t)set.rec_count + d, 0, 2);
     set_dirty = 1u;
@@ -1347,10 +1319,8 @@ static const char *ed_knob(uint32_t i)   /* the knob's name */
         return ED_REC_K[i & 3u];
     if (ed_event_edit()) {
         if (!ed_ev_ok()) {
-#if CH_BASS_SESSION
             if (ed.focus == EF_BASS)
                 return i ? "" : "NOTE";
-#endif
             return i ? "" : ed.focus == EF_LAYER ? "SOUND" : "ADD HIT";
         }
         {
@@ -1361,9 +1331,7 @@ static const char *ed_knob(uint32_t i)   /* the knob's name */
                                                      {"SLICE", "NUDGE", "LENGTH", ""},
                                                      {"SOUND", "NUDGE", "LENGTH", ""},
                                                      {"PARAM", "NUDGE", "LENGTH", ""},
-#if CH_BASS_SESSION
                                                      {"NOTE", "NUDGE", "LENGTH", ""},
-#endif
             };
             if (i == 2u && !ed_held(op) && ed_up(ed.pat, (uint32_t)ed.ev) < 0)
                 return "";
@@ -1377,9 +1345,7 @@ static const char *ed_knob(uint32_t i)   /* the knob's name */
                 if (l == EF_AUTO && op >= RC_SET8 && op < RC_SET32)
                     return "VALUE";
                 if (l == EF_LAYER
-#if CH_BASS_SESSION
                     || l == EF_BASS
-#endif
                     )
                     return "DEL/COPY";
                 return "";
@@ -1458,14 +1424,9 @@ static void ed_value(int i, char *t)     /* the knob's value */
             return;
         if (ed.focus == EF_LAYER)
             text_cat(t, ed_snd_ok() ? ed_snd_label(ed.sound) : "NONE");
-#if CH_BASS_SESSION
         else if (ed.focus == EF_BASS)
             note_text(ed.bnote, t);
-#endif
         else {
-#if !CH_SEQ_MAP
-            text_cat(t, "SLICE ");       /* (with its role there is no room, and K1 says ADD HIT) */
-#endif
             ed_slice_name(ed.slice, t);
         }
         return;
@@ -1484,10 +1445,8 @@ static void ed_value(int i, char *t)     /* the knob's value */
                 int_text((int32_t)(e->a & 15u) + 1, t + 1);
             } else if (op == RC_CHROM_DN)
                 int_text((int32_t)(e->a >> 4) + 1, t);
-#if CH_BASS_SESSION
             else if (op == RC_BASS_DN)
                 note_text((int32_t)(e->a & 127u), t);
-#endif
             else if (ed_lane(e) == EF_LAYER)
                 text_cat(t, ed_snd_label(ed_snd(e)));
             else
@@ -2015,7 +1974,6 @@ static void ed_turn(int i, int32_t d)
         e.a = (uint8_t)(ed.sound - BRK_LY_LOOPS);
         if (ed.sound >= BRK_LY_LOOPS)
             ed_hear(&e);
-#if CH_BASS_SESSION
     } else if (!ed_ev_ok() && ed.focus == EF_BASS) {   /* BASS: K1 picks the note a white key puts in */
         rc_ev_t e = {0u, RC_BASS_DN, 0u};
         if (i)
@@ -2023,7 +1981,6 @@ static void ed_turn(int i, int32_t d)
         ed.bnote = (uint8_t)clamp((int32_t)ed.bnote + d, 12, 96);
         e.a = ed.bnote;
         ed_hear(&e);
-#endif
     } else if (!ed_ev_ok()) {            /* an empty 16th: K1 adds a hit there (the slice used last) */
         if (i || d < 0 || !ed_hit_add())
             return;
@@ -2050,7 +2007,6 @@ static void ed_turn(int i, int32_t d)
             }
             r = ed_find(p, e);
             rc_dirty = 1u;
-#if CH_BASS_SESSION
         } else if (i == 0 && op == RC_BASS_DN) {   /* NOTE: a semitone a detent (its up's flags stay) */
             uint32_t n = (uint32_t)clamp((int32_t)(e->a & 127u) + d, 12, 96);
             e->a = (uint8_t)((e->a & RC_BASS_EXACT) | n);
@@ -2059,7 +2015,6 @@ static void ed_turn(int i, int32_t d)
             ed.bnote = (uint8_t)n;
             ed_hear(e);
             rc_dirty = 1u;
-#endif
         } else if (i == 0 && op == RC_CHROM_DN) {   /* NOTE: the key it was played on */
             e->a = (uint8_t)((e->a & 15u) | (uint32_t)clamp((int32_t)(e->a >> 4) + d, 0, 15) << 4);
             if (u >= 0)
@@ -2146,14 +2101,10 @@ static void ed_turn(int i, int32_t d)
 #define ED_TRACK_BOTTOM (ed_superzoom() ? 212 : 190)
 #define ED_TRACK_HEAD_OPEN 15
 #define ED_TRACK_HEAD_CLOSED 7
-#if CH_SEQ_MAP
 #define ED_MAP_H 19                      /* the map over the open track (ed_draw_map) */
 #define ED_TABS_H 8                      /* the tracks' names under it (ed_draw_tabs) */
 static int ed_map_on(void) { return ed.focus != EF_ALL && !(ed.lvl == ED_SESSION && ed.recit); }   /* (not REC's card) */
 #define ED_TRACK_REST (ed_map_on() ? ED_MAP_H + ED_TABS_H : (EF_N - 2) * ED_TRACK_HEAD_CLOSED)
-#else
-#define ED_TRACK_REST ((EF_N - 2) * ED_TRACK_HEAD_CLOSED)
-#endif
 #define ED_TRACK_BODY (ED_TRACK_BOTTOM - ED_TRACK_TOP - ED_TRACK_HEAD_OPEN - ED_TRACK_REST)
 #define ED_GRID_X 34
 #define ED_GRID_W 200
@@ -2163,9 +2114,7 @@ static int ed_map_on(void) { return ed.focus != EF_ALL && !(ed.lvl == ED_SESSION
 #define ED_OV_GAP 4
 #define ED_OV_UNITS(track) ((track) == EF_PADS || (track) == EF_AUTO ? 2u : 5u)   /* a line's height, a piano roll's (TE-25) */
 static const char *const ED_OV_LANE[EF_N] = {"ALL", "FX", "SL", "SHOT", "AUTO",
-#if CH_BASS_SESSION
                                              "BASS",
-#endif
 };
 #define ED_ICE RGB(150, 220, 255)        /* the bass's colour everywhere (SUBWAY's) */
 static uint16_t ed_lane_color(uint32_t lane);
@@ -2214,10 +2163,8 @@ static uint16_t ed_row_color(uint32_t row)
 static uint16_t ed_row_ink(uint16_t c) { return rgb_mix(c, C_WHITE, 48u); }
 static uint16_t ed_lane_color(uint32_t lane)   /* a track's colour: the five accents, the bass ice */
 {
-#if CH_BASS_SESSION
     if (lane == EF_BASS)
         return ED_ICE;
-#endif
     return ed_row_color(lane - 1u);
 }
 static uint16_t ed_wave_ink(uint16_t c)
@@ -2277,10 +2224,8 @@ static void ed_slice_label(int32_t x, int32_t y, uint32_t slice)
                 x += 5;
             }
     }
-#if CH_SEQ_MAP
     else if (ed_ghost(slice))
         ed_micro_text(x, y, "GHOST", C_GRAY);
-#endif
 }
 
 static int32_t ed_track_head(uint32_t track) { return track == ed.focus ? ED_TRACK_HEAD_OPEN : ED_TRACK_HEAD_CLOSED; }
@@ -2288,13 +2233,11 @@ static void ed_track_geo(uint32_t track, int32_t *head_y, int32_t *body_y)
 {
     uint32_t k;
     *head_y = ED_TRACK_TOP;
-#if CH_SEQ_MAP
     if (ed_map_on()) {                   /* (the open track's: the others are tabs) */
         *head_y += ED_MAP_H;
         *body_y = *head_y + ED_TRACK_HEAD_OPEN;
         return;
     }
-#endif
     for (k = 1u; k < track; k++) {
         *head_y += ed_track_head(k);
         if (k == ed.focus)
@@ -2471,7 +2414,6 @@ static void ed_track_summary(uint32_t p, uint32_t track, char *t)   /* its event
             has |= 1u << (e->a & 15u);
     }
     int_text((int32_t)n, t);
-#if CH_BASS_SESSION
     if (track == EF_BASS) {              /* its notes, the lowest and the highest */
         uint32_t lo = 127u, hi = 0u;
         char a[8], b[8];
@@ -2494,7 +2436,6 @@ static void ed_track_summary(uint32_t p, uint32_t track, char *t)   /* its event
         }
         return;
     }
-#endif
     text_cat(t, track == EF_AUTO ? " CHANGES" : " EVENTS");
     for (k = 0; k < (count ? ED_SNDS : NPFX); k++)
         if (has >> k & 1u && ++shown <= 2u && !count) {
@@ -2596,19 +2537,6 @@ static void ed_draw_playhead(const brk_status_t *st, uint32_t p, int32_t gy, int
     int32_t now = rp.run && set.pattern % NPAT == p ? rc_tick(st) - (int32_t)rp.t0 : -1;
     if (now >= (int32_t)lo && (uint32_t)now < lo + span)
         cv_rect(ed_x_at(now, lo, span), gy, 1, gh, th_warn);
-#if !CH_SEQ_MAP                          /* (the map shows them) */
-    else if (now >= (int32_t)pat_ticks(p) && (uint32_t)now < ed_session_ticks(p) && lo + span >= pat_ticks(p)) {
-        char t[40] = "BAR ";             /* (past the pattern, in its slot's blank bars: where the session is) */
-        int32_t w;
-        int_text((int32_t)((uint32_t)now / ED_BAR_T) + 1, t + 4);
-        text_cat(t, " OF 8 - THE BREAK ALONE");
-        w = 4 * (int32_t)text_len(t) + 4;
-        cv_rect(ED_GRID_X + ED_GRID_W - 2, gy, 2, gh, th_warn);
-        cv_rect(ED_GRID_X + ED_GRID_W - 4 - w, gy + gh / 2 - 5, w, 11, C_BLACK);
-        cv_frame(ED_GRID_X + ED_GRID_W - 4 - w, gy + gh / 2 - 5, w, 11, th_warn);
-        ed_micro_text(ED_GRID_X + ED_GRID_W - 2 - w, gy + gh / 2 - 2, t, th_warn);
-    }
-#endif
 }
 static int32_t ed_x_in(uint32_t t, int32_t min, uint32_t lo, uint32_t span)   /* t's column, from min to the grid's end */
 {
@@ -2754,7 +2682,7 @@ static void ed_draw_slices(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint
     for (i = 0; i < rows; i++) {
         uint32_t slice = row_slice[i];
         ed_row_geo(gy, gh, i, rows, &y, &row_h);
-        if (row_h >= (CH_SEQ_MAP ? 6 : 7))   /* (thinner: the labels would run into each other) */
+        if (row_h >= 6)   /* (thinner: the labels would run into each other) */
             ed_slice_label(1, y + (row_h - 5) / 2, slice);
     }
     if (active == 0xFFFFu && !visible) { /* nothing here: what a key does, not sixteen rows of names */
@@ -2885,7 +2813,6 @@ static void ed_draw_layer(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint3
         }
     }
 }
-#if CH_BASS_SESSION
 /* BASS: a piano roll of the pattern's notes, a row a semitone (an octave at the least), each block as long as its note
  * plays (to its up), its name in it where there is room; the note a key puts in next lit on the left */
 static void ed_draw_bass(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32_t span)
@@ -2944,7 +2871,6 @@ static void ed_draw_bass(uint32_t p, int32_t gy, int32_t gh, uint32_t lo, uint32
         }
     }
 }
-#endif
 static int ed_overview_event(uint32_t p, const rc_ev_t *e, uint32_t *track, uint32_t *subrow, uint16_t *color)
 {
     uint32_t op = e->op & (uint8_t)~RC_FRESH, lane = ed_lane(e);
@@ -2962,14 +2888,12 @@ static int ed_overview_event(uint32_t p, const rc_ev_t *e, uint32_t *track, uint
         *color = ed_pad_color(pad);
     } else if (lane == EF_LAYER && !ed_tail(p, e)) {
         *track = lane;
-        *subrow = CH_SEQ_ROLLS ? ED_SNDS - 1u - ed_snd(e) : 0u;   /* (a row a sound, a semitone: ed_ov_rolls) */
+        *subrow = ED_SNDS - 1u - ed_snd(e);   /* (a row a sound, a semitone: ed_ov_rolls) */
         *color = ed_snd_color(ed_snd(e));
-#if CH_BASS_SESSION
     } else if (lane == EF_BASS && op == RC_BASS_DN) {
         *track = lane;
-        *subrow = CH_SEQ_ROLLS ? 127u - (e->a & 127u) : 0u;
+        *subrow = 127u - (e->a & 127u);
         *color = ED_ICE;
-#endif
     } else if (lane == EF_AUTO) {
         *track = lane;
         *subrow = 0u;                /* automation parameters are labels, not permanent sub-lanes */
@@ -3029,21 +2953,14 @@ static uint32_t ed_ov_rolls(uint32_t first, uint32_t end, uint32_t *snds, int32_
 static void ed_draw_session_overview(const brk_status_t *st)
 {
     static const uint8_t ORDER[EF_N - 1] = {EF_SLICES, EF_PADS, EF_LAYER,
-#if CH_BASS_SESSION
                                             EF_BASS,
-#endif
                                             EF_AUTO};
-#if !CH_SEQ_ROLLS
-    uint8_t row_slot[EF_N] = {0u};
-#endif
     int32_t row_y[EF_N] = {0}, row_h[EF_N] = {0};
     uint32_t p, i, track, subrow, shown = 0u, k, first, count, end, p0, p1;
     int32_t body_y = ED_TRACK_TOP + ED_OV_HEAD, body_h = ED_TRACK_BOTTOM - body_y;
     uint32_t snds, seen;
     int32_t bass_n, bass_top;
-#if CH_SEQ_ROLLS
     uint32_t units = 0u;
-#endif
     ed_overview_window(&first, &count);
     end = first + count;
     seen = ed_ov_rolls(first, end, &snds, &bass_top, &bass_n);
@@ -3055,12 +2972,8 @@ static void ed_draw_session_overview(const brk_status_t *st)
      * never slide left when one is shorter or empty. */
     for (k = 0; k < EF_N - 1u; k++)
         if (seen >> ORDER[k] & 1u) {
-#if CH_SEQ_ROLLS
             units += ED_OV_UNITS(ORDER[k]);
             shown++;
-#else
-            row_slot[ORDER[k]] = (uint8_t)shown++;
-#endif
         }
 
     /* Each column is one bar. Pattern boundaries are stronger than the inner bar guides. */
@@ -3131,9 +3044,7 @@ static void ed_draw_session_overview(const brk_status_t *st)
     } else {
         int32_t gap = shown > 1u ? ED_OV_GAP : 0;
         int32_t rows_h = body_h - (int32_t)(shown - 1u) * gap;
-#if CH_SEQ_ROLLS
         int32_t at = body_y;
-#endif
         for (k = 0; k < EF_N - 1u; k++) {
             const char *name;
             uint16_t color;
@@ -3141,14 +3052,9 @@ static void ed_draw_session_overview(const brk_status_t *st)
             int32_t y, h;
             if (!(seen >> lane & 1u))
                 continue;
-#if CH_SEQ_ROLLS
             y = at;                      /* (a piano roll is two and a half times a line) */
             h = (int32_t)(ED_OV_UNITS(lane) * (uint32_t)rows_h / units);
             at += h + gap;
-#else
-            ed_row_geo(body_y, rows_h, row_slot[lane], shown, &y, &h);
-            y += (int32_t)row_slot[lane] * gap;
-#endif
             row_y[lane] = y;
             row_h[lane] = h;
             name = ED_OV_LANE[lane];
@@ -3175,22 +3081,18 @@ static void ed_draw_session_overview(const brk_status_t *st)
                 ih = row_h[track] - 4;
                 if (ih < 1)
                     ih = 1;
-#if CH_SEQ_ROLLS
                 if (track == EF_LAYER) {
                     rows = ed_rank(snds, ED_SNDS);
                     subrow = ed_rank(snds, subrow);
                 }
-#if CH_BASS_SESSION
                 if (track == EF_BASS) {
                     rows = (uint32_t)bass_n;
                     subrow -= (uint32_t)bass_top;
                 }
-#endif
                 if (rows > 1u)           /* (few rows: blocks as high as they allow, to 6) */
                     bh = clamp(ih / (int32_t)rows - 1, 2, 6);
                 else                     /* (a line's: on the line, beside its name) */
                     subrow = 1u, rows = 2u;
-#endif
                 py = row_y[track] + 2 + (int32_t)(subrow * (uint32_t)ih / rows);
                 px = ED_OV_X + (int32_t)((tick - first * ED_BAR_T) * (uint32_t)ED_OV_W /
                                           (count * ED_BAR_T));
@@ -3250,16 +3152,13 @@ static void ed_draw_body(const brk_status_t *st, uint32_t p, uint32_t track)
         ed_draw_slices(p, gy, gh, lo, span);
     else if (track == EF_LAYER)
         ed_draw_layer(p, gy, gh, lo, span);
-#if CH_BASS_SESSION
     else if (track == EF_BASS)
         ed_draw_bass(p, gy, gh, lo, span);
-#endif
     else
         ed_draw_stream(p, track, gy, gh, lo, span);
     ed_draw_playhead(st, p, gy, gh, lo, span);
     (void)head;
 }
-#if CH_SEQ_MAP
 /* the map over the open track (TE-24): the session's sixteen patterns, each filled as far as it has bars; under them the
  * pattern's eight bars, the open track's events in them, what the grid shows framed, the playhead. A short pattern's
  * blank bars are part of it: where the session goes through them (ORDER) they say so, lit while it is there */
@@ -3335,7 +3234,6 @@ static void ed_draw_tabs(uint32_t p)     /* the tracks, the open one lit: in its
         ed_micro_text(X[k], y + 2, ED_LANE[k], k == ed.focus ? C_BLACK : has >> k & 1u ? ed_lane_color(k) : C_DIM);
     }
 }
-#endif
 static void ed_scene(const brk_status_t *st)
 {
     uint32_t track, p = ed.pat;
@@ -3343,7 +3241,6 @@ static void ed_scene(const brk_status_t *st)
         ed_draw_session_overview(st);
         return;
     }
-#if CH_SEQ_MAP
     if (ed_map_on()) {
         ed_draw_map(st, p);
         ed_draw_header(p, ed.focus);
@@ -3351,7 +3248,6 @@ static void ed_scene(const brk_status_t *st)
         ed_draw_tabs(p);
         return;
     }
-#endif
     for (track = 1u; track < EF_N; track++)
         ed_draw_header(p, track);
     if (ed.focus != EF_ALL)

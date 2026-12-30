@@ -48,11 +48,11 @@ voice 5.4 µs a 256-sample block on the host, the legacy four-lane groove benchm
 | --- | --- | --- | --- | --- |
 | PD-001 | P1 | DOUBLE (HALF SPEED's MODE): the loop x2 x3 x4 on the grid, CHOP or SPEED, back in phase | HOST | engine `test_double_scratch` (2X and 4X slices a step, the slice at twice the step, in phase let go, SPEED twice the speed, HALF still half); 1 Dec 2026 |
 | PD-001a | P1 | STRETCH (HALF SPEED's MODE): RATE x2 to x32, GRAIN, TIME (OFF, 1/16 to 4 BARS), the pitch kept, only while the pad is held; slices played on the keys leave no hole | HOST | `tests/stretch.sh` (8x and 32x heard as asked, halfway and there with TIME at a bar and at four, off let go, the loop and a key's loop slowed by it, in time again let go, no silence between slices or on the way), engine `test_stretch_pad_ratio`, `test_keys_no_gap`, `test_stretch_time`, `test_stretch_slow`, `test_half_modes_apart`, `test_stretch_keys`; its sound and load on an FM-1 to check; 15 Dec 2026 |
-| PD-001a (RELEASE) | P1 | STRETCH's RELEASE (SEL + K4: OFF, 1/16 to 4 BARS): let go, the ratio falls back and bounces twice, the tunnel on until it is back; `CH_STRETCH_RELEASE` | HOST | engine `test_stretch_release` (the bounces, its length, heard as shown, never quiet, on the grid after, pressed again, HALF pressed on the way), `stretch_release.txt` by `tests/stretch.sh`; its sound and feel on an FM-1 to check; 22 Dec 2026 |
-| PD-001a (LAYER) | P1 | STRETCH takes the pack's loops and one-shots and the bass's LFO with it; `CH_STRETCH_LAYER` | HOST | engine `test_stretch_layer` (4x as slow, the pitch kept, no click, the loop sample for sample on its bars after, a one-shot 4x as long), `tests/layer.sh`; the bass's LFO has no test; the load with two loops and four shots on an FM-1 to check; 22 Dec 2026 |
+| PD-001a (RELEASE) | P1 | STRETCH's RELEASE (SEL + K4: OFF, 1/16 to 4 BARS): let go, the ratio falls back and bounces twice, the tunnel on until it is back | HOST | engine `test_stretch_release` (the bounces, its length, heard as shown, never quiet, on the grid after, pressed again, HALF pressed on the way), `stretch_release.txt` by `tests/stretch.sh`; its sound and feel on an FM-1 to check; 22 Dec 2026 |
+| PD-001a (LAYER) | P1 | STRETCH takes the pack's loops and one-shots and the bass's LFO with it | HOST | engine `test_stretch_layer` (4x as slow, the pitch kept, no click, the loop sample for sample on its bars after, a one-shot 4x as long), `tests/layer.sh`; the bass's LFO has no test; the load with two loops and four shots on an FM-1 to check; 22 Dec 2026 |
 | PD-001b (LAYER) | P1 | A loop keeps its pitch to the last sample, at any rate: its place is whole samples and the rest (one float was 17 cents flat at 16 kHz from 65,536 samples on) | HOST | engine `test_loop_pitch` (11025, 16000, 22050 Hz, 8 bars); 25 Dec 2026. Not tried on a device |
 | PD-001b | P1 | STRETCH's picture: the tunnel | HOST | `tests/scenarios/stretch.txt` (`stretch_*`), `pads.txt` (`p_stretch`); its frame rate on an FM-1 to check; 15 Dec 2026 |
-| PD-001c | P1 | S950 (HALF SPEED's MODE 4, `CH_CYCLIC`): RATIO, D-TIME, AUTO-D, TYPE | HW | `tests/s950.sh` (25 % and 400 % heard as asked, both ends of D-TIME, STRETCH's settings untouched, off let go, no hole between slices), engine `test_cyclic`, `test_cyclic_layer`; open: the sound, the load and AUTO-D's pause on an FM-1, a comparison with a real S950; 29 Dec 2026: Laurens tried the beta and says it all works (no load figures kept) |
+| PD-001c | P1 | S950 (HALF SPEED's MODE 4): RATIO, D-TIME, AUTO-D, TYPE | HW | `tests/s950.sh` (25 % and 400 % heard as asked, both ends of D-TIME, STRETCH's settings untouched, off let go, no hole between slices), engine `test_cyclic`, `test_cyclic_layer`; open: the sound, the load and AUTO-D's pause on an FM-1, a comparison with a real S950; 29 Dec 2026: Laurens tried the beta and says it all works (no load figures kept) |
 | PD-001d | P1 | S950's picture: the ribbon | HW | `s950.txt`, `pads.txt` (`p_s950`); its frame rate on an FM-1 to check; 29 Dec 2026: Laurens tried the beta and says it all works (no load figures kept) |
 | PD-002 | P1 | DOUBLE's picture | HOST | `tests/scenarios/pads.txt` (`p_dbl`, `p_dbl3`); 1 Dec 2026 |
 | PD-003 | P1 | SCRATCH: the hand stops it, ALGORITHM moves it either way, the other black keys cut, let go it spins back on the beat | HOST | engine `test_double_scratch` (silent stopped, forward and back, behind where it was, a black key cuts and is no pad, back at speed and on the beat); on the device (the feel of the knob, the level against its speed): OPEN, `docs/HARDWARE_CHECK.md`; 1 Dec 2026 |
@@ -84,7 +84,7 @@ frames a second while a slot is open): the device's frame time is not measured y
 
 ## EDIT's bass, SUBWAY (PRD_BASS.md v2)
 
-Behind `CH_BASS_SUBWAY` (app.h, on). Branch `feat/bass-subway`, 19 Dec 2026; SDK `bass_mod_t`: choppah-sdk PR #187.
+Branch `feat/bass-subway`, 19 Dec 2026; SDK `bass_mod_t`: choppah-sdk PR #187.
 Device build (host toolchain, 19 Dec 2026): image 549,248 of 581,564 B (+8,104 against main's 541,144); `.data+.bss`
 97,084 of 98,304 B (−16); pool 338,932 of 344,064 B (+2,084). Device CPU and frame time not measured.
 
@@ -104,7 +104,7 @@ Device build (host toolchain, 19 Dec 2026): image 549,248 of 581,564 B (+8,104 a
 
 ### The bass in the SPLIT (PRD.md S-042, PRD_BASS §10)
 
-Behind `CH_SPLIT_BASS` (app.h, follows `CH_BASS_SUBWAY`). Branch `feat/split-bass`, 20 Dec 2026. Device build (host
+Branch `feat/split-bass`, 20 Dec 2026. Device build (host
 toolchain): image 553,836 of 581,564 B (+4,588 against main's 549,248: ~27.7 KB left); `.data+.bss` 97,116 of
 98,304 B (+32); pool 338,936 of 344,064 B (+4). Device CPU and frame time not measured.
 
@@ -118,7 +118,7 @@ toolchain): image 553,836 of 581,564 B (+4,588 against main's 549,248: ~27.7 KB 
 
 ### The bass in the session (PRD.md R-12, PRD_BASS §11, PRD_TAKE_EDITOR TE-18)
 
-Behind `CH_BASS_SESSION` (app.h, follows `CH_SPLIT_BASS`), in PR #280, 20 Dec 2026. Device build (host toolchain):
+In PR #280, 20 Dec 2026. Device build (host toolchain):
 image 556,860 of 581,564 B (+3,024 against the split's bass, +7,612 against main's 549,248: ~24.7 KB left);
 `.data+.bss` 97,148 of 98,304 B (+32); pool 339,000 of 344,064 B (+64: the split's note ring). Device CPU and frame
 time not measured.
@@ -150,7 +150,7 @@ time not measured.
 | H-008 | P1 | Superseded: PRESETS no longer changes breaks; its page-specific selection jobs remain | HOST | `controls.txt`, `arp.txt`, `tests/layer_controls.sh`; 8 Dec 2026 |
 | USB AUDIO | P1 | SYSTEM SEL + K3: FOLLOW MASTER / FIXED capture | HOST | `tests/scenarios/usb_audio.txt`: default, selection, SAVE/reboot and RESET ALL, K3 alone stays SPLIT VIEW; physical output check pending; 23 Dec 2026 |
 | H-009 | P1 | GLOBAL as an accordion: CONNECT (MIDI, CHANNEL), PLAY (PITCH, VOICES), SYSTEM, PACK | HOST | `controls.txt`, `midi.txt`, `midimap.txt`, `pitch.txt`, `snap.txt`, `reset.txt`, `tests/layer.sh`; 8 Dec 2026. 9 Dec: pack accordion and settings moved to GLO > PACK; new packs open there, ARP remains the live performance page. LINK pairing now explicit with receiver approval; physical two-FM-1 verification pending |
-| H-009a | P1 | GLOBAL as tabs, SYSTEM laid out again (`CH_GLO_TABS`) | HOST | 23 Dec 2026: `tests/scenarios/glo_tabs.txt`; the flag off draws the accordion as before. Not yet seen on an FM-1 |
+| H-009a | P1 | GLOBAL as tabs, SYSTEM laid out again | HOST | 23 Dec 2026: `tests/scenarios/glo_tabs.txt`. Not yet seen on an FM-1 |
 | H-003 | P1 | Superseded: global ALGORITHM break selection replaces PRESETS break selection | HOST | `controls.txt`, `split.txt`; 8 Dec 2026 |
 | H-004 | P1 | A split on PERFORM: the two halves full size, no top waveform, A / B labels, the latched half lit | HOST | `tests/scenarios/home.txt` (`home_perform_split.png`), `split.txt`; 6 Dec 2026 |
 | H-005 | P1 | A held key's view first; full screen with no waveform | HOST | `tests/scenarios/home.txt` (`home_split_key.png`), `keys.txt`, `keylen.txt`, `slicefx.txt`; 6 Dec 2026 |
@@ -158,8 +158,8 @@ time not measured.
 | H-010 | P1 | DUB's held view fills 44–191 on every page, covering a visible waveform; redraw the waveform when released | SRC | `app/ui/pads.c` full-height DUB render; `app/ui/main.c` redraws the covered waveform on release; 11 Dec 2026 |
 | A-57 | P1 | LEVELS' five channels, FX's B F L S | HOST | `mixer.txt`, `route.txt` (screens); 2 Dec 2026 |
 
-| A-58 | P1 | LFO as tabs (`CH_MIX_TABS`) | HOST | 24 Dec 2026: `route.txt`, `mixer.txt`; the flag off draws the accordion pixel for pixel. Not yet seen on an FM-1 |
-| A-59 | P1 | Four buses and MASTER (`CH_BUSES`) | HOST | 24 Dec 2026: SDK `test_buses`, `route.txt` (SAVE, reboot). The render's load on an FM-1: OPEN |
+| A-58 | P1 | LFO as tabs | HOST | 24 Dec 2026: `route.txt`, `mixer.txt`. Not yet seen on an FM-1 |
+| A-59 | P1 | Four buses and MASTER | HOST | 24 Dec 2026: SDK `test_buses`, `route.txt` (SAVE, reboot). The render's load on an FM-1: OPEN |
 | A-60 | P1 | FX TO and DRY, no ring | HOST | 24 Dec 2026: SDK `test_buses`, `route.txt` (`fx_to`, `fx_dry`). By ear on a device: OPEN |
 | A-61 | P1 | The FX page as the buses | HOST | 24 Dec 2026: `fxchain.txt`, `bandgate.txt`, `mbcomp.txt`, `controls.txt`, `pages.txt`; `tools/sr_audit.sh` 0 errors |
 | A-62 | P0 | Older saves sound the same | HOST | 24 Dec 2026: a save made by `9b8b0bb` (four effects, four sources in at three slots, WETs, a send), played by both: at most 1 of 65,536 apart |
@@ -262,7 +262,7 @@ MIDI in and out, velocity and packs carrying sessions are the next steps.
 | TE-12 | P0 | ORDER through every bar, the blank ones too; a take's linked patterns without a gap | HOST | `edit_loop.txt`, `edit_order.txt`; 15 Dec 2026 |
 | TE-14 | P1 | HIGHWAY, left of SESSION: the whole session as a road, full screen, zoom only | HOST | `edit_highway.txt` in `tests/edit.sh`; 16 Dec 2026. To check on an FM-1: the frame rate, and the audio load with a full session |
 | TE-15 | P1 | CLEAR VIEW: SEL + LFO asks and clears what the view shows; the CLR tools ask too; SEL + SAVE undo / redo | HOST | `edit_clear.txt` (every zoom, each track and ALL, 3000 random clears against a plain list, undone and redone), `edit_clear_tools.txt` (the tools, playing, recording, a reboot) in `tests/edit.sh`; 16 Dec 2026. To check on an FM-1: the red on the panel, the 250 ms by feel |
-| TE-16 | P2 | CHOPPERS, left of HIGHWAY: a game for one or two riders, two knobs each; lives (SELECT), levels, the goal and the rules on the title | HOST | `chopper.txt` in `tests/edit.sh`; 16 Dec 2026. 20 Dec 2026: points shown as won (`CH_CHOPPERS_POINTS`), host frames checked. To check on an FM-1: the frame rate with two bikes, the feel of a lane a detent, the audio load |
+| TE-16 | P2 | CHOPPERS, left of HIGHWAY: a game for one or two riders, two knobs each; lives (SELECT), levels, the goal and the rules on the title | HOST | `chopper.txt` in `tests/edit.sh`; 16 Dec 2026. 20 Dec 2026: points shown as won, host frames checked. To check on an FM-1: the frame rate with two bikes, the feel of a lane a detent, the audio load |
 | TE-17 | P0 | SHOTS / LOOPS: the pack's one-shots and overlay loops a track of SEQ's, put in, changed, cleared and undone like slices; a loop seamless from round to round, off when its pattern is left | HOST | `tests/seq_layer.sh`; 16 Dec 2026. To check on an FM-1: a loop's seam by ear, the black keys while it plays |
 | TE-19 | P0 | Every hit where it is: a pattern's keys at their own ticks (`PF_EXACT`, `brk_key_at_ctx`), not snapped again; hits closer than the SNAP all sound; older takes moved once to where they sounded | HOST | `edit_timing.txt` in `tests/edit.sh`, `tests/recorder.sh` (replay = take), SDK `test_timed_keys`; 20 Dec 2026. To check on an FM-1: hits a 32nd apart by ear, and the render's load with a dense pattern |
 | TE-20 | P1 | A hit's waveform at the timeline's scale: a held hit's key loop going round with its seams; a nudge's edges down the tracks; rows by number and role; the REC card on a clear body; the SEL list's eleventh row above the foot | HOST | `edit_timing.txt`, the SEQ scenarios' pictures; 20 Dec 2026 |
@@ -272,7 +272,7 @@ MIDI in and out, velocity and packs carrying sessions are the next steps.
 | TE-24 | P0 | SEQ's map (the session, the pattern's eight bars, the view framed, the blank bars on it), the closed tracks as tabs, every slice named with its role | HOST | `seq_map.txt` in `tests/edit.sh`; 22 Dec 2026. To check on an FM-1: the small labels by eye, the frame rate while playing |
 | TE-25 | P1 | SESSION's overview: SHOTS / LOOPS and BASS as piano rolls, FX and AUTOMATION a line each | HOST | `seq_rolls.txt` in `tests/edit.sh`; 24 Dec 2026. Image 581,384 B (+240 B). To check on an FM-1: the rows by eye with all five tracks, the frame rate at 16 bars while playing |
 | TE-26 | P1 | HIGHWAY's one-shots as stones over the middle of the road, used up at the playhead | HOST | `tests/highway_gems.sh` (run by `tests/seq_layer.sh`); 24 Dec 2026. Image 581,288 B (276 B left; 96 B less than before it: SEQ's two event streams, HIGHWAY's three walks, the guide's DUB words and `int_cat` are one copy each now). To check on an FM-1: the frame rate with several stones in view, and that they read from where you play |
-| B-54 | P2 | The demo's 2.0 scenes, each with its lights: WILD RIDE (was CATCH), BARREL ROLL, VORTEX (`CH_DEMO_2`; PRD 12.4) | HOST | `demo.txt` in `tests/ux_recovery.sh`, `tests/pack_screen.sh`; 23 Dec 2026. BARREL ROLL and VORTEX seen smooth on an FM-1 (Laurens, 23 Dec). To check on an FM-1: WILD RIDE, the frame rate of each scene, the audio load while it plays, a pack's upload time |
+| B-54 | P2 | The demo's 2.0 scenes, each with its lights: WILD RIDE (was CATCH), BARREL ROLL, VORTEX (PRD 12.4) | HOST | `demo.txt` in `tests/ux_recovery.sh`, `tests/pack_screen.sh`; 23 Dec 2026. BARREL ROLL and VORTEX seen smooth on an FM-1 (Laurens, 23 Dec). To check on an FM-1: WILD RIDE, the frame rate of each scene, the audio load while it plays, a pack's upload time |
 | TE-10 | P0 | Remove THE WORM from built-in firmware bank; migrate saved break indices and recorded break moves | OPEN | `breaks/breaks.txt`, settings reserved-byte schema marker, `rc_break_schema_migrate`; pending legacy-save regression and device build |
 | RE-01 | P0 | New take: REC arms, PLAY or MIDI Start begins it after the count-in (EDIT's REC item: SOURCE, MODE, LANES, COUNT-IN; settings `rec_src` .. `rec_count`) | HOST | `tests/scenarios/record.txt`; 7 Dec 2026 |
 | RE-02 | P0 | Overdub: MERGE adds, REPLACE takes out the armed lanes' events in the stretch recorded (a release of what plays kept); the STATE never changed; the playback's own moves not recorded (`rc_base`) | HOST | `record.txt` (MERGE from the panel, REPLACE of HITS); 7 Dec 2026 |
@@ -295,8 +295,8 @@ MIDI in and out, velocity and packs carrying sessions are the next steps.
 | M-006 | P1 | A CC-only controller: CC 40-44, 50-60, MMC | HOST | `tests/midi_cc.sh` |
 | M-007 | P1 | Two CHOPPAHs on one MIDI link: leader's clock, transport, notes and pads on the follower | HOST | `midi_link.txt`; since 29 Dec 2026 through a computer or USB HOST: GLOBAL's LINK (pairing over Bluetooth) is gone, its 12.5 KB went to S950 |
 | M-008 | P2 | CLOCK IN x2: K1 CLOCK IN's third step (FOLLOW X2) on GLOBAL's MIDI part, the outside clock's tempo doubled and its ticks counted twice for the PLL (`clk_x2`, appended to the settings) | HOST | `clock_x2.txt` (in `tests/midi_clock.sh`), 7 Dec 2026: an 80.6 BPM clock followed at 161.3, the playhead on the doubled clock's step; back to 80.6 with x2 off. On the FM-1: works (7 Dec 2026, an 80 BPM clock played at 160) |
-| M-009 | P1 | NOTES IN, CC IN, PC IN: SEL + K2..K4 on GLOBAL's CHANNEL (`CH_MIDI_IN`; `midi_in_off`, a reserved settings byte) | HOST | `midi_in.txt`, `link_midi_in.txt` (in `tests/midi_clock.sh`), 29 Dec 2026. Not yet tried on an FM-1 |
-| M-010 | P1 | FOLLOW X2 by CC 45, on the clock's bar (`CH_X2_CC`; `x2_go`, `ext.off`, `clock_x2`) | HOST | `x2_cc.txt`, `link_midi_in.txt` (in `tests/midi_clock.sh`), 29 Dec 2026. Not yet tried on an FM-1 |
+| M-009 | P1 | NOTES IN, CC IN, PC IN: SEL + K2..K4 on GLOBAL's CHANNEL (`midi_in_off`, a reserved settings byte) | HOST | `midi_in.txt`, `link_midi_in.txt` (in `tests/midi_clock.sh`), 29 Dec 2026. Not yet tried on an FM-1 |
+| M-010 | P1 | FOLLOW X2 by CC 45, on the clock's bar (`x2_go`, `ext.off`, `clock_x2`) | HOST | `x2_cc.txt`, `link_midi_in.txt` (in `tests/midi_clock.sh`), 29 Dec 2026. Not yet tried on an FM-1 |
 | LS-001 | P0 | LINK SESSION protocol: numeric BPM metadata, per-peer latency compensation and session revisions | DEF | LINK was removed 29 Dec 2026 (Laurens, for S950's room) |
 | LS-002 | P1 | Lead browses follower-owned breaks and requests quantized remote selection | DEF | LINK was removed 29 Dec 2026 (Laurens, for S950's room) |
 | LS-003 | P1 | Follower-owned layers can be assigned to owner-labelled remote pads and triggered remotely; breaks can be explicitly installed as local copies | DEF | LINK was removed 29 Dec 2026 (Laurens, for S950's room) |
@@ -417,7 +417,7 @@ no-pop check on the device; LY-053 (the render's cost on the device) is open. HO
 | LY-100 | – | The white keys play the slices on ARP (and with ARP held on another page) | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-101 | – | Each black key plays its map's kind; a key mapped to something the pack hasn't got … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-102 | – | ARP shows the map | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
-| LY-120..LY-127 | P0 | ARP as its black keys, loops running under them (`CH_ARP_KEYS`) | HOST | 23 Dec 2026: `tests/arp_keys.sh`; the flag off is the page before (`tests/layer.sh`). Frame rate and load not yet seen on an FM-1 |
+| LY-120..LY-127 | P0 | ARP as its black keys, loops running under them | HOST | 23 Dec 2026: `tests/arp_keys.sh`. Frame rate and load not yet seen on an FM-1 |
 | LY-103 | – | On ARP, SELECT walks black keys 1–11 in order, each shown as its kind; a key … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-104 | – | The hub's builder sets the map by dragging a loop, a one-shot or a fill onto a key … | HUB | choppah-hub tests |
 | LY-035 | P1 | Each effect pad gets a TARGET | HOST | MIX / LAYER / BREAK (slot `rsv[0]`, PADS' byte 2, chpk.js `target`); SEL + FX on ARP's pad; engine `test_pad_fx` (a LAYER low-pass leaves the break, a BREAK one the layer); `tests/layer_controls.sh`, 1 Dec 2026 |

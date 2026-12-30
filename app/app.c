@@ -27,7 +27,7 @@ static brk_fx_context_t *ch_fx;
 static bass_context_t *ch_bass;
 static union { uint64_t align; uint8_t bytes[256]; } ch_bass_storage PLAT_POOL __attribute__((aligned(8)));
 typedef struct { uint8_t type, note, velocity, snap; } bass_command_t;   /* notes, in order (snap: on the keys' SNAP
-                                          * grid while playing, CH_BASS_SESSION) */
+                                          * grid while playing) */
 #define BASS_COMMAND_CAP 8u
 static bass_command_t bass_commands[BASS_COMMAND_CAP];
 static volatile uint8_t bass_command_write, bass_command_read;
@@ -68,10 +68,7 @@ static void bass_command_note_snap(uint8_t note, uint8_t velocity, uint8_t snap)
     BASS_QUEUE_BARRIER(); bass_command_write = next;
 }
 static void bass_command_note(uint8_t note, uint8_t velocity) { bass_command_note_snap(note, velocity, 0u); }
-#if CH_SPLIT_BASS
 static volatile uint8_t bass_hand;       /* a bass key held on EDIT (by the queue's notes) */
-#endif
-#if CH_BASS_SESSION
 /* the keys' SNAP for the bass (PRD_BASS 11.1): a note on or off asked with snap waits here for the next grid point
  * (bass_block: the 16th that is one; bass_snap_g the grid in 16ths, 0 at once: stopped, OFF, finer than a 16th) */
 #define BASS_PEND 4u
@@ -95,7 +92,6 @@ static void bass_pend_fire(void)         /* a grid point: what waits, in order; 
         bass_pend[on++] = bass_pend[k];
     bass_pend_n = (uint8_t)on;
 }
-#endif
 static void bass_commands_apply(void)   /* (the render) */
 {
     uint16_t sq = bass_cfg_seq;
@@ -120,7 +116,6 @@ static void bass_commands_apply(void)   /* (the render) */
         bass_command_t cmd;
         BASS_QUEUE_BARRIER(); cmd = bass_commands[bass_command_read];
         bass_command_read = (uint8_t)((bass_command_read + 1u) & (BASS_COMMAND_CAP - 1u));
-#if CH_BASS_SESSION
         if ((cmd.type == BASS_CMD_NOTE_ON || cmd.type == BASS_CMD_NOTE_OFF) && cmd.snap && bass_snap_g) {
             if (bass_pend_n >= BASS_PEND) {      /* (full: the oldest goes now) */
                 bass_apply_one(&bass_pend[0]);
@@ -130,13 +125,10 @@ static void bass_commands_apply(void)   /* (the render) */
             bass_pend[bass_pend_n++] = cmd;
             continue;
         }
-#endif
         if (cmd.type == BASS_CMD_NOTE_ON) bass_note_on(ch_bass, cmd.note, cmd.velocity);
         else if (cmd.type == BASS_CMD_NOTE_OFF) bass_note_off(ch_bass);
-#if CH_SPLIT_BASS
         if (cmd.type == BASS_CMD_NOTE_ON || cmd.type == BASS_CMD_NOTE_OFF)
             bass_hand = cmd.type == BASS_CMD_NOTE_ON;   /* (EDIT's keys: the split's bass waits while one is held) */
-#endif
     }
 }
 #include "choppah/engine/brk_split.h"
@@ -341,11 +333,10 @@ typedef struct {
     uint8_t stretch_release_rsv[2];
     uint8_t usb_audio_fixed;              /* pre-MASTER USB capture (#278); older saves follow MASTER */
     uint8_t usb_audio_rsv[3];
-    /* (appended 24 Dec 2026: the FX buses, PRD 8.5a; older saves: made from rt_at, buses_from_at. Kept without CH_BUSES
-     * too: the settings are one layout) */
+    /* (appended 24 Dec 2026: the FX buses, PRD 8.5a; older saves: made from rt_at, buses_from_at. The settings
+     * are one layout) */
     brk_fx_buses_t fxb;                   /* each source's and slot's bus, where each bus and each slot's own sound goes */
-    /* (appended 29 Dec 2026: S950, HALF SPEED's fourth MODE; older saves: these defaults, the MODE they had. Kept without
-     * CH_CYCLIC too) */
+    /* (appended 29 Dec 2026: S950, HALF SPEED's fourth MODE; older saves: these defaults, the MODE they had.) */
     uint16_t cyc_ratio;                   /* RATIO, 25..2000 % */
     uint16_t cyc_len;                     /* D-TIME, 20..2000 samples at 44.1 kHz */
     uint8_t cyc_auto;                     /* AUTO-D: D-TIME from the break */
@@ -640,7 +631,6 @@ static void bass_defaults(void)
 /* the buses that sound as ROUTE's IN AT did (rt_at, rt_wet): a source all the way around the chain is on MASTER, no bus */
 static void buses_from_at(void)
 {
-#if CH_BUSES
     uint32_t s;
     for (s = 0; s < BRK_SRC; s++)
         if (!set.rt_wet[s])
@@ -651,7 +641,6 @@ static void buses_from_at(void)
             set.fxb.src[s] = BRK_BUSES;
             set.rt_wet[s] = 100u;
         }
-#endif
 }
 static void settings_defaults(void)
 {
@@ -763,7 +752,6 @@ static uint32_t snap_index(void) { return set.snap && set.snap <= SNAPS ? set.sn
 
 static int8_t slot_pitch;                /* the break playing's own pitch and swing (its pack's), on top of the global ones */
 static uint8_t slot_swing;
-#if CH_CYCLIC
 /* S950's D-TIME as it sounds: the one set, or with AUTO-D the break's own (heard once a break, a few ms of the main loop;
  * it follows the tempo by itself) */
 static uint32_t cyc_heard;               /* the break AUTO-D heard (its slot + 1; 0 none), */
@@ -795,7 +783,6 @@ static void cyc_poll(void)               /* every pass: AUTO-D on, and another b
         cyc_send();
     }
 }
-#endif
 static void settings_apply(void)
 {
     plat_usb_audio_full(set.usb_audio_fixed == 1u);
@@ -841,16 +828,12 @@ static void settings_apply(void)
         set.stretch_release = 0u;
     if (set.split_look >= SV_N)
         set.split_look = SV_ROADS;
-#if CH_STRETCH_RELEASE
     brk_stretch_release_ctx(ch_engine, (float)STRETCH_TIME[set.stretch_release]);
-#endif
-#if CH_CYCLIC
     if (set.cyc_ratio < 25u || set.cyc_ratio > 2000u)
         set.cyc_ratio = 400u;
     if (set.cyc_len < 20u || set.cyc_len > 2000u)
         set.cyc_len = 500u;
     cyc_send();
-#endif
     if (set.half_pitch < -12 || set.half_pitch > 12)
         set.half_pitch = 0;
     brk_half_pitch_ctx(ch_engine, set.half_pitch);
@@ -1241,10 +1224,8 @@ static uint32_t pfx_mem[BRK_FX_POOL_ST * BRK_PAD_ST_BYTES / 4u] PLAT_POOL;   /* 
                                           * and 6 and the ARP keys' four voices (13 KB) */
 static brk_break_t brk_cur[2];           /* the bank's break playing (pcm_a holds it), and the next one's: the render
                                           * keeps its own while the next is written */
-#if CH_SPLIT_BASS
 static uint32_t sp_from[2];              /* each descriptor's split: bit k, slice k's audio is break B's (split_load:
                                           * by half, BEAT's parts, ROLES' swaps); the bass follows these (PRD_BASS 10) */
-#endif
 static uint32_t n_breaks;                /* the pack's breaks, then the bank's valid slots */
 static int32_t brk_next = -1;            /* a break chosen, waiting for the next bar (break_ask), or -1 */
 static uint8_t brk_hurry;                /* a break change on its way: break_poll from app_input_only too (between
@@ -1255,9 +1236,7 @@ static uint8_t wave_lo[240];             /* (this and tn_h in RAM: the pool is f
 static uint8_t wave_mid[240] PLAT_POOL, wave_hi[240] PLAT_POOL; /* frequency bands, 0..24 */
 #define BLK_N 16u                        /* the slicer view's blocks: one per white key */
 #define BLK_W 26u                        /* columns of waveform in a block */
-#if CH_STRETCH_LAYER
 static uint32_t str_layer[BRK_STRETCH_LAYER_BYTES / 4u] PLAT_POOL;   /* STRETCH's grains of the pack's loops and shots */
-#endif
 static uint8_t tn_h[240];                   /* STRETCH's tunnel: the wave's height in each column of this frame */
 static uint8_t blk_px[BLK_N][BLK_W];   /* each slice's peak envelope, 0..19 */
 static uint8_t blk_n;                    /* blocks with a slice behind them */
@@ -1937,7 +1916,6 @@ BRK_COLD static int snd_from_pack(void)
             for (i = 0; i < BRK_DUB_PARAM_INSTANCES; i++)
                 dub_slot_from_legacy(i);
         }
-#if CH_BUSES
         {                                /* a pack's chain is one line of six: on bus A, and the sources on a bus with it */
             uint8_t was[BRK_SRC];
             memcpy(was, set.fxb.src, sizeof was);
@@ -1946,7 +1924,6 @@ BRK_COLD static int snd_from_pack(void)
                 if (was[i] >= BRK_BUSES)
                     set.fxb.src[i] = BRK_BUSES;
         }
-#endif
         any = 1;
     }
     if (pk_slce) {
@@ -2336,17 +2313,14 @@ static const brk_break_t *split_load(uint32_t a, uint32_t b, brk_break_t *d)
     d->nslices = na + nb;
     d->slice[na + nb] = 2u * L;
     d->split = na;
-#if CH_SPLIT_BASS
     {                                    /* where each slice's audio is from: by half to start with */
         uint32_t *fb = d == &brk_cur[1] ? &sp_from[1] : &sp_from[0];
         *fb = 0u;
         for (k = na; k < na + nb && k < BRK_MAX_SLICES; k++)
             *fb |= 1u << k;
     }
-#endif
     if (mode == SPM_BEAT) {
         d->split = brk_sp_beats(pcm_a, d, L, SP_GRID[split_opt_now()]);
-#if CH_SPLIT_BASS
         {                                /* (the parts that took turns: their audio is the other's) */
             uint32_t *fb = d == &brk_cur[1] ? &sp_from[1] : &sp_from[0], g = SP_GRID[split_opt_now()];
             *fb = 0u;
@@ -2356,12 +2330,10 @@ static const brk_break_t *split_load(uint32_t a, uint32_t b, brk_break_t *d)
                     *fb |= 1u << k;
             }
         }
-#endif
     } else {
         if (mode == SPM_ROLES) {
             uint8_t ro[BRK_MAX_SLICES];
             roles_hear(d, ro);        /* (the Slice Map of the two bars as they are) */
-#if CH_SPLIT_BASS
             {                            /* the slices brk_sp_roles swaps (or fills from a swapped one) change sides */
                 uint32_t *fb = d == &brk_cur[1] ? &sp_from[1] : &sp_from[0], r, done = 0u, mask = SP_ROLES[split_opt_now()];
                 for (r = 0; r < N_ROLES; r++) {
@@ -2381,7 +2353,6 @@ static const brk_break_t *split_load(uint32_t a, uint32_t b, brk_break_t *d)
                     }
                 }
             }
-#endif
             brk_sp_roles(pcm_a, d, na, SP_ROLES[split_opt_now()], ro);
         }
         brk_sp_fade(pcm_a + L - BRK_SP_FADE, BRK_SP_FADE, 1);   /* the seams: where A ends, and B round to A */
@@ -2774,9 +2745,7 @@ void app_init(void)
     if (ch_bass) bass_ui_init();
     brk_fx_delay_buffer_ctx(ch_fx, dub_line, CH_DUB_LEN);
     brk_fx_pad_buffer_ctx(ch_fx, pfx_mem);
-#if CH_STRETCH_LAYER
     brk_stretch_layer_buffer_ctx(ch_engine, str_layer);
-#endif
     breaks_count();                      /* the pack, the bank's (breaks/breaks.txt) */
     bars_load();
     store_load();
@@ -2865,7 +2834,7 @@ static void store_load(void)
         set.brk = 0u;
     if (set.transition_fill >= BRK_LY_SHOTS)
         set.transition_fill = 0xFFu;
-    if (set.half_mode > 2u + CH_CYCLIC) { set.half_mode = 0u; set_dirty = 1u; }
+    if (set.half_mode > 3u) { set.half_mode = 0u; set_dirty = 1u; }
     if (set.pitch_keep < 1u || set.pitch_keep > 3u) { set.pitch_keep = 1u; set_dirty = 1u; }
     if (set.play_mode > PM_PLAY)
         set.play_mode = PM_SONG;
@@ -2922,14 +2891,12 @@ static void midi_fx_cc(uint32_t i, uint32_t v);
 
 static int midi_ch_ok(uint32_t st) { return !set.midi_ch || (st & 15u) + 1u == set.midi_ch; }
 static uint32_t midi_dest(void);
-#if CH_MIDI_IN
 static uint16_t midi_slices;             /* the slices notes hold (bit s), to let go when NOTES IN goes off */
 static int midi_in_ok(uint32_t st)       /* GLOBAL > CHANNEL's IN lets this kind of message in */
 {
     uint32_t k = st >> 4;
     return !(set.midi_in_off & (k == 8u || k == 9u ? MO_NOTES : k == 0xBu ? MO_CC : k == 0xCu ? MO_PC : 0u));
 }
-#endif
 /* a channel message out on the channel (OMNI: 1), when GLOBAL's CHANNEL part sends that kind */
 static void midi_send3(uint32_t st, uint32_t a, uint32_t b, uint32_t kind)
 {
@@ -2994,7 +2961,6 @@ static uint8_t rc_from_midi;             /* what is played now came in by MIDI (
 static void rc_midi_moves(int after);    /* (around MIDI's CCs and changes: REC's SOURCE for moves, ui/rec.c) */
 static volatile uint8_t count_click;     /* REC's count-in: the metronome's level while it counts (0: set.click's) */
 static void midi_drum(uint32_t role);
-#if CH_MIDI_IN
 static void midi_in_set(uint32_t kind, int on)   /* CHANNEL's IN: that kind in or ignored */
 {
     uint32_t s;
@@ -3014,7 +2980,6 @@ static void midi_in_set(uint32_t kind, int on)   /* CHANNEL's IN: that kind in o
         midi_slices = 0u;
     }
 }
-#endif
 #define MS_PER_SAMPLE (1000.0f / (float)BRK_SR)
 #define CLKQ 2u
 /* Clock output is consumed by the 1 kHz tick. A byte timestamp is sufficient: two ticks
@@ -3108,9 +3073,7 @@ static void transport(int on, int restart)
 
 int app_ble_at_boot(void) { return !set.ble_off; }
 static void rc_poll(void);               /* (ui/rec.c: the recorder, every pass) */
-#if CH_BASS_SESSION
 static void rc_bass(int32_t note, uint32_t exact);   /* (ui/rec.c: a bass note into the take, -1 its off) */
-#endif
 static uint32_t ed_session_ticks(uint32_t p);
 static int ed_session_next(uint32_t current, uint32_t *next);
 static int ed_session_launch_due(uint32_t now, uint32_t *next);
@@ -3134,7 +3097,6 @@ static void ext_tempo(void)              /* the clock's tempo (x2: twice it) int
         set.tempo_x10 = tempo_x10;
     }
 }
-#if CH_X2_CC
 #define EXT_BAR 96u                      /* the clock's ticks in a bar */
 static uint8_t x2_ask;                   /* CC 45's, waiting for the clock's bar: 1 FOLLOW, 2 FOLLOW X2 */
 static void clock_x2(uint32_t v);         /* CC 45 (ui/global.c) */
@@ -3148,7 +3110,6 @@ static void x2_go(void)                  /* the switch: from the same place in t
         ext_tempo();
     changed();
 }
-#endif
 static uint32_t usb_midi_rx_count;    /* USB-host packets received, for diagnostics and host scenarios */
 
 void app_loop(void)
@@ -3180,16 +3141,12 @@ void app_loop(void)
         uint32_t d1 = pkt >> 16 & 0x7Fu, d2 = pkt >> 24 & 0x7Fu;
         if (st >= 0x80u && st < 0xF0u && !midi_ch_ok(st))
             continue;
-#if CH_X2_CC
         if ((st & 0xF0u) == 0xB0u && d1 == CC_X2) {   /* (the clock's, not a sound's: CC IN off leaves it) */
             clock_x2(d2);
             continue;
         }
-#endif
-#if CH_MIDI_IN
         if (!midi_in_ok(st))
             continue;
-#endif
         rc_from_midi = (uint8_t)(st >= 0x80u && st < 0xF0u);   /* (a channel message: what it plays is MIDI's, for
                                           * REC's SOURCE) */
         mo_quiet = 1u;
@@ -3212,10 +3169,8 @@ void app_loop(void)
             }
             mo_quiet = 0u;
             if (note >= MIDI_SLICE0 && note < MIDI_SLICE0 + 16u) {
-#if CH_MIDI_IN
                 uint32_t b = 1u << (note - MIDI_SLICE0);
                 midi_slices = (uint16_t)(on ? midi_slices | b : midi_slices & ~b);
-#endif
                 midi_slice((int)(note - MIDI_SLICE0), (int)on, on ? (d2 * 16u + 126u) / 127u : 16u);
             } else if (note >= MIDI_PAD0 && note < MIDI_PAD0 + 11u) {
                 uint32_t b = 1u << (note - MIDI_PAD0);
@@ -3289,10 +3244,8 @@ void app_loop(void)
                     ext.run = 1u;
                 }
             }
-#if CH_X2_CC
             if (x2_ask && (!ext.run || ext.n % EXT_BAR == 0u))
                 x2_go();
-#endif
             if (ext.run) {
                 /* Feed every 24-PPQN edge to the audio-thread PLL, not just eighth notes. */
                 if (ext.cont && ext.n % 6u == 0u)
@@ -3321,10 +3274,8 @@ void app_loop(void)
             if (set.clk_out)
                 plat_midi_send(PKT_RT(st), midi_dest() & ~plat_midi_in_from());
             ext.pend = 0u;
-#if CH_X2_CC
             if (x2_ask)
                 x2_go();
-#endif
             ext.off = 0u;
             ext.n = st == 0xFBu ? ext.spp * 6u : 0u;
             ext.cont = (uint8_t)(st == 0xFBu && ext.spp ? 2u : 0u);
@@ -3340,10 +3291,8 @@ void app_loop(void)
                 plat_midi_send(PKT_RT(0xFCu), midi_dest() & ~plat_midi_in_from());
             ext.pend = 0u;
             ext.run = 0u;
-#if CH_X2_CC
             if (x2_ask)
                 x2_go();
-#endif
             brk_play_ctx(ch_engine, 0);
         }
     }
@@ -3413,7 +3362,6 @@ static float meter(const float *x, uint32_t n, float last)
     return pk > last ? pk : last;
 }
 
-#if CH_BASS_SUBWAY
 /* the bass's block (the render): its sound in, the LFO locked to the 16ths, the voice, its fader and the duck; its last
  * samples kept for SUBWAY's rings (one in eight, x 100) */
 static float bass_buf[APP_BLOCK] PLAT_POOL;
@@ -3422,7 +3370,6 @@ static int8_t bass_scope[BASS_SCOPE] PLAT_POOL;
 static volatile uint8_t bass_scope_w;
 static volatile float bass_duck_now, bass_duck_peak, meter_bass;   /* (the screen's: how far the duck holds the bass
                                           * down; its peak since the scenarios last asked) */
-#if CH_SPLIT_BASS
 /* the bass in HOME's SPLIT (docs/PRD_BASS.md 10): it plays under the slices of the break it follows (FOLLOW: B or A,
  * whichever way the MODE laid them out: sp_from), KICKS on that break's kick slices, HITS on each of its slices, HOLD
  * one note through, LINE each hit a step of root, root, octave, fifth; the root NOTE on EDIT's OCTAVE, in EDIT's
@@ -3432,14 +3379,12 @@ static volatile uint8_t sb_in;           /* the slice sounding is the followed b
 static volatile int16_t sb_note = -1;    /* the note it sounds, -1 none */
 static volatile uint32_t sb_hits;        /* notes it has played (the scenarios) */
 static volatile float sb_gain = 1.0f;    /* the followed break's level now (UNDER) */
-#if CH_BASS_SESSION
 static volatile uint8_t sb_mute;         /* the pattern playing back has bass notes of its own: they play, not the split's
                                           * (rc_poll) */
 #define SB_REC 8u                        /* the split's notes to record (rc_poll takes them): its tick on the transport,
                                           * the note (0xFF: off) */
 static struct { int32_t t; uint8_t note; } sb_rec[SB_REC] PLAT_POOL;
 static volatile uint8_t sb_rec_w, sb_rec_r;
-#endif
 static uint32_t sb_from(const brk_break_t *b)
 {
     return b == &brk_cur[0] ? sp_from[0] : b == &brk_cur[1] ? sp_from[1] : b->split >= 32u ? 0u : ~0u << b->split;
@@ -3461,9 +3406,7 @@ static int sb_plan(const brk_status_t *st, const uint16_t *so, uint32_t ns, cons
     static const uint8_t LINE[4] = {0u, 0u, 12u, 7u};
     const brk_break_t *b = brk_get_break_ctx(ch_engine);
     int active = set.sbass_follow != SBF_OFF && set.sbass_follow < SBF_N && st->playing && !bass_hand
-#if CH_BASS_SESSION
                  && !sb_mute
-#endif
         ;
     int in = active && sb_follows(b, st->slice), fresh = st->slice != last, act = 0;
     uint32_t j, kick = 0u, k_at = 0u, h_at = nr ? ro[0] : ns ? so[0] : 0u, i;
@@ -3507,7 +3450,6 @@ static int sb_plan(const brk_status_t *st, const uint16_t *so, uint32_t ns, cons
         *at = 0u;
     return act;
 }
-#endif
 static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, const uint8_t *si, uint32_t ns,
                        const uint16_t *ro, const uint8_t *rb, uint32_t nr, float *mono)
 {
@@ -3515,23 +3457,18 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
     static uint32_t hold, dec;
     float want = (float)set.bass_level * 0.01f, low = 1.0f - 0.9f * (float)set.bass_duck * 0.01f;
     uint32_t i, j = 0u, playing = st->playing, at = 0u;
-#if CH_BASS_SESSION
     {                                    /* the keys' SNAP, in 16ths of this break (PRD_BASS 11.1) */
         const brk_break_t *b = brk_get_break_ctx(ch_engine);
         float g = b && b->nslices ? SNAP_SL[snap_index()] * (float)(b->bars * 16u) / (float)b->nslices : 0.0f;
         bass_snap_g = playing && g >= 0.999f ? (uint32_t)(g + 0.5f) : 0u;
     }
-#endif
     bass_commands_apply();
-#if CH_BASS_SESSION
     if (!bass_snap_g && bass_pend_n) {   /* (stopped, or no grid: what waits, now) */
         uint32_t k;
         for (k = 0; k < bass_pend_n; k++)
             bass_apply_one(&bass_pend[k]);
         bass_pend_n = 0u;
     }
-#endif
-#if CH_STRETCH_LAYER
     static float lfo_slow = -1.0f;       /* STRETCH: the wobble's phase in slow motion, -1 on the bar */
     if (bass_lfo_beats > 0.0f && playing && st->stretch > 1.0f) {
         float spb = (float)BRK_SR * 600.0f / (float)set.tempo_x10;
@@ -3545,7 +3482,6 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
     } else
         lfo_slow = -1.0f;
     if (lfo_slow < 0.0f)
-#endif
     if (bass_lfo_beats > 0.0f && playing && ns) {   /* the wobble on the bar: its phase at this block's start */
         float spb = (float)BRK_SR * 600.0f / (float)set.tempo_x10;   /* (samples a beat) */
         float ph = ((float)si[0] * 0.25f - (float)so[0] / spb) / bass_lfo_beats;
@@ -3556,14 +3492,9 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
         int act = 0;
         int32_t note = 0;
         uint8_t vel = 100u;
-#if CH_SPLIT_BASS
         act = sb_plan(st, so, ns, ro, rb, nr, m, mono, &at, &note, &vel);
         if (act)
             a_sb = at;
-#else
-        (void)mono, (void)act, (void)note, (void)vel;
-#endif
-#if CH_BASS_SESSION
         if (bass_snap_g && bass_pend_n && ns && st->steps)
             for (k = 0; k < ns; k++) {
                 uint32_t abs = st->steps - ns + k;   /* (the 16th begun at so[k], counted from PLAY's first: 0) */
@@ -3572,7 +3503,6 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
                     break;
                 }
             }
-#endif
         for (k = 0; k < 2u; k++) {       /* (the earlier first) */
             uint32_t a = a_sb <= a_g ? a_sb : a_g;
             if (a >= m)
@@ -3581,7 +3511,6 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
                 bass_render(ch_bass, bass_buf + pos, a - pos);
             pos = a;
             if (a == a_sb) {
-#if CH_SPLIT_BASS
                 if (act == 1) {
                     bass_note_on(ch_bass, (uint8_t)note, vel);
                     sb_note = (int16_t)note;
@@ -3590,7 +3519,6 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
                     bass_note_off(ch_bass);
                     sb_note = -1;
                 }
-#if CH_BASS_SESSION
                 {                        /* recorded (rc_poll): at its tick */
                     uint8_t w = sb_rec_w;
                     if ((uint8_t)(w - sb_rec_r) < SB_REC && st->steps) {
@@ -3601,13 +3529,9 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
                         sb_rec_w = (uint8_t)(w + 1u);
                     }
                 }
-#endif
-#endif
                 a_sb = m;
             } else {
-#if CH_BASS_SESSION
                 bass_pend_fire();
-#endif
                 a_g = m;
             }
         }
@@ -3618,11 +3542,7 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
         nr = 0u, hold = 0u;
     for (i = 0; i < m; i++) {
         while (j < nr && ro[j] <= i) {
-#if CH_SPLIT_BASS
             if (rb[j] & 1u << ROLE_KICK && !sb_in)   /* (under the followed break its kicks are the bass's notes) */
-#else
-            if (rb[j] & 1u << ROLE_KICK)
-#endif
                 hold = 1100u;            /* (25 ms held down) */
             j++;
         }
@@ -3645,14 +3565,11 @@ static void bass_block(uint32_t m, const brk_status_t *st, const uint16_t *so, c
         bass_duck_peak = bass_duck_now;
     meter_bass = meter(bass_buf, m, meter_bass);
 }
-#endif
 
 static float rt_throw(uint32_t s)        /* ROUTE's SEND of source s when it goes into the DELAY and the REVERB (ECHO), not a bus */
 {
-#if CH_BUSES
     if (set.fxb.send_to[s] < BRK_BUSES)
         return 0.0f;
-#endif
     return (float)set.rt_send[s] * 0.01f;
 }
 
@@ -3734,12 +3651,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             uint8_t si[8], rb[8];
             uint32_t ns = brk_step_events_ctx(ch_engine, so, si, 8u), nr = brk_role_events_ctx(ch_engine, ro, rb, 8u);
             brk_fx_hits_ctx(ch_fx, so, si, ns, ro, rb, nr);
-#if CH_BASS_SUBWAY
             if (ch_bass)                 /* the bass: ROUTE's source 1, ducked on the break's kicks (PRD_BASS 4) */
                 bass_block(m, &st, so, si, ns, ro, rb, nr, mono);
-#endif
         }
-#if CH_BASS_SUBWAY
         brk_fx_sources_ctx(ch_fx, ch_bass ? bass_buf : 0, ovl, rt_shots);
         if (ch_bass && rt_throw(1u) > 0.0f)   /* its SEND into the DELAY and the REVERB */
             for (i = 0; i < m; i++) {
@@ -3747,20 +3661,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 echo[i] += t;
                 verb[i] += t;
             }
-#else
-        /* the break through the DJ filter into the chain (the drum lanes play the break itself) */
-        brk_fx_sources_ctx(ch_fx, 0, ovl, rt_shots);
-#endif   /* ROUTE: each source in at its slot, its share around (PRD 8.5;
-                                          * route_push sets where); a pad's LAYER is the loops and the shots */
+        /* ROUTE: each source in at its slot, its share around (PRD 8.5; route_push sets where); a pad's LAYER is the
+         * loops and the shots */
         /* The SDK consumes each input sample before writing its left output: mono doubles as that output (1 KB saved). */
         brk_fx_process_ctx(ch_fx, mono, 0, echo, verb, 0, mono, r, m, st.pads);
-#if !CH_BASS_SUBWAY
-        if (ch_bass) {
-            bass_commands_apply();
-            bass_render(ch_bass, echo, m);   /* FX input scratch is free after the chain has consumed it */
-            for (i = 0; i < m; i++) { mono[i] += echo[i]; r[i] += echo[i]; }
-        }
-#endif
         if (nclick || click_env > 1e-3f) {   /* the metronome's click: dry, over everything, both sides */
             uint32_t j = 0u;
             for (i = 0; i < m; i++) {
@@ -3856,9 +3760,7 @@ static __attribute__((noinline)) void cv_strip(uint32_t h) { cv_begin(240u, h, C
 #include "ui/keys.c"
 #include "ui/global.c"
 #include "ui/arp.c"
-#if CH_ARP_KEYS
 #include "ui/keybed.c"
-#endif
 #include "ui/seq.c"
 #include "ui/rec.c"
 #include "ui/edit.c"

@@ -189,7 +189,7 @@ wait 300
 expect brk 2
 expect ly_pads 1
 expect pfx0_type 8
-# STRETCH takes the layer with it (CH_STRETCH_LAYER): loop 1 at 4x with the break, back with its RELEASE, then on its bars;
+# STRETCH takes the layer with it: loop 1 at 4x with the break, back with its RELEASE, then on its bars;
 # a one-shot of half a second still there after one and a half
 tap PLAY
 wait 3000

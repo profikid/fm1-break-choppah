@@ -1,4 +1,4 @@
-# CHOPPAH: the split view's INTERCHANGE (PRD S-043, CH_SPLIT_ROADS): once this FM-1 has played more than 2500 bars, a
+# CHOPPAH: the split view's INTERCHANGE (PRD S-043): once this FM-1 has played more than 2500 bars, a
 # slice of each of the split's breaks at once is two roads swinging round each other, with no tears; to there, the torn
 # waveforms (S-041). A view already open stays as it opened. set_bars: the FM-1's bars played (R-11).
 #   app/build/host/choppah_host tests/scenarios/split_roads.txt app/build/scenarios

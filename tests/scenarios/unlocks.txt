@@ -1,4 +1,4 @@
-# CHOPPAH: the unlocks (PRD R-12, CH_UNLOCKS): what the FM-1's bars played open. set_bars: the total, as if it had played.
+# CHOPPAH: the unlocks (PRD R-12): what the FM-1's bars played open. set_bars: the total, as if it had played.
 #   app/build/host/choppah_host tests/scenarios/unlocks.txt app/build/scenarios
 wait 2600
 tap GLO

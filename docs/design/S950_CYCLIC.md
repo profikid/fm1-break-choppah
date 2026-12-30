@@ -1,6 +1,6 @@
 # S950: the cyclic stretch pad
 
-HALF SPEED's fourth MODE (issue #310, 29 Dec 2026, `CH_CYCLIC`). An extra, not a replacement: HALF, DOUBLE and STRETCH keep
+HALF SPEED's fourth MODE (issue #310, 29 Dec 2026). An extra, not a replacement: HALF, DOUBLE and STRETCH keep
 their engine, settings, saves and sound.
 
 ## Controls

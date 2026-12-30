@@ -25,64 +25,33 @@ static int key_full(void)                /* no waveform on the screen: a held ke
 }
 #define RT_ROWS 5u
 #define RT_MASTER 4u
-#if CH_BASS_SUBWAY                       /* (source 1, the fills' until 6 Dec 2026, is EDIT's bass: PRD_BASS v2) */
 static const char *const RT_NAME[RT_ROWS] = {"BREAK", "BASS", "LOOPS", "SHOTS", "MASTER"};
 #define RT_NV 4u                         /* the sources shown: BREAK, LOOPS, SHOTS, BASS (their engine index: RT_VIS) */
 static const uint8_t RT_VIS[RT_NV] = {0u, 2u, 3u, 1u};
-#else
-static const char *const RT_NAME[RT_ROWS] = {"BREAK", "", "LOOPS", "SHOTS", "MASTER"};
-#define RT_NV 3u                         /* the sources shown: BREAK, LOOPS, SHOTS (their engine index: RT_VIS) */
-static const uint8_t RT_VIS[RT_NV] = {0u, 2u, 3u};
-#endif
-#if CH_BUSES
 #define RT_BUS 5u                        /* ROUTE's rows past MASTER: the buses, A at 5 */
 static const char *rt_name(uint32_t r) { return r < RT_BUS ? RT_NAME[r] : BUS_NAME[r - RT_BUS]; }
-#else
-static const char *rt_name(uint32_t r) { return RT_NAME[r]; }
-#endif
 static uint8_t *rt_level(uint32_t s)    /* source s's fader: the MIXER's LEVELS */
 {
-#if CH_BASS_SUBWAY
     if (s == 1u)
         return &set.bass_level;
-#endif
     return s == 2u ? &set.lane_level : s == 3u ? &set.shot_level : &set.brk_level;
 }
-#if CH_BUSES
 static uint32_t rt_step(uint32_t r, int up)   /* ROUTE's row after r (up: before it): the sources, A to D, MASTER */
 {
     static const uint8_t ORD[] = {0u, 2u, 3u,
-#if CH_BASS_SUBWAY
                                   1u,
-#endif
                                   RT_BUS, RT_BUS + 1u, RT_BUS + 2u, RT_BUS + 3u, RT_MASTER};
     uint32_t k = 0u;
     while (ORD[k] != r)
         k++;
     return ORD[up ? k - (k > 0u) : k + (k + 1u < sizeof ORD)];
 }
-#else
-static uint32_t rt_step(uint32_t r, int up)   /* ROUTE's row after r (up: before it), over the sources shown, then
-                                               * MASTER */
-{
-    uint32_t k;
-    if (r == RT_MASTER)
-        return up ? RT_VIS[RT_NV - 1u] : RT_MASTER;
-    for (k = 0; k < RT_NV && RT_VIS[k] != r; k++)
-        ;
-    if (up)
-        return k ? RT_VIS[k - 1u] : RT_VIS[0];
-    return k + 1u < RT_NV ? RT_VIS[k + 1u] : RT_MASTER;
-}
-#endif
 static void pct_int(uint32_t v, char *t)
 {
     int_text((int32_t)v, t);
     text_cat(t, "%");
 }
-#if CH_BUSES
 static int rt_shift(void) { return ui.mpage == 1u && ui.btn >> B_SEL & 1u; }   /* SEL on ROUTE: a source's K2 is its WET */
-#endif
 static void rt_value(int i, char *t)     /* ROUTE's knob i on the row the cursor is on */
 {
     uint32_t r = ui.rt_row;
@@ -99,7 +68,6 @@ static void rt_value(int i, char *t)     /* ROUTE's knob i on the row the cursor
             pct_int(i == 1 ? set.pads_level : set.click, t);
         return;
     }
-#if CH_BUSES
     if (r >= RT_BUS) {                   /* a bus: LEVEL, WET, INTO */
         r -= RT_BUS;
         if (i == 2)
@@ -112,7 +80,6 @@ static void rt_value(int i, char *t)     /* ROUTE's knob i on the row the cursor
         text_cat(t, src_bus_name(set.fxb.src[r]));
         return;
     }
-#endif
     if (i == 0)
         pct_int(*rt_level(r), t);
     else if (i == 1) {
@@ -127,13 +94,8 @@ static void rt_value(int i, char *t)     /* ROUTE's knob i on the row the cursor
 }
 static const char *rt_knob(int i)        /* its name */
 {
-#if CH_BUSES
     static const char *const K[3][4] = {{"LEVEL", "BUS", "SEND", "DJ"}, {"FX", "PADS", "CLICK", "OUT"}, {"LEVEL", "WET", "INTO", ""}};
     return K[ui.rt_row == RT_MASTER ? 1 : ui.rt_row >= RT_BUS || (i == 1 && rt_shift()) ? 2 : 0][i & 3];
-#else
-    static const char *const K[2][4] = {{"LEVEL", "WET", "SEND", "DJ"}, {"FX", "PADS", "CLICK", "OUT"}};
-    return K[ui.rt_row == RT_MASTER][i & 3];
-#endif
 }
 static void rt_turn(int i, int32_t d)    /* ROUTE: a knob */
 {
@@ -149,7 +111,6 @@ static void rt_turn(int i, int32_t d)    /* ROUTE: a knob */
         else
             set.out_db = (int8_t)clamp((int32_t)set.out_db + d, -12, 6);
     }
-#if CH_BUSES
     else if (r >= RT_BUS) {
         uint8_t *v = i ? &set.fxb.wet[r - RT_BUS] : &set.fxb.level[r - RT_BUS];
         if (i > 2)
@@ -165,7 +126,6 @@ static void rt_turn(int i, int32_t d)    /* ROUTE: a knob */
             *v = (uint8_t)clamp((int32_t)*v + d * 2, 0, 100);
     } else if (i == 1 && !rt_shift())
         src_bus_turn(&set.fxb.src[r], d);
-#endif
     else if (i == 0) {
         uint8_t *lv = rt_level(r);
         *lv = (uint8_t)clamp((int32_t)*lv + d * 2, 0, 100);
@@ -179,7 +139,6 @@ static void rt_turn(int i, int32_t d)    /* ROUTE: a knob */
     app_say(i == 0 && r != RT_MASTER ? rt_name(r) : i == 3 && r < RT_MASTER ? "DJ FILTER" : rt_knob(i), t);
     redraw_bf();
 }
-#if CH_BUSES
 static void rt_in_at(int32_t d)          /* ROUTE: PRESETS, where the row's source is sent: ECHO (the DUB's and the REVERB's
                                           * tails alone), or a bus */
 {
@@ -191,22 +150,6 @@ static void rt_in_at(int32_t d)          /* ROUTE: PRESETS, where the row's sour
     redraw_bf();
     changed();
 }
-#else
-static void rt_in_at(int32_t d)          /* ROUTE: PRESETS, the slot the row's source goes in at */
-{
-    uint32_t r = ui.rt_row;
-    char t[12] = "IN AT ";
-    if (r == RT_MASTER) {
-        app_say("MASTER", "AFTER SLOT 6");
-        return;
-    }
-    set.rt_at[r] = (uint8_t)clamp((int32_t)set.rt_at[r] + (d > 0 ? 1 : -1), 0, BRK_FX_SLOTS - 1);
-    text_cat(t, SLOT_NUM[set.rt_at[r]]);
-    app_say(RT_NAME[r], t);
-    redraw_bf();
-    changed();
-}
-#endif
 static void mix_walk(int32_t d)          /* SELECT: LEVELS, each route row, then GROOVE */
 {
     int32_t n = d < 0 ? -d : d;
@@ -242,12 +185,9 @@ static void route_push(void)             /* ROUTE's settings into the engine (ev
     uint32_t s;
     for (s = 0; s < BRK_SRC; s++)
         w[s] = (float)set.rt_wet[s] * 0.01f;
-#if CH_BUSES
     brk_fx_buses_ctx(ch_fx, &set.fxb, set.rt_send);
-#endif
     brk_fx_route_ctx(ch_fx, set.rt_at, w, set.rt_dj, (float)set.pads_level * 0.01f, brk_exp2f((float)set.out_db * (1.0f / 6.0206f)));
 }
-#if CH_BUSES
 /* ROUTE's picture: the sources at the left, the buses and MASTER at the right, a wire from each source to its bus (its SEND
  * thin and amber), and down the right edge each effect's own sound that goes to another bus */
 #define RB_Y(i) (2 + (int32_t)(i) * 28)
@@ -310,112 +250,10 @@ static void rt_picture(int32_t y)
             rt_wire(224, y + RB_Y(slot_bus(k)) + 6, 227 + (int32_t)(k % 3u) * 4, 224, y + RB_Y(slot_to(k) - 1u) + 16, 2,
                     on >> slot_bus(k) & 1u ? C_HI : C_AMB);
 }
-#else
-static int rt_passes(uint32_t s, uint32_t k)   /* source s goes through slot k (in before it, some of it through) */
-{
-    return k >= set.rt_at[s] && set.rt_wet[s] && *rt_level(s);
-}
-/* the compact ROUTE picture: six FX slots, the three source rows and MASTER */
-static void rt_row_draw(uint32_t r, int32_t y)
-{
-    uint32_t here = ui.rt_row == r, k;
-    int32_t yc = y + 6, x;
-    char t[12];
-    if (here) {
-        cv_rect(0, y, 240, 15, C_BLOCK);
-        cv_rect(0, y, 2, 15, C_HI);
-    }
-    cv_text(6, y, &FONT_XS, RT_NAME[r], here ? C_HI : C_WHITE);
-    cv_rect(6, y + 11, 40, 2, C_LINE);   /* its level (MASTER: its FX) */
-    {
-        float lv = r == RT_MASTER ? set.fx.wet : (float)*rt_level(r) * 0.01f;
-        cv_rect(6, y + 11, (int32_t)(40.0f * brk_clampf(lv, 0.0f, 1.0f) + 0.5f), 2, here ? C_HI : C_GRAY);
-    }
-    t[0] = 0;
-    if (r == RT_MASTER) {                /* after slot 6: the pads, the limiter, OUT */
-        cv_rect(52, yc - 1, 138, 2, C_WHITE);
-        cv_line(186, yc - 4, 190, yc - 1, C_WHITE);
-        cv_line(186, yc + 2, 190, yc - 1, C_WHITE);
-        cv_rect(98, y + 1, 34, 13, C_BLOCK);
-        cv_frame(98, y + 1, 34, 13, C_LINE);
-        cv_text(103, y + 1, &FONT_T, "PADS", C_GRAY);
-        cv_rect(140, y + 1, 28, 13, C_BLOCK);
-        cv_frame(140, y + 1, 28, 13, C_LINE);
-        cv_text(146, y + 1, &FONT_T, "LIM", C_GRAY);
-        {
-            char db[8];
-            if (set.out_db > 0) text_cat(t, "+");
-            int_text(set.out_db, db);
-            text_cat(t, db);
-        }
-        text_cat(t, " DB");
-    } else {
-        uint32_t at = set.rt_at[r], wet = set.rt_wet[r];
-        int32_t xin = 60 + (int32_t)at * 20;
-        if (set.rt_dj >> r & 1u)         /* the DJ filter on it */
-            cv_text(42, y, &FONT_T, "DJ", C_HI);
-        for (x = 52; x < xin - 2; x += 3)   /* the slots it skips: dotted */
-            cv_rect(x, yc, 1, 1, C_LINE);
-        if (wet) {                       /* its share through: in at its slot, on to OUT */
-            cv_rect(xin, yc - 1, 190 - xin, 2, wet >= 50u ? C_HI : C_AMB);
-            cv_rect(xin - 5, yc - 3, 2, 7, wet >= 50u ? C_HI : C_AMB);
-            cv_rect(xin - 3, yc - 2, 2, 5, wet >= 50u ? C_HI : C_AMB);
-            cv_rect(xin - 1, yc - 1, 2, 3, wet >= 50u ? C_HI : C_AMB);
-            cv_line(186, yc - 4, 190, yc - 1, wet >= 50u ? C_HI : C_AMB);
-            cv_line(186, yc + 2, 190, yc - 1, wet >= 50u ? C_HI : C_AMB);
-        }
-        if (wet < 100u) {                /* the dry share goes around the FX slots */
-            cv_rect(52, yc + 7, 138, 1, C_GRAY);
-            cv_line(186, yc + 4, 190, yc + 7, C_GRAY);
-            cv_line(186, yc + 10, 190, yc + 7, C_GRAY);
-        }
-        for (k = at; wet && k < BRK_FX_SLOTS; k++) {   /* a square at each slot it goes through */
-            const brk_fxslot_t *sl = chs(k);
-            int32_t cx = 70 + (int32_t)k * 20;
-            if (sl->type == FXT_EMPTY)
-                continue;
-            cv_rect(cx - 3, yc - 3, 7, 7, here ? C_BLOCK : C_BLACK);
-            if (sl->on)
-                cv_rect(cx - 2, yc - 2, 5, 5, C_HI);
-            else
-                cv_frame(cx - 2, yc - 2, 5, 5, C_GRAY);
-        }
-        pct_int(*rt_level(r), t);
-    }
-    cv_text(236 - text_w(&FONT_T, t), y + 1, &FONT_T, t, here ? C_WHITE : C_GRAY);
-}
-static void rt_picture(int32_t y)
-{
-    uint32_t k;
-    for (k = 0; k < BRK_FX_SLOTS; k++) { /* the slots, as FX's tab bar shows them: amber on, grey bypassed, an outline
-                                          * empty */
-        const brk_fxslot_t *sl = chs(k);
-        int32_t x = 63 + (int32_t)k * 20, op = sl->on && sl->type != FXT_EMPTY;
-        if (sl->type == FXT_EMPTY)
-            cv_frame(x, y + 2, 13, 11, C_LINE);
-        else
-            cv_rect(x, y + 2, 13, 11, op ? C_HI : C_LINE);
-        cv_text(x + 4, y + 1, &FONT_T, SLOT_NUM[k], op ? C_BLACK : sl->type == FXT_EMPTY ? C_LINE : C_GRAY);
-    }
-    cv_text(196, y + 1, &FONT_T, "OUT", C_GRAY);
-    for (k = 0; k < RT_NV; k++)
-        rt_row_draw(RT_VIS[k], y + 13 + (int32_t)k * 15);
-    {
-        int32_t m = y + 13 + (int32_t)RT_NV * 15;   /* (MASTER under the sources) */
-        cv_rect(0, m, 240, 1, C_BLOCK);
-        rt_row_draw(RT_MASTER, m + 2);
-        cv_rect(8, m + 22, 14, 2, C_AMB);
-        cv_text(26, m + 18, &FONT_XS, "WET", C_GRAY);
-        cv_rect(68, m + 22, 14, 2, C_GRAY);
-        cv_text(86, m + 18, &FONT_XS, "DRY", C_GRAY);
-        cv_text(142, m + 18, &FONT_XS, "LEFT TO RIGHT", C_DIM);
-    }
-}
-#endif
 /* LFO knob values: source levels normally; route-row values while SEL is held. */
 static int mix_routed(void)             /* K1-K4 are ROUTE's row's: with SEL, and with the buses on ROUTE itself */
 {
-    return (ui.btn >> B_SEL & 1u) || (CH_BUSES && ui.mpage == 1u);
+    return (ui.btn >> B_SEL & 1u) || ui.mpage == 1u;
 }
 static void mix_value(uint32_t h, int i, char *t)
 {
@@ -446,18 +284,7 @@ static void mix_value(uint32_t h, int i, char *t)
         pct_int(*rt_level(RT_VIS[i]), t);
 }
 
-#if !CH_MIX_TABS
-static void mix_section(int32_t y, const char *name, uint32_t active, const char *summary)
-{
-    cv_rect(0, y, 240, 15, active ? C_BLOCK : C_BLACK);
-    if (active) cv_rect(0, y, 2, 15, C_HI);
-    cv_text(7, y + 1, &FONT_T, name, active ? C_HI : C_GRAY);
-    cv_text(234 - text_w(&FONT_T, summary), y + 1, &FONT_T, summary, C_GRAY);
-    cv_rect(0, y + 14, 240, 1, C_LINE);
-}
-
-#endif
-#define MIX_ROW (CH_MIX_TABS ? 24 : 16)  /* a fader's row */
+#define MIX_ROW 24  /* a fader's row */
 static void mix_level_row(int32_t y, const char *name, const char *value, uint32_t level, uint32_t muted)
 {
     int32_t x = 72, w = 128, fill = (int32_t)(w * (level > 100u ? 100u : level) / 100u);
@@ -494,8 +321,6 @@ static void draw_levels(int32_t y)
         text_cat(value, " DB");
         mix_level_row(y + MIX_ROW * (int32_t)RT_NV, RT_NAME[RT_MASTER], value, out, 0u);
     }
-    if (!CH_MIX_TABS) cv_text(6, y + 18 + 16 * (int32_t)RT_NV, &FONT_XS, RT_NV > 3u ? "K1-K4 SOURCE LEVELS   LFO: ROUTE / GROOVE"
-                                                                  : "K1-K3 SOURCE LEVELS   LFO: ROUTE / GROOVE", C_GRAY);
 }
 
 static void draw_groove(int32_t y)
@@ -514,48 +339,15 @@ static void draw_groove(int32_t y)
     cv_text(8, y + 88, &FONT_T, "TURN K1 TO CHANGE THE GROOVE", C_DIM);
 }
 
-#if CH_MIX_TABS
 static void draw_mixer_view(void)        /* LEVELS, ROUTE or GROOVE: the open tab has all the rows */
 {
     if (ui.mpage == 0u)
         draw_levels(10);
     else if (ui.mpage == 1u)
-        rt_picture(CH_BUSES ? 2 : 24);
+        rt_picture(2);
     else
         draw_groove(16);
 }
-#else
-static void draw_mixer_view(void)
-{
-    static const char *const SECTION[3] = {"LEVELS", "ROUTE", "GROOVE"};
-    int32_t y = 0;
-    if (ui.mpage == 0u) {
-        mix_section(y, SECTION[0], 1u, "MASTER OUT");
-        y += 15;
-        draw_levels(y);
-        y += 95;
-        mix_section(y, SECTION[1], 0u, "FX ROUTING");
-        y += 15;
-        mix_section(y, SECTION[2], 0u, "SWING");
-    } else if (ui.mpage == 1u) {
-        mix_section(y, SECTION[0], 0u, "LEVELS");
-        y += 15;
-        mix_section(y, SECTION[1], 1u, RT_NAME[ui.rt_row]);
-        y += 15;
-        rt_picture(y);
-        y += RT_NV > 3u ? 103 : 92;
-        mix_section(y, SECTION[2], 0u, "SWING");
-    } else {
-        mix_section(y, SECTION[0], 0u, "LEVELS");
-        y += 15;
-        mix_section(y, SECTION[1], 0u, "FX ROUTING");
-        y += 15;
-        mix_section(y, SECTION[2], 1u, "K1");
-        y += 15;
-        draw_groove(y);
-    }
-}
-#endif
 
 static void draw_mixer(void)
 {

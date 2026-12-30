@@ -381,10 +381,8 @@ BRK_COLD static void draw_head(const brk_status_t *st, const brk_break_t *b, uin
     } else if (now < ui.msg_until) {
         int32_t x = cv_text(8, 6, &FONT_B, ui.msg[0], C_WHITE);
         cv_text(x + 8, 6, &FONT_B, ui.msg[1], C_HI);
-#if CH_ARP_KEYS
     } else if (ui.page == PG_ARP) {      /* ARP: the shown key */
         kb_head();
-#endif
     } else {
         int32_t tx, lx, x, room, tail, wl, k;
         char pat[8], a[16], c[16];

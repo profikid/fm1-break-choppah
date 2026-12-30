@@ -1,5 +1,5 @@
 # CHOPPAH: the demo (PRD B-54). A minute untouched (stopped) and its three scenes run, forty seconds each, the lights
-# with them: WILD RIDE, BARREL ROLL, VORTEX (CH_DEMO_2; 0: WAVE, TUNNEL, WORMHOLE), then round again; a press ends it and does
+# with them: WILD RIDE, BARREL ROLL, VORTEX, then round again; a press ends it and does
 # nothing else (here HOME's: the page stays PERFORM, the break stays stopped). Playing: after three minutes, on the
 # break's beat. From CHOPPERS' title: the title is there again after it.
 #   app/build/host/choppah_host tests/scenarios/demo.txt app/build/scenarios

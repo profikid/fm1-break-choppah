@@ -1,4 +1,4 @@
-# CHOPPAH: SESSION's piano rolls (docs/PRD_TAKE_EDITOR.md TE-25, CH_SEQ_ROLLS): in the overview SHOTS / LOOPS has a row a
+# CHOPPAH: SESSION's piano rolls (docs/PRD_TAKE_EDITOR.md TE-25): in the overview SHOTS / LOOPS has a row a
 # sound used in the session, BASS a row a semitone (an octave at the least), as SLICES has its sixteen; FX and AUTO are a
 # line each. The rows are the session's, so they are the same at every zoom and page.
 #   app/build/host/choppah_host tests/scenarios/seq_rolls.txt app/build/scenarios

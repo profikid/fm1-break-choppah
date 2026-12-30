@@ -1,4 +1,4 @@
-# CHOPPAH: S950, HALF SPEED's fourth MODE (docs/design/S950_CYCLIC.md, CH_CYCLIC): the ratio on the screen is the one
+# CHOPPAH: S950, HALF SPEED's fourth MODE (docs/design/S950_CYCLIC.md): the ratio on the screen is the one
 # heard, under 100 % too; its settings are its own; let go it is off at once; no hole between slices.
 #   app/build/host/choppah_host tests/scenarios/s950.txt app/build/s950   (tests/s950.sh)
 wait 2600

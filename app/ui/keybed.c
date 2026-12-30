@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* ARP's screen (docs/PRD_LAYER.md 3.4b, CH_ARP_KEYS): the eleven black keys as they lie under the hand. What sounds is
+/* ARP's screen (docs/PRD_LAYER.md 3.4b): the eleven black keys as they lie under the hand. What sounds is
  * open, the shown key too: an effect as its curve (settings as modulated now), a one-shot as its decay, a loop as its
  * bars. The others are slim: a loop has a ring (its place in its window; waiting: blinking), a one-shot an arrow, an
  * effect its MIX. A running loop comes out of the foot of its key into a lane under all the keys; the shots fired stand
@@ -17,13 +17,9 @@ typedef struct {
     float w[NPFX];                       /* each key's width as drawn */
     struct { uint32_t t; uint8_t ph[2], li[2]; } mark[KB_MARKS];   /* shots fired: when, where in the two lanes' loops */
 } kb_t;
-#if CH_BASS_SUBWAY
 /* the peaks live where SUBWAY keeps its rings: EDIT makes those anew when it opens, ARP reads its peaks anew */
 #define KBM (*(kb_t *)(void *)&swr)
 typedef char kb_fits[sizeof(kb_t) <= sizeof swr ? 1 : -1];
-#else
-static kb_t KBM PLAT_POOL;
-#endif
 static struct {
     uint32_t t;                          /* the last frame (0: ARP just opened) */
     uintptr_t src;                       /* the pack the loops and shots read are of */

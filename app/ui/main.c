@@ -171,15 +171,9 @@ static void knob_turn(int k, int32_t d)
         }
     } else {                             /* FX: the focused slot's three settings and its mix; CHAIN: each slot's
                                           * mix */
-#if CH_BUSES
         if (ui.fx_chain || ui.btn >> B_SEL & 1u)   /* SEL: where the slot is and where it goes (PRD 8.5a) */
             fxs_turn(k - EN_K1, d);
         else
-#else
-        if (ui.fx_chain)                 /* (SEL + K1, K2: slots 5 and 6, A-49i) */
-            fx_knob_turn(chain_k((uint32_t)(k - EN_K1) & 3u), 3, d);
-        else
-#endif
             fx_knob_turn(fxk(), k - EN_K1, d);
         return;
     }
@@ -341,9 +335,7 @@ static void bars_keep(uint32_t now)
     else if ((int32_t)(now - bars_t) > (int32_t)BARS_QUIET_MS) {
         bars_saved = bars.n;
         bars_t = 0u;
-#if CH_UNLOCKS
         ul_check();                      /* (what these bars opened: told soon, once) */
-#endif
         (void)plat_store_save(OBJ_BARS, &bars, sizeof bars);
     }
 }
@@ -679,13 +671,8 @@ BRK_COLD static void draw_guide(void)
 
     switch (page) {
     case PG_BASS:
-#if CH_BASS_SUBWAY
         a = "SUBWAY: white keys play the bass in its scale.";
         b = "SELECT / EDIT: sections; PRESETS: the engine.";
-#else
-        a = "Six compact bass engines: SUB to FOLD.";
-        b = "White keys audition; ALGORITHM switches MAIN / MORE.";
-#endif
         break;
     case PG_HOME:
         a = "White keys play break slices.";
@@ -697,9 +684,9 @@ BRK_COLD static void draw_guide(void)
         break;
     case PG_FX:
         if (ui.fx_chain) {
-            text_cat(title, CH_BUSES ? " / BUS" : " / CHAIN");
-            a = CH_BUSES ? "All six effects are on other buses." : "Order the effects and set their levels.";
-            b = CH_BUSES ? "SELECT picks a bus." : "K1-K4 change visible slot mixes.";
+            text_cat(title, " / BUS");
+            a = "All six effects are on other buses.";
+            b = "SELECT picks a bus.";
         } else if ((*chs(ui.fx_focus)).type == FXT_EMPTY) {
             int_cat(title, " / SLOT ", (int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1);
             a = "Load an effect into this empty slot.";
@@ -760,7 +747,7 @@ BRK_COLD static void draw_guide(void)
             break;
         case GP_CHAN:
             a = "Set MIDI channel and output routing.";
-            b = CH_MIDI_IN ? "K2-K4: what goes out. SEL + K2-K4: in." : "K2-K4 enable notes, CC and PC.";
+            b = "K2-K4: what goes out. SEL + K2-K4: in.";
             break;
         case GP_VOICES:
             a = "Limit simultaneous loops and shots.";
@@ -878,15 +865,13 @@ BRK_COLD static void draw_guide(void)
                 a = "Set the final FX and pad levels.";
                 b = "K1 FX; K2 pads; K3 click; K4 output.";
             }
-#if CH_BUSES
             else if (ui.rt_row >= RT_BUS) {
                 a = "A bus of effects: set them on FX.";
                 b = "K1 level; K2 wet; K3 where it goes.";
             }
-#endif
             else {
-                a = CH_BUSES ? "Put this source on a bus of effects." : "Route this source into the FX chain.";
-                b = CH_BUSES ? "K1 level; K2 bus; K3 send; K4 filter." : "K1 level; K2 wet; K3 send; K4 filter.";
+                a = "Put this source on a bus of effects.";
+                b = "K1 level; K2 bus; K3 send; K4 filter.";
             }
         } else if (ui.mpage == 2u) {
             text_cat(title, " / GROOVE");
@@ -1262,16 +1247,10 @@ static void input(void)
     if (bdn & 1u << B_GLO)               /* GLOBAL: CONNECT, PLAY, SYSTEM, PACK (its accordion's sections) */
         global_button();
     if (bdn & 1u << B_EDIT) {
-#if CH_BASS_SUBWAY
         if (ui.page == PG_BASS)          /* EDIT again: the next section (PRD_BASS 2) */
             bass_ui_edit();
         else { slices_let_go(keys); ui.page = PG_BASS; page_say(); }
         ui.redraw |= RG_ALL;
-#else
-        if (ui.page == PG_BASS) { bass_ui_release_all(); ui.page = PG_HOME; }
-        else { slices_let_go(keys); ui.page = PG_BASS; }
-        ui.redraw |= RG_ALL; page_say();
-#endif
     }
     if (bdn & 1u << B_SEQ) {             /* SEQ: the session editor (ui/edit.c); again: zoom in, SEL + SEQ: out */
         if (ui.page == PG_SEQ) {
@@ -1421,7 +1400,7 @@ static void input(void)
                                           * it opens or folds with it (A-49c), the cursor on its head */
         brk_fxslot_t *sl = chs(ui.fx_focus);
         if (ui.fx_chain)
-            app_say(CH_BUSES ? "ALL 6" : "FX", CH_BUSES ? "IN USE" : "CHAIN");
+            app_say("ALL 6", "IN USE");
         else if (sl->type == FXT_EMPTY)
             app_say("EMPTY", "PRESETS");
         else {
@@ -1461,12 +1440,10 @@ static void input(void)
         app_say("SAVE", saved == 1 ? "DONE" : saved == 0 ? "FAILED" : saved == -1 ? "LAYER BUSY" : "BACKUP BUSY");
     }
     /* OCT- / OCT+: pitch in semitones, repeating faster while held; both: back to 0 (EDIT: the bass's octave) */
-#if CH_BASS_SUBWAY
     if (ui.page == PG_BASS) {
         if (bdn & (1u << B_OCTDN | 1u << B_OCTUP))
             bass_ui_oct(bdn & 1u << B_OCTUP ? 1 : -1);
     } else
-#endif
     if ((btn & (1u << B_OCTDN | 1u << B_OCTUP)) == (1u << B_OCTDN | 1u << B_OCTUP)) {
         if (bdn & (1u << B_OCTDN | 1u << B_OCTUP) && set.pitch) {
             set.pitch = 0;
@@ -1506,10 +1483,6 @@ static void input(void)
             ui.fx_turned = 1u;           /* (FX + a knob: not the next slot) */
         if (ui.env_hold && k == EN_ALGO)
             tempo_adjust(d, 1);
-#if !CH_BASS_SUBWAY
-        else if (k == EN_ALGO && ui.page == PG_BASS)
-            bass_ui_bank_turn(d);        /* EDIT: ALGORITHM switches the contextual MORE bank */
-#endif
         else if (k == EN_ALGO && ui.page == PG_SEQ)
             ed_zoom_turn(d);             /* SEQ repurposes ALGORITHM as the horizontal timeline zoom */
         else if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
@@ -1534,19 +1507,15 @@ static void input(void)
                 fx_walk(d);              /* the list: CHAIN, each slot and its parts (A-49c) */
             else if (ui.page == PG_MIX)
                 mix_walk(d);             /* the list: LEVELS, each route row, GROOVE */
-#if CH_BASS_SUBWAY
             else if (ui.page == PG_BASS)
                 bass_ui_walk(d);         /* EDIT: the bass's sections */
-#endif
             else if (ui.page == PG_ARP)  /* ARP: the black key shown (and edited) */
                 arp_select(d);
             else if (home_page())        /* HOME: its parts and their items (SPLIT's MAIN, B) */
                 home_walk(d);
             else if (ui.page == PG_TAP) { /* TAP has no SELECT menu; ALGORITHM selects the break */ }
-#if CH_UNLOCKS
         } else if (k == EN_PRESET && ui.page == PG_SEQ && hw_game() && btn & 1u << B_SEL && ul_open(UL_RACER)) {
             gm_bikes(d);                 /* CHOPPERS: who is on the RACER (R-12) */
-#endif
         } else if (k == EN_PRESET && ui.page == PG_SEQ && hw_game())
             gm_riders();                 /* CHOPPERS: alone, or against the machine (SEL's help up too: it says so) */
         else if (k == EN_PRESET && btn & 1u << B_SEL &&
@@ -1561,10 +1530,8 @@ static void input(void)
             fx_type_turn(d, 0);          /* the focused slot's effect */
         else if (k == EN_PRESET && ui.page == PG_MIX)
             rt_in_at(d);                 /* ROUTE: IN AT, the slot the row's source goes in at */
-#if CH_BASS_SUBWAY
         else if (k == EN_PRESET && ui.page == PG_BASS)
             bass_ui_engine_turn(d);      /* EDIT: the bass's engine */
-#endif
         else if (k == EN_PRESET)
             pattern_pick(d);             /* elsewhere: the pattern */
         else if (key_tuned() >= 0)       /* a white key held: K1-K4 tune its loop */
@@ -1579,7 +1546,7 @@ static void input(void)
     }
     if (ui.pad_focus == PAD_HALF && (btn ^ ui.btn) & 1u << B_SEL)
         ui.redraw |= RG_FOOT;            /* (STRETCH held: K4 is its RELEASE with SEL) */
-    if ((ui.page == PG_SPLIT || (ui.page == PG_FX && (CH_BUSES || ui.fx_chain)) || (CH_BUSES && ui.page == PG_MIX)) && (btn ^ ui.btn) & 1u << B_SEL)
+    if ((ui.page == PG_SPLIT || ui.page == PG_FX || ui.page == PG_MIX) && (btn ^ ui.btn) & 1u << B_SEL)
         ui.redraw |= RG_FOOT | (ui.page == PG_SPLIT ? RG_BLOCKS : 0);            /* (the foot names SEL's knobs while it is held) */
     if (ui.page == PG_GLOBAL && (ui.gpage == GP_SYS || ui.gpage == GP_MIDI || chan_page()) && (btn ^ ui.btn) & 1u << B_SEL)
         ui.redraw |= RG_FOOT;            /* (SEL: K3 is USB AUDIO; CHANNEL: what comes in) */
@@ -1803,7 +1770,6 @@ static int32_t tab(int32_t x, const char *s, int on)
     cv_text(x + 4, 1, &FONT_T, s, on ? C_BLACK : C_GRAY);
     return x + w + 3;
 }
-#if CH_MIX_TABS
 static const char *const MIX_TAB[3] = {"LEVELS", "ROUTE", "GROOVE"};
 static void tab_row(const char *const *name, uint32_t n, uint32_t open)   /* n tabs across the row */
 {
@@ -1811,10 +1777,9 @@ static void tab_row(const char *const *name, uint32_t n, uint32_t open)   /* n t
     uint32_t i;
     for (i = 0; i < n; i++, x += w) {
         cv_rect(x, 0, w - 2, 13, i == open ? C_HI : C_BLOCK);
-        cv_text(x + (w - 2 - text_w(&FONT_T, name[i])) / 2, CH_BUSES && n > 3u ? 0 : 1, &FONT_T, name[i], i == open ? C_BLACK : C_GRAY);
+        cv_text(x + (w - 2 - text_w(&FONT_T, name[i])) / 2, n > 3u ? 0 : 1, &FONT_T, name[i], i == open ? C_BLACK : C_GRAY);
     }
 }
-#endif
 static int32_t crumb(int32_t x, const char *s, int active)
 {
     cv_text(x, 1, &FONT_T, s, active ? C_HI : C_GRAY);
@@ -1837,7 +1802,7 @@ BRK_COLD static void draw_tabs(void)
     select_mode = ui.page == PG_SEQ ? ed_event_edit() ? "SEL EDIT" : "SEL NAV" : 0;
     mode_w = select_mode ? text_w(&FONT_T, select_mode) + 6 : 0;
     cv_strip(14);
-    x = ui.page == PG_MIX || (CH_BUSES && ui.page == PG_FX) ? 4 : cv_text(4, 1, &FONT_T, BTN[ui.page % NPAGES], C_WHITE) + 6;
+    x = ui.page == PG_MIX || ui.page == PG_FX ? 4 : cv_text(4, 1, &FONT_T, BTN[ui.page % NPAGES], C_WHITE) + 6;
     if (ui.page == PG_SPLIT && ui.home_hold && set.split) {
         int half = brk_get_half_ctx(ch_engine);
         uint32_t target_b = half != 0;   /* A latched (or neither): target B; B latched: target A */
@@ -1879,36 +1844,10 @@ BRK_COLD static void draw_tabs(void)
             }
         }
     }
-#if CH_GLO_TABS
     else if (ui.page == PG_GLOBAL)       /* GLOBAL's sections (the break's name is the header's, PACK's item its own page's) */
         glo_tabs(x);
-#else
-    else if (ui.page == PG_GLOBAL) {     /* the accordion names its section; PACK uses its own selected item */
-        if (ui.gpage == GP_PACK) {
-            tab(x, "PACK", 1);
-            arp_pack_label(part);
-        } else
-            text_cat(part, break_name(set.brk));
-    }
-#endif
-#if CH_MIX_TABS
     else if (ui.page == PG_MIX)
         tab_row(MIX_TAB, 3u, ui.mpage);
-#else
-    else if (ui.page == PG_MIX) {
-        const char *section = ui.mpage == 1u ? "ROUTE" : ui.mpage == 2u ? "GROOVE" : "LEVELS";
-        x = crumb(x, "LFO", 0);
-        x = crumb_sep(x);
-        x = crumb(x, "MIXER", 0);
-        x = crumb_sep(x);
-        x = crumb(x, section, ui.mpage != 1u);
-        if (ui.mpage == 1u) {
-            x = crumb_sep(x);
-            crumb(x, RT_NAME[ui.rt_row], 1);
-        }
-    }
-#endif
-#if CH_BUSES
     else if (ui.page == PG_FX) {         /* the buses: a mark an effect, a line round the one the open effect sends to */
         uint8_t at[BUS_M + 1u] = {0};
         tab_row(BUS_NAME, BUS_M + 1u, ui.fx_bus);
@@ -1919,30 +1858,6 @@ BRK_COLD static void draw_tabs(void)
         if (i && !ui.fx_chain)
             cv_frame((int32_t)i * 48 - 47, 0, 46, 13, C_HI);
     }
-#else
-    else if (ui.page == PG_FX) {        /* CHAIN, then the chain at a glance: a box a slot (amber: on; grey:
-                                          * bypassed; an outline: empty), the cursor's underlined */
-        x = tab(x, "CHAIN", ui.fx_chain);
-        for (i = 0; i < BRK_FX_SLOTS; i++) {
-            uint32_t ty = (*chs(i)).type, op = fx_open(i);
-            if (ty == FXT_EMPTY)
-                cv_frame(x, 1, 13, 11, C_LINE);
-            else
-                cv_rect(x, 1, 13, 11, op ? C_HI : C_LINE);
-            cv_text(x + 4, 0, &FONT_T, SLOT_NUM[i], op ? C_BLACK : C_GRAY);
-            if (!ui.fx_chain && i == (ui.fx_focus % BRK_FX_SLOTS))
-                cv_rect(x, 13, 13, 1, C_WHITE);
-            x += 15;                     /* (six of them: A-49i) */
-        }
-        if (!ui.fx_chain) {
-            text_cat(part, fx_type_name((*chs(ui.fx_focus)).type));
-            if (FXPG) {            /* "< MB COMP X-OVER >", "< FILTER MOD >" */
-                text_cat(part, " ");
-                text_cat(part, fx_part_name());
-            }
-        }
-    }
-#endif
     else {                             /* SEQ: where you are, with the framed item alongside its path */
         char c[48];
         uint32_t l;
@@ -2042,8 +1957,8 @@ static void page_say(void)
             text_cat(t, GPART[ui.gpage % GPARTS]);
         break;
     case PG_MIX:
-        text_cat(t, ui.mpage == 1u ? CH_BUSES ? "ROUTE " : "MIXER ROUTE" : ui.mpage == 2u ? "MIXER GROOVE" : "MIXER LEVELS");
-        if (CH_BUSES && ui.mpage == 1u)
+        text_cat(t, ui.mpage == 1u ? "ROUTE " : ui.mpage == 2u ? "MIXER GROOVE" : "MIXER LEVELS");
+        if (ui.mpage == 1u)
             text_cat(t, rt_name(ui.rt_row));
         break;
     case PG_SEQ: text_cat(t, ed.road ? ed_road_name() : ED_LVL[ed.lvl % ED_NLVL]); break;
@@ -2075,17 +1990,11 @@ static void page_say(void)
         break;
     case PG_FX:
         if (ui.fx_chain) {
-            text_cat(t, CH_BUSES ? "ALL 6 IN USE" : "CHAIN");
+            text_cat(t, "ALL 6 IN USE");
             break;
         }
-#if CH_BUSES
         text_cat(t, BUS_NAME[ui.fx_bus]);
         text_cat(t, " ");
-#else
-        text_cat(t, "SLOT ");
-        int_text((int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1, t + 5);
-        text_cat(t, " ");
-#endif
         text_cat(t, fx_type_name((*chs(ui.fx_focus)).type));
         if (FXPG) {
             text_cat(t, " ");
@@ -2117,7 +2026,7 @@ static void help_context(char *t)
         text_cat(t, ", ");
         text_cat(t, HS_NAME[home_sec()]);
     } else if (ui.page == PG_FX) {
-        text_cat(t, ui.fx_chain ? CH_BUSES ? " BUS" : " CHAIN" : " SLOT ");
+        text_cat(t, ui.fx_chain ? " BUS" : " SLOT ");
         if (!ui.fx_chain) {
             int_cat(t, "", (int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1);
             text_cat(t, " ");
@@ -2174,11 +2083,7 @@ BRK_COLD static void draw_help(void)
         right[0] = ed.road > 1u ? "BACK TO HIGHWAY" : ed.road ? "BACK TO SESSION" : "ZOOM TIMELINE";
         right[3] = ed.road > 1u ? "NOT HERE" : "PUNCH SELECTED ITEM";
         if (ed.road > 1u)
-#if CH_UNLOCKS
             right[2] = ul_open(UL_RACER) ? "BIKES" : "RIDERS";
-#else
-            right[2] = "RIDERS";
-#endif
     }
     if (ui.page == PG_TAP)
         right[1] = "NO PAGE MENU";
@@ -2269,7 +2174,7 @@ static const char *foot_knob(uint32_t i, char *t)
                                               {"P1", "P2", "P3", "MIX"},
                                               {"CLOCK IN", "CLOCK OUT", "BLUETOOTH", "MIDI TO"},
                                               {"", "", "", ""},
-                                              {"BREAK", "LOOPS", "SHOTS", CH_BASS_SUBWAY ? "BASS" : ""},
+                                              {"BREAK", "LOOPS", "SHOTS", "BASS"},
                                               {"", "", "", ""},
                                               {"LENGTH", "FROM", "PITCH", "GAIN"},
                                               {"TEMPO", "FINE", "HALF / X2", "CLICK"},
@@ -2279,16 +2184,10 @@ static const char *foot_knob(uint32_t i, char *t)
     static const char *const KN_SYS[4] = {"PITCH RANGE", "DEBUG", "SPLIT VIEW", "RESET ALL"};
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
     static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
-#if CH_MIDI_IN
 #define CHAN_KNOB(i) (i && chan_in() ? MI_NAME[i - 1u] : KN_CHAN[i])   /* SEL: what comes in */
-#else
-#define CHAN_KNOB(i) KN_CHAN[i]
-#endif
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
-#if CH_BASS_SUBWAY
     if (ui.page == PG_BASS)
         return bass_ui_knob(i, t);      /* EDIT: the bass's section */
-#endif
     const char *name = ui.page == PG_GLOBAL && ui.gpage == GP_PACK ? arp_pack_knob_name(i)
                        : ui.page == PG_MIX && ui.mpage == 2u && !mix_routed() ? KN_MIX_GROOVE[i]
                        : ui.page == PG_GLOBAL && ui.gpage == GP_SYS ? (i == 2u && sys_usb() ? "USB AUDIO" : i == 2u && !sv_choice() ? "" : KN_SYS[i])
@@ -2316,34 +2215,18 @@ static const char *foot_knob(uint32_t i, char *t)
     }
     if (ui.page == PG_ARP && arp_kind != AK_PAD)   /* a loop or a shot: its knobs */
         name = ly_knob_name(i);
-#if CH_BUSES
     else if (ui.page == PG_FX && (ui.fx_chain || ui.btn >> B_SEL & 1u)) {   /* SEL: where the slot is, where it goes */
         fxs_value((int)i, t);
         return FXS_NAME[i];
     }
-#else
-    else if (ui.page == PG_FX && ui.fx_chain) {   /* CHAIN: each slot's MIX ("2 MIX", "4 SEND"; SEL: "5 MIX") */
-        static char cn[16];
-        uint32_t c = chain_k(i), ty = (*chs(c)).type % BRK_NFXT;
-        cn[0] = 0;
-        text_cat(cn, (*chs(c)).type == FXT_EMPTY ? "EMPTY" : fx_type_name(ty));
-        if ((*chs(c)).type != FXT_EMPTY)
-            mix_text(c, t);
-        else
-            t[0] = 0;
-        return cn;
-    }
-#endif
     else if (ui.page == PG_FX || ui.page == PG_ARP)   /* the focused slot's effect: its settings, then MIX */
         name = fx_param_name(fxk(), (int)i);
     else if (ui.page == PG_SEQ)
         name = ed_knob(i);
-#if CH_SPLIT_BASS
     else if (ui.page == PG_SPLIT && sp_bass()) {   /* BASS: what the bass follows and plays */
         sbass_value((int)i, t);
         return SB_KNOB[i];
     }
-#endif
     else if (ui.page == PG_SPLIT && sp_b()) {   /* B (or SEL held): the mode's option, B's own */
         static const char *const KN_SPSEL[4] = {"OPTION", "B TEMPO", "B PITCH", "B LEVEL"};
         split_sel_value((int)i, t);
@@ -2366,19 +2249,11 @@ static uint8_t foot_knob_state(uint32_t i, const char *value, int unavailable)
         (value[0] == 'M' && value[1] == 'O' && value[2] == 'D' && value[3] == ' ' &&
          value[4] == 'O' && value[5] == 'F' && value[6] == 'F' && !value[7]))
         return FOOT_OFF;
-    if (!CH_BUSES && ui.shown < 0 && ui.page == PG_FX && ui.fx_chain) {
-        uint32_t k = chain_k(i);
-        return (*chs(k)).type == FXT_EMPTY ? FOOT_NONE : fx_open(k) ? FOOT_ACTIVE : FOOT_BYPASS;
-    }
     if (ui.shown < 0 && (ui.page == PG_FX || (ui.page == PG_ARP && arp_kind == AK_PAD) ||
                          (ui.page == PG_GLOBAL && ui.gpage == GP_PACK && pk_section == PS_PADS))) {
         if (usl(fxk())->type == FXT_EMPTY)
             return FOOT_NONE;
-#if CH_ARP_KEYS
         if (ui.page == PG_ARP ? !(pfx_on() >> pfx_sel % NPFX & 1u) : !usl(fxk())->on)
-#else
-        if (!usl(fxk())->on)
-#endif
             return FOOT_BYPASS;
     }
     return FOOT_ACTIVE;
@@ -2402,22 +2277,16 @@ BRK_COLD static void draw_foot(const brk_status_t *st)
     int dub_preset = ui.shown < 0 && ui.page == PG_FX && !ui.fx_chain &&
                      (*chs(ui.fx_focus)).type == FXT_DELAY && FXPG == DUB_PRESET_PAGE;
     char t[16];
-#if CH_ARP_KEYS
     if (!super && !kb_on())
-#else
-    if (!super)
-#endif
         draw_tabs();
     if (ed_asking()) {             /* SEQ: a clear asked, or just done */
         ed_draw_ask();
         return;
     }
     cv_strip(super ? 28 : 48);
-#if CH_ARP_KEYS
     if (kb_on())                         /* ARP: the keys are the page; here the shown one's parts */
         kb_parts();
     else
-#endif
     if (!super) for (i = 0; i < 11u; i++) { /* the pads; on ARP (and SEQ's SHOTS / LOOPS) the keys' effects (latched: amber below, shown: white) */
         int on = arp ? (int)(alit >> i & 1u) : (int)(st->pads >> i & 1u);
         const char *nm = PAD_NAME[i];
@@ -2553,7 +2422,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat(ed.road > 1u ? "" : ed.road ? " WHITE KEY CHAINS." : ed_overview() ? " WHITE KEY ADDS OR REMOVES CHAIN." : " WHITE KEY SELECTS PLACE ONLY.");
         else if (ui.page != PG_BASS)     /* (EDIT's white keys play the bass) */
             sp_cat(" KEY RESET");
-        for (i = 0; i < (CH_BUSES && ui.page == PG_FX ? 3u : 4u); i++) {   /* (FX: K4 is the MIX it always is) */
+        for (i = 0; i < (ui.page == PG_FX ? 3u : 4u); i++) {   /* (FX: K4 is the MIX it always is) */
             const char *n = foot_knob(i, t);
             if (n && n[0]) {
                 sp_cat(". K");
@@ -2578,12 +2447,10 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         int_text((a == ss.slice ? ss.layer : ss.slice) + 1, t);
         sp_cat(t);
         sp_cat(" LOOP");
-#if CH_SPLIT_BASS
     } else if (ui.shown == 100 + (int32_t)BRK_MAX_SLICES) {   /* the split's bass in the split view */
         sp_cat(set.sbass_follow == SBF_A ? "BREAK A. BASS " : "BREAK B. BASS ");
         note_text(sb_note, t);
         sp_cat(t);
-#endif
     } else if (ui.shown >= 100) {
         sp_cat("KEY ");
         int_text(ui.shown - 99, t);
@@ -2613,8 +2480,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         sp_cat(". BARS PLAYED ");
         int_text((int32_t)bars.n, t);
         sp_cat(t);
-#if CH_UNLOCKS
-        if (ul_next() < UL_ROWS) {       /* (R-12) */
+        if (ul_next() < UL_N) {       /* (R-12) */
             sp_cat(". NEXT UNLOCK ");
             sp_cat(UL[ul_next()].name);
             sp_cat(" ");
@@ -2623,7 +2489,6 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
             sp_cat(bars.n == UL[ul_next()].bars ? " BAR" : " BARS");
         } else
             sp_cat(". ALL UNLOCKED");
-#endif
     }
     if (all) {                           /* WHERE: the break, the pattern, the tempo, playing or not */
         const brk_break_t *b = brk_get_break_ctx(ch_engine);
@@ -2709,9 +2574,7 @@ void app_frame(void)
     input();
     break_poll();
     bars_keep(now);
-#if CH_CYCLIC
     cyc_poll();                          /* S950's AUTO-D: another break */
-#endif
     split_roulette();                    /* (the split's ROULETTE: a new B every n bars) */
     brk_ly_gain_ctx(ch_engine, (float)set.lane_level * 0.01f, (float)set.shot_level * 0.01f);   /* the MIXER's LOOPS, SHOTS */
     route_push();                        /* ROUTE: where each source goes in, its share, the DJ filter, MASTER */
@@ -2736,12 +2599,10 @@ void app_frame(void)
             ui.redraw |= RG_ALL;
         }
     }
-#if CH_UNLOCKS
     if (!up.on && ul_frame(now)) {       /* what the bars played have opened (demo.c) */
         leds();
         return;
     }
-#endif
     if (demo.on) {                       /* the demo: until anything is touched (that touch does nothing else) */
         if (ui.touched) {
             ui.touched = 0u;
@@ -2780,7 +2641,6 @@ void app_frame(void)
         }
         road_was = (uint8_t)hw_on();
     }
-#if CH_BASS_SUBWAY
     {                                    /* SUBWAY left: the page as it was */
         static uint8_t sub_was;
         bass_ui_poll();                  /* (the bass's settings to the voice, on any page) */
@@ -2792,7 +2652,6 @@ void app_frame(void)
         }
         sub_was = (uint8_t)sw_on();
     }
-#endif
     if (th_dirty) {                      /* a pack's theme in or out: the whole screen in its colours */
         th_dirty = 0u;
         lcd_fill(0, 0, 240, 240, C_BLACK);
@@ -2808,9 +2667,7 @@ void app_frame(void)
          * through, including a stale waveform at rows 44..87. */
         lcd_fill(0, 28, 240, 164, C_BLACK);
         ui.redraw = RG_ALL;
-#if CH_ARP_KEYS
         kb_open();
-#endif
     }
     {                                    /* FX and the LFO mixer own rows 44..191; clear the previous page once
                                           * on entry/exit so no waveform, slicer blocks or old panel can show through. */
@@ -2898,7 +2755,7 @@ void app_frame(void)
         pv = (pfx_on() | brk_fx_pad_busy_ctx(ch_fx) << 16 | (uint32_t)(eng_slot(fxk()) < BRK_FX_ALL) << 24) ^
              (uint32_t)(ls.on | ls.pend << 4) << 25 ^ (uint32_t)ls.shots;
         if (!ui.help && pv != pfx_seen && (ui.page == PG_ARP || ed_layer_on()))
-            ui.redraw |= RG_BLOCKS | RG_FOOT | (CH_ARP_KEYS && ui.page == PG_ARP ? RG_HEAD : 0);
+            ui.redraw |= RG_BLOCKS | RG_FOOT | (ui.page == PG_ARP ? RG_HEAD : 0);
         pfx_seen = pv;
     }
     {                                    /* the overload guard shed a slot: say so */
@@ -2911,10 +2768,8 @@ void app_frame(void)
     if (!ui.help && (ui.page == PG_FX || ui.page == PG_ARP) && (usl(fxk())->type != FXT_EMPTY || arp_kind != AK_PAD) &&
         now - ui.panel_drawn >= 66u)
         ui.redraw |= RG_BLOCKS;          /* an effect focused (or the layer): its picture, about 15 times a second */
-#if CH_ARP_KEYS
     if (!ui.help && ui.page == PG_ARP && now - ui.panel_drawn >= 40u)
         ui.redraw |= RG_BLOCKS;          /* the keys move: 25 times a second */
-#endif
     if (foot_dirty) {
         foot_dirty = 0u;
         ui.redraw |= RG_FOOT;
@@ -2935,11 +2790,9 @@ void app_frame(void)
             want = (int16_t)(100 + (kt >= 0 ? kt : st.slice));   /* a slice of each split break at once: the split view,
                                                                    * at once, anywhere the keys are slices (a pad held
                                                                    * after: its animation) */
-#if CH_SPLIT_BASS
         else if (slices_page() && kt < 0 && ui.pad_focus < 0 && bduo_on(&st, now))
             want = (int16_t)(100 + BRK_MAX_SLICES);   /* the split's bass under its break: the split
                                                                          * view, the bass in it (PRD_BASS 10.5) */
-#endif
         else if (sv_look() == SV_CLASSIC && home_full() && ui.pad_focus < 0 && !ui.key_turned && duo_both(&st, b))
             ;                            /* CLASSIC (S-044): HOME's two waveforms stay, both slices lit in them */
         else if (kt >= 0 && (ui.key_turned || now - ui.key_since >= KEY_SHOW_MS))
@@ -2959,10 +2812,8 @@ void app_frame(void)
                 ui.redraw |= RG_ALL;
             } else if ((want >= 0) != (ui.shown >= 0) || want < -1 || ui.shown < -1 || will_full != shown_full) {
                 lcd_fill(0, key_full() ? 44 : 86, 240, key_full() ? 148 : 106, C_BLACK);   /* (no waveform: all of it) */
-#if CH_ARP_KEYS
                 if (ui.page == PG_ARP)
                     lcd_fill(0, 28, 240, 16, C_BLACK);   /* (the keys begin under the header) */
-#endif
                 if (ui.guide)
                     ui.guide_redraw = 1u;    /* the held-view clear also wipes the static tutorial panel */
             }
@@ -2976,9 +2827,7 @@ void app_frame(void)
         }
     }
     if (!(ui.shown >= 100 && (duo_keys(&st, b)
-#if CH_SPLIT_BASS
                               || bduo_on(&st, now)
-#endif
                               )))
         ui.redraw |= (uint8_t)gt_off();  /* the split view over: its tears gone, the parts under them again */
     if (ui.shown != -1) {                /* the animation runs at about 30 frames a second (the held view stays) */
@@ -3035,7 +2884,6 @@ void app_frame(void)
         ui.guide_redraw = ui.redraw = 0u;
         return;
     }
-#if CH_BASS_SUBWAY
     if (sw_on()) {                       /* EDIT's SUBWAY: the whole screen too (PRD_BASS 3) */
         sw_draw(now);
         if (ui.guide && (ui.guide_redraw || ui.redraw & RG_HEAD))
@@ -3043,7 +2891,6 @@ void app_frame(void)
         ui.guide_redraw = ui.redraw = 0u;
         return;
     }
-#endif
     if (ui.redraw & RG_HEAD)
         draw_head(&st, b, now);
     /* The guide replaces the header and tabs while staying over the live page. */
@@ -3072,18 +2919,7 @@ void app_frame(void)
             draw_env_bpm();
             ui.panel_drawn = now;
         } else if (ui.page == PG_ARP) {
-#if CH_ARP_KEYS
             kb_draw(now);
-#else
-            if (ui.redraw & RG_WAVE) {   /* no waveform on ARP: the rows above a key's view clear */
-                cv_strip(44);
-                cv_blit(0, 44u);
-            }
-            if (arp_kind != AK_PAD)
-                draw_layer();            /* a loop, a shot, an empty key: the key map */
-            else
-                draw_chain();            /* the shown key's effect, as the FX page draws a slot */
-#endif
             ui.panel_drawn = now;
         } else if (ui.page == PG_TAP) {
             draw_tap(&st, now, (ui.redraw & RG_ALL) == RG_ALL);
@@ -3091,11 +2927,6 @@ void app_frame(void)
         } else if (ui.page == PG_SEQ) {
             draw_edit(&st);
             ui.panel_drawn = now;
-#if !CH_BASS_SUBWAY
-        } else if (ui.page == PG_BASS) {
-            bass_ui_draw();
-            ui.panel_drawn = now;
-#endif
         } else if (ui.page == PG_GLOBAL) {
             draw_global(&st);
             ui.panel_drawn = now;
@@ -3665,10 +3496,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
                 if (!(i & 1u))
                     ed_add(p, RC_LOOP, RC_PLACED | 4u | (p / 2u + i / 4u) % 3u, i * ED_BAR_T, ED_BAR_T * (n > 1u ? 2u : 1u));
                 ed_add(p, RC_SHOT_DN, S[(p + i) % 8u], i * ED_BAR_T + 4u * RC_TPS, 2u * RC_TPS);
-#if CH_BASS_SESSION
                 ed_add(p, RC_BASS_DN, B[(p + i) % 8u], i * ED_BAR_T, 6u * RC_TPS);
                 ed_add(p, RC_BASS_DN, B[(p + i * 3u + 1u) % 8u], i * ED_BAR_T + 8u * RC_TPS, 7u * RC_TPS);
-#endif
             }
             ed_sort(p);
         }
@@ -3887,7 +3716,6 @@ int app_expect(const char *what, int *got)
     v[273] = (int)hw_bursts;
     v[274] = set.midi_in_off;            /* GLOBAL > CHANNEL: MO_* ignored coming in (M-009) */
     v[275] = set.clk_in ? 1 + set.clk_x2 : 0;   /* CLOCK IN: OFF, FOLLOW, FOLLOW X2 */
-#if CH_SEQ_ROLLS
     {                                    /* SESSION's rows: SHOTS / LOOPS' sounds, BASS's semitones (TE-25) */
         uint32_t snds;
         int32_t top, n;
@@ -3895,8 +3723,6 @@ int app_expect(const char *what, int *got)
         v[270] = (int)ed_rank(snds, ED_SNDS);
         v[271] = (int)n;
     }
-#endif
-#if CH_BUSES
     v[263] = ui.fx_bus;                  /* the FX page's open bus; its slot's bus, FX TO (0 in line), DRY; ROUTE's row (PRD 8.5a) */
     v[264] = (int)slot_bus(ui.fx_focus);
     v[265] = (int)slot_to(ui.fx_focus);
@@ -3904,8 +3730,6 @@ int app_expect(const char *what, int *got)
     v[267] = ui.rt_row < RT_MASTER ? set.fxb.src[ui.rt_row] : -1;
     v[268] = ui.rt_row >= RT_BUS ? set.fxb.into[ui.rt_row - RT_BUS] : -1;
     v[269] = ui.rt_row < RT_MASTER ? set.fxb.send_to[ui.rt_row] : -1;
-#endif
-#if CH_ARP_KEYS
     if (ui.page == PG_ARP) {             /* ARP's keys (ui/keybed.c): open, lanes out, their height, shots marked, read */
         v[260] = KB_H;
         for (i = 0; i < NPFX; i++)
@@ -3917,7 +3741,6 @@ int app_expect(const char *what, int *got)
         v[261] = kbs.nmark;
         v[262] = kbs.item;
     }
-#endif
     brk_status_t st;
     v[0] = ui.page;
     v[1] = ui.gpage;
@@ -4157,7 +3980,6 @@ int app_expect(const char *what, int *got)
     v[209] = GM_LIVES[gm.limit];
     v[210] = (int)bars.n;                /* the bars played (R-11), and those in the flash */
     v[211] = (int)bars_saved;
-#if CH_BASS_SUBWAY                       /* EDIT's bass (PRD_BASS v2) */
     v[212] = set.bass_sec;
     v[213] = set.bass_engine;
     v[214] = set.bass_oct;
@@ -4179,11 +4001,6 @@ int app_expect(const char *what, int *got)
             n += swr.has[k] && swr.lit[k] > 12u;
         v[225] = (int)n;                  /* the rings born from a sound */
     }
-#else
-    for (i = 212; i < 226u; i++)
-        v[i] = 0;
-#endif
-#if CH_SPLIT_BASS
     {                                    /* the split's bass (PRD_BASS 10) */
         const brk_break_t *sbb = brk_get_break_ctx(ch_engine);
         v[226] = set.sbass_follow;
@@ -4197,12 +4014,7 @@ int app_expect(const char *what, int *got)
         v[234] = sbb && sbb->split ? (int)sb_from(sbb) : 0;
         v[235] = ui.shown == 100 + (int32_t)BRK_MAX_SLICES;   /* the bass in the split view, on screen */
     }
-#else
-    for (i = 226; i < 236u; i++)
-        v[i] = 0;
-#endif
     v[236] = sp_part;
-#if CH_BASS_SESSION
     {                                    /* the bass in the session (PRD_BASS 11): the pattern's notes, the split's among
                                           * them, what waits for the SNAP, the split held quiet, the playback's note */
         uint32_t k, nb = 0u, ne = 0u, p2;     /* (the whole session's) */
@@ -4219,42 +4031,26 @@ int app_expect(const char *what, int *got)
         v[241] = rp.bass;
         v[242] = ed.bnote;
     }
-#else
-    for (i = 237; i < 243u; i++)
-        v[i] = 0;
-#endif
     v[243] = set.seq_route;              /* SEQ's SESSION knobs, kept (ED_ROUTE_*, ED_LAUNCH_*, ED_LOOP_*) */
     v[244] = set.seq_launch;
     v[245] = set.seq_hold;
     v[246] = set.seq_chain_len;
     v[247] = ed.hold;                    /* the view held where it was walked to (not following the playhead) */
     v[248] = ed.loop_shift;              /* the break's steps on from the transport's: its pattern's bar 1 */
-#if CH_CYCLIC
     v[92] = set.cyc_ratio;               /* S950: RATIO, D-TIME as it sounds, AUTO-D, TYPE; the copy its picture is at */
     v[93] = (int)cyc_time();
     v[94] = set.cyc_auto;
     v[95] = set.cyc_poly;
     v[96] = tp.rep[0];
-#else
-    v[92] = v[93] = v[94] = v[95] = v[96] = 0;
-#endif
     v[97] = set.half_mode;
     v[249] = set.stretch_release;
     v[250] = ui.shown;                   /* the held view: a pad's picture (0..10), -1 none */
     v[251] = (int)(st.stretch * 10.0f + 0.5f);   /* STRETCH's ratio sounding, in tenths */
-#if CH_UNLOCKS
     v[253] = ul.on;                      /* the UNLOCKED screen (R-12): its row + 1; those still to be told (bits) */
     v[254] = ul.ask;
     v[255] = demo.night;
     v[256] = gm.bikes;
-#else
-    v[253] = v[254] = v[255] = v[256] = 0;
-#endif
-#if CH_SPLIT_ROADS
     v[252] = rd_on;                      /* the split view is INTERCHANGE (S-043) */
-#else
-    v[252] = 0;
-#endif
     for (i = 0; i < sizeof W / sizeof W[0]; i++)
         if (!strcmp(what, W[i])) {
             *got = v[i];

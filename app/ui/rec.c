@@ -28,7 +28,7 @@ static uint8_t rc_fold[RC_WORDS] PLAT_POOL;   /* an overdub: each settings word'
                                           * the RAM went to Bluetooth's central (linking two CHOPPAHs) */
 enum { RS_BOTH, RS_PANEL, RS_MIDI, RS_N };            /* REC's SOURCE (set.rec_src) */
 enum { RM_NEW, RM_MERGE, RM_REPLACE, RM_N };          /* REC's MODE (set.rec_mode) */
-enum { RL_NONE, RL_HITS, RL_PADS, RL_LAYER, RL_MOVES, RL_BASS }; /* the lanes (RL_BASS: CH_BASS_SESSION) */
+enum { RL_NONE, RL_HITS, RL_PADS, RL_LAYER, RL_MOVES, RL_BASS }; /* the lanes (RL_BASS: the bass) */
 #define RL_EVERY 0x3Eu                   /* every lane's bit */
 #define RL_ALL 0u                        /* set.rec_lanes: every lane, */
 #define RL_FOCUS 1u                      /* SEQ's lane in focus, or RL_FOCUS + RL_HITS .. RL_MOVES: that one */
@@ -53,9 +53,7 @@ static struct {
     int16_t bass;                        /* the bass note recorded down, not yet up (-1 none) */
     uint8_t dub_bass;                    /* an overdub's pattern had bass notes when it began (the split's stays quiet) */
 } rc = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, RC_SELF, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, -1, 0u};
-#if CH_BASS_SESSION
 static int pat_has_bass(uint32_t p);
-#endif
 static uint16_t rc_chroma_keys;
 static uint8_t rc_chroma_shot[16], rc_chroma_note[16];
 static struct {
@@ -579,9 +577,7 @@ static void rc_dub_begin(int replace)
     rc.lanes = (uint8_t)(rc_lanes_now() | (uint32_t)replace << 7);   /* (bit 7: REPLACE) */
     rc.keys = rc.pads = rc.shots = 0u;
     rc.bass = -1;
-#if CH_BASS_SESSION
     rc.dub_bass = (uint8_t)pat_has_bass(set.pattern);
-#endif
     rc.pfx = (uint16_t)(pfx_held | pfx_latched);
     rc_fold_all();
     ui.rec = 1u;
@@ -682,7 +678,6 @@ static void rc_ly_want(uint32_t i, int on, uint32_t q)
 static void rc_half(int h) { brk_half_ctx(ch_engine, h); rc_put(RC_HALF, (uint32_t)(h + 1)); }
 static void rc_jog(int32_t d) { brk_jog_ctx(ch_engine, d); rc_put(RC_JOG, (uint32_t)(uint8_t)(int8_t)clamp(d, -127, 127)); }
 static void rc_role(uint32_t r) { brk_role_hit_ctx(ch_engine, r); rc_put(RC_ROLE, r); }
-#if CH_BASS_SESSION
 /* the bass (PRD_BASS 11.2): mono, so a note is its down and the up before the next (marked legato: the playback
  * doesn't let go between them); EDIT's at the press (the playback snaps it again, as a key), the split's at its tick,
  * exact */
@@ -712,7 +707,6 @@ static int pat_has_bass(uint32_t p)       /* pattern p plays bass notes of its o
             return 1;
     return 0;
 }
-#endif
 
 /* --- playing back --- */
 /* the loops put in on SEQ (RC_PLACED): an off waits a few ticks, then three passes (the pattern turns on one, its first
@@ -757,11 +751,9 @@ static void rp_release(void)             /* what the playback holds, let go */
         if (rp.pads >> i & 1u)
             brk_pad_ctx(ch_engine, (int)i, 0);
     rp.keys = rp.pads = rp.shots = rp.chromatic = 0u;
-#if CH_BASS_SESSION
     if (rp.bass)
         bass_command_note(0u, 0u);
     rp.bass = 0u;
-#endif
     rp_loops_go();
 }
 static int rc_hit_slot(uint32_t op, uint32_t a)   /* the QUANT's slot of a hit (down or up), -1 not a hit */
@@ -907,7 +899,6 @@ static void rp_fire(const rc_ev_t *e)
     case RC_JOG: brk_jog_ctx(ch_engine, (int8_t)a); break;
     case RC_MC1: case RC_MC2: break;     /* (MATHCORE's launches until 6 Dec 2026: old takes play on without them) */
     case RC_ROLE: brk_role_hit_ctx(ch_engine, a); break;
-#if CH_BASS_SESSION
     case RC_BASS_DN:
         bass_command_note_snap((uint8_t)(a & 127u), 110u, (uint8_t)!(a & RC_BASS_EXACT));
         rp.bass = (uint8_t)(1u | (a & RC_BASS_EXACT ? 2u : 0u));
@@ -917,7 +908,6 @@ static void rp_fire(const rc_ev_t *e)
             bass_command_note_snap(0u, 0u, (uint8_t)!(rp.bass & 2u));
         rp.bass = 0u;
         break;
-#endif
     case RC_PFX:
         if ((a & 15u) < NPFX) {
             uint16_t m = (uint16_t)(1u << (a & 15u));
@@ -1208,11 +1198,9 @@ static void rc_poll(void)
         heard.last = (int8_t)st.slice;
     }
 #endif
-#if CH_BASS_SESSION
     if (now < 0 || set.play_mode == PM_PLAY || !rc.on)
         sb_rec_r = sb_rec_w;             /* (the split's notes: only a take keeps them) */
     sb_mute = (uint8_t)(now >= 0 && (rc.on && rc.dub ? rc.dub_bass : rp.on && pat_has_bass(set.pattern)));
-#endif
     if (now < 0) {                       /* stopped (or not begun) */
         count_click = 0u;
         rc.count = 0u;
@@ -1276,7 +1264,6 @@ static void rc_poll(void)
             rc_start(1);
         }
     }
-#if CH_BASS_SESSION
     while (sb_rec_r != sb_rec_w) {       /* the split's notes, into the take at their ticks */
         uint8_t r = sb_rec_r;
         int32_t t = sb_rec[r % SB_REC].t - (int32_t)rp.t0;
@@ -1284,7 +1271,6 @@ static void rc_poll(void)
         rc_bass_at((uint32_t)t, sb_rec[r % SB_REC].note == 0xFFu ? -1 : (int32_t)sb_rec[r % SB_REC].note, 1u);
         sb_rec_r = (uint8_t)(r + 1u);
     }
-#endif
     q = &pats.p[set.pattern % NPAT];
     if (rc.punch && rc.punch_p == set.pattern % NPAT) {   /* a punch: in at its start, out at its end */
         uint32_t t = (uint32_t)(now - (int32_t)rp.t0);

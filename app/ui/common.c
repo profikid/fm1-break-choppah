@@ -57,7 +57,7 @@ static struct {
     uint8_t fx_page;                     /* the focused slot's part: MAIN, MORE, MOD (an MB COMP: MBP_*) */
     uint8_t fx_chain;                    /* the FX page's cursor on CHAIN (K1-K4: the slots' mixes), above slot 1; with the
                                           * buses: the open bus is empty and all six slots are in use */
-    uint8_t fx_bus;                      /* the FX page's open bus, 0..4 (CH_BUSES) */
+    uint8_t fx_bus;                      /* the FX page's open bus, 0..4 */
     float mb_hold[3];                    /* its bands' reduction peaks held (dB), and since when */
     uint32_t mb_hold_t[3];
     uint32_t reset_t;                    /* GLOBAL's RESET ALL: when it was first turned (it asks twice) */
@@ -68,7 +68,6 @@ static struct {
     uint8_t redraw;                      /* RG_* bits: the regions to draw again */
 } ui;
 /* the white keys play slices (or, on TAP, taps; on SEQ they are the view's parts: ed_keys) */
-#if CH_BUSES
 /* the FX buses (PRD 8.5a): A to D, then MASTER; on a source MASTER is DRY, no bus of its own */
 #define BUS_M BRK_BUSES
 static const char *const BUS_NAME[BRK_BUSES + 1u] = {"A", "B", "C", "D", "MASTER"};
@@ -77,7 +76,6 @@ static void src_bus_turn(uint8_t *v, int32_t d)   /* DRY, A, B, C, D (a SEND's: 
 {
     *v = (uint8_t)((clamp((*v + 1) % 5 + (d > 0 ? 1 : -1), 0, 4) + 4) % 5);
 }
-#endif
 static void page_say(void);              /* the header: the page's button and part, as its tabs (main.c) */
 /* GLO's PACK section keeps its controls beside the pack pages while ARP remains the live performance view. */
 static void arp_pack_enter(int32_t d);
@@ -90,17 +88,15 @@ static void arp_pack_label(char *t);
 static void arp_pack_draw(void);
 /* GLOBAL > CHANNEL: its knobs stay its own, whatever keys and pads are held (by notes coming in, just when NOTES IN is
  * wanted off: M-009) */
-static int chan_page(void) { return CH_MIDI_IN && ui.page == PG_GLOBAL && ui.gpage == GP_CHAN; }
+static int chan_page(void) { return ui.page == PG_GLOBAL && ui.gpage == GP_CHAN; }
 /* the tempo's label: BPM; EXT, an outside clock's; EXT X2, at twice it; TO X2 / TO X1, CC 45 waiting for the clock's
  * bar (M-010) */
 static const char *tempo_label(int ext)
 {
-#if CH_X2_CC
     if (ext && x2_ask)
         return x2_ask == 2u ? "TO X2" : "TO X1";
     if (ext && set.clk_x2)
         return "EXT X2";
-#endif
     return ext ? "EXT" : "BPM";
 }
 static int slices_page(void) { return ui.page != PG_TAP; }

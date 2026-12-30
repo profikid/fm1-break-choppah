@@ -1,4 +1,4 @@
-# CHOPPAH: sync only (PRD M-009, CH_MIDI_IN). GLOBAL > CHANNEL, SEL + K2..K4: NOTES, CC and PC IN, each ignored on its
+# CHOPPAH: sync only (PRD M-009). GLOBAL > CHANNEL, SEL + K2..K4: NOTES, CC and PC IN, each ignored on its
 # own, on the channel in use; the clock and the transport still followed; what a kind held is let go when it goes off
 #   app/build/host/choppah_host tests/scenarios/midi_in.txt app/build/scenarios
 wait 2600

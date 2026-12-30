@@ -1,4 +1,4 @@
-# CHOPPAH: GLOBAL as tabs (PRD H-009a, CH_GLO_TABS): GLO walks the sections, SELECT the parts; SYSTEM's page and its
+# CHOPPAH: GLOBAL as tabs (PRD H-009a): GLO walks the sections, SELECT the parts; SYSTEM's page and its
 # RESET ALL question, which goes by itself after 3 s and clears only on the second turn.
 #   app/build/host/choppah_host tests/scenarios/glo_tabs.txt app/build/scenarios
 wait 2600

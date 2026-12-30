@@ -1,4 +1,4 @@
-# CHOPPAH: SEQ's map and the slices' roles (docs/PRD_TAKE_EDITOR.md TE-24, CH_SEQ_MAP): the session's patterns and the
+# CHOPPAH: SEQ's map and the slices' roles (docs/PRD_TAKE_EDITOR.md TE-24): the session's patterns and the
 # pattern's eight bars over the open track, the view framed; every slice named with its role; a short pattern's blank
 # bars on the map (no box over the grid). A full session made up (road_session: P6 four bars). 160 BPM: a bar is 1.5 s.
 #   app/build/host/choppah_host tests/scenarios/seq_map.txt app/build/scenarios

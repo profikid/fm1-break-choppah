@@ -1,4 +1,4 @@
-# CHOPPAH: STRETCH's RELEASE (docs/design/STRETCHER_FX_PAD.md, CH_STRETCH_RELEASE): SEL + K4 while the pad is held; let go,
+# CHOPPAH: STRETCH's RELEASE (docs/design/STRETCHER_FX_PAD.md): SEL + K4 while the pad is held; let go,
 # the ratio falls back over that long and bounces twice, the tunnel on the screen until it is back.
 #   app/build/host/choppah_host tests/scenarios/stretch_release.txt app/build/stretch
 wait 2600

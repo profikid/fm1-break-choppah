@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
-# HIGHWAY's one-shots (docs/PRD_TAKE_EDITOR.md TE-26, CH_HW_GEMS, app/ui/highway.c hw_gem) in the host simulator, on
+# HIGHWAY's one-shots (docs/PRD_TAKE_EDITOR.md TE-26, app/ui/highway.c hw_gem) in the host simulator, on
 # seq_layer.sh's pack (S1 0.5 s, S2 and S3 1.9 s): a stone over the middle of the road for each, in the view for as long as
 # it sounds, burst when it is over; none of it without one-shots. Run tests/seq_layer.sh first (it makes the pack).
 # Needs ./build.sh --host first.

@@ -3,8 +3,6 @@
 **Spec v2** · 19 Dec 2026 (v2.1, the bass in the SPLIT: §10; v2.2, the bass in the session: §11, 20 Dec 2026) · Status: in build (see `docs/STATUS.md`, BS-*) · Design: the "Bass EDIT redesign — three
 directions" canvas, direction A **SUBWAY** (Laurens's pick, 18 Dec 2026, over RIDGE and CONE)
 **SDK:** `profikid/choppah-sdk`, `choppah::synth` (`choppah/synth/bass.h`), with the additive `bass_mod_t` (BS-20)
-**Feature flag:** `CH_BASS_SUBWAY` (`app/app.h`, on by default). Off, the firmware builds v1's compact bass page: no
-sections, the bass after the chain, no MIXER row, no duck. The settings' bass bytes are there either way.
 
 v1 (PR #270) put one mono voice with six engines on EDIT: K1 the engine, three bars, ALGORITHM a MAIN / MORE bank,
 nothing saved, mixed dry after the chain. v2 makes it an instrument: a screen you play into, the controls a bass
@@ -139,7 +137,7 @@ settings object). Packs don't (yet).
 
 | ID | Requirement | P |
 | --- | --- | --- |
-| BS-01 | SUBWAY on EDIT behind `CH_BASS_SUBWAY`: the tunnel, header, tabs, foot of §3; whole screen in 60-row bands | P0 |
+| BS-01 | SUBWAY on EDIT: the tunnel, header, tabs, foot of §3; whole screen in 60-row bands | P0 |
 | BS-02 | Sections and controls of §2; SELECT stops at the ends; EDIT again the next section; PRESETS the engine; ALGORITHM the break | P0 |
 | BS-03 | The knob map of §2.1, greyed states as §3.1.2 | P0 |
 | BS-04 | Per-engine recall and the settings of §5, saved; RESET ALL | P0 |
@@ -165,7 +163,7 @@ chain and the bass through it; the tunnel's frame time with audio running; the d
 
 Laurens, 20 Dec 2026: "add this bass to the split feature in the home", as **a part of the split modes there are**
 (not a new MODE), and **in the split view's overlay** with the break, the way the A and B slices tear together.
-**Feature flag:** `CH_SPLIT_BASS` (`app/app.h`, follows `CH_BASS_SUBWAY`). Requirement: PRD.md S-042.
+Requirement: PRD.md S-042.
 
 ### 10.1 Where
 
@@ -239,8 +237,7 @@ across a reboot; screenshots). Device: the bass's timing on the kicks by ear; th
 
 Laurens, 20 Dec 2026: "the bass should also snap to the beat like the break and should also be integrated in the
 session view for recording and viewing playing editing". His picks: ons and offs snap; a BASS track; EDIT's and the
-split's notes both recorded; in the same PR (#280). **Feature flag:** `CH_BASS_SESSION` (`app/app.h`, follows
-`CH_SPLIT_BASS`). Requirements: PRD.md R-12, PRD_TAKE_EDITOR TE-18.
+split's notes both recorded; in the same PR (#280). Requirements: PRD.md R-12, PRD_TAKE_EDITOR TE-18.
 
 ### 11.1 SNAP
 
@@ -270,7 +267,7 @@ the up before the next. REC's lanes get **BASS** (`RL_BASS`; LANES ALL, FOCUS wi
 The accordion's last track, **BASS**: a piano roll of the pattern's notes, a row a semitone (an octave at the least,
 round them), each note a block in ice from its down to its up, its name in it where there is room, the split's marked
 with a dot; the rows' Cs and the note a key puts in next named on the left. The header counts NOTES, lowest–highest.
-The overview's BASS row, between SHOTS / LOOPS and AUTOMATION, draws each note as long as it plays, at its pitch (a row a semitone: TE-25, `CH_SEQ_ROLLS`).
+The overview's BASS row, between SHOTS / LOOPS and AUTOMATION, draws each note as long as it plays, at its pitch (a row a semitone: TE-25).
 
 | Context | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |

@@ -152,7 +152,7 @@ Parts: **PERFORM → SPLIT (MAIN / B / BASS) → GENERATOR**, with **LOOP** adde
 
 Purpose: build and perform the master processing chain.
 
-- Six slots over four buses A–D and MASTER (`CH_BUSES`, 24 Dec 2026; the chain accordion with the flag off): a tab a bus; SELECT walks the open bus's slots and parts, then the next bus; FX advances the bus.
+- Six slots over four buses A–D and MASTER (24 Dec 2026): a tab a bus; SELECT walks the open bus's slots and parts, then the next bus; FX advances the bus.
 - PRESETS selects the effect type for the focused slot.
 - Normal slot view: K1–K3 are the effect's three primary parameters; K4 is MIX.
 - MORE and MOD are explicit subpages, not unrelated screens.
@@ -168,7 +168,7 @@ Purpose: perform effects and pack-provided loops / one-shots while retaining the
 - For an effect pad, K1–K3 are the selected effect's parameters and K4 is its mix; ARP advances MAIN / MORE / MOD as implemented.
 - For a loop or one-shot, K1–K4 follow that object's documented MAIN / MORE controls.
 - SELECT stays on ARP's black keys; white keys remain slices. Pack selection and settings live in GLO > PACK.
-- The page **is** the black keys (`CH_ARP_KEYS`, PRD_LAYER 3.4b): eleven columns grouped as they lie (3 2 3 2 1). What sounds is open, and the shown key; the others are slim. Kinds differ by mark and colour: loop a ring in `C_AMB`, one-shot an arrow in white, effect no mark in `C_HI`, nothing an outline.
+- The page **is** the black keys (PRD_LAYER 3.4b): eleven columns grouped as they lie (3 2 3 2 1). What sounds is open, and the shown key; the others are slim. Kinds differ by mark and colour: loop a ring in `C_AMB`, one-shot an arrow in white, effect no mark in `C_HI`, nothing an outline.
 - A running loop comes out of the foot of its key as an opaque lane under all the keys, at most two; one-shots are marked on the lanes. The keys give up the height; nothing is ever drawn over an open key.
 - The header is the shown key (number, name once, state, TARGET) with the tempo, REC and EXT; a break change is announced there as a message. There is no key strip and no tab row: the parts (MAIN / MORE / MOD) are the foot's first row, where other pages have the pads.
 - Knob values are the foot's alone, not repeated in the picture. An effect pad's knobs are dimmed while the pad is off, lit while it sounds.
@@ -187,9 +187,9 @@ Purpose: inspect and configure the loaded pack without interrupting the ARP perf
 
 Purpose: make signal flow and levels understandable and controllable.
 
-Tabs (`CH_MIX_TABS`, 24 Dec 2026; the accordion with the flag off): **LEVELS → ROUTE (BREAK / LOOPS / SHOTS / BASS / A–D / MASTER) → GROOVE**.
+Tabs (24 Dec 2026): **LEVELS → ROUTE (BREAK / LOOPS / SHOTS / BASS / A–D / MASTER) → GROOVE**.
 
-- LEVELS: K1 BREAK, K2 LOOPS, K3 SHOTS, K4 BASS (EDIT's bass, ROUTE's source 1; behind `CH_BASS_SUBWAY`, inactive without it). The view also displays FX as a signal path element.
+- LEVELS: K1 BREAK, K2 LOOPS, K3 SHOTS, K4 BASS (EDIT's bass, ROUTE's source 1). The view also displays FX as a signal path element.
 - ROUTE source row: K1 LEVEL, K2 BUS, K3 SEND, K4 DJ filter; SEL + K2 WET.
 - ROUTE bus row: K1 LEVEL, K2 WET, K3 INTO; K4 inactive.
 - ROUTE MASTER row: K1 FX, K2 PADS, K3 CLICK, K4 OUT.
@@ -203,7 +203,7 @@ Tabs (`CH_MIX_TABS`, 24 Dec 2026; the accordion with the flag off): **LEVELS →
 
 Purpose: configure connectivity and playback/system behaviour, not mix or perform.
 
-Tabs (`CH_GLO_TABS`, 23 Dec 2026; the accordion with the flag off): **CONNECT (MIDI / CHANNEL) → PLAY (PITCH / VOICES) → SYSTEM (PITCH RANGE, RESET ALL, the bars played) → PACK**. SELECT walks the first three sections' items; GLO advances sections. PACK uses the full content area for pack pages and settings.
+Tabs (23 Dec 2026): **CONNECT (MIDI / CHANNEL) → PLAY (PITCH / VOICES) → SYSTEM (PITCH RANGE, RESET ALL, the bars played) → PACK**. SELECT walks the first three sections' items; GLO advances sections. PACK uses the full content area for pack pages and settings.
 
 The four sections are equal tabs in the row under the header, the open one filled; its parts are a second line, the open one underlined: two levels, two treatments. The break's name is not repeated there. SYSTEM leads with one large thing (BARS PLAYED and its waveform); a label and its value never share a row's pixels. RESET ALL lives in the foot, and its question takes the whole body in `th_warn`.
 
@@ -224,9 +224,9 @@ Purpose: put in and edit what the patterns play, at the appropriate level of det
 
 Levels: **SESSION → PATTERN → BAR → EVENT**. SEQ zooms in, SEL + SEQ out; SELECT walks, SEL + SELECT opens a track (20 Dec 2026: as on every page, SELECT is the walk).
 
-Tracks, one open at a time, in this order: **FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION, BASS** (BASS: `CH_BASS_SESSION`; the overview shows its row between SHOTS / LOOPS and AUTOMATION).
+Tracks, one open at a time, in this order: **FX PADS, SLICES, SHOTS / LOOPS, AUTOMATION, BASS** (the overview shows its row between SHOTS / LOOPS and AUTOMATION).
 
-The overview (TE-25, `CH_SEQ_ROLLS`): what has a pitch or a sound of its own is a piano roll, never a single lane: SLICES its sixteen, SHOTS / LOOPS a row a sound used in the session (loops below shots), BASS a row a semitone (an octave at the least). Only FX PADS and AUTOMATION are one line, events on it beside their name, two fifths a roll's height. The rows are the whole session's, so they stay put from page to page.
+The overview (TE-25): what has a pitch or a sound of its own is a piano roll, never a single lane: SLICES its sixteen, SHOTS / LOOPS a row a sound used in the session (loops below shots), BASS a row a semitone (an octave at the least). Only FX PADS and AUTOMATION are one line, events on it beside their name, two fifths a roll's height. The rows are the whole session's, so they stay put from page to page.
 
 BASS (TE-18): EDIT's bass notes as a piano roll in ice (SUBWAY's colour), a row a semitone, each note from its down to its up, the split's dotted; Cs and the note a key puts in next named on the left. White keys put in, pick and take out as on SLICES; K1 picks the note on an empty place. HIGHWAY paints the notes as a line across the road by pitch.
 
@@ -234,11 +234,11 @@ SHOTS / LOOPS (TE-17): the pack's loops (L1–L4) and one-shots (S1–S16), a ro
 
 HIGHWAY (TE-14) is the page left of SESSION's 128 bars: ALGORITHM left or SEL + SEQ opens it, ALGORITHM right or SEQ goes back; SEQ always opens on SESSION. It owns the whole screen: no header, tabs, pads or foot; a control's result shows at the bottom for the message's time. It is a view, not an editor: SELECT zooms it, everything else keeps SESSION's 128-bar job. A held pad stays in its picture (no pad view over it).
 
-On HIGHWAY what is played stands on or over the road, what is moved beside it: slices are blocks in their lanes, the bass a line, pads gates, one-shots (TE-26, `CH_HW_GEMS`) a spinning stone over the middle with its sounding length as its tail; only automation and loops are rails. The stone floats, so the slices under it stay readable.
+On HIGHWAY what is played stands on or over the road, what is moved beside it: slices are blocks in their lanes, the bass a line, pads gates, one-shots (TE-26) a spinning stone over the middle with its sounding length as its tail; only automation and loops are rails. The stone floats, so the slices under it stay readable.
 
-CHOPPERS (TE-16) is the page left of HIGHWAY, reached and left the same way: a game on the same road, the whole screen. Its knobs are the riders' (K1 / K3 STEER, K2 / K4 GAS), PLAY or any knob begins a ride, PLAY ends it, PRESETS picks alone or against the machine, SEL + PRESETS the bikes once the RACER is unlocked (PRD R-12; until then the riders too), SELECT the lives on the title and the zoom on a ride (4 bars to 1/4), the white keys play the slices, REC is refused out loud. The title says the goal, what is good and what is bad, a card at a time, with the two choices and their controls named under it; on a ride only the scores, the lives, the level and one line saying what just happened are drawn over the road. Points won are shown in the winner's colour (`CH_CHOPPERS_POINTS`): its score lit, +N beside it, a strip down its side, a ring round its bike.
+CHOPPERS (TE-16) is the page left of HIGHWAY, reached and left the same way: a game on the same road, the whole screen. Its knobs are the riders' (K1 / K3 STEER, K2 / K4 GAS), PLAY or any knob begins a ride, PLAY ends it, PRESETS picks alone or against the machine, SEL + PRESETS the bikes once the RACER is unlocked (PRD R-12; until then the riders too), SELECT the lives on the title and the zoom on a ride (4 bars to 1/4), the white keys play the slices, REC is refused out loud. The title says the goal, what is good and what is bad, a card at a time, with the two choices and their controls named under it; on a ride only the scores, the lives, the level and one line saying what just happened are drawn over the road. Points won are shown in the winner's colour: its score lit, +N beside it, a strip down its side, a ring round its bike.
 
-The map (TE-24, `CH_SEQ_MAP`): at pattern zoom and closer, `SEL NAV` and `SEL EDIT`, the open track has the map over it: the session's 16 patterns, then the pattern's eight bars, a bar 25 px, events in the track's colours, the view a white frame, the playhead `th_warn`. State about bars outside the view (a short pattern's blank ones: `BREAK ONLY`) belongs on the map, never in a box over the grid. The other tracks are one line of tabs under the grid, in their colour where they have events, grey where empty. A slice is never a number alone: number and role (`5 HAT`, two roles `1 K+S`, too quiet for a role `16 GHOST`).
+The map (TE-24): at pattern zoom and closer, `SEL NAV` and `SEL EDIT`, the open track has the map over it: the session's 16 patterns, then the pattern's eight bars, a bar 25 px, events in the track's colours, the view a white frame, the playhead `th_warn`. State about bars outside the view (a short pattern's blank ones: `BREAK ONLY`) belongs on the map, never in a box over the grid. The other tracks are one line of tabs under the grid, in their colour where they have events, grey where empty. A slice is never a number alone: number and role (`5 HAT`, two roles `1 K+S`, too quiet for a role `16 GHOST`).
 
 White keys: a key is a 16th of the view, its column on screen (128 bars: P1–P16; one bar: the 16ths). `SEL NAV`: pick the place. `SEL EDIT`: put a slice on an empty place, pick a filled one, remove the picked one by pressing it again (the first press on a slice never removes it); SEL + key only picks. At every zoom a key held is a nudge: its part loops while it is held, and the session plays on in its ROUTE when it is let go; SELECT turned while it is held takes the part before or after instead of changing the track. A nudge never edits: in `SEL EDIT` a key edits on release. ORDER plays every bar of the timeline; the playhead does not skip blank bars.
 
@@ -248,7 +248,7 @@ The knob map is level- and event-specific; see [PRD_TAKE_EDITOR.md](PRD_TAKE_EDI
 
 ### 4.7 EDIT — the bass (SUBWAY)
 
-Purpose: play and shape the one synthesized voice, a mono bass, by hand (`docs/PRD_BASS.md` v2, behind `CH_BASS_SUBWAY`). SEQ's old page (HITS and the KICK, SNARE and HAT lanes) is gone; its lanes are not to come back as a second sequencer beside 4.6, and the bass is not sequenced.
+Purpose: play and shape the one synthesized voice, a mono bass, by hand (`docs/PRD_BASS.md` v2). SEQ's old page (HITS and the KICK, SNARE and HAT lanes) is gone; its lanes are not to come back as a second sequencer beside 4.6, and the bass is not sequenced.
 
 - The whole screen is SUBWAY: a tunnel drawn from the bass's own output, its own header (engine, note, tempo, crumb), the sections as tabs and the K1–K4 foot over it, in 60-row bands like HIGHWAY.
 - Sections **ENGINE → TONE → ENV → MOD → MIX**: SELECT walks them and stops at the ends; EDIT again advances, round. HOME (or any other page button) leaves.
@@ -273,7 +273,7 @@ These are not permission to invent a new UI grammar. They are contextual views w
 - DUB is the full-screen exception: while held, its picture fills 44–191 on every page, covering the waveform where one is normally shown; releasing it restores the waveform. Other held pad pictures keep H-006's layout.
 - SPLIT MAIN: K1 SPLIT mode, K2 BREAK B, K3 BAR OF A, K4 BAR OF B.
 - SPLIT B context (SEL or B selected): K1 mode OPTION, K2 B TEMPO, K3 B PITCH, K4 B LEVEL.
-- SPLIT BASS (the third part, `CH_SPLIT_BASS`): K1 FOLLOW (OFF / BREAK B / BREAK A), K2 PLAYS (KICKS / HITS / HOLD / LINE), K3 NOTE (the root on EDIT's OCTAVE), K4 UNDER (FULL / DUCK / OUT); SEL + a knob is B's, as on MAIN. Its panel is the two bars as slices by origin, the followed ones lit (DUCK a dark middle, OUT hollow), the bass's notes under them in ice. While the split's bass sounds, the split view tears between the break's slice (its own colour) and the bass (ice, SUBWAY's colour); its notes jerk its side and throw ice tears (PRD_BASS §10.5).
+- SPLIT BASS (the third part): K1 FOLLOW (OFF / BREAK B / BREAK A), K2 PLAYS (KICKS / HITS / HOLD / LINE), K3 NOTE (the root on EDIT's OCTAVE), K4 UNDER (FULL / DUCK / OUT); SEL + a knob is B's, as on MAIN. Its panel is the two bars as slices by origin, the followed ones lit (DUCK a dark middle, OUT hollow), the bass's notes under them in ice. While the split's bass sounds, the split view tears between the break's slice (its own colour) and the bass (ice, SUBWAY's colour); its notes jerk its side and throw ice tears (PRD_BASS §10.5).
 - Pack LOOP: K1 LENGTH, K2 FROM, K3 PITCH, K4 GAIN. SEL + a knob restores the pack's own setting.
 - Split and loop contexts must be clearly shown in the page tabs and knob labels.
 
@@ -294,17 +294,17 @@ The following registry is the current as-built baseline, not a claim that every 
 | FX / slot MAIN | effect-specific | effect-specific | effect-specific | MIX / SEND / FREQ | Exact names by effect are listed below |
 | FX / slot MORE | effect-specific | effect-specific | effect-specific | effect-specific / MIX | Use effect metadata and foot labels |
 | FX / slot MOD | RATE | DEPTH | TARGET | MIX | PRESETS selects SHAPE |
-| FX / slot, SEL held | BUS | FX TO | DRY | MIX | `CH_BUSES`; all six used and none on the open bus: inactive, the page says so |
+| FX / slot, SEL held | BUS | FX TO | DRY | MIX | All six used and none on the open bus: inactive, the page says so |
 | ARP / effect pad MAIN | PARAM 1 | PARAM 2 | PARAM 3 | MIX | Same parameter semantics as FX |
 | ARP / effect pad MORE / MOD | effect-specific | effect-specific | effect-specific | effect-specific / MIX | Must match FX page |
 | ARP / loop or shot | object-specific | object-specific | object-specific | object-specific | Live performance controls; pack settings are in GLO > PACK |
-| MIXER / LEVELS | BREAK LEVEL | LOOPS LEVEL | SHOTS LEVEL | BASS LEVEL | FX is shown in the mix picture; K4 inactive without `CH_BASS_SUBWAY` |
+| MIXER / LEVELS | BREAK LEVEL | LOOPS LEVEL | SHOTS LEVEL | BASS LEVEL | FX is shown in the mix picture |
 | MIXER / ROUTE source | LEVEL | BUS (SEL: WET) | SEND | DJ FILTER | PRESETS = the send's target; sources BREAK, LOOPS, SHOTS, BASS |
 | MIXER / ROUTE bus | LEVEL | WET | INTO | inactive | A, B, C, D |
 | MIXER / ROUTE MASTER | FX | PADS | CLICK | OUT | Master after FX chain |
 | MIXER / GROOVE | SWING | inactive | inactive | inactive | K1 only |
 | GLOBAL / MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO | CLOCK IN: OFF / FOLLOW / FOLLOW X2 (M-008; CC 45, M-010). The header's tempo label: BPM, EXT, EXT X2, TO X2 / TO X1 while CC 45 waits for the bar |
-| GLOBAL / CHANNEL | MIDI CHANNEL | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) | IN: `CH_MIDI_IN`, on by default (PRD M-009); a kind ignored coming in is dim in the map |
+| GLOBAL / CHANNEL | MIDI CHANNEL | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) | IN: PRD M-009; a kind ignored coming in is dim in the map |
 | GLOBAL / PITCH | PITCH MODE | inactive | SNAP | inactive | GRAIN is the STRETCH pad's |
 | GLOBAL / VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive | |
 | GLOBAL / SYSTEM | PITCH RANGE | DEBUG | SPLIT VIEW (once unlocked, PRD S-044); SEL + K3 USB AUDIO | RESET ALL | K4 requires two-turn confirmation |
@@ -338,7 +338,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | Held black key / HALF | MODE | SPEED | inactive | PITCH | |
 | Held black key / DOUBLE | MODE | RATE | STYLE | PITCH | HALF SPEED in DOUBLE mode |
 | Held black key / STRETCH | MODE | RATE (x2.0–x32.0) | GRAIN (10–80 ms) | TIME (OFF, 1/16–4 BARS) | HALF SPEED in STRETCH mode; GRAIN also sets KEEP LENGTH's; SEL + K4 = RELEASE (OFF, 1/16–4 BARS), the picture staying on. Let go, the picture stays until it is back, the knobs already the page's |
-| Held black key / S950 | MODE | RATIO (25–2000 %) | D-TIME (20–2000 samples) | AUTO-D (OFF / ON) | HALF SPEED in S950 mode (`CH_CYCLIC`); SEL + K4 = TYPE (MONO / POLY), the picture staying on; turning D-TIME takes AUTO-D off |
+| Held black key / S950 | MODE | RATIO (25–2000 %) | D-TIME (20–2000 samples) | AUTO-D (OFF / ON) | HALF SPEED in S950 mode; SEL + K4 = TYPE (MONO / POLY), the picture staying on; turning D-TIME takes AUTO-D off |
 | Held black key / TAPE STOP | MODE | STOP | SPIN UP | inactive | MODE selects TAPE / SCRATCH |
 | Held black key / GATE | RATE | LENGTH | inactive | inactive | |
 | Held black key / RANDOM | MODE | AMOUNT | PITCH | mode-dependent | K4 inactive in SHUFFLE, RANGE in DRIFT, TWIST in TWIST |

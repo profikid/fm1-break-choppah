@@ -297,25 +297,17 @@ static void draw_key_band(int key, const brk_status_t *st, uint32_t now, int32_t
  * loop comes round, its waveform alone jerks sideways in hard steps and strips tear across the whole screen (its colour,
  * white, the ground) for ~125 ms: painted onto the panel last in the frame, the parts under one drawn again as it moves
  * or goes (gt_*) */
-#if CH_SPLIT_ROADS
 static int sv_open(void) { return bars.n > SPLIT_ROADS_BARS; }   /* INTERCHANGE unlocked: SYSTEM's K3 picks the view */
-#endif
 static uint32_t sv_look(void)            /* the split's view (S-044): CLASSIC none (HOME's two waveforms stay), SPLIT the tear,
                                           * INTERCHANGE the roads; SPLIT until there is a choice */
 {
-#if CH_SPLIT_ROADS
     if (sv_open())
         return set.split_look < SV_N ? set.split_look : SV_ROADS;
-#endif
     return SV_TORN;
 }
 static int sv_choice(void)               /* there is one: SYSTEM's K3 */
 {
-#if CH_SPLIT_ROADS
     return sv_open();
-#else
-    return 0;
-#endif
 }
 static const char *const SV_NAME[SV_N] = {"INTERCHANGE", "SPLIT", "CLASSIC"};
 static int duo_both(const brk_status_t *st, const brk_break_t *b)   /* 1: the main voice is A's, 2: the layer is, 0: none */
@@ -361,9 +353,7 @@ static gt_tear_t gt_t[GT_N] PLAT_POOL;
 static uint32_t gt_next, gt_rnd = 0x2545F491u;
 static struct { int32_t key; uint32_t tag; float ph; } ln_v[2] = {{-1, 0u, 0.0f}, {-1, 0u, 0.0f}};   /* the main voice,
                                                                                 * the layer: its loop last seen */
-#if CH_SPLIT_ROADS
 static uint8_t rd_on;                    /* this split view is INTERCHANGE: settled as it opens, so it never changes held */
-#endif
 static uint32_t ln_t0[2];                /* each side (A, B): when its loop last came round (0: not yet) */
 static int32_t gt_rand(int32_t a, int32_t b)   /* a .. b - 1 */
 {
@@ -431,9 +421,7 @@ static uint32_t gt_off(void)             /* the split view over: its tears gone 
             gt_t[i].h = 0u;
         }
     ln_v[0].key = ln_v[1].key = -1;
-#if CH_SPLIT_ROADS
     rd_on = sv_look() == SV_ROADS;       /* (the next one's look) */
-#endif
     gt_next = 0u;                        /* (none thrown in this split view yet) */
     return rg;
 }
@@ -547,7 +535,6 @@ static void duo_label(int s, int32_t key)   /* "A KEY 3 AMEN" top left, "B KEY 1
     x = cv_text(lx + 16, ly, &FONT_B, t, col);
     cv_text(x + 5, ly + 3, &FONT_T, nm, C_GRAY);
 }
-#if CH_SPLIT_ROADS
 /* INTERCHANGE (PRD S-043, picked 23 Dec 2026 from nine designs): the split view once this FM-1 has played more than
  * SPLIT_ROADS_BARS. A's loop and B's (or the break's slice and the split's bass) are two roads that swing round each
  * other as they come at you, one over, then the other, changing sides every two bars. A block is one time round, wide and
@@ -693,7 +680,6 @@ static float rd_into(const brk_break_t *b, float lo, float w, float pos)   /* ho
         r += (float)b->len;
     return pos >= 0.0f && r < w ? r / w : 0.0f;
 }
-#endif
 static void draw_duo_band(int focus, int a_key, const brk_status_t *st, uint32_t now, int32_t top)
 {
     const brk_break_t *b = brk_get_break_ctx(ch_engine);
@@ -734,15 +720,12 @@ static void draw_duo_band(int focus, int a_key, const brk_status_t *st, uint32_t
                        (v && ph + 0.25f < ln_v[v].ph);
             if (round) {
                 ln_t0[side] = now | 1u;
-#if CH_SPLIT_ROADS
                 if (!rd_on)
-#endif
                     gt_spawn(side, now);
             }
             ln_v[v].key = kk, ln_v[v].tag = tag, ln_v[v].ph = ph;
         }
     }
-#if CH_SPLIT_ROADS
     if (rd_on) {
         if (!top) {
             rd_frame(now);
@@ -755,7 +738,6 @@ static void draw_duo_band(int focus, int a_key, const brk_status_t *st, uint32_t
         }
         rd_draw();
     } else
-#endif
     {
         duo_half(0, C_HI, b, lo[0], w[0], pos[0], now);
         duo_half(1, C_AMB, b, lo[1], w[1], pos[1], now);
@@ -772,7 +754,6 @@ static void draw_duo_band(int focus, int a_key, const brk_status_t *st, uint32_t
     cv_blit(0, (uint32_t)(kv_y + top));
 }
 
-#if CH_SPLIT_BASS
 /* the split's bass in the split view (docs/PRD_BASS.md 10.5): while it sounds under the break it follows, the same tear,
  * the break's slice top left in its own colour (A amber, B orange), the bass bottom right in ice, its own output (the
  * render's scope, newest on the right); a new note jerks the bass's side and throws ice tears, a new slice the break's
@@ -879,9 +860,7 @@ static void draw_bduo_band(const brk_status_t *st, uint32_t now, int32_t top)
         if (sl != bduo_slice) {
             if (bduo_slice != -2) {
                 ln_t0[0] = now | 1u;
-#if CH_SPLIT_ROADS
                 if (!rd_on)
-#endif
                     gt_spawn(b_side, now);
             }
             bduo_slice = sl;
@@ -889,13 +868,10 @@ static void draw_bduo_band(const brk_status_t *st, uint32_t now, int32_t top)
         if (sb_hits != bduo_hits) {
             bduo_hits = sb_hits;
             ln_t0[1] = now | 1u;
-#if CH_SPLIT_ROADS
             if (!rd_on)
-#endif
                 gt_spawn(4, now);
         }
     }
-#if CH_SPLIT_ROADS
     if (rd_on) {
         if (!top) {
             uint32_t i, beat = 600000u / (set.tempo_x10 ? set.tempo_x10 : 1200u);
@@ -912,7 +888,6 @@ static void draw_bduo_band(const brk_status_t *st, uint32_t now, int32_t top)
         }
         rd_draw();
     } else
-#endif
     {
         if (b && w > 0.0f)
             duo_half(0, col, b, lo, w, st->pos, now);
@@ -928,24 +903,19 @@ static void draw_bduo_band(const brk_status_t *st, uint32_t now, int32_t top)
     cv_oy = 0;
     cv_blit(0, (uint32_t)(kv_y + top));
 }
-#endif
 
 /* (drawn in bands: the canvas is 60 rows; under the waveform two of FX_BAND, the whole area three of 50) */
 static void draw_key(int key, const brk_status_t *st, uint32_t now)
 {
     int32_t full = key_full(), k, duo = duo_keys(st, brk_get_break_ctx(ch_engine));
-#if CH_SPLIT_BASS
     int bduo = !duo && key_tuned() < 0 && bduo_on(st, now);
-#endif
     kv_y = full ? 44 : FX_Y;
     kv_h = full ? 148 : 96;
     for (k = 0; k < (full ? 3 : 2); k++) {
-#if CH_SPLIT_BASS
         if (bduo) {                      /* the split's bass sounding under its break: the split view, the bass in it */
             draw_bduo_band(st, now, full ? k * 50 : k * FX_BAND);
             continue;
         }
-#endif
         if (duo)                         /* a slice of each break looping: the split view */
             draw_duo_band(key, duo == 1, st, now, full ? k * 50 : k * FX_BAND);
         else

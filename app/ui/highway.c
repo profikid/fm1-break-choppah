@@ -16,9 +16,7 @@ static struct {
     uint32_t count;                      /* how often it had come round, */
     float pos;                           /* and where in the break */
     float n, zoom;                       /* the bars seen; their target's, a pad's pinch on it */
-#if CH_HW_GEMS
     float was;                           /* the road's bar a frame ago (a one-shot begun or over since) */
-#endif
     float dt, t, off, at;                  /* the session's bar; the picture ahead of it or behind (a pad); a roll's start */
     float hand[BRK_NPADS];               /* each pad held by hand: the bar it went down on */
     uint8_t kick_lane, snare_lane, play, blur, wave_max[BLK_N];
@@ -348,7 +346,6 @@ static void hw_ground(const brk_status_t *st)
                 four - (float)(int32_t)four < 0.01f ? rgb_mix(line, C_DIM, 80u) : s > 0.2f ? line : hw_dark(line, 110u));
     }
 }
-#if CH_UNLOCKS
 /* NIGHT CITY (R-12): beside the road the break stands as buildings, a slice each, in its own colour and as tall as its
  * waveform, two storeys of it from front to back; the one that sounds lights up. Near the ground only, never over the road */
 static void hw_city(const brk_status_t *st)
@@ -398,7 +395,6 @@ static void hw_city(const brk_status_t *st)
         }
     }
 }
-#endif
 /* a move's height on its rail, 0..1: where its value lies in what it can be, as near as the recording tells */
 static float hw_value(uint32_t p, uint32_t i)
 {
@@ -538,7 +534,6 @@ static void hw_item(int key, float bar, float end, uint32_t a, uint32_t vel)
     else
         hw_gate(bar, end, a, on);
 }
-#if CH_BASS_SESSION
 /* the bass (PRD_BASS 11.4): its notes a line painted on the road, across it by pitch (low left, high right), as long
  * as each plays, ice; the one sounding white; under the slices */
 static void hw_bass(float bar, float end, uint32_t note)
@@ -547,11 +542,9 @@ static void hw_bass(float bar, float end, uint32_t note)
     hw_quad(hw_u(bar), hw_u(end), x - 0.32f, x + 0.32f, hw.play && hv.vt >= bar && hv.vt < end ? C_WHITE : ED_ICE);
     hw_quad(hw_u(bar), hw_u(bar) + 0.004f, x - 0.6f, x + 0.6f, ED_ICE);   /* (its start: a bar across) */
 }
-#endif
 #ifdef PLAT_HOST
 static uint32_t hw_gems, hw_bursts;      /* (for a script: the one-shots drawn in the last frame, those burst) */
 #endif
-#if CH_HW_GEMS
 /* a one-shot (TE-26): a cut stone over the middle of the road, spinning, its shadow under it, its tail as long as it
  * sounds. It stops at the playhead, white, while its tail reels in, and bursts when it is over. x: lanes off the middle */
 static void hw_gem(float bar, float end, uint32_t s, float x)
@@ -618,13 +611,12 @@ static void hw_gem(float bar, float end, uint32_t s, float x)
         ed_micro_text(tx + 2, ty + 2, t, C_WHITE);
     }
 }
-#endif
 /* far to near, HE_BLOCKS the slices (and the one-shots), HE_ALL the pads' gates with them, HE_GATES those alone,
  * HE_BASS the bass's line, HE_RAILS the moves beside the road */
 enum { HE_BLOCKS, HE_ALL, HE_GATES, HE_BASS, HE_RAILS };
 static void hw_events(int what)
 {
-    float next[EA_N], from = CH_HW_GEMS ? hv.lo - 4.0f : hv.lo;   /* (a one-shot sounds on past its pattern's end; next: rails', gems') */
+    float next[EA_N], from = hv.lo - 4.0f;   /* (a one-shot sounds on past its pattern's end; next: rails', gems') */
     uint32_t p, P, i, p0 = from < 8.0f ? 0u : (uint32_t)from / RC_BARS_MAX, p1 = (uint32_t)(hv.lo + hv.n) / RC_BARS_MAX;
     for (i = 0; i < EA_N; i++)
         next[i] = 99999.0f;
@@ -646,7 +638,7 @@ static void hw_events(int what)
         for (p = P % NPAT, i = pats.p[p].n; i-- > 0u;) {
             const rc_ev_t *e = ed_at(p, i);
             uint32_t op = e->op & (uint8_t)~RC_FRESH, lane = ed_lane(e);
-            int key = op == RC_KEY_DN, u, seen, shot = CH_HW_GEMS && !hw_game() && (op == RC_SHOT_DN || op == RC_CHROM_DN);
+            int key = op == RC_KEY_DN, u, seen, shot = !hw_game() && (op == RC_SHOT_DN || op == RC_CHROM_DN);
             float bar, end, *nx;
             if (what == HE_RAILS ? !op || op == RC_SHOT_UP || op == RC_CHROM_UP || (lane != EF_LAYER && lane != EF_AUTO) || shot
                 : what == HE_BASS ? op != RC_BASS_DN
@@ -662,12 +654,10 @@ static void hw_events(int what)
                 *nx = bar;
                 if (!seen)
                     continue;
-#if CH_HW_GEMS
                 if (shot) {              /* (into the next one: beside the middle, that one on it) */
                     float to = bar + (float)(ed_shot_end(e) - e->t) * (1.0f / (float)ED_BAR_T);
                     hw_gem(bar, to, ed_snd(e), to <= end ? 0.0f : e->a & 1u ? 2.4f : -2.4f);
                 } else
-#endif
                     hw_rail(p, i, bar, end);
                 continue;
             }
@@ -677,11 +667,9 @@ static void hw_events(int what)
             end = u >= 0 ? bar + (float)(ed_at(p, (uint32_t)u)->t - e->t) * (1.0f / (float)ED_BAR_T) : bar + (what == HE_BASS ? 0.25f : 0.0625f);
             if (end < hv.lo)
                 continue;
-#if CH_BASS_SESSION
             if (what == HE_BASS)
                 hw_bass(bar, end, e->a & 127u);
             else
-#endif
             if (key || e->a < BRK_NPADS)
                 hw_item(key, bar, end, key ? e->a & 15u : e->a, ed_vel(e));
         }
@@ -761,17 +749,13 @@ static void hw_band(const brk_status_t *st, uint32_t now, uint32_t top, uint32_t
     cv_strip(h);
     cv_oy = -(int32_t)top;
     hw_ground(st);
-#if CH_UNLOCKS
     if (!hw_game() && ul_open(UL_CITY))
         hw_city(st);
-#endif
     hw_events(HE_RAILS);
     if (hw_game())
         gm_scene();
     else {
-#if CH_BASS_SESSION
         hw_events(HE_BASS);
-#endif
         if (hv.k < 0.3f)
             hw_events(HE_GATES);                /* (from above the gates lie under the slices) */
         hw_events(hv.k >= 0.3f ? HE_ALL : HE_BLOCKS);
@@ -810,9 +794,7 @@ static void hw_draw(const brk_status_t *st, uint32_t now)   /* ~30 times a secon
         hw_band(st, now, top, h);
         rc_poll();                       /* (the recording's events, on time between the bands) */
     }
-#if CH_HW_GEMS
     hw.was = hv.vt;
-#endif
 }
 static void hw_enter(void)               /* from above, down onto the road */
 {
