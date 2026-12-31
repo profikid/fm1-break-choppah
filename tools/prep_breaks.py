@@ -28,6 +28,8 @@ import wave
 import zlib
 from pathlib import Path
 
+import autowarp
+
 BANK_MAGIC = 0x31424843          # "CHB1"
 BANK_VERSION = 1
 BANK_SLOTS = 16
@@ -388,11 +390,18 @@ def prepare(spec, args, shown=None):
         pts = played_slices(x, args.rate, nslices, 16 * bars)
     else:
         pts = slice_points(x, args.rate, nslices, args.transients, 16 * bars)
+    warped = None
+    if getattr(args, "auto_warp", False):    # onto the grid by itself; one that is tight, or unclear, stays as it is
+        warped = autowarp.auto_warp(x, args.rate, nslices, 16 * bars)
+        if warped["ok"]:
+            x = warped["pcm"]
+            pts = [autowarp.rnd(i * len(x) / nslices) for i in range(nslices + 1)]
     data = adpcm_encode(x)
     name = (given or (args.name_prefix + path.stem)).upper()[:11]
     return {"name": name, "file": shown or str(path), "bpm": round(bpm, 2), "bars": bars, "rate": args.rate,
             "len": len(x), "nslices": nslices, "slices": pts, "data": data, "pcm": x,
-            "gain_db": round(gain_db, 1), "limit_db": round(lim_db, 1)}
+            "gain_db": round(gain_db, 1), "limit_db": round(lim_db, 1),
+            **({"warp": {k: warped[k] for k in ("ok", "why", "found", "before", "after")}} if warped else {})}
 
 
 def build_bank(slots):
@@ -421,6 +430,8 @@ def main():
                     help="slices a break whatever its bars (16: one per white key) instead of --slices a bar")
     ap.add_argument("--rate", type=int, default=22050, help="sample rate in the bank (default 22050, PRD Q4)")
     ap.add_argument("--transients", action="store_true", help="move markers to the nearest hit")
+    ap.add_argument("--auto-warp", action="store_true",
+                    help="find the hits and pull them onto the grid (tools/autowarp.py); a tight loop stays as it is")
     ap.add_argument("--loudness", type=float, default=-16.0,
                     help="every break to this level, dBFS RMS of its loud parts, its peaks limited (default -16; "
                          "0: peaks to full scale instead)")
@@ -442,6 +453,10 @@ def main():
         line = (f"{s['name']:<12} {s['bpm']:7.2f} BPM  {s['bars']} bar(s)  {s['nslices']:2} slices  "
                 f"{s['len'] / s['rate']:5.2f} s  {len(s['data']) / 1024:6.1f} KB  {s['gain_db']:+5.1f} dB"
                 f"{'  peaks -%.1f dB' % s['limit_db'] if s['limit_db'] >= 0.1 else ''}")
+        if "warp" in s:
+            w = s["warp"]
+            line += (f"  warped: {w['before']:.1f} -> {w['after']:.1f} ms off the grid" if w["ok"] else
+                     f"  not warped: {dict(few='too few clear hits', tight='tight already', worse='no tighter')[w['why']]}")
         if args.verify:
             d = adpcm_decode(s["data"], s["len"])
             sig = sum((v * 32767.0) ** 2 for v in s["pcm"])

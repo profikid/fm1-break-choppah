@@ -55,8 +55,12 @@ try {
       thumb: p.thumbType, size: bytes.length, again: pack.length, againOv: !!meta.overlay, againLoop: pack[0].slot.loop_steps };
   });
   out.file = f;
+  /* auto-warp on the break in the editor (the Funky Drummer): on its hits, warped, and it says so */
+  out.warp = await page.evaluate(() => { const b = document.getElementById("autoWarp"), say = () => document.getElementById("facts").textContent;
+    b.click(); return { on: warpOn, hand: E.edited, pressed: document.getElementById("warp").getAttribute("aria-pressed"), grid: made.slices.every((v, i) => Math.abs(v - i * made.pcm.length / 16) < 1), says: say() }; });
   const destems = out.destems = await page.evaluate(() => window.__destems);
   out.ok = destems.length === 1 && destems[0].rate === 22050 && destems[0].hub === "1" && Math.abs(out.bpm - 99.81) < 0.6 && out.loops > 0 && !!out.overlay && f.name === "TEST PACK" && f.n === 1 && f.ov && f.loop === 16
+    && out.warp.on && out.warp.hand && out.warp.pressed === "true" && out.warp.grid && /auto-warp: \d+ hits/.test(out.warp.says)
     && f.again === 1 && f.againOv && f.againLoop === 16;
 } catch (e) { out.error = String(e); }
 out.errors = errors;

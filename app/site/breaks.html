@@ -214,6 +214,7 @@ computer.</p>
       <button id="chop" aria-pressed="false">Chop</button>
       <button id="resetSlices" disabled>Reset slices</button>
       <button id="warp" aria-pressed="false" title="Pull each slice's hit onto the grid, stretching the sound between">Warp to the grid</button>
+      <button id="autoWarp" title="Find the hits, put a slice on each and pull them onto the grid">Auto-warp</button>
       <label class="f" style="flex-direction:row;align-items:center;gap:10px">Preview at
         <input type="range" id="tempo" min="60" max="200" step="1" aria-label="Preview tempo"><b id="tempoV"></b></label>
     </div>
@@ -226,6 +227,8 @@ computer.</p>
     grid line (the dotted lines; every slice an eighth apart) and the sound between stretched or squeezed to fit,
     its pitch kept and each hit's attack untouched. Place the slices on the hits first, then warp; you keep moving
     them on the original, and hear and send the warped break.</p>
+    <p class="hint"><b>Auto-warp</b> does both by itself: it finds the hits, puts each slice on its own, warps, and listens
+    to the result. A loop that is tight already, or has too few clear hits, stays as it is.</p>
     <p class="hint">Click a slice, or press 1–8 and Q–I, to hear it alone. Chop plays the slices in a new order every
     bar, the way the generator rearranges a break. The preview repitches with the tempo, as CHOPPAH's SPEED mode.</p>
     <div class="row">
@@ -828,7 +831,7 @@ function facts() {
 }
 function remake() {                      /* the bank from the source and its markers: warped onto the grid, or as cut */
   const pcm = warpOn ? warp(E.src.pcm, E.marks, E.src.rate) : E.src.pcm;
-  const slices = warpOn ? E.marks.map((_, i) => Math.round(i * pcm.length / NSLICES)) : E.marks;
+  const slices = warpOn ? E.marks.map((_, i) => Math.round(i * pcm.length / NSLICES)) : [0, ...E.marks.slice(1)];
   const img = buildBank({ ...E.src, pcm, slices }), was = player.on, tempo = player.tempo;
   made = readBank(img);                  /* the preview: the ADPCM decoded again, as the FM-1 plays it */
   made.img = img; made.raw = pcm;        /* (and what it is made from, for a lower quality) */
@@ -1414,6 +1417,17 @@ $("warp").onclick = (e) => {
   e.target.setAttribute("aria-pressed", warpOn);
   if (E) { remake(); showSel(); }
 };
+$("autoWarp").onclick = () => {          /* the slices onto the hits it hears, and warp on (autowarp.js) */
+  if (!E || !window.AUTOWARP) return;
+  const r = AUTOWARP.autoWarp(E.src.pcm, E.src.rate, warp, NSLICES);
+  if (r.ok) {
+    r.marks.forEach((v, i) => { E.marks[i] = v; });
+    E.edited = true; warpOn = true;
+    $("warp").setAttribute("aria-pressed", true);
+    pick(-1); remake();
+  }
+  $("facts").insertAdjacentText("beforeend", " · " + AUTOWARP.words(r));
+};
 $("resetSlices").onclick = () => {
   const s = slicePoints(E.src.pcm, NSLICES, $("snap").value === "1");
   s.forEach((v, i) => { E.marks[i] = v; });
@@ -1452,7 +1466,8 @@ restore();
 /* the pack file (.chpk, app/site/chpk.js, shared with the hub) and the pack's details, its hub */
 import * as CHPK from "./chpk.js";
 import * as BEATS from "./beats.js";
-window.CHPK = CHPK; window.BEATS = BEATS;
+import * as AUTOWARP from "./autowarp.js";
+window.CHPK = CHPK; window.BEATS = BEATS; window.AUTOWARP = AUTOWARP;
 window.dispatchEvent(new Event("chpk-ready"));
 </script>
 <script>
