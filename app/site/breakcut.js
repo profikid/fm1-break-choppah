@@ -9,6 +9,7 @@
 // a break cut from the drums alone (the stems: Demucs, beats.js `splitServer`), and the pack's overlay (`makeOverlay`, as the
 // builder's step 2 makes it: bars on the break's grid, the rest of the track or the mix, its seam smoothed, levelled,
 // at the best rate that fits beside the breaks).
+import { autoWarp } from "./autowarp.js";
 import { resample as resampleLinear, seamless, splitServer } from "./beats.js";
 
 export const RATE = 22050, MAX_LEN = 106496, NSLICES = 16;
@@ -212,6 +213,14 @@ export async function makeBreak(x, rate, edit, { resample = resampleBest, split 
   let slices = marks || auto, out = pcm;
   if (e.warp) { out = warp(pcm, slices, r); slices = slices.map((_, i) => Math.round(i * out.length / NSLICES)); }
   return { name: cleanName(e.name), bpm: e.bpm, rate: r, pcm: out, slices, auto, cutLen: pcm.length };
+}
+
+/* auto-warp (autowarp.js): the edit with its slices on the hits it found and warp on, and what it heard ({ok, why, found,
+   before, after}). Not ok (few hits, or tight already): the edit as it was */
+export async function autoWarpEdit(x, rate, edit, opts) {
+  const b = await makeBreak(x, rate, { ...edit, marks: null, warp: false }, opts);
+  const { pcm, marks, ...heard } = autoWarp(b.pcm, b.rate, warp, NSLICES);
+  return { edit: heard.ok ? { ...edit, marks, warp: true } : edit, heard };
 }
 
 /* the drum stem of a sample around its two bars (half a second either side, so the split has some context), at rate

@@ -165,7 +165,9 @@ computer:
    plays the slice. **Warp to the grid** tightens a loose loop: each slice's start becomes a warp marker, pulled
    onto its grid line (every slice an eighth apart), and the sound between is stretched or squeezed to fit, its
    pitch kept and each hit's attack untouched. Place the slices on the hits first, then warp; you go on moving them
-   on the original, and hear and send the warped break.
+   on the original, and hear and send the warped break. **Auto-warp** does both by itself: it finds the hits, puts
+   each slice on its own, warps and listens to the result. A loop that is tight already, or has too few clear hits,
+   stays as it is.
 3. **Add it to the pack**, and make the next. **Add these to the pack** in the library adds every break the search
    shows (search "amen0", say, for Cyberworm's numbered ones). The pack lists them in the order the FM-1 will: rename
    one, move it up or down, hear it, take it out.

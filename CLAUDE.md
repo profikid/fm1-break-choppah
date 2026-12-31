@@ -212,6 +212,9 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   The builder's cut is `app/site/breakcut.js` (MPL-2.0, no DOM: level, slicePoints, warp copied from breaks.html
   unchanged, `tests/breakcut.test.mjs` holds them equal; `cut`, `makeBreak`, `autoEdit`): the hub's library slicer
   (PRD_PACKS §10.8) makes breaks from your samples with it. Change those functions in both places, or the test fails.
+  **Auto-warp** is `app/site/autowarp.js` (no DOM): `autoWarp` gives the marks for `warp`, `autoWarpEdit` (breakcut.js) a
+  sample's edit with them. `tools/autowarp.py` is the same in Python (`prep_breaks.py --auto-warp`), choppah-chunker-1's
+  `firmware/core/autowarp.c` in C: change all three, `tests/autowarp.test.mjs` compares the first two.
   It also cuts a break from the drums alone (an edit's `drums`: beats.js `stems` on the bars and half a second around
   them) and makes a pack's overlay (`makeOverlay`: bars on the edit's grid, the rest or the mix, `seamless`, `level`, the
   best of 22.05 / 16 / 11.025 kHz that fits): the hub's pack maker (library and MCP) uses them. A slow break (under
