@@ -285,7 +285,7 @@ The following registry is the current as-built baseline, not a claim that every 
 
 | Page / context | K1 | K2 | K3 | K4 | Notes |
 |---|---|---|---|---|---|
-| HOME / PERFORM | GATE | FILTER | FX | CMPLX | K3 rides master FX wet; labels match the current on-device foot |
+| HOME / PERFORM | GATE | FILTER | FX | CMPLX | K1: OFF (no gate) down to 0 % (a silent break; keys and rolls still sound). K3 rides master FX wet; labels match the current on-device foot |
 | HOME / GENERATOR | COMPLEXITY | ANCHOR | ROLL | FILL | ROLL/FILL at zero display OFF; knobs remain editable to re-enable |
 | HOME / SPLIT MAIN | SPLIT MODE | BREAK B | BAR OF A | BAR OF B | Main split context |
 | HOME / SPLIT B or SEL + knob | OPTION | B TEMPO | B PITCH | B LEVEL | Secondary context must be indicated |

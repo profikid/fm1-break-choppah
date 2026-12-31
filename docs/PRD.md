@@ -167,6 +167,7 @@ HOME is the live instrument view:
 | S-009 | Keep-length pitch mode | P1 | Pitch can change without changing loop duration, within CPU budget |
 | S-009a | Resample pitch mode (19 Dec 2026) | P1 | The break keeps its own pitch when the tempo changes (GLOBAL > PLAY > PITCH K1: KEEP LENGTH · SPEED · RESAMPLE; `pitch_keep` 3; older saves 1/2 unchanged); the grains read at the break's rate while the anchor follows the BPM; engine `test_resample`, scenario `pitch.txt` |
 | S-010 | Reverse playback and reverse gate | P0 | Reverse starts/stops cleanly and remains clock-aligned |
+| S-010a | HOME's GATE (PERFORM K1) over its full range (31 Dec 2026, Laurens's call) | P1 | OFF is no gate; 95 to 5 % is how much of each of the loop's slices sounds; 0 % is a silent break that runs on (transport, steps, playhead, MIDI clock). What is played over it sounds whole: a white key tapped plays to its window's end, held it loops, a roll sounds from its first hit, SCRATCH plays the record, MIDI's drum notes their slice. The pack's loops, one-shots and the bass are not gated. Older saves keep their setting |
 | S-011 | Per-slice gain, start/end trim and envelope | P1 | Edits do not alter source sample data |
 | S-012 | Transient detection in desktop preparation tool | P1 | Suggested markers can be reviewed and edited |
 | S-013 | Time-stretch | P2 | Only after quality, RAM and CPU feasibility are demonstrated |

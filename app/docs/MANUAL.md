@@ -63,6 +63,9 @@ The slicer view, top to bottom:
   "< AMEN >", the break: **ALGORITHM changes it**.
 - **Slice blocks** (PERFORM, GENERATOR): sixteen blocks, one per white key, each with its slice's waveform. The slice
   sounding is lit and a little bigger; a key held is outlined; a dot marks a key with a loop of its own (§3, key loops).
+- **GATE** (PERFORM K1): how much of every slice of the loop sounds. **OFF**, all the way up, is no gate. Turn it down and
+  the slices get shorter; at **0 %** the break is silent but runs on, so you can play over it: the white keys, the rolls and
+  SCRATCH sound as ever, and a key you tap plays to its end. Turn it up again and the break is back, in time.
 - **Pads:** the eleven black-key pads, lit while held.
 - **Knobs:** the page's four knobs and their values.
 
@@ -1429,7 +1432,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 
 | Page / context | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
-| HOME / PERFORM | Gate | DJ filter | FX wet | Generator complexity |
+| HOME / PERFORM | Gate: OFF to 0 % (silence) | DJ filter | FX wet | Generator complexity |
 | HOME / GENERATOR | Complexity | Anchor | Roll | Fill |
 | HOME / SPLIT MAIN | Split mode | Break B | Bar of A | Bar of B |
 | HOME / SPLIT B | Mode option | B tempo | B pitch | B level |

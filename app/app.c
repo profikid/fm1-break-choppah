@@ -177,7 +177,8 @@ typedef struct {
     uint8_t midi_to;                     /* where MIDI goes: 0 USB and Bluetooth, 1 USB, 2 Bluetooth */
     uint8_t pitch_keep;                  /* pitch: 1 KEEP LENGTH (granular; the default), 2 SPEED (repitch), 3 RESAMPLE (tempo keeps pitch) */
     uint8_t grain_ms;                    /* its grains, 10..80 ms */
-    uint8_t gate;                        /* how much of each slice sounds, 5..100 % (100: off) */
+    uint8_t gate;                        /* how much of each slice sounds: 5..95 %, 100 off (0 too: older saves),
+                                          * GATE_SHUT 0 %, a silent break (gate_pct) */
     uint8_t snap;                        /* where a key lands while playing: SNAP_SL index + 1 */
     uint8_t brk_level;                   /* the MIXER's BREAK fader, 0..100 % */
     uint8_t drums_chain;                 /* (the drums' route through the FX chain or around it: gone with them, the
@@ -353,6 +354,11 @@ _Static_assert(offsetof(settings_t, rsv2) == 560u && offsetof(settings_t, mbc) =
                "the drums' bytes keep their room: older saves load into the same places");
 _Static_assert(sizeof(settings_t) <= 3840u, "a store object holds 3840 bytes");
 static settings_t set;
+#define GATE_SHUT 101u                   /* the GATE knob at 0 %: 0 itself is "off" in saves from before the knob */
+static int32_t gate_pct(void)            /* the gate as it sounds: 0 (a silent break) .. 100 (off) */
+{
+    return set.gate == GATE_SHUT ? 0 : !set.gate || set.gate > 100u ? 100 : (int32_t)set.gate;
+}
 /* chain slot k (0..BRK_FX_SLOTS-1) in the settings, its MB COMP detail and its extras: the first four where they
  * always were, 5 and 6 at the settings' end (A-49i) */
 static brk_fxslot_t *chs(uint32_t k)
@@ -840,7 +846,7 @@ static void settings_apply(void)
     brk_glitch_ctx(ch_engine, glt_word());
     brk_random_ctx(ch_engine, rnd_word());
     brk_pitch_mode_ctx(ch_engine, pitch_mode(), (float)(set.grain_ms ? set.grain_ms : 30u));
-    brk_gate_ctx(ch_engine, (float)(set.gate ? set.gate : 100u) * 0.01f);
+    brk_gate_ctx(ch_engine, (float)gate_pct() * 0.01f);
     brk_snap_ctx(ch_engine, SNAP_SL[snap_index()]);
     {
         uint32_t k;

@@ -41,6 +41,7 @@ voice 5.4 µs a 256-sample block on the host, the legacy four-lane groove benchm
 | ID | P | Requirement | State | Evidence |
 | --- | --- | --- | --- | --- |
 | S-009a | P1 | RESAMPLE pitch mode (19 Dec 2026): the break keeps its own pitch when the tempo changes; GLOBAL > PLAY > PITCH K1 cycles KEEP LENGTH, SPEED, RESAMPLE; `pitch_keep` 3, older saves 1/2 unchanged | HOST | engine `test_resample`; `tests/pitch.sh` (`g_pitch_resample.png`, caption "SAME PITCH AT ANY BPM"); emulator pitch checks at 144.72 and 99.81 BPM; on the FM-1: user reported RESAMPLE working after flashing `FM-1_8600` (19 Dec 2026), `docs/HARDWARE_CHECK.md` record not yet filled |
+| S-010a | P1 | HOME's GATE from OFF to 0 %, silence to play over (31 Dec 2026) | HOST | engine `test_gate_silent`; scenario `gate.txt` (0 %: -180 dB, keys and a roll over it, kept over a power cycle) |
 
 ## The pads: GLITCH, DOUBLE and SCRATCH (PRD.md 8.1a)
 

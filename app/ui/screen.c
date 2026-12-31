@@ -469,8 +469,8 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b, uint32_t ora
             lit_a = (int32_t)(b->slice[st->slice] * 240u / b->len);
             lit_z = (int32_t)(b->slice[st->slice + 1] * 240u / b->len);
             cv_rect(lit_a, 1, lit_z - lit_a, 42, C_BLOCK);
-            if (set.gate && set.gate < 100u && st->key < 0)   /* gated: only the part that sounds lit */
-                lit_z = lit_a + ((lit_z - lit_a) * (int32_t)set.gate + 99) / 100;
+            if (st->key < 0)             /* gated: only the part that sounds lit */
+                lit_z = lit_a + ((lit_z - lit_a) * gate_pct() + 99) / 100;
         }
         int32_t sx = b->split ? (int32_t)(b->slice[b->split] * 240u / b->len) : 240, la = -1, lz = -1;
         if (st->layer >= 0 && b->split) {   /* the layer's slice lit too (PRD S-032) */
