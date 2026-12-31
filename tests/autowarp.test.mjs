@@ -47,6 +47,8 @@ let e = await autoWarpEdit(loop(at), rate, edit, opts);
 assert.equal(e.heard.ok, true); assert.equal(e.edit.warp, true); assert.equal(e.edit.marks.length, 17); assert.equal(e.heard.pcm, undefined);
 const b = await makeBreak(loop(at), rate, e.edit, opts);
 assert.deepEqual(b.slices, Array.from({ length: 17 }, (_, i) => Math.round(g(i))));
+e = await autoWarpEdit(loop(Array.from({ length: n }, (_, i) => Math.round(g(i) + 330))), rate, edit, opts);
+assert.ok(e.edit.marks[0] > 200); assert.equal((await makeBreak(loop(at), rate, { ...e.edit, warp: false }, opts)).slices[0], 0, "warp off again: the first slice at the loop's start");
 e = await autoWarpEdit(tight, rate, edit, opts); assert.equal(e.edit, edit); assert.equal(e.heard.why, "tight");
 
 /* the Python: real breaks, as float32 */

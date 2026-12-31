@@ -212,6 +212,7 @@ export async function makeBreak(x, rate, edit, { resample = resampleBest, split 
   const marks = Array.isArray(e.marks) && e.marks.length === NSLICES + 1 && e.marks[NSLICES] <= pcm.length ? e.marks : null;
   let slices = marks || auto, out = pcm;
   if (e.warp) { out = warp(pcm, slices, r); slices = slices.map((_, i) => Math.round(i * out.length / NSLICES)); }
+  else if (marks) slices = [0, ...marks.slice(1)];   /* (auto-warp may start the first one on a late hit: unwarped, the loop's start) */
   return { name: cleanName(e.name), bpm: e.bpm, rate: r, pcm: out, slices, auto, cutLen: pcm.length };
 }
 
