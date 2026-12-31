@@ -139,12 +139,13 @@ static void knob_turn(int k, int32_t d)
         }
         ui.redraw |= RG_BLOCKS;
     } else if (ui.page == PG_HOME) {
-        if (k == EN_K1) {                /* the gate: how much of every slice sounds (complexity: GENERATOR) */
-            set.gate = (uint8_t)clamp((int32_t)(set.gate ? set.gate : 100u) + d * 5, 5, 100);
-            if (set.gate >= 100u)
+        if (k == EN_K1) {                /* the gate: how much of every slice sounds, 0 % (silence: play over it) to OFF */
+            int32_t g = clamp(gate_pct() + d * 5, 0, 100);
+            set.gate = (uint8_t)(g ? g : GATE_SHUT);
+            if (g == 100)
                 app_say("GATE", "OFF");
             else
-                say_int("GATE", set.gate, "%");
+                say_int("GATE", g, "%");
         } else if (k == EN_K2) {         /* the break's DJ filter: left low-pass, right high-pass */
             f->dj = knob_f(f->dj, d, 0.02f, -1.0f, 1.0f);
             {
@@ -1729,10 +1730,11 @@ static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown un
     }
     if (ui.page == PG_HOME) {
         if (i == 0) {
-            if (!set.gate || set.gate >= 100u)
+            int32_t g = gate_pct();
+            if (g == 100)
                 text_cat(t, "OFF");
             else {
-                int_text(set.gate, t);
+                int_text(g, t);
                 text_cat(t, "%");
             }
         } else if (i == 1) {
@@ -3775,7 +3777,7 @@ int app_expect(const char *what, int *got)
     v[28] = set.midi_out;
     v[29] = (int)((*chs(0)).mix * 127.0f + 0.5f);
     v[30] = (*chs(0)).type;
-    v[31] = set.gate;
+    v[31] = gate_pct();
     v[32] = st.step;
     v[33] = pat_next;
     v[34] = st.key;                      /* the white key (slice) held, -1 none */

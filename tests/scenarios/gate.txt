@@ -1,6 +1,8 @@
-# CHOPPAH: the gate (PERFORM K1): every slice of the loop cut short; the playing slice's lit part shrinks with it
+# CHOPPAH: the gate (PERFORM K1): every slice of the loop cut short, down to 0 % (a silent break to play over); the playing
+# slice's lit part shrinks with it
 #   app/build/host/choppah_host tests/scenarios/gate.txt app/build/scenarios
 wait 2600
+expect gate 100
 tap PLAY
 wait 600
 wav gate_off.wav
@@ -8,12 +10,70 @@ wait 2000
 wavstop
 turn K1 -15 10
 wait 400
+expect gate 25
 shot gate_25.png
 wav gate_25.wav
 peakreset
 wait 2000
 expect peak_db_min -30
 wavstop
-turn K1 15 10
+# all the way down: the break runs on without a sound
+turn K1 -8 10
+wait 1200
+expect gate 0
+expect playing 1
+shot gate_0.png
+wav gate_0.wav
+peakreset
+wait 2000
+expect peak_db_max -80
+# the keys play over it: tapped, then held
+peakreset
+key w1 down
+wait 60
+key w1 up
+wait 700
+expect peak_db_min -30
+wait 700
+peakreset
+wait 600
+expect peak_db_max -80
+peakreset
+key w5 down
+wait 900
+expect peak_db_min -30
+shot gate_0_key.png
+key w5 up
+wait 900
+peakreset
+wait 600
+expect peak_db_max -80
+# a roll too
+peakreset
+key b1 down
+wait 700
+expect peak_db_min -30
+key b1 up
+wait 900
+wavstop
+# 0 % is kept over a power cycle (0 in the save itself is an old one's "off")
+turn K1 1 10
+wait 200
+expect gate 5
+turn K1 -1 10
+wait 200
+tap PLAY
 wait 300
+tap SAVE
+wait 800
+reboot
+wait 2600
+expect gate 0
+turn K1 20 10
+wait 300
+expect gate 100
+tap PLAY
+peakreset
+wait 1500
+expect peak_db_min -30
 shot gate_off.png
