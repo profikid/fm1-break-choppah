@@ -33,7 +33,7 @@ SETS["pads2"] = (0, [("pad-glt-chromatic", PLAY + "\nkey b4 down\nwait 200\nturn
 SETS["bass"] = (0, [("edit-engine", PLAY + "\ntap EDIT\nturn PRESET 2 10\nwait 1500\nkey w0 down\nwait 500\nkey w0 up\nkey w3 down\nturn SELECT -1 10"), ("edit-tone", "turn SELECT 1 10"),
                     ("edit-env", "turn SELECT 1 10"), ("edit-mod", "turn SELECT 1 10"), ("edit-mix", "turn SELECT 1 10")])
 SETS["arp"] = (0, [("arp-main", PLAY + "\ntap ARP\nkey b0 down\nwait 400"), ("arp-more", "tap ARP"), ("arp-mod", "tap ARP\nturn K2 14 10")])
-FX = ["filter", "crunch", "drive", "punch", "flanger", "ringmod", "tremolo", "reverb", "dub", "eq", None, "mbcomp", "clip", "bandgate"]
+FX = ["filter", "crunch", "drive", "punch", "flanger", "ringmod", "tremolo", "reverb", "dub", "eq", None, "mbcomp", "clip", "bandgate", "shaper"]
 PARTS = {"dub": ["preset", "core", "color", "motion", "utility"], "mbcomp": ["amount", "low", "mid", "high", "gain", "xover"]}
 for i, f in enumerate(FX):
     if f:

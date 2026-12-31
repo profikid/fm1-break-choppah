@@ -381,7 +381,7 @@ console.log("chpk: all good");
   const types = fxh.match(/enum \{ FXT_EMPTY[^}]*BRK_NFXT \}/)[0].match(/FXT_\w+/g);
   assert.equal(P.FX_TYPES.length, types.length, "as many effects as the SDK: " + types.join(" "));
   const at = (n) => types.indexOf(`FXT_${n}`);
-  assert.deepEqual([at("DELAY"), at("EQ"), at("TAPE"), at("MBCOMP"), at("CLIP"), at("BGATE")], ["DELAY", "EQ", "TAPE", "MB COMP", "CLIP", "BAND GATE"].map((n) => P.FX_TYPES.indexOf(n)));
+  assert.deepEqual([at("DELAY"), at("EQ"), at("TAPE"), at("MBCOMP"), at("CLIP"), at("BGATE"), at("SHAPER")], ["DELAY", "EQ", "TAPE", "MB COMP", "CLIP", "BAND GATE", "SHAPER"].map((n) => P.FX_TYPES.indexOf(n)));
   assert.equal(P.FX_SLOTS, def(fxh, "BRK_FX_SLOTS"));
   assert.equal(P.DUB_NOTE_DIVS, def(fxh, "BRK_DLY_DIVS")); assert.equal(P.DUB_MS_COUNT, def(fxh, "BRK_DUB_MS_COUNT"));
   assert.equal(P.KEY_SLICES.length, def(brk, "BRK_KEY_LENS"));
