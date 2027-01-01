@@ -67,6 +67,9 @@ The check page lists these with a box each; tick what passed, say what didn't in
 | M-002 | A DAW's clock: play, stop for two seconds, play again, ten times (USB, then Bluetooth); again with SWING at 66 % | On the DAW's beat each time within the first beat; the swing as without a clock |
 | #7 | MIDI clock from a DAW for 10 minutes | No drift; polymeter lanes stay in phase (MM-LE-004) |
 | M-011, M-013 | A keyboard on BASS CH (GLOBAL > CHANNEL, SEL + K1), over USB HOST, a computer and Bluetooth, the break playing; then the link pulled with a bass note and a slice held | The bass answers as it is played; both go quiet when the link is gone, no note left on |
+| M-014 | A pad controller on LAYER CH with a pack on, the break playing, six FX on | Each shot as it is hit, no xruns |
+| M-015 | SEQ OUT into a DAW that records, its clock CHOPPAH's, a full pattern eight times round over USB, then Bluetooth | The notes on the grid within a few ms, none left on at STOP |
+| M-016, M-017 | The wheels while the break plays; a controller's eight knobs learnt, SAVE, off and on | The bend smooth, no clicks; the knobs still do their jobs |
 | #7 | The installer: install, restore stock, install again (each flash variant) | Boots each time |
 | LY-030 | The screen reader on ARP | Says the keys' names (L1 BASS LATCHED, S3 …) |
 | B-54 | The demo, stopped (a minute) and playing (three), a whole round | Each scene smooth, no xruns while playing; the lights in time; a pack still arrives as fast |

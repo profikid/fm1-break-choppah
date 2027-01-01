@@ -108,7 +108,7 @@ The following are the current project constraints and must be revalidated agains
 | FX | Sample bus effect chain |
 | ENV | Slice amplitude envelope / gate / transient shaping; no synthesized envelopes |
 | LFO | Modulation of sample playback and FX parameters |
-| GLO | GLOBAL (H-009): CONNECT (MIDI, CHANNEL), PLAY (PITCH, VOICES), SYSTEM (PITCH RANGE, RESET ALL, the bars played), PACK (the pack pages and settings) |
+| GLO | GLOBAL (H-009): CONNECT (MIDI, CHANNEL, MAP), PLAY (PITCH, VOICES), SYSTEM (PITCH RANGE, RESET ALL, the bars played), PACK (the pack pages and settings) |
 | SEL | Shift / alternate page / latch modifier |
 | OCT− / OCT+ | Sample pitch or playback speed down/up, to GLOBAL > SYSTEM's PITCH RANGE (±12, 24, 36 or 48 semitones) |
 | SAVE | Save current sample pattern and performance settings |
@@ -522,6 +522,10 @@ Use one high-resolution master transport clock and a deterministic event schedul
 | M-011 | The bass on a MIDI channel of its own (1 Jan 2027, Laurens): GLOBAL > CHANNEL, SEL + K1 BASS CH, OFF or 1–16 (the settings' reserved byte, 0 OFF in older saves). Its notes play the bass alone, at their pitch and velocity, mono, the last held; on any page, no SNAP, recorded exact (no velocity in a take). CCs and program changes go on as on any channel | P1 | `tests/scenarios/midi_bass.txt` |
 | M-012 | The mixer by CC from any page (1 Jan 2027, Laurens): CC 70–74 BREAK, LOOPS, SHOTS, BASS, PADS; 75 GATE; 76 DJ FILTER (64 off). In only; recorded as moves, all but the bass's level | P1 | `tests/scenarios/midi_bass.txt` |
 | M-013 | No stuck notes (1 Jan 2027, Laurens): CC 120 and 123, a link that notes came from gone (USB device or host, Bluetooth), a channel changed: what MIDI holds is let go | P0 | `tests/scenarios/midi_bass.txt` |
+| M-014 | The pack layer on a MIDI channel of its own (2 Jan 2027, Laurens): GLOBAL > MAP, K1 LAYER CH, OFF or 1–16. Notes 32–35 the loops as their keys, 36–51 the one-shots at their velocity, 52 up the chromatic shot (ARP's, else the first) from its root. Recorded (a chromatic note within 15 semitones of the root). Replaces LY-025's map and PRD_TAKE_EDITOR CH-01..05 | P1 | `tests/midi_layer.sh` |
+| M-015 | SEQ OUT (2 Jan 2027, Laurens): GLOBAL > MAP, K2. What a pattern plays goes out as notes, as the map has them: slices at their velocity, pads, drum notes, the bass and the layer on their channels; on the tick's millisecond, whatever is drawn (`oq`); every note let go at STOP, a seek, another take. Knob moves don't (MO-02: open) | P1 | `tests/scenarios/midi_map.txt`, `tests/midi_layer.sh` |
+| M-016 | Expression (2 Jan 2027, Laurens): the pitch wheel bends the break ±12 semitones, the bass ±2 on its channel; CC 1 the DJ filter closing, the bass's LFO DEPTH on its channel; drum notes at their velocity, kept in a take. The wheel is not recorded | P2 | `tests/scenarios/midi_map.txt` |
+| M-017 | MIDI learn (2 Jan 2027, Laurens): GLOBAL > MAP, eight slots, each a job out of the CC map and the controller's CC that does it; the CC map grown by 77–85. A learnt CC goes before the map's own; one CC in several slots does them all | P1 | `tests/scenarios/midi_map.txt` |
 
 ---
 

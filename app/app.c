@@ -349,6 +349,11 @@ typedef struct {
     uint8_t cho_same;                     /* 1: a press's repeats all play the shot it drew */
     int8_t cho_shift;                     /* its repeats early (-) or late, -50..50 % of a 16th */
     uint8_t cho_rsv;
+    /* (appended 2 Jan 2027: GLOBAL > MAP, PRD M-014, M-015, M-017; older saves: OFF, OFF, nothing learnt) */
+    uint8_t ly_ch;                        /* the pack layer's own channel in (and a take's out): 0 OFF, 1..16 */
+    uint8_t seq_out;                      /* 1: what a pattern plays goes out as notes */
+    uint8_t map_rsv[2];
+    struct { uint8_t from, to; } learn[8];   /* a controller's CC (0: waiting for one) and the map's CC it does (0: OFF) */
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 enum { SV_ROADS, SV_TORN, SV_CLASSIC, SV_N };   /* INTERCHANGE, SPLIT, CLASSIC */
@@ -795,6 +800,8 @@ static void cyc_poll(void)               /* every pass: AUTO-D on, and another b
         cyc_send();
     }
 }
+static float bend_st;                    /* the pitch wheel on the break, semitones (M-016): no setting, never recorded */
+static void pitch_push(void) { brk_pitch_ctx(ch_engine, (float)(set.pitch + slot_pitch) + bend_st); }
 static void settings_apply(void)
 {
     plat_usb_audio_full(set.usb_audio_fixed == 1u);
@@ -804,7 +811,7 @@ static void settings_apply(void)
     set.glt_scale %= 7u;                /* kept in step with ui/pads.c's GLT_SCALE_NAME */
     set.glt_octave = (int8_t)clamp((int32_t)set.glt_octave, -1, 1);
     brk_tempo_ctx(ch_engine, (float)set.tempo_x10 * 0.1f);
-    brk_pitch_ctx(ch_engine, (float)(set.pitch + slot_pitch));
+    pitch_push();
     brk_swing_ctx(ch_engine, (float)(slot_swing ? slot_swing : set.swing) * 0.01f);
     brk_gen_ctx(ch_engine, &set.gen);
     brk_fx_set_ctx(ch_fx, &set.fx);
@@ -1657,10 +1664,26 @@ static void ly_name(char *t, const char *n)
         t[k] = n[k];
     t[k] = 0;
 }
+BRK_COLD static void ly_shex_of(uint32_t i)   /* shot i's instrument as the pack has it (SHEX), else not chromatic (every
+                                          * ly_scan: it comes after ly_from_pack and wiped it until 2 Jan 2027) */
+{
+    static const ly_shex_t NONE = {0u, 60u, 0u, 24u, 96u, 24u};
+    ly_shex[i] = NONE;
+    if (pack_on() && pk_shex && pk_shot && pk_shex_len >= 4u && rd32le(pk_shex) == rd32le(pk_shot) &&
+        i < rd32le(pk_shex) && 4u + 8u * (i + 1u) <= pk_shex_len) {
+        const uint8_t *x = pk_shex + 4u + 8u * i;
+        if (!(x[0] & ~1u)) {
+            ly_shex[i].chromatic = x[0]; ly_shex[i].root = x[1] & 127u;
+            ly_shex[i].attack = x[2]; ly_shex[i].decay = x[3];
+            ly_shex[i].sustain = x[4]; ly_shex[i].release = x[5];
+        }
+    }
+}
 BRK_COLD static void ly_scan(void)       /* the sources, checked (after pk_scan) */
 {    uint32_t i;
     ly_nl = ly_ns = 0u;
-    for (i = 0; i < BRK_LY_SHOTS; i++) { ly_shex[i].chromatic = 0u; ly_shex[i].root = 60u; ly_shex[i].attack = 0u; ly_shex[i].decay = 24u; ly_shex[i].sustain = 96u; ly_shex[i].release = 24u; }
+    for (i = 0; i < BRK_LY_SHOTS; i++)
+        ly_shex_of(i);
     for (i = 0; !pack_on() && i < BRK_LY_SHOTS; i++) {   /* the pack off: no layer */
         lyS[i].d = 0;
         lyS[i].name[0] = 0;
@@ -1736,17 +1759,7 @@ BRK_COLD static void ly_sset_of(uint32_t i, ly_sset_t *t)
     t->decay = r ? (uint8_t)(r->decay & 31u) : 0u;
     t->cut = r ? (uint8_t)(r->flags & SHF_CUT) : 0u;
     t->rsv = 0u;
-    ly_shex[i].chromatic = 0u; ly_shex[i].root = 60u; ly_shex[i].attack = 0u;
-    ly_shex[i].decay = 24u; ly_shex[i].sustain = 96u; ly_shex[i].release = 24u;
-    if (pk_shex && pk_shot && pk_shex_len >= 4u && rd32le(pk_shex) == rd32le(pk_shot) &&
-        i < rd32le(pk_shex) && 4u + 8u * (i + 1u) <= pk_shex_len) {
-        const uint8_t *x = pk_shex + 4u + 8u * i;
-        if (!(x[0] & ~1u)) {
-            ly_shex[i].chromatic = x[0] & 1u; ly_shex[i].root = x[1] & 127u;
-            ly_shex[i].attack = x[2]; ly_shex[i].decay = x[3];
-            ly_shex[i].sustain = x[4]; ly_shex[i].release = x[5];
-        }
-    }
+    ly_shex_of(i);
 }
 /* the layer's settings, pads and keys as they may come from outside (PUTSET): each in its range */
 BRK_COLD static void ly_sane(void)
@@ -2492,7 +2505,7 @@ static const brk_break_t *break_load(uint32_t i)
     if (b && !wave_defer)
         break_heard(b);
     /* pack_runtime_apply() above also covers the split path. */
-    brk_pitch_ctx(ch_engine, (float)(set.pitch + slot_pitch));
+    pitch_push();
     brk_swing_ctx(ch_engine, (float)(slot_swing ? slot_swing : set.swing) * 0.01f);
     return b;
 }
@@ -2667,7 +2680,7 @@ static brk_break_t *chg_commit(const brk_status_t *st)
         roles_now[k] = chg.roles[k];
     slot_roles(chg.slot, d);
     brk_roles_ctx(ch_engine, roles_now, BRK_MAX_SLICES);
-    brk_pitch_ctx(ch_engine, (float)(set.pitch + slot_pitch));
+    pitch_push();
     brk_swing_ctx(ch_engine, (float)(slot_swing ? slot_swing : set.swing) * 0.01f);
     chg.state = 2u;
     return d;
@@ -2888,7 +2901,12 @@ static uint32_t fx_cc_num(uint32_t slot, uint32_t i)   /* chain slot's setting i
 #define CC_X2 45u                        /* CC 45: CLOCK IN's FOLLOW X2 (64..127) or FOLLOW (0..63), M-010 */
 #define CC_PAD0 50u                      /* CC 50..60: black keys 1..11, held while 64..127 */
 #define CC_MIX 70u                       /* CC 70..76: BREAK, LOOPS, SHOTS, BASS, PADS, GATE, DJ FILTER on any page (M-012) */
-#define CC_MIX_N 7u
+#define CC_MIX_N 16u                     /* (77 FX, 78 COMPLEXITY, 79 SWING, 80..85 the bass's TONE 1-3, DRIVE, DEPTH, GLIDE) */
+#define CC_WHEEL 1u                      /* the mod wheel: the DJ filter closing; on the bass's channel its LFO's DEPTH */
+#define LEARNS 8u
+#define LY_LOOP0 32u                     /* on the layer's channel (M-014): G#1..B1 its loops, C2..D#3 its shots, */
+#define LY_SHOT0 36u
+#define LY_CHROM0 52u                    /* E3 and up the chromatic shot */
 #define CC_SOUND_OFF 120u                /* All Sound Off, All Notes Off: what MIDI holds is let go (M-013) */
 #define CC_NOTES_OFF 123u
 #define MO_NOTES 1u                      /* set.midi_out: the panel's keys as notes */
@@ -2909,6 +2927,9 @@ static void midi_fx_cc(uint32_t i, uint32_t v);
 static void midi_mix_cc(uint32_t i, uint32_t v);   /* (ui/mixer.c) */
 static void bass_midi(uint32_t note, uint32_t vel);   /* (ui/bass.c) a note on the bass's channel, velocity 0 its off */
 static void bass_midi_off(void);
+static void layer_midi(uint32_t note, uint32_t vel);   /* (ui/arp.c) the same for the layer's */
+static void layer_midi_off(void);
+static int learn_cc(uint32_t c, uint32_t v);   /* (ui/global.c) a learnt CC, or one being learnt: 1 taken */
 
 static int midi_ch_ok(uint32_t st) { return !set.midi_ch || (st & 15u) + 1u == set.midi_ch; }
 static uint32_t midi_dest(void);
@@ -2928,6 +2949,10 @@ static void midi_send3(uint32_t st, uint32_t a, uint32_t b, uint32_t kind)
 }
 static void midi_cc(uint32_t c, uint32_t v)   /* a CC in: K1..K4 turned, or a chain slot's setting */
 {
+    if (c == CC_WHEEL) {                 /* (down: the filter open) */
+        midi_mix_cc(6u, 64u - v / 2u);
+        return;
+    }
     if (c >= CC_K1 && c < CC_K1 + 4u) {
         uint32_t i = c - CC_K1;
         if (cc_in[i])                    /* (the first only says where the fader is) */
@@ -2983,7 +3008,7 @@ static void midi_slice(int s, int on, uint32_t vel);   /* (with the UI: they pla
 static uint8_t rc_from_midi;             /* what is played now came in by MIDI (REC's SOURCE: ui/rec.c) */
 static void rc_midi_moves(int after);    /* (around MIDI's CCs and changes: REC's SOURCE for moves, ui/rec.c) */
 static volatile uint8_t count_click;     /* REC's count-in: the metronome's level while it counts (0: set.click's) */
-static void midi_drum(uint32_t role);
+static void midi_drum(uint32_t role, uint32_t vel);
 static uint8_t midi_from;                /* the ports (bit PORT_*) notes and CCs came from since all was let go */
 static void midi_keys_off(void)          /* the slices and the pads MIDI holds, let go */
 {
@@ -3000,6 +3025,10 @@ static void midi_all_off(void)           /* and the bass: a link gone, another c
 {
     midi_keys_off();
     bass_midi_off();
+    layer_midi_off();
+    bass_set_bend(ch_bass, 0.0f);
+    bend_st = 0.0f;
+    pitch_push();
     midi_from = 0u;
 }
 static void midi_gone_poll(void)             /* every pass: a link that notes came from is gone (M-013) */
@@ -3194,10 +3223,41 @@ void app_loop(void)
                     bass_midi(d1, st >= 0x90u ? d2 : 0u);
                 continue;
             }
+            if (set.bass_ch == (st & 15u) + 1u && (st & 0xF0u) == 0xE0u) {   /* its pitch wheel: 2 semitones, as a synth's */
+                if (!(set.midi_in_off & MO_NOTES))
+                    bass_set_bend(ch_bass, (float)((int32_t)(d1 | d2 << 7) - 8192) * (2.0f / 8192.0f));
+                continue;
+            }
+            if (set.ly_ch == (st & 15u) + 1u && (off || st < 0xA0u)) {   /* the layer's channel, the same way (M-014) */
+                if (off)
+                    layer_midi_off();
+                else if (midi_in_ok(st))
+                    layer_midi(d1, st >= 0x90u ? d2 : 0u);
+                continue;
+            }
             if (!midi_ch_ok(st))
                 continue;
             if (off) {                   /* (CC IN off leaves it: it only lets go) */
                 midi_keys_off();
+                continue;
+            }
+        }
+        if ((st & 0xF0u) == 0xE0u) {     /* the pitch wheel on the break: an octave either way (M-016) */
+            if (!(set.midi_in_off & MO_NOTES) && set.ly_ch != (st & 15u) + 1u) {
+                bend_st = (float)((int32_t)(d1 | d2 << 7) - 8192) * (12.0f / 8192.0f);
+                pitch_push();
+            }
+            continue;
+        }
+        if ((st & 0xF0u) == 0xB0u && midi_in_ok(st)) {   /* learnt (M-017): instead of the map's own */
+            int took;
+            rc_from_midi = mo_quiet = 1u;
+            took = learn_cc(d1, d2);
+            rc_from_midi = mo_quiet = 0u;
+            if (took)
+                continue;
+            if (d1 == CC_WHEEL && set.bass_ch == (st & 15u) + 1u) {
+                midi_mix_cc(14u, d2);
                 continue;
             }
         }
@@ -3241,7 +3301,7 @@ void app_loop(void)
                     midi_pad_held &= ~b;
             } else if (on && note >= 36u && note <= 46u && (0x55Fu >> (note - 36u) & 1u))
                 midi_drum(note == 36u ? ROLE_KICK : note == 38u || note == 40u ? ROLE_SNARE
-                          : note == 37u || note == 39u ? ROLE_PERC : ROLE_HAT);
+                          : note == 37u || note == 39u ? ROLE_PERC : ROLE_HAT, (d2 * 16u + 126u) / 127u);
             continue;
         }
         if (!set.clk_in)
@@ -3361,6 +3421,52 @@ void app_loop(void)
     cho_poll();
 }
 
+/* A pattern's notes out (M-015): put in a little ahead (ui/rec.c, rp_out), each sent on its millisecond by the tick,
+ * whatever the main loop is drawing. In order of due; an off never before its on */
+#define OQ 32u
+static struct { uint32_t pkt, due; } oq[OQ] PLAT_POOL;
+static volatile uint8_t oq_n;
+static void oq_take(uint32_t i)
+{
+    uint32_t k;
+    oq_n--;
+    for (k = i; k < oq_n; k++)
+        oq[k] = oq[k + 1u];
+}
+static void oq_tick(uint32_t now)
+{
+    while (oq_n && (int32_t)(now - oq[0].due) >= 0) {
+        plat_midi_send(oq[0].pkt, midi_dest());
+        oq_take(0u);
+    }
+}
+static void oq_put(uint32_t ch, uint32_t note, uint32_t vel, uint32_t due)   /* ch 1..16; vel 0 the off */
+{
+    uint32_t st = (vel ? 0x90u : 0x80u) | (ch - 1u), id = (ch - 1u) << 8 | (note & 127u) << 16, i, f = plat_lock();
+    if (!vel)
+        for (i = 0; i < oq_n; i++)       /* (its on still waits, later: after it) */
+            if ((oq[i].pkt & 0x007F0F00u) == id && (int32_t)(oq[i].due - due) > 0)
+                due = oq[i].due;
+    if (oq_n >= OQ) {                    /* (full: the first goes now) */
+        plat_midi_send(oq[0].pkt, midi_dest());
+        oq_take(0u);
+    }
+    for (i = oq_n; i && (int32_t)(oq[i - 1u].due - due) > 0; i--)
+        oq[i] = oq[i - 1u];
+    oq[i].pkt = st >> 4 | st << 8 | (note & 127u) << 16 | vel << 24;
+    oq[i].due = due;
+    oq_n++;
+    plat_unlock(f);
+}
+static void oq_flush(void)               /* a seek, a stop, a launch: the offs now, the ons not any more (due: still) */
+{
+    uint32_t i, now = plat_ms(), f = plat_lock();
+    for (i = 0; i < oq_n; i++)
+        if (!(oq[i].pkt & 0x1000u) || (int32_t)(oq[i].due - now) <= 3)
+            plat_midi_send(oq[i].pkt, midi_dest());
+    oq_n = 0u;
+    plat_unlock(f);
+}
 /* seq.c is included later in this unity translation unit. */
 static int playing_now(void);
 
@@ -3368,6 +3474,7 @@ static int playing_now(void);
 void app_tick(void)
 {
     uint32_t now = plat_ms();
+    oq_tick(now);
     while (clkq_r != clkq_w && (uint8_t)((uint8_t)now - clkq_due[clkq_r % CLKQ]) < 128u) {
         plat_midi_send(PKT_RT(0xF8u), clock_dest());
         clkq_r++;

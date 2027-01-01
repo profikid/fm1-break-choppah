@@ -14,7 +14,7 @@
  * page 7 is HOME's LOOP */
 enum { PG_HOME, PG_GEN, PG_FX, PG_GLOBAL, PG_SEQ, PG_MIX, PG_RSV6, PG_LOOP, PG_TAP, PG_ARP, PG_SPLIT, PG_BASS, NPAGES };
 /* GLOBAL's sections and parts are shared with the earlier FX helpers for its embedded PACK editor. */
-enum { GP_MIDI, GP_PITCH, GP_CHAN, GP_VOICES, GP_SYS, GP_RSV, GP_PACK };   /* (GP_RSV: LINK's, gone) */
+enum { GP_MIDI, GP_PITCH, GP_CHAN, GP_VOICES, GP_SYS, GP_MAP, GP_PACK };   /* (GP_MAP: LINK's number until 29 Dec 2026) */
 static const char *const PAD_NAME[BRK_NPADS] = {"R8", "R16", "R32", "REV", "GLT", "HLF", "STP", "GAT", "RND",
                                                 "FLT", "DUB"};
 static const uint8_t WK[16] = PLAT_WHITE_KEYS, BK[11] = PLAT_BLACK_KEYS;
@@ -117,10 +117,13 @@ static void rc_key(int s, int down);
 static void rc_key_vel(int s, int down, uint32_t vel);
 static void rc_pad(int i, int down);
 static void rc_ly_hit(uint32_t i, int down);
+static void rc_ly_hit_vel(uint32_t i, int down, uint32_t vel);
+static void rc_chrom(uint32_t shot, uint32_t k, int down);
+static void out_release(void);
 static void rc_ly_want(uint32_t i, int on, uint32_t q);
 static void rc_half(int h);
 static void rc_jog(int32_t d);
-static void rc_role(uint32_t r);
+static void rc_role(uint32_t r, uint32_t vel);
 static int ab_swap_fx(uint32_t slot);
 static void ab_invalidate(void);
 

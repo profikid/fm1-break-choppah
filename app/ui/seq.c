@@ -148,9 +148,9 @@ static void midi_slice(int s, int on, uint32_t vel)   /* a note 48..63: as the w
 {
     rc_key_vel(s, on, vel);
 }
-static void midi_drum(uint32_t r)        /* a drum note: its role's slice now (REC: recorded as played) */
+static void midi_drum(uint32_t r, uint32_t vel)        /* a drum note: its role's slice now (REC: recorded as played) */
 {
-    rc_role(r);
+    rc_role(r, vel);
 }
 static void pattern_go(int32_t want)      /* pattern want (playing: at the loop's end); a program change out */
 {

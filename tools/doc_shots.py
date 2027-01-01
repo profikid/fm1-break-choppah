@@ -42,6 +42,7 @@ MAP = {
     "pad-random-twist": "p_rnd_twist",   # pads.txt
     "screen-arp": "a_four",              # arp.txt
     "screen-channel": "mm_channel_set",  # midimap.txt
+    "screen-map": "map_full",            # midi_map.txt
     "screen-system": "gt_system",        # glo_tabs.txt
     "screen-fx-more": "v_eq_more",       # fxviews.txt
     "screen-fx-tape": "v_tape",          # fxviews.txt

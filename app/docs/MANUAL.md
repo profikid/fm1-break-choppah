@@ -836,7 +836,7 @@ there, then plays on, the punch done.
 
 MIDI notes 48–63 record as the slices **at their velocity** (a hit's block is as tall as it was played; K4 on EVENT
 changes it), 64–74 as the black keys, the CCs and program changes as moves, on GLO's MIDI channel. The panel's keys
-are full. MIDI out of a session playing back is the next step (docs/PRD_TAKE_EDITOR.md).
+are full. GLO > MAP's SEQ OUT sends what a pattern plays out again as notes.
 
 ![SEQ: the REC item, a new take with a bar's count-in](img/screen-edit-rec.png "SEQ: REC")
 
@@ -1169,12 +1169,12 @@ section's parts are the line under them, the one you are on underlined.
 
 | Section | Its parts | |
 | --- | --- | --- |
-| **CONNECT** | MIDI · CHANNEL | The ports and the clock, the MIDI channel and what goes out (with the whole [MIDI map](#midi-map)). |
+| **CONNECT** | MIDI · CHANNEL · MAP | The ports and the clock, the MIDI channel and what goes out (with the whole [MIDI map](#midi-map)), the pack layer's channel, a pattern's notes out and your controller's own knobs. |
 | **PLAY** | PITCH · VOICES | Keep length or speed, the grain and the snap; the pack's layer voices. |
 | **SYSTEM** | | PITCH RANGE, DEBUG, SPLIT VIEW (once unlocked), USB AUDIO (SEL + K3), RESET ALL, the version, the battery, the audio's load, the bars it has played. |
 | **PACK** | pack sections and items | The pack's pages and settings; SELECT walks items and SEL + SELECT changes the selected item's part |
 
-**SELECT** walks every part in that order (MIDI, CHANNEL, PITCH, VOICES, SYSTEM, PACK) and stops at the ends;
+**SELECT** walks every part in that order (MIDI, CHANNEL, MAP, PITCH, VOICES, SYSTEM, PACK) and stops at the ends;
 **GLO again** opens the next section. In PACK, SELECT walks its section and item list, SEL + SELECT changes the
 selected item's part, and K1–K4 edit it. Press ARP from GLO > PACK to return to the live key-performance page.
 ALGORITHM changes the break here, its name in the header. The swing that GLOBAL used to have is the
@@ -1289,6 +1289,26 @@ program changes, each lit while it goes out.
 What comes in is never sent back out, so a DAW recording CHOPPAH's notes and knobs can play them back into it, and a
 MIDI thru loop doesn't feed itself.
 
+**CONNECT > MAP** (SELECT on from CHANNEL): the pack's loops and one-shots on a channel of their own, what a pattern plays
+sent out as notes, and eight slots that give your controller's knobs and buttons a job.
+
+![GLOBAL's MAP part: three knobs learnt](img/screen-map.png "GLOBAL: MAP")
+
+| Knob | Sets | |
+| --- | --- | --- |
+| K1 LAYER CH | OFF (the default) · 1 … 16 | The pack layer's own channel: its loops, one-shots and chromatic shot from notes ([MIDI map](#midi-map)) |
+| K2 SEQ OUT | OFF · ON | While a pattern plays, what is in it goes out as notes, as the map has them, to MIDI TO's ports: slices at their velocity, black keys and drum notes on CHANNEL (OMNI: 1), the bass on BASS CH, the pack's sounds on LAYER CH (a channel that is OFF sends nothing). STOP lets every note go. Knob moves don't go out |
+| K3 SLOT | 1 … 8 | The slot K4 sets |
+| K4 DOES | OFF, then everything the CC map has | The mixer first (70–85), then K1–K4, the break, pattern and PLAY ones, the pads, the FX slots |
+| SEL + K4 LEARN | The slot's CC | A turn forgets it, and the slot waits for a new one |
+
+**To give a knob a job:** pick a free slot with K3, turn K4 to what it should do, then move the knob on your controller while
+the page is open. The slot shows its CC and it works at once, on every page. A learnt CC does its slot's job instead of what
+the map has for it. Put the same knob in two slots and it does both. NEXT BRK and NEXT PAT step once each press of a
+button. SAVE keeps the slots; RESET ALL clears them. (CC 0 and 120–127 can't be learnt.)
+
+If your DAW sends CHOPPAH's own notes back to it, switch that off (or NOTES IN): with SEQ OUT on, everything would play twice.
+
 <a id="unlocks"></a>
 ### The unlocks
 
@@ -1330,8 +1350,9 @@ is C4.
 | 48–63 (C3–D#4) | Slices 1–16, held like the white keys |
 | 64–74 (E4–D5) | Black keys 1–11, held like the panel's: on HOME the performance pads, on ARP the effect pads, SEL + the note holds an ARP pad |
 | Any, on the bass's channel | The bass, at its own pitch and velocity (below) |
+| 32–127, on the layer's channel | The pack's loops, one-shots and chromatic shot (below) |
 
-A slice note plays at its velocity (127 full, 64 about a quarter as loud: the level squared); velocity 0 is a note
+A slice note and a drum note play at their velocity (127 full, 64 about a third as loud: the level squared); velocity 0 is a note
 off. Recording, slice notes go into the take at their velocity, pad and drum notes as the keys and pads are, break
 notes as a change of break (SEQ's REC item says whether MIDI, the panel or both are recorded).
 
@@ -1341,6 +1362,21 @@ channels play as before. It is mono: the last note held sounds, and with GLIDE u
 OCTAVE are the white keys' and don't touch it. It sounds as it comes, without the SNAP, and recorded it goes into the take's
 BASS track exactly there; a take keeps no velocity for the bass, so it plays back at the panel keys' level. CCs and program
 changes on that channel work as on any other (on OMNI, or when it is CHANNEL's too).
+
+**The pack's layer on its own channel:** GLOBAL's MAP, **K1 LAYER CH** (OFF, 1–16), with a pack on, whatever page is up:
+
+| Notes | Do |
+| --- | --- |
+| 32–35 (G#1–B1) | Loops L1–L4, as their keys on ARP: a short note latches the loop or lets it go, a held one plays it while it is held |
+| 36–51 (C2–D#3) | One-shots S1–S16 at their velocity (the 16 pads of most pad controllers); MODE, CHOKE and QUANT as the shot has them |
+| 52–127 (E3 up) | The chromatic one-shot, pitched from its ROOT: the one ARP shows, else the pack's first. As many at once as SHOT VOICES |
+
+Recorded, the one-shots keep their velocity; a chromatic note goes into a take when it is within 15 semitones up from the
+ROOT, at full level. BASS CH and LAYER CH on the same channel: the bass has it.
+
+**Pitch wheel and mod wheel:** the wheel bends the break an octave either way, on any channel but the layer's. On the bass's
+channel it bends the bass 2 semitones. It isn't recorded. The mod wheel (CC 1) closes the DJ filter, low-pass, as it goes up;
+on the bass's channel it is the bass's LFO DEPTH.
 
 **CC in and out:**
 
@@ -1357,8 +1393,8 @@ changes on that channel work as on any other (on OMNI, or when it is CHANNEL's t
 An empty slot ignores its CCs. The slot CCs set the effect's main settings (its MAIN part on the FX page), whatever
 the slot holds.
 
-**CC in, the mixer from any page** (they set the value straight away, the first one too, and a take records them as moves,
-all but the bass's level):
+**CC in, the mixer and more from any page** (MAP puts your own knobs on these) (they set the value straight away, the first one too, and a take records them as moves,
+all but the bass's):
 
 | CC | Does |
 | --- | --- |
@@ -1369,6 +1405,13 @@ all but the bass's level):
 | 74 | PADS: the black keys' effects |
 | 75 | GATE, in steps of 5 %: 0 is silence, 127 OFF |
 | 76 | DJ FILTER: 64 is off, under it low-pass, over it high-pass |
+| 77 | FX: HOME's K3, 0–100 % |
+| 78 | COMPLEXITY, 0–100 % |
+| 79 | SWING, 50–75 % |
+| 80–82 | The bass's three TONE knobs, of the engine picked |
+| 83 | Its DRIVE |
+| 84 | Its LFO's DEPTH |
+| 85 | Its GLIDE |
 
 **CC in, for a controller that sends CC only** (an encoder that can't send program changes, buttons that can't send
 notes, as on a JAMJUM JP-1):
@@ -1494,6 +1537,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | MIXER / GROOVE | Swing | Inactive | Inactive | Inactive |
 | GLOBAL / MIDI | Clock in | Clock out | Bluetooth (SEL: USB host) | MIDI to |
 | GLOBAL / CHANNEL | MIDI channel (SEL: bass channel) | Notes out | CC out | Program change out |
+| GLOBAL / MAP | Layer channel | Seq out | Slot | What it does (SEL: learn) |
 | GLOBAL / PITCH | Pitch mode | Inactive | Snap | Inactive |
 | GLOBAL / VOICES | Loop voices | Shot voices | Loop hold | Inactive |
 | GLOBAL / SYSTEM | Pitch range | Debug (measurements in the header) | The split's view, once unlocked | Reset all |
@@ -1512,7 +1556,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | EDIT / MIX | Level | Wet | Send | Duck |
 | TAP | Tempo | Fine | Half / double | Click level |
 
-MIDI session playback output is future scope in the [session editor PRD](../../docs/PRD_TAKE_EDITOR.md), not a current control or supported behavior.
+A session's notes go out with GLO > MAP's SEQ OUT; its knob moves don't.
 
 ## 11. The control map
 

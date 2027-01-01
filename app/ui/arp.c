@@ -136,6 +136,7 @@ static void arp_pads_changed(void)       /* the pads' table changed (another pac
     pfx_update(plat_ms());
 }
 
+static uint8_t ly_midi_loops;            /* the loop keys a note holds (REC's SOURCE) */
 static void ly_loop_key(uint32_t i, int down, uint32_t btn, uint32_t now)
 {
     uint8_t b = (uint8_t)(1u << i);
@@ -172,8 +173,11 @@ static void ly_frame(uint32_t now)       /* every input: a loop key held long en
     uint32_t i, hold = (set.ly_hold ? set.ly_hold : 25u) * 10u;
     for (i = 0; i < BRK_LY_LOOPS; i++)
         if (lk_mode[i] == 1u && now - lk_t[i] >= hold) {
+            uint8_t m = rc_from_midi;
             lk_mode[i] = 2u;
+            rc_from_midi = (uint8_t)(ly_midi_loops >> i & 1u);
             rc_ly_want(i, 1, LYQ_NOW);   /* (in phase, at once) */
+            rc_from_midi = m;
             ly_say_loop(i, "HELD");
         }
     {                                    /* the latches as the engine has them (AUTO at PLAY, every loop off at STOP,
@@ -184,6 +188,89 @@ static void ly_frame(uint32_t now)       /* every input: a loop key held long en
             if (!lk_mode[i] && !(ls.pend >> i & 1u) && now - lk_sent[i] > 100u)
                 ly_lat = (uint8_t)((ly_lat & ~(1u << i)) | (ls.on & 1u << i));
     }
+}
+
+/* the layer's channel (PRD M-014, app_loop): notes 32-35 the loops as their keys (short: latched, or off; held: while
+ * held), 36-51 the shots, from 52 up the chromatic shot (ARP's, else the pack's first) at the note's pitch; on any page */
+static struct { uint8_t note, shot; } lm[8];   /* the chromatic notes held */
+static uint8_t lm_n;
+static uint16_t ly_midi_shots;
+static int ly_chrom(void)
+{
+    uint32_t i, k;
+    for (k = 0; k <= BRK_LY_SHOTS; k++) {
+        i = k ? k - 1u : arp_si % BRK_LY_SHOTS;
+        if (lyS[i].d && ly_shex[i].chromatic)
+            return (int)i;
+    }
+    return -1;
+}
+static void ly_chrom_note(uint32_t shot, uint32_t note, uint32_t vel)   /* (a take has room for the 16 from the root, as
+                                          * the white keys play: the rest sounds, not recorded) */
+{
+    uint32_t k = note - ly_shex[shot].root;
+    brk_ly_note_vel_ctx(ch_engine, shot, (uint8_t)note, vel != 0u, vel ? vel : 16u);
+    if (k < 16u)
+        rc_chrom(shot, k, vel != 0u);
+}
+static void layer_up(uint32_t note)
+{
+    uint32_t i;
+    if (note >= LY_CHROM0) {
+        for (i = 0; i < lm_n; i++)
+            if (lm[i].note == note) {
+                ly_chrom_note(lm[i].shot, note, 0u);
+                lm[i] = lm[--lm_n];
+                return;
+            }
+    } else if (note >= LY_SHOT0) {
+        i = note - LY_SHOT0;
+        if (ly_midi_shots >> i & 1u)
+            rc_ly_hit(i, 0);
+        ly_midi_shots &= (uint16_t)~(1u << i);
+    } else if (note >= LY_LOOP0) {
+        i = note - LY_LOOP0;
+        if (ly_midi_loops >> i & 1u)
+            ly_loop_key(i, 0, 0u, plat_ms());
+        ly_midi_loops &= (uint8_t)~(1u << i);
+    }
+}
+static void layer_midi(uint32_t note, uint32_t v)
+{
+    uint32_t i, vel = (v * 16u + 126u) / 127u;
+    rc_from_midi = 1u;
+    layer_up(note);                      /* (a second down: anew) */
+    if (v && note >= LY_CHROM0) {
+        int c = ly_chrom();
+        if (c >= 0) {
+            if (lm_n == 8u)
+                layer_up(lm[0].note);
+            lm[lm_n].note = (uint8_t)note;
+            lm[lm_n++].shot = (uint8_t)c;
+            ly_chrom_note((uint32_t)c, note, vel);
+        }
+    } else if (v && note >= LY_SHOT0) {
+        i = note - LY_SHOT0;
+        if (lyS[i].d) {
+            ly_midi_shots |= (uint16_t)(1u << i);
+            rc_ly_hit_vel(i, 1, vel);
+        }
+    } else if (v && note >= LY_LOOP0 && lyL[note - LY_LOOP0].d) {
+        i = note - LY_LOOP0;
+        ly_midi_loops |= (uint8_t)(1u << i);
+        ly_loop_key(i, 1, 0u, plat_ms());
+    }
+    rc_from_midi = 0u;
+}
+static void layer_midi_off(void)
+{
+    uint32_t i;
+    rc_from_midi = 1u;
+    while (lm_n)
+        layer_up(lm[0].note);
+    for (i = LY_LOOP0; i < LY_CHROM0; i++)
+        layer_up(i);
+    rc_from_midi = 0u;
 }
 
 /* black key i shown (as SELECT picks it, or as it is pressed): its kind's view */

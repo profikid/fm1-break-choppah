@@ -259,9 +259,9 @@ The box also says how recording starts (PLAY, or MIDI Start while armed) and the
 
 SOURCE decides whether MIDI, the panel or both are recorded. GLO's MIDI channel applies.
 
-### 6.2 Out (future scope — not implemented)
+### 6.2 Out
 
-The requirements below describe a possible future MIDI playback feature. They are not current firmware behavior and are not assigned to SESSION K3. Do not expose a MIDI OUT control until its implementation, routing, note lifecycle and acceptance tests are delivered.
+Since 2 Jan 2027: GLOBAL > MAP's SEQ OUT (PRD.md M-015) does MO-01, MO-03 and MO-04. MO-02 and MO-05 are open.
 
 | ID | Requirement | P |
 | --- | --- | --- |
@@ -344,6 +344,8 @@ Flash and RAM come back (the release notes say how much); the editor is paid for
 | PM-03 | A session can be exported from the device or hub as the pack's MIDI arrangement (a session recorded on the FM-1 becomes the arrangement other gear plays) | P2 |
 
 ### 10.3 Chromatic shots on a MIDI channel
+
+Since 2 Jan 2027: LAYER CH (PRD.md M-014), OFF by default, the whole layer on one channel: loops 32–35, shots 36–51, the chromatic shot from 52.
 
 | ID | Requirement | P |
 | --- | --- | --- |
