@@ -30,11 +30,12 @@ static uint8_t *fx_pg(void) { return ui.page == PG_ARP ? &pfx_part : &ui.fx_page
 #define FXPG (*fx_pg())                  /* the shown slot's part: the FX page's, or the ARP page's own */
 
 /* each effect's settings, as the foot names them (K1-K3; K4 is MIX) */
-static const char *const FXP_NAME[BRK_NFXT][3] = {
+static const char *const FXP_NAME[][3] = {
     {"", "", ""}, {"CUTOFF", "RESO", "MODE"}, {"BITS", "RATE", "DRIVE"}, {"GAIN", "TONE", "LEVEL"},
     {"AMOUNT", "ATTACK", "RELEASE"}, {"RATE", "DEPTH", "FEEDBK"}, {"FREQ", "SPREAD", ""}, {"RATE", "DEPTH", "PAN"},
     {"SIZE", "TONE", "PRE"}, {"TIME", "FEEDBK", "TONE"}, {"LOW", "MID", "HIGH"}, {"DRIVE", "WARMTH", "WOW"},
     {"LOW", "MID", "HIGH"}, {"DRIVE", "KNEE", "CEILING"}, {"THRESH", "KEY", "GATES"}, {"ATTACK", "SUSTAIN", "LENGTH"}};
+_Static_assert(sizeof FXP_NAME / sizeof *FXP_NAME == BRK_NFXT, "an effect without its settings' names");
 enum { DUB_PRESET_PAGE, DUB_CORE, DUB_COLOR, DUB_MOTION, DUB_UTILITY, DUB_NPAGES };
 static const char *const DUB_PAGE_NAME[DUB_NPAGES] = {"PRESET", "CORE", "COLOR", "MOTION", "UTILITY"};
 static const char *const DUB_FILTER_NAME[3] = {"OFF", "LOW-PASS", "HIGH-PASS"};

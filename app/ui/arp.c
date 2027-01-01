@@ -1265,8 +1265,9 @@ static void key_label(uint32_t i, char *t)
  * key keeps its own view. Active loops can stay visible above a shot without floating over its envelope. */
 static const char *fx_short(uint32_t t)  /* an effect in three letters */
 {
-    static const char *const FX3[BRK_NFXT] = {"-", "LP", "CRN", "DRV", "PCH", "FLG", "RNG", "TRM", "VRB", "DLY", "EQ",
-                                              "TPE", "MB", "CLP", "BGT"};
+    static const char *const FX3[] = {"-", "LP", "CRN", "DRV", "PCH", "FLG", "RNG", "TRM", "VRB", "DLY", "EQ", "TPE",
+                                      "MB", "CLP", "BGT", "SHP"};
+    _Static_assert(sizeof FX3 / sizeof *FX3 == BRK_NFXT, "an effect without its three letters: ROUTE and ARP read a null name");
     return FX3[t % BRK_NFXT];
 }
 static const char *pfx_short(uint32_t i) /* the foot's label: the key's effect in three letters (FILTER its mode) */
