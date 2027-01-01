@@ -144,7 +144,7 @@ sixteenths); the list lives on this site and costs the FM-1 no space. The reader
 | PRESETS | Its existing page-specific selection job; it no longer changes the break. SEL + PRESETS retains the pattern / object-selection actions |
 | SEQ · REC | The session editor and sample sequencer; REC arms the recorder: everything played goes into the pattern (§5). SEL + REC: clear the pattern |
 | EDIT | The bass, SUBWAY: sections ENGINE / TONE / ENV / MOD / MIX (SELECT walks, EDIT again the next); PRESETS the engine (SUB, 808, REESE, ACID, FM, FOLD); white keys its scale |
-| MIDI notes | Notes 48–63 (C3–D#4) still play slices 1–16, including while EDIT is open; bass audition is currently from the FM-1's panel white keys only; 64–74 (E4–D5) press black keys 1–11 (on HOME the performance pads, on ARP the effect pads; SEL + the note holds an ARP pad); 24–35 (C1–B1) pick the break; 36 a kick slice, 38 a snare, 42 / 44 / 46 a hat, 37 / 39 a perc one (the Slice Map's, §8). Any channel, or the one set on GLOBAL's CHANNEL part: the whole map is in §7, [MIDI map](#midi-map) |
+| MIDI notes | Notes 48–63 (C3–D#4) still play slices 1–16, including while EDIT is open; the bass has a MIDI channel of its own (GLOBAL's CHANNEL, SEL + K1); 64–74 (E4–D5) press black keys 1–11 (on HOME the performance pads, on ARP the effect pads; SEL + the note holds an ARP pad); 24–35 (C1–B1) pick the break; 36 a kick slice, 38 a snare, 42 / 44 / 46 a hat, 37 / 39 a perc one (the Slice Map's, §8). Any channel, or the one set on GLOBAL's CHANNEL part: the whole map is in §7, [MIDI map](#midi-map) |
 | SELECT | The page's menu; on HOME its parts and their items (above). |
 | ALGORITHM | On performance pages: next or previous break. On SEQ: timeline zoom. While SCRATCH is held outside SEQ: jog the record. The break bank is AMEN (The Winstons), DRUMMER (James Brown, Funky Drummer), THINK (Lyn Collins), APACHE (Incredible Bongo Band): 2 bars each; your own breaks come first ([Your own breaks](#your-own-break)) |
 | MASTER | Volume |
@@ -943,7 +943,7 @@ the tempo (an outside clock too) and runs free while stopped; its RATE, TARGET a
 BREAK, LOOPS and SHOTS (LEVEL, BUS, SEND, DJ), so it can have effects of its own on a bus, share one, or stay dry (as it
 starts). MIX's LEVEL, BUS and SEND are the same settings. **DUCK** pulls the bass down on every kick slice of the break (the
 Slice Map's K) while it plays, back in about 150 ms. Everything is saved with SAVE and reset by RESET ALL. MIDI notes
-48–63 still play slices, not the bass.
+48–63 still play slices; the bass plays on its own channel (GLOBAL > CHANNEL, SEL + K1 BASS CH).
 
 **On the beat.** While playing, a note waits for the same **SNAP** as the slices (GLOBAL > PLAY, K3), and so does its
 end: set SNAP to 1 BEAT and every note starts and stops on a beat. SNAP OFF, finer than a 16th, or stopped: at once.
@@ -1281,6 +1281,7 @@ program changes, each lit while it goes out.
 | Knob | Sets | |
 | --- | --- | --- |
 | K1 CHANNEL | OMNI (the default) · 1 … 16 | OMNI listens to every channel and sends on channel 1. A channel listens to that one only (notes, CC and program changes; the clock has no channel) and sends on it |
+| SEL + K1 BASS CH | OFF (the default) · 1 … 16 | The bass's own channel in: every note on it plays the bass ([MIDI map](#midi-map)) |
 | K2 NOTES OUT | OFF · ON | The panel's keys go out as notes: a white key as its slice's note (48–63; on SEQ and tap tempo, where the white keys edit or tap, they don't), a black key as its pad's (64–74), velocity 100 |
 | K3 CC OUT | OFF · ON | K1–K4 go out as CC 20–23; a chain slot's knob on the FX page as its own CC (24–39, 102–109, below) instead |
 | K4 PC OUT | OFF · ON | A pattern change goes out as program change 0–15, a break change as 16–31 |
@@ -1328,10 +1329,18 @@ is C4.
 | 37, 39 (C#2, D#2) | A PERC slice |
 | 48–63 (C3–D#4) | Slices 1–16, held like the white keys |
 | 64–74 (E4–D5) | Black keys 1–11, held like the panel's: on HOME the performance pads, on ARP the effect pads, SEL + the note holds an ARP pad |
+| Any, on the bass's channel | The bass, at its own pitch and velocity (below) |
 
 A slice note plays at its velocity (127 full, 64 about a quarter as loud: the level squared); velocity 0 is a note
 off. Recording, slice notes go into the take at their velocity, pad and drum notes as the keys and pads are, break
 notes as a change of break (SEQ's REC item says whether MIDI, the panel or both are recorded).
+
+**The bass on its own channel:** GLOBAL's CHANNEL, **SEL + K1 BASS CH** (OFF, 1–16; OFF to start with). Every note on
+that channel plays the bass, whatever page is up, and none of the slices, pads, drum or break notes above; the other
+channels play as before. It is mono: the last note held sounds, and with GLIDE up it slides from note to note. SCALE and
+OCTAVE are the white keys' and don't touch it. It sounds as it comes, without the SNAP, and recorded it goes into the take's
+BASS track exactly there; a take keeps no velocity for the bass, so it plays back at the panel keys' level. CCs and program
+changes on that channel work as on any other (on OMNI, or when it is CHANNEL's too).
 
 **CC in and out:**
 
@@ -1348,6 +1357,19 @@ notes as a change of break (SEQ's REC item says whether MIDI, the panel or both 
 An empty slot ignores its CCs. The slot CCs set the effect's main settings (its MAIN part on the FX page), whatever
 the slot holds.
 
+**CC in, the mixer from any page** (they set the value straight away, the first one too, and a take records them as moves,
+all but the bass's level):
+
+| CC | Does |
+| --- | --- |
+| 70 | BREAK's level, 0–100 % |
+| 71 | LOOPS' level |
+| 72 | SHOTS' level |
+| 73 | BASS's level |
+| 74 | PADS: the black keys' effects |
+| 75 | GATE, in steps of 5 %: 0 is silence, 127 OFF |
+| 76 | DJ FILTER: 64 is off, under it low-pass, over it high-pass |
+
 **CC in, for a controller that sends CC only** (an encoder that can't send program changes, buttons that can't send
 notes, as on a JAMJUM JP-1):
 
@@ -1358,7 +1380,12 @@ notes, as on a JAMJUM JP-1):
 | 42 | The next break (a value of 64–127) or the one before (0–63), round; a relative encoder (65 / 63) turns through them |
 | 43 | The next pattern or the one before, the same way |
 | 44 | PLAY, as the button: pressed as the value goes from under 64 to 64–127 (a button sending 127 and 0) |
+| 45 | CLOCK IN: FOLLOW X2 (64–127) or FOLLOW (0–63), at the clock's next bar |
 | 50–60 | Black keys 1–11, held while the value is 64–127, as notes 64–74 hold them |
+
+**All Notes Off** (CC 123) and **All Sound Off** (CC 120) let go everything MIDI holds: on the bass's channel the bass, on
+the others the slices and the black keys. The same happens when the link the notes came from goes away (Bluetooth lost, the
+cable pulled, the computer asleep) and when you change the channel.
 
 **MMC** (MIDI Machine Control, over USB): PLAY and DEFERRED PLAY start, STOP and PAUSE stop (any device id); a
 start while playing, or a stop while stopped, does nothing.
@@ -1466,7 +1493,7 @@ The labels on the FM-1 are authoritative while playing: assignments depend on th
 | MIXER / ROUTE MASTER | FX | Pads | Click | Output |
 | MIXER / GROOVE | Swing | Inactive | Inactive | Inactive |
 | GLOBAL / MIDI | Clock in | Clock out | Bluetooth (SEL: USB host) | MIDI to |
-| GLOBAL / CHANNEL | MIDI channel | Notes out | CC out | Program change out |
+| GLOBAL / CHANNEL | MIDI channel (SEL: bass channel) | Notes out | CC out | Program change out |
 | GLOBAL / PITCH | Pitch mode | Inactive | Snap | Inactive |
 | GLOBAL / VOICES | Loop voices | Shot voices | Loop hold | Inactive |
 | GLOBAL / SYSTEM | Pitch range | Debug (measurements in the header) | The split's view, once unlocked | Reset all |

@@ -28,7 +28,7 @@ static bass_context_t *ch_bass;
 static union { uint64_t align; uint8_t bytes[256]; } ch_bass_storage PLAT_POOL __attribute__((aligned(8)));
 typedef struct { uint8_t type, note, velocity, snap; } bass_command_t;   /* notes, in order (snap: on the keys' SNAP
                                           * grid while playing) */
-#define BASS_COMMAND_CAP 8u
+#define BASS_COMMAND_CAP 16u             /* (a chord from MIDI, all of it in one pass) */
 static bass_command_t bass_commands[BASS_COMMAND_CAP];
 static volatile uint8_t bass_command_write, bass_command_read;
 enum { BASS_CMD_NOTE_ON = 1, BASS_CMD_NOTE_OFF };
@@ -212,7 +212,8 @@ typedef struct {
     uint8_t midi_out;                    /* MO_*: what goes out besides the clock */
     uint8_t midi_in_off;                 /* MO_*: what is ignored coming in (29 Dec 2026, M-009; was reserved: 0, all of
                                           * it in, in older saves) */
-    uint8_t rsv4;
+    uint8_t bass_ch;                     /* the bass's own channel in (1 Jan 2027, M-011; was reserved: 0 in older saves):
+                                          * 0 OFF, 1..16: its notes play the bass, not the slices */
     /* (appended 21 Nov 2026: the split, PRD S-030, GLOBAL's SPLIT part; 0 = off, older saves too) */
     uint8_t split;                       /* 1: the break is two: bar 1 of break A (brk), bar 2 of break B */
     uint8_t split_b;                     /* break B: its number + 1 (0: the break after A) */
@@ -2886,6 +2887,10 @@ static uint32_t fx_cc_num(uint32_t slot, uint32_t i)   /* chain slot's setting i
 #define CC_PLAY 44u                      /* CC 44: PLAY, pressed as the value goes to 64..127 */
 #define CC_X2 45u                        /* CC 45: CLOCK IN's FOLLOW X2 (64..127) or FOLLOW (0..63), M-010 */
 #define CC_PAD0 50u                      /* CC 50..60: black keys 1..11, held while 64..127 */
+#define CC_MIX 70u                       /* CC 70..76: BREAK, LOOPS, SHOTS, BASS, PADS, GATE, DJ FILTER on any page (M-012) */
+#define CC_MIX_N 7u
+#define CC_SOUND_OFF 120u                /* All Sound Off, All Notes Off: what MIDI holds is let go (M-013) */
+#define CC_NOTES_OFF 123u
 #define MO_NOTES 1u                      /* set.midi_out: the panel's keys as notes */
 #define MO_CC 2u                         /* the knobs as CC */
 #define MO_PC 4u                         /* pattern and break changes as program changes */
@@ -2901,6 +2906,9 @@ static void pattern_pick(int32_t d);
 static uint8_t midi_play_ask;            /* PLAY from MIDI (CC 44, MMC), for input(): 1 pressed, 2 play, 3 stop */
 static uint8_t cc_play_was;              /* CC 44's last value (a press is its rise past 64) */
 static void midi_fx_cc(uint32_t i, uint32_t v);
+static void midi_mix_cc(uint32_t i, uint32_t v);   /* (ui/mixer.c) */
+static void bass_midi(uint32_t note, uint32_t vel);   /* (ui/bass.c) a note on the bass's channel, velocity 0 its off */
+static void bass_midi_off(void);
 
 static int midi_ch_ok(uint32_t st) { return !set.midi_ch || (st & 15u) + 1u == set.midi_ch; }
 static uint32_t midi_dest(void);
@@ -2929,6 +2937,8 @@ static void midi_cc(uint32_t c, uint32_t v)   /* a CC in: K1..K4 turned, or a ch
         midi_fx_cc(c - CC_FX0, v);
     else if (c >= CC_FX4 && c < CC_FX4 + 4u * (BRK_FX_SLOTS - BRK_FX_SAVED))
         midi_fx_cc(16u + c - CC_FX4, v);
+    else if (c >= CC_MIX && c < CC_MIX + CC_MIX_N)
+        midi_mix_cc(c - CC_MIX, v);
     else if (c == CC_BRK && n_breaks) {   /* (an encoder sweeping: only a change of break asks) */
         uint32_t i = v * n_breaks / 128u;
         if (i != set.brk)
@@ -2974,24 +2984,43 @@ static uint8_t rc_from_midi;             /* what is played now came in by MIDI (
 static void rc_midi_moves(int after);    /* (around MIDI's CCs and changes: REC's SOURCE for moves, ui/rec.c) */
 static volatile uint8_t count_click;     /* REC's count-in: the metronome's level while it counts (0: set.click's) */
 static void midi_drum(uint32_t role);
-static void midi_in_set(uint32_t kind, int on)   /* CHANNEL's IN: that kind in or ignored */
+static uint8_t midi_from;                /* the ports (bit PORT_*) notes and CCs came from since all was let go */
+static void midi_keys_off(void)          /* the slices and the pads MIDI holds, let go */
 {
     uint32_t s;
+    midi_pad_held = midi_pad_down = 0u;
+    rc_from_midi = 1u;
+    for (s = 0; s < 16u; s++)
+        if (midi_slices >> s & 1u)
+            midi_slice((int)s, 0, 16u);
+    rc_from_midi = 0u;
+    midi_slices = 0u;
+}
+static void midi_all_off(void)           /* and the bass: a link gone, another channel, NOTES IN off (their offs won't come) */
+{
+    midi_keys_off();
+    bass_midi_off();
+    midi_from = 0u;
+}
+static void midi_gone_poll(void)             /* every pass: a link that notes came from is gone (M-013) */
+{
+    static uint8_t was;
+    uint8_t up = (uint8_t)((plat_usb_alive() ? 1u << PORT_USB : 0u) | (plat_ble_connected() ? 1u << PORT_BLE : 0u));
+    if (was & ~up & midi_from)
+        midi_all_off();
+    was = up;
+}
+static void midi_in_set(uint32_t kind, int on)   /* CHANNEL's IN: that kind in or ignored */
+{
     if (on) {
         set.midi_in_off &= (uint8_t)~kind;
         return;
     }
     set.midi_in_off |= (uint8_t)kind;
-    if (kind != MO_PC)                   /* what it held is let go: its release won't come in any more */
+    if (kind == MO_NOTES)                /* what it held is let go: its release won't come in any more */
+        midi_all_off();
+    else if (kind == MO_CC)
         midi_pad_held = midi_pad_down = 0u;
-    if (kind == MO_NOTES) {
-        rc_from_midi = 1u;
-        for (s = 0; s < 16u; s++)
-            if (midi_slices >> s & 1u)
-                midi_slice((int)s, 0, 16u);
-        rc_from_midi = 0u;
-        midi_slices = 0u;
-    }
 }
 #define MS_PER_SAMPLE (1000.0f / (float)BRK_SR)
 #define CLKQ 2u
@@ -3132,14 +3161,14 @@ void app_loop(void)
     uint32_t pkt;
     int port;
     if (plat_usb_lost()) {             /* a host cable/device went away: release held MIDI controls immediately */
-        midi_pad_held = 0u;
-        midi_pad_down = 0u;
+        midi_all_off();
         if (ext.from & TO_USB) {        /* forget a clock source that disappeared; local audio keeps its own transport */
             ext.i = ext.fit_n = 0u;
             ext.bpm = 0.0f;
             ext.run = ext.cont = ext.pend = 0u;
         }
     }
+    midi_gone_poll();
     while (plat_midi_in(&pkt, &port)) {
         if (port == PORT_USB && plat_usb_host_state() == USBH_CONNECTED)
             usb_midi_rx_count++;
@@ -3154,8 +3183,24 @@ void app_loop(void)
             t24 = t * 24000u;
 #endif
         uint32_t d1 = pkt >> 16 & 0x7Fu, d2 = pkt >> 24 & 0x7Fu;
-        if (st >= 0x80u && st < 0xF0u && !midi_ch_ok(st))
-            continue;
+        if (st >= 0x80u && st < 0xF0u) {
+            int off = (st & 0xF0u) == 0xB0u && (d1 == CC_SOUND_OFF || d1 == CC_NOTES_OFF);
+            midi_from |= (uint8_t)(1u << port);
+            if (set.bass_ch == (st & 15u) + 1u && (off || st < 0xA0u)) {   /* the bass's channel: its notes are the
+                                          * bass's alone (M-011); CCs and program changes go on as on any channel */
+                if (off)
+                    bass_midi_off();
+                else if (midi_in_ok(st))
+                    bass_midi(d1, st >= 0x90u ? d2 : 0u);
+                continue;
+            }
+            if (!midi_ch_ok(st))
+                continue;
+            if (off) {                   /* (CC IN off leaves it: it only lets go) */
+                midi_keys_off();
+                continue;
+            }
+        }
         if ((st & 0xF0u) == 0xB0u && d1 == CC_X2) {   /* (the clock's, not a sound's: CC IN off leaves it) */
             clock_x2(d2);
             continue;

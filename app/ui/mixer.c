@@ -150,6 +150,40 @@ static void rt_in_at(int32_t d)          /* ROUTE: PRESETS, where the row's sour
     redraw_bf();
     changed();
 }
+/* CC 70..76 in (M-012): LEVELS' four faders in their order, MASTER's PADS, HOME's GATE and DJ FILTER, whatever page is
+ * up; the sound at once (REC takes it as a move), said and drawn at the next frame */
+static uint8_t mix_cc_at;                /* 1 + the last one come in (0: none since the frame) */
+static void midi_mix_cc(uint32_t i, uint32_t v)
+{
+    if (i < 5u)
+        *(i < RT_NV ? rt_level(RT_VIS[i]) : &set.pads_level) = (uint8_t)((v * 100u + 63u) / 127u);
+    else if (i == 5u) {                  /* (the knob's steps of 5 %) */
+        uint32_t g = (v * 20u + 63u) / 127u * 5u;
+        set.gate = (uint8_t)(g ? g : GATE_SHUT);
+    } else                               /* 64: off; left of it low-pass, right high-pass */
+        set.fx.dj = ((float)v - 64.0f) * (v > 64u ? 1.0f / 63.0f : 1.0f / 64.0f);
+    mix_cc_at = (uint8_t)(i + 1u);
+}
+static void mix_cc_frame(void)           /* (input, each frame) */
+{
+    char t[16];
+    uint32_t i = mix_cc_at - 1u;
+    if (!mix_cc_at)
+        return;
+    mix_cc_at = 0u;
+    if (i < 5u)
+        pct_int(i < RT_NV ? *rt_level(RT_VIS[i]) : set.pads_level, t);
+    else if (i == 5u && gate_pct() == 100) {
+        t[0] = 0;
+        text_cat(t, "OFF");
+    } else if (i == 5u)
+        pct_int((uint32_t)gate_pct(), t);
+    else
+        dj_text(set.fx.dj, t);
+    app_say(i < RT_NV ? RT_NAME[RT_VIS[i]] : i == 4u ? "PADS" : i == 5u ? "GATE" : "DJ FILTER", t);
+    redraw_bf();
+    changed();
+}
 static void mix_walk(int32_t d)          /* SELECT: LEVELS, each route row, then GROOVE */
 {
     int32_t n = d < 0 ? -d : d;

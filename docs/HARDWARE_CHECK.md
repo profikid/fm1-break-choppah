@@ -66,6 +66,7 @@ The check page lists these with a box each; tick what passed, say what didn't in
 | #6 | A CC controller | CC 40 / 41 the break / pattern, CC 44 PLAY, CC 50–60 the black keys |
 | M-002 | A DAW's clock: play, stop for two seconds, play again, ten times (USB, then Bluetooth); again with SWING at 66 % | On the DAW's beat each time within the first beat; the swing as without a clock |
 | #7 | MIDI clock from a DAW for 10 minutes | No drift; polymeter lanes stay in phase (MM-LE-004) |
+| M-011, M-013 | A keyboard on BASS CH (GLOBAL > CHANNEL, SEL + K1), over USB HOST, a computer and Bluetooth, the break playing; then the link pulled with a bass note and a slice held | The bass answers as it is played; both go quiet when the link is gone, no note left on |
 | #7 | The installer: install, restore stock, install again (each flash variant) | Boots each time |
 | LY-030 | The screen reader on ARP | Says the keys' names (L1 BASS LATCHED, S3 …) |
 | B-54 | The demo, stopped (a minute) and playing (three), a whole round | Each scene smooth, no xruns while playing; the lights in time; a pack still arrives as fast |

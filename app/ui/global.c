@@ -21,8 +21,8 @@ static void text_cpy(char *d, const char *s, uint32_t n)   /* at most n - 1 char
 }
 static int midi_host(void) { return !!(ui.btn & 1u << B_SEL); }   /* MIDI's SEL + K3: USB HOST (K3: BLUETOOTH) */
 static int sys_usb(void) { return !!(ui.btn & 1u << B_SEL); }   /* SYSTEM's SEL + K3: USB AUDIO (K3: SPLIT VIEW) */
-static int chan_in(void) { return !!(ui.btn & 1u << B_SEL); }   /* CHANNEL's SEL + K2..K4: what comes in */
-static const char *const MI_NAME[3] = {"NOTES IN", "CC IN", "PC IN"};
+static int chan_in(void) { return !!(ui.btn & 1u << B_SEL); }   /* CHANNEL's SEL: the bass's channel, what comes in */
+static const char *const MI_NAME[4] = {"BASS CH", "NOTES IN", "CC IN", "PC IN"};
 static void global_value(int i, char *t)
 {
     t[0] = 0;
@@ -56,10 +56,11 @@ static void global_value(int i, char *t)
     }
     if (ui.gpage == GP_CHAN) {           /* CHANNEL: in (and out), and what goes out */
         if (i == 0) {
-            if (set.midi_ch)
-                int_text(set.midi_ch, t);
+            uint32_t c = chan_in() ? set.bass_ch : set.midi_ch;
+            if (c)
+                int_text((int32_t)c, t);
             else
-                text_cat(t, "OMNI");
+                text_cat(t, chan_in() ? "OFF" : "OMNI");
         } else
             text_cat(t, (chan_in() ? ~(uint32_t)set.midi_in_off : set.midi_out) >> (i - 1) & 1u ? "ON" : "OFF");
         return;
@@ -144,18 +145,20 @@ static void global_turn(int i, int32_t d)
         changed();
         return;
     }
-    if (ui.gpage == GP_CHAN) {           /* K1 the channel (OMNI, 1..16), K2..K4 notes, CC, program changes out (SEL: in) */
+    if (ui.gpage == GP_CHAN) {           /* K1 the channel (OMNI, 1..16), K2..K4 notes, CC, program changes out (SEL: the bass's channel, in) */
         if (i && chan_in())
             midi_in_set(1u << (i - 1), d > 0);
-        else
-        if (i == 0)
-            set.midi_ch = (uint8_t)clamp((int32_t)set.midi_ch + d, 0, 16);
+        else if (i == 0) {               /* (SEL: the bass's own; what the old channel held is let go) */
+            uint8_t *c = chan_in() ? &set.bass_ch : &set.midi_ch;
+            *c = (uint8_t)clamp((int32_t)*c + d, 0, 16);
+            midi_all_off();
+        }
         else if (d > 0)
             set.midi_out |= (uint8_t)(1u << (i - 1));
         else
             set.midi_out &= (uint8_t)~(1u << (i - 1));
         global_value(i, t);
-        app_say(!i ? "CHANNEL" : chan_in() ? MI_NAME[i - 1] : MO_NAME[i - 1], t);
+        app_say(chan_in() ? MI_NAME[i] : !i ? "CHANNEL" : MO_NAME[i - 1], t);
         ui.redraw |= RG_BLOCKS;
         changed();
         return;
@@ -428,10 +431,11 @@ static void glo_map(int32_t x, int32_t y, const char *num, const char *what, int
 static void glo_chan(int32_t y)
 {
     uint32_t k;
+    char t[8];
     uint32_t in = ~(uint32_t)set.midi_in_off & 7u, lit = set.midi_out;
     int n = (int)(in & MO_NOTES), c = (int)(in & MO_CC), p = (int)(in & MO_PC);
     for (k = 0; k < 3u; k++) {
-        static const int32_t YK[3] = {10, 50, 76};
+        static const int32_t YK[3] = {4, 49, 81};
         int32_t yk = y + YK[k];
         int on = lit >> k & 1u;
         if (on)
@@ -440,18 +444,27 @@ static void glo_chan(int32_t y)
             cv_frame(6, yk, 44, 13, C_LINE);
         cv_text(6 + (44 - text_w(&FONT_T, MO_NAME[k])) / 2, yk, &FONT_T, MO_NAME[k], on ? C_BLACK : C_GRAY);
     }
-    glo_map(60, y + 10, "48-63", "SLICES", n);
-    glo_map(148, y + 10, "64-74", "PADS", n);
-    glo_map(60, y + 26, "24-35", "BREAKS", n);
-    glo_map(148, y + 26, "36 38 42 39", "K S H P", n);
-    glo_map(60, y + 50, "20-23", "K1-K4", c);
-    glo_map(148, y + 50, "24-39", "FX SLOTS", c);
-    glo_map(60, y + 76, "0-15", "PATTERN", p);
-    glo_map(148, y + 76, "16-31", "BREAK", p);
+    glo_map(60, y + 4, "48-63", "SLICES", n);
+    glo_map(148, y + 4, "64-74", "PADS", n);
+    glo_map(60, y + 17, "24-35", "BREAKS", n);
+    glo_map(148, y + 17, "36 38 42 39", "K S H P", n);
+    if (set.bass_ch) {
+        t[0] = 0;
+        int_cat(t, "CH ", set.bass_ch);
+        glo_map(60, y + 30, t, "ALL NOTES: BASS", n);
+    } else
+        cv_text(60, y + 30, &FONT_T, "SEL + K1: A CHANNEL FOR THE BASS", C_DIM);
+    glo_map(60, y + 49, "20-23", "K1-K4", c);
+    glo_map(148, y + 49, "24-39", "FX SLOTS", c);
+    glo_map(60, y + 62, "70-74", "LEVELS", c);
+    glo_map(148, y + 62, "75 76", "GATE DJ", c);
+    glo_map(60, y + 81, "0-15", "PATTERN", p);
+    glo_map(148, y + 81, "16-31", "BREAK", p);
     cv_rect(6, y + 100, 228, 1, C_LINE);
-    cv_text(6, y + 108, &FONT_T, !in ? (set.clk_in ? "SYNC ONLY: CLOCK, START, STOP" : "NOTHING IN: CLOCK IN IS OFF") : set.midi_ch ? "IN AND OUT ON THIS CHANNEL ONLY"
+    cv_text(6, y + 108, &FONT_T, !in ? (set.clk_in ? "SYNC ONLY: CLOCK, START, STOP" : "NOTHING IN: CLOCK IN IS OFF") : set.midi_ch ? (set.bass_ch ? "ON THIS CHANNEL, THE BASS ON ITS OWN" : "IN AND OUT ON THIS CHANNEL ONLY")
             : "OMNI: IN ON ANY CHANNEL, OUT ON 1", in ? C_DIM : C_WHITE);
-    cv_text(234 - text_w(&FONT_T, "SEL: IN"), y + 108, &FONT_T, "SEL: IN", C_GRAY);
+    if (!set.midi_ch || !set.bass_ch)    /* (its line has no room for it) */
+        cv_text(234 - text_w(&FONT_T, "SEL: IN"), y + 108, &FONT_T, "SEL: IN", C_GRAY);
 }
 
 /* PLAY > PITCH: the pitch now, a slice as it plays against as it was (SPEED: shorter or longer; KEEP LENGTH and

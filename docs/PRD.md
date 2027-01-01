@@ -40,7 +40,7 @@ This is not a general groovebox. It does not synthesize drums, leads or general-
 - No synthesized kick, snare, hi-hat, percussion, lead or soundboard voices. The optional bass voice is the sole synthesized instrument.
 - No X0X-style drum machine lanes.
 - No oscillator, FM, subtractive, wavetable or physical-modelling engines.
-- No generic MIDI note instrument mode.
+- No generic MIDI note instrument mode (the bass plays on a MIDI channel of its own, M-011).
 - No audio recording input: the FM-1 has no audio input.
 - No Wi-Fi / Ableton Link.
 - No requirement for time-stretch in the first release; repitch playback is the dependable baseline.
@@ -514,11 +514,14 @@ Use one high-resolution master transport clock and a deterministic event schedul
 | M-002 | MIDI Start / Stop / Continue handling | P0 | Transport follows external host |
 | M-003 | Optional MIDI clock output | P1 | Sends clock aligned to internal transport |
 | M-004 | MIDI CC mapping for performance parameters | P1 | Assignable to selected sample / FX controls |
-| M-005 | No MIDI note instrument mode | Explicit non-goal | MIDI notes must not trigger synthesized voices |
+| M-005 | No MIDI note instrument mode | Explicit non-goal | MIDI notes play slices and pads; the one synthesized voice they reach is the bass, on its own channel (M-011) |
 | M-006 | A CC-only controller (issue #6, 30 Nov 2026): the break and the pattern by a CC's value (40, 41) and by steps (42, 43), PLAY by CC 44 and MMC, the black keys by CC 50–60 | P1 | `tests/midi_cc.sh`; the manual's MIDI map |
 | M-008 | CLOCK IN x2 (7 Dec 2026): GLOBAL's MIDI part, K1 CLOCK IN's third step (OFF · FOLLOW · FOLLOW X2): an outside clock followed twice as fast (80 BPM in plays at 160), its phase locked to the doubled clock; clock out sends CHOPPAH's own tempo | P2 | `tests/scenarios/clock_x2.txt` |
 | M-009 | What comes in, by kind (29 Dec 2026, Laurens): GLOBAL > CHANNEL, SEL + K2 NOTES IN, K3 CC IN, K4 PC IN, each on or ignored, apart from CLOCK IN, CLOCK OUT, the channel and what goes out. All three off: sync only. The clock, start / stop / continue, song position and MMC are not notes, CC or PC: always the MIDI part's. A kind turned off lets go what it held. Older saves: all in. On a LINK the same: NOTES IN off, the follower takes the lead's clock and transport, not its keys | P1 | `tests/scenarios/midi_in.txt`, `link_midi_in.txt` |
 | M-010 | FOLLOW X2 by CC, no menu (29 Dec 2026, Laurens): CC 45 on the MIDI channel, 64–127 FOLLOW X2 (CLOCK IN on if it was off), 0–63 FOLLOW. While a clock runs it lands on the clock's next bar and the loop goes on from where it is; else at once. It belongs to the clock: CC IN off (M-009) leaves it. The tempo's label says it on every page: EXT X2 (EXT at the clock's own speed), TO X2 / TO X1 while the switch waits for the bar. A LINK's lead ignores it (it would follow its follower) | P1 | `tests/scenarios/x2_cc.txt`, `link_midi_in.txt` |
+| M-011 | The bass on a MIDI channel of its own (1 Jan 2027, Laurens): GLOBAL > CHANNEL, SEL + K1 BASS CH, OFF or 1–16 (the settings' reserved byte, 0 OFF in older saves). Its notes play the bass alone, at their pitch and velocity, mono, the last held; on any page, no SNAP, recorded exact (no velocity in a take). CCs and program changes go on as on any channel | P1 | `tests/scenarios/midi_bass.txt` |
+| M-012 | The mixer by CC from any page (1 Jan 2027, Laurens): CC 70–74 BREAK, LOOPS, SHOTS, BASS, PADS; 75 GATE; 76 DJ FILTER (64 off). In only; recorded as moves, all but the bass's level | P1 | `tests/scenarios/midi_bass.txt` |
+| M-013 | No stuck notes (1 Jan 2027, Laurens): CC 120 and 123, a link that notes came from gone (USB device or host, Bluetooth), a channel changed: what MIDI holds is let go | P0 | `tests/scenarios/midi_bass.txt` |
 
 ---
 
