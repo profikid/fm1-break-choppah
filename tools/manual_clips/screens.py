@@ -46,8 +46,9 @@ WIRED = ("tap FX\nturn PRESET 9 10\npress SEL\nturn K2 2 60\nrelease SEL\ntap FX
          "tap LFO\nwait 100\ntap LFO\nwait 200\nturn SELECT 1 10\nturn K2 1 60\nturn PRESET 3 60\nturn K3 25 10")
 SETS["mixer"] = (1, [("lfo-levels", PLAY + "\ntap LFO"), ("lfo-route", WIRED), ("lfo-route-bus", "turn SELECT 5 10"), ("lfo-route-master", "turn SELECT 9 10\nturn SELECT -1 10"), ("lfo-groove", "turn SELECT 9 10")])
 SETS["env"] = (0, [("env-tap", PLAY + "\ntap ENV\nwait 300\ntapkey w3\nwait 270\ntapkey w3\nwait 270\ntapkey w3")])
-SETS["glo"] = (0, [("glo-midi", PLAY + "\ntap GLO\nturn K2 1 10"), ("glo-channel", "turn SELECT 1 10\nturn K1 2 10\nturn K2 1 10"), ("glo-channel-in", "press SEL\nwait 300"),
-                   ("glo-pitch", "release SEL\nwait 200\nturn SELECT 1 10\ntap OCT+\ntap OCT+\ntap OCT+"), ("glo-voices", "turn SELECT 1 10"), ("glo-system", "turn SELECT 1 10")])
+SETS["glo"] = (0, [("glo-midi", PLAY + "\ntap GLO\nturn K2 1 10"), ("glo-channel", "turn SELECT 1 10\nturn K1 2 10\nturn K2 1 10"), ("glo-channel-in", "press SEL\nwait 200\nturn K1 3 10\nwait 300"),
+                   ("glo-map", "release SEL\nwait 200\nturn SELECT 1 10\nturn K1 4 10\nturn K2 1 10\nturn K4 7 10\nmidi USB B0 15 40\nturn K3 1 10\nturn K4 4 10\nmidi USB B0 16 50\nwait 1700"),
+                   ("glo-pitch", "turn SELECT 1 10\ntap OCT+\ntap OCT+\ntap OCT+"), ("glo-voices", "turn SELECT 1 10"), ("glo-system", "turn SELECT 1 10")])
 SETS["pack"] = (1, [("home-loop", PLAY + "\nturn SELECT 9 10\nturn K1 1 10\nwait 1500"), ("glo-pack", "tap GLO\ntap GLO\ntap GLO\ntap GLO"), ("glo-pack-themes", "turn SELECT 1 10"),
                     ("glo-pack-loops", "turn SELECT 3 10"), ("glo-pack-shots", "turn SELECT 2 10"), ("glo-pack-pads", "turn SELECT 4 10"), ("glo-pack-slices", "turn SELECT 11 10"),
                     ("arp-loop", "tap ARP\ntap b0\nwait 100\ntapkey b1\nwait 1700"), ("arp-loop-more", "tap ARP"), ("arp-shot", "tapkey b2\nwait 1100\ntapkey b2\nwait 1100\ntapkey b2"), ("arp-shot-more", "tap ARP\nwait 100\ntapkey b2")])
