@@ -748,7 +748,7 @@ BRK_COLD static void draw_guide(void)
             break;
         case GP_CHAN:
             a = "Set MIDI channel and output routing.";
-            b = "K2-K4: what goes out. SEL + K2-K4: in.";
+            b = "K2-K4 send. SEL: BASS CH, NOTES, CC, PC IN.";
             break;
         case GP_VOICES:
             a = "Limit simultaneous loops and shots.";
@@ -1041,6 +1041,7 @@ static void input(void)
     }
     phys_was = keys;
     fx_cc_frame();
+    mix_cc_frame();
     for (i = 0; i < 11u; i++)            /* MIDI notes 64..74: the black keys, as if pressed on the panel */
         if ((midi_pad_held | midi_pad_down) >> i & 1u) {
             if (!(keys >> BK[i] & 1u))
@@ -2193,7 +2194,7 @@ static const char *foot_knob(uint32_t i, char *t)
     static const char *const KN_SYS[4] = {"PITCH RANGE", "DEBUG", "SPLIT VIEW", "RESET ALL"};
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
     static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
-#define CHAN_KNOB(i) (i && chan_in() ? MI_NAME[i - 1u] : KN_CHAN[i])   /* SEL: what comes in */
+#define CHAN_KNOB(i) (chan_in() ? MI_NAME[i] : KN_CHAN[i])   /* SEL: what comes in */
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
     if (ui.page == PG_BASS)
         return bass_ui_knob(i, t);      /* EDIT: the bass's section */
@@ -3729,8 +3730,13 @@ int app_expect(const char *what, int *got)
                                     "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look",
                                     "kb_open", "kb_lanes", "kb_h", "kb_marks", "kb_read",
                                     "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes", "hw_gems", "hw_bursts", "midi_in_off", "clk_x2",
-                                    "cho_pool", "cho_hits", "cho_seen", "cho_rep"};
-    int v[280];
+                                    "cho_pool", "cho_hits", "cho_seen", "cho_rep", "bass_ch", "brk_level", "shot_level", "pads_level", "dj_x100"};
+    int v[285];
+    v[280] = set.bass_ch;                /* the bass's MIDI channel (M-011); what CC 70..76 set (M-012) */
+    v[281] = set.brk_level;
+    v[282] = set.shot_level;
+    v[283] = set.pads_level;
+    v[284] = (int)(set.fx.dj * 100.0f);
     v[276] = (int)cho_pool();            /* CHOKE's shots, a bit each; its hits so far, which ones they were (PD-003a) */
     v[277] = (int)cho.hits;
     v[278] = (int)cho.seen;

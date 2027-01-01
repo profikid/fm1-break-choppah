@@ -129,7 +129,7 @@ settings object). Packs don't (yet).
 
 ## 7. Out of scope (v2)
 
-- MIDI notes to the bass (MIDI 48–63 stay the slices). (Recording bass notes into the patterns and a BASS track on
+- MIDI notes to the bass (MIDI 48–63 stay the slices): came in on 1 Jan 2027, on a channel of its own (PRD.md M-011). (Recording bass notes into the patterns and a BASS track on
   SEQ came in v2.2: §11.)
 - Polyphony, presets of its own, a pack's bass sound.
 

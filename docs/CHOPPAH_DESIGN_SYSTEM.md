@@ -210,7 +210,7 @@ The four sections are equal tabs in the row under the header, the open one fille
 | Context | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|
 | MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH (SEL: USB HOST) | MIDI TO |
-| CHANNEL | MIDI CHANNEL | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) |
+| CHANNEL | MIDI CHANNEL (SEL: BASS CH) | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) |
 | PITCH | PITCH MODE (KEEP LENGTH / SPEED / RESAMPLE) | inactive | SNAP | inactive |
 | VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive |
 | SYSTEM | PITCH RANGE (±12 / 24 / 36 / 48 semitones) | DEBUG | SPLIT VIEW (CLASSIC / SPLIT / INTERCHANGE), once INTERCHANGE is unlocked; inactive until then. SEL + K3: USB AUDIO, FOLLOW MASTER (the foot: MASTER) / FIXED | RESET ALL confirmation |
@@ -304,7 +304,7 @@ The following registry is the current as-built baseline, not a claim that every 
 | MIXER / ROUTE MASTER | FX | PADS | CLICK | OUT | Master after FX chain |
 | MIXER / GROOVE | SWING | inactive | inactive | inactive | K1 only |
 | GLOBAL / MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO | CLOCK IN: OFF / FOLLOW / FOLLOW X2 (M-008; CC 45, M-010). The header's tempo label: BPM, EXT, EXT X2, TO X2 / TO X1 while CC 45 waits for the bar |
-| GLOBAL / CHANNEL | MIDI CHANNEL | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) | IN: PRD M-009; a kind ignored coming in is dim in the map |
+| GLOBAL / CHANNEL | MIDI CHANNEL (SEL: BASS CH) | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) | IN: PRD M-009; a kind ignored coming in is dim in the map |
 | GLOBAL / PITCH | PITCH MODE | inactive | SNAP | inactive | GRAIN is the STRETCH pad's |
 | GLOBAL / VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive | |
 | GLOBAL / SYSTEM | PITCH RANGE | DEBUG | SPLIT VIEW (once unlocked, PRD S-044); SEL + K3 USB AUDIO | RESET ALL | K4 requires two-turn confirmation |

@@ -19,14 +19,17 @@ static const char *const BASS_SHAPE_NAME[4] = {"SINE", "SAW", "SQUARE", "RANDOM"
 static const char NOTE_NAME[12][3] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
 static struct {
-    uint16_t held;                       /* the white keys down */
-    uint8_t order[16], n;                /* the order they went down (the last held sounds) */
+    uint8_t order[16], n;                /* what is held, in the order it went down (the last sounds): a white key
+                                          * (BSU_KEY | the key) or a MIDI note on the bass's channel (M-011) */
+    uint8_t vel;                         /* the last MIDI note's velocity */
+    uint8_t now;                         /* MIDI's sounds: as it comes, no SNAP (its off too); a take has it exact */
     int16_t note;                        /* the MIDI note sounding, -1 none */
     int16_t key;                         /* its key */
     uint8_t sent[1 + 8 + BASS_ENGINE_COUNT * 12];   /* what was sent last (bass_ui_poll sends again on a change) */
     uint16_t sent_tempo;
     uint8_t portal;                      /* (the screen: a new engine on its way) */
 } bsu;
+#define BSU_KEY 128u
 
 static uint8_t *bass_val(uint32_t sec, uint32_t k)   /* the byte knob k edits in section sec (0: none) */
 {
@@ -168,7 +171,6 @@ _Static_assert(offsetof(settings_t, bass_rsv) - offsetof(settings_t, bass_engine
                sizeof(((settings_t *)0)->bass_p) == BASS_ENGINE_COUNT * 12u, "bass_ui_poll copies these as bytes");
 static void bass_ui_init(void)
 {
-    bsu.held = 0u;
     bsu.n = 0u;
     bsu.note = bsu.key = -1;
     bsu.sent[0] = 0u;
@@ -187,15 +189,25 @@ static void note_text(int32_t n, char *t)
     text_cat(t, NOTE_NAME[n % 12]);
     int_text(n / 12 - 1, t + (t[1] ? 2 : 1));
 }
-static void bass_sound(int32_t key)       /* the key held last sounds (legato in the voice when GLIDE is on) */
+static void bass_sound(int32_t key)       /* what is held last sounds (legato in the voice when GLIDE is on); -1 nothing */
 {
     char t[8];
     if (key < 0) {
         bsu.note = bsu.key = -1;
-        bass_command_note_snap(0u, 0u, 1u);  /* (on the keys' SNAP while playing, as the break's keys) */
+        bass_command_note_snap(0u, 0u, !bsu.now);  /* (on the keys' SNAP while playing, as the break's keys) */
         rc_bass(-1, 0u);
         return;
     }
+    if (!((uint32_t)key & BSU_KEY)) {    /* a MIDI note: itself, at its velocity (the picture's place: its pitch class) */
+        bsu.key = (int16_t)(key % 12);
+        bsu.note = (int16_t)key;
+        bsu.now = 1u;                    /* (a DAW's note a hair after the line would wait a whole SNAP for the next) */
+        bass_command_note_snap((uint8_t)key, bsu.vel, 0u);
+        rc_bass(key, 1u);
+        return;
+    }
+    key &= 15;
+    bsu.now = 0u;
     bsu.key = (int16_t)key;
     bsu.note = bass_key_note((uint32_t)key);
     bass_command_note_snap((uint8_t)bsu.note, 110u, 1u);
@@ -203,36 +215,52 @@ static void bass_sound(int32_t key)       /* the key held last sounds (legato in
     note_text(bsu.note, t);
     app_say("NOTE", t);
 }
-static void bass_ui_release_all(void)
+static int32_t bass_top(void) { return bsu.n ? (int32_t)bsu.order[bsu.n - 1u] : -1; }
+static void bass_let_go(uint32_t of, uint32_t mask)   /* every held one whose masked bits are of, gone; the last left sounds */
 {
-    if (bsu.held) {
-        bsu.held = 0u;
-        bsu.n = 0u;
-        bass_sound(-1);
-    }
+    int32_t top = bass_top();
+    uint32_t i, n = 0u;
+    for (i = 0; i < bsu.n; i++)
+        if ((bsu.order[i] & mask) != of)
+            bsu.order[n++] = bsu.order[i];
+    bsu.n = (uint8_t)n;
+    if (bass_top() != top)
+        bass_sound(bass_top());
 }
+static void bass_hold(uint32_t e)        /* down: it sounds (full: the oldest forgotten) */
+{
+    uint32_t i, n = 0u;
+    for (i = bsu.n == 16u; i < bsu.n; i++)
+        if (bsu.order[i] != e)
+            bsu.order[n++] = bsu.order[i];
+    bsu.order[n++] = (uint8_t)e;
+    bsu.n = (uint8_t)n;
+    bass_sound((int32_t)e);
+}
+static void bass_ui_release_all(void) { bass_let_go(BSU_KEY, BSU_KEY); }   /* (the white keys: EDIT left) */
 static void bass_ui_key(uint32_t key, int down)
 {
-    uint16_t bit;
-    uint32_t i, j;
     if (key >= 16u) return;
-    bit = (uint16_t)(1u << key);
-    if (down) {
-        if (bsu.held & bit) return;
-        bsu.held |= bit;
-        if (bsu.n < 16u) bsu.order[bsu.n++] = (uint8_t)key;
-        bass_sound((int32_t)key);
-    } else if (bsu.held & bit) {
-        bsu.held &= (uint16_t)~bit;
-        for (i = 0; i < bsu.n; i++)
-            if (bsu.order[i] == key) {
-                for (j = i + 1u; j < bsu.n; j++)
-                    bsu.order[j - 1u] = bsu.order[j];
-                bsu.n--;
-                break;
-            }
-        bass_sound(bsu.n ? (int32_t)bsu.order[bsu.n - 1u] : -1);
-    }
+    if (down)
+        bass_hold(BSU_KEY | key);
+    else
+        bass_let_go(BSU_KEY | key, 255u);
+}
+static void bass_midi(uint32_t note, uint32_t vel)   /* a note on the bass's channel (app_loop), on any page */
+{
+    rc_from_midi = 1u;                   /* (REC's SOURCE) */
+    if (vel) {
+        bsu.vel = (uint8_t)vel;
+        bass_hold(note);
+    } else
+        bass_let_go(note, 255u);
+    rc_from_midi = 0u;
+}
+static void bass_midi_off(void)          /* all of MIDI's let go */
+{
+    rc_from_midi = 1u;
+    bass_let_go(0u, BSU_KEY);
+    rc_from_midi = 0u;
 }
 static void bass_say_sec(void)
 {

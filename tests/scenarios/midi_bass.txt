@@ -1,0 +1,248 @@
+# CHOPPAH: the bass on a MIDI channel of its own (PRD M-011: GLOBAL > CHANNEL, SEL + K1 BASS CH), the levels, GATE and
+# DJ FILTER by CC 70..76 on any page (M-012), and what MIDI holds let go: All Notes Off, All Sound Off, a link gone,
+# another channel (M-013)
+#   app/build/host/choppah_host tests/scenarios/midi_bass.txt app/build/scenarios
+wait 2600
+tap GLO
+wait 100
+spin K1 1
+wait 100
+turn SELECT 1 10
+wait 150
+expect gpage 2
+expect bass_ch 0
+# OFF: channel 2 plays slices as any other
+midi USB 91 30 64
+wait 60
+expect key 0
+expect bass_note -1
+midi USB 81 30 00
+wait 60
+expect key -1
+shot mbass_off.png
+press SEL
+wait 60
+turn K1 2 10
+wait 100
+shot mbass_sel.png
+release SEL
+wait 1500
+expect bass_ch 2
+expect midi_ch 0
+shot mbass_on.png
+# its notes are the bass's alone, on any page, at their own pitch; channel 1 still plays the slices
+tap HOME
+wait 100
+midi USB 91 30 64
+wait 200
+expect bass_note 48
+expect key -1
+expect peak_db_min -40
+midi USB 90 31 64
+wait 60
+expect key 1
+expect bass_note 48
+midi USB 80 31 00
+# mono, the last held sounds: one let go under it changes nothing, the top let go goes back
+midi USB 91 34 50
+wait 60
+expect bass_note 52
+midi USB 91 37 50
+wait 60
+expect bass_note 55
+midi USB 81 34 00
+wait 60
+expect bass_note 55
+midi USB 91 37 00
+wait 60
+expect bass_note 48
+midi USB 81 30 00
+wait 60
+expect bass_note -1
+# a chord of ten in one go, and off again: nothing left on
+midi USB 91 30 64
+midi USB 91 31 64
+midi USB 91 32 64
+midi USB 91 33 64
+midi USB 91 34 64
+midi USB 91 35 64
+midi USB 91 36 64
+midi USB 91 37 64
+midi USB 91 38 64
+midi USB 91 39 64
+midi USB 81 39 00
+midi USB 81 38 00
+midi USB 81 37 00
+midi USB 81 36 00
+midi USB 81 35 00
+midi USB 81 34 00
+midi USB 81 33 00
+midi USB 81 32 00
+midi USB 81 31 00
+midi USB 81 30 00
+wait 60
+expect bass_note -1
+# the drum and break notes too are the bass's there
+midi USB 91 19 64
+wait 60
+expect brk 0
+expect bass_note 25
+# All Notes Off on its channel: the bass alone; on another, the slices and the pads alone
+midi USB 90 30 64
+midi USB 90 40 64
+wait 60
+expect key 0
+expect pads 1
+midi USB B1 7B 00
+wait 60
+expect bass_note -1
+expect key 0
+expect pads 1
+midi USB 91 30 64
+wait 60
+midi USB B0 7B 00
+wait 60
+expect key -1
+expect pads 0
+expect bass_note 48
+midi USB B1 78 00
+wait 60
+expect bass_note -1
+midi USB B0 32 7F
+wait 60
+expect pads 1
+midi USB B0 78 00
+wait 60
+expect pads 0
+# a CC and a program change on the bass's channel go on as before (OMNI)
+midi USB C1 11 00
+wait 100
+expect brk 1
+midi USB C1 10 00
+wait 100
+expect brk 0
+# Bluetooth gone: what is held is let go
+ble connect
+wait 100
+midi BLE 90 30 64
+midi BLE 90 40 64
+midi BLE 91 30 64
+wait 100
+expect key 0
+expect pads 1
+expect bass_note 48
+ble disconnect
+wait 100
+expect key -1
+expect pads 0
+expect bass_note -1
+# the computer's cable pulled: the same; Bluetooth gone with nothing from it: USB's notes stay
+ble connect
+wait 100
+midi USB 90 30 64
+midi USB 91 30 64
+wait 100
+ble disconnect
+wait 100
+expect key 0
+expect bass_note 48
+usb unplug
+wait 100
+expect key -1
+expect bass_note -1
+usb plug
+wait 100
+# the levels, GATE and DJ FILTER from any page
+midi USB B0 46 00
+midi USB B0 47 40
+midi USB B0 48 20
+midi USB B0 49 7F
+midi USB B0 4A 40
+wait 60
+expect brk_level 0
+expect lane_level 50
+expect shot_level 25
+expect bass_level 100
+expect pads_level 50
+midi USB B0 46 7F
+midi USB B0 4B 40
+midi USB B0 4C 00
+wait 60
+expect brk_level 100
+expect gate 50
+expect dj_x100 -100
+shot mbass_cc.png
+midi USB B0 4B 00
+midi USB B0 4C 7F
+wait 60
+expect gate 0
+expect dj_x100 100
+midi USB B0 4B 7F
+midi USB B0 4C 40
+wait 60
+expect gate 100
+expect dj_x100 0
+tap GLO
+wait 100
+spin K1 1
+wait 60
+turn SELECT 1 10
+wait 100
+turn K1 1 10
+wait 1500
+expect midi_ch 1
+shot mbass_ch1.png
+turn K1 -1 10
+wait 100
+expect midi_ch 0
+tap HOME
+wait 100
+# a channel change lets go what the old one held; NOTES IN off keeps the bass quiet
+tap GLO
+wait 100
+spin K1 1
+wait 60
+turn SELECT 1 10
+wait 150
+expect gpage 2
+midi USB 91 30 64
+wait 60
+expect bass_note 48
+press SEL
+wait 60
+turn K1 1 10
+wait 60
+expect bass_ch 3
+expect bass_note -1
+spin K2 -1
+wait 60
+release SEL
+wait 60
+midi USB 92 30 64
+wait 60
+expect bass_note -1
+press SEL
+wait 60
+spin K2 1
+wait 60
+release SEL
+wait 100
+# it sounds as it comes, no SNAP, and is recorded into a take where it was played
+tap HOME
+tap REC
+wait 60
+tap PLAY
+wait 400
+midi USB 92 30 64
+wait 20
+expect bass_pend 0
+expect bass_note 48
+wait 280
+midi USB 82 30 00
+wait 300
+tap REC
+wait 200
+expect bass_evs 1
+expect bass_exact 1
+tap PLAY
+wait 200
