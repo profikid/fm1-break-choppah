@@ -50,6 +50,8 @@ wait 60
 expect cho_hits 1
 expect ly_cut 1
 shot ck_hit.png
+wait 90
+shot ck_kick.png
 wait 400
 shot ck_held.png
 # ALGORITHM: again, and again; the break stays

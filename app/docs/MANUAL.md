@@ -518,7 +518,7 @@ and the fader.
 shot and turn K4 BREAK to CHOKE, on as many as you like. Each press plays one of them at random, never the same one
 twice running. While you hold it, turn ALGORITHM right for another shot, left for the same one again, or set K2 REPEAT
 (1/4, 1/8, 1/16) to hit on the grid. K3 NEW SHOT: HIT draws a new shot for every repeat, PRESS keeps the one the press
-drew. K4 SHIFT moves the repeats off the grid, early (−) or late (+), up to half a 16th; the press itself is always yours. With no shot at CHOKE the pad only mutes the break. A take keeps the shots that sounded.
+drew. K4 SHIFT moves the repeats off the grid, early (−) or late (+), up to half a 16th; the press itself is always yours. With no shot at CHOKE the pad only mutes the break, and says so. On the screen two jaws shut on the break; every hit kicks them open. A take keeps the shots that sounded.
 
 ![TAPE STOP held: two reels slowing down](img/pad-stop.png "TAPE STOP held") ![DUB held: echoes marching out](img/pad-dub.png "DUB held")
 

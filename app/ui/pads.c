@@ -1244,21 +1244,36 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
             draw_scratch(st, held);
             break;
         }
-        if (choking()) {                 /* the shot that plays, a bar that empties after each hit, how many there are */
-            uint32_t m = cho_pool(), since = plat_ms() - cho.hit_ms, n = 0u;
-            int32_t y = pv_y(FX_MID + 2), w = m && since < 400u ? 224 - (int32_t)(since * 224u / 400u) : 0;
-            const char *a = m ? cho.shot >= 0 && m >> cho.shot & 1u ? lyS[cho.shot].name : "READY" : "BREAK MUTED";
-            const char *b = m ? "ALGORITHM: HIT AGAIN" : "ARP: SET SHOTS' BREAK TO CHOKE";
-            for (; m; m &= m - 1u)
-                n++;
-            cv_text(120 - text_w(&FONT_B, a) / 2, y - 26, &FONT_B, a, C_WHITE);
-            cv_rect(8, y - 3, 224, 4, C_LINE);
-            cv_rect(120 - w / 2, y - 3, w, 4, C_HI);
-            t[0] = 0;
-            int_text((int32_t)n, t);
-            text_cat(t, n == 1u ? " CHOKE SHOT" : " CHOKE SHOTS");
-            cv_text(120 - text_w(&FONT_T, t) / 2, y + 6, &FONT_T, t, C_GRAY);
-            cv_text(120 - text_w(&FONT_T, b) / 2, y + 20, &FONT_T, b, C_AMB);
+        if (choking()) {                 /* the clamp: two jaws shut on the break and hold it flat, each hit kicks them open */
+            const brk_break_t *bk = brk_get_break_ctx(ch_engine);
+            uint32_t m = cho_pool();
+            int32_t since = (int32_t)(now - cho.hit_ms), shut = clamp((int32_t)held * 256 / 110, 0, 256);
+            int32_t kick = m ? clamp(256 - since * 256 / 220, 0, 256) : 0, gap, x, at;
+            const char *a = !m ? "NO CHOKE SHOTS" : cho.key >= 0 ? lyS[cho.key].name : "";   /* (the one that sounds, not a repeat on its way) */
+            gap = text_w(&FONT_B, a) / 2 + 8;
+            gap = gap < 46 ? 46 : gap;   /* (shut: as wide as the name) */
+            kick = kick * kick / 256;
+            gap = 120 - (120 - gap - 34 * kick / 256) * shut / 256;
+            gap = gap > 120 ? 120 : gap;
+            at = bk && bk->len ? (int32_t)(st->pos * 240.0f / (float)bk->len) : 0;
+            for (x = -gap + 2; x < gap; x += 4) {   /* the break going by, under what plays */
+                int32_t h = (int32_t)wave_px[(uint32_t)(at + x + 480) % 240u] * 3 * (256 - shut) / 512;
+                cv_rect(120 + x, 58 - h, 2, 2 * h + 1, C_GRAY);
+            }
+            for (k = 0; k < 2; k++) {
+                int32_t e = k ? 120 + gap : 120 - gap, j;
+                cv_rect(k ? e : 0, 22, 120 - gap, 72, kick > 128 ? C_WHITE : C_HI);
+                if (gap < 115)
+                    for (j = 0; j < 6; j++)   /* its teeth */
+                        cv_rect(k ? e : e - 5, 26 + j * 12, 5, 5, C_BLACK);
+            }
+            if (shut > 128) {
+                int32_t w = text_w(&FONT_B, a);
+                cv_rect(116 - w / 2, 22, w + 8, 72, C_BLACK);
+                cv_text(120 - w / 2, 58 - FONT_B.h / 2, &FONT_B, a, !m ? C_GRAY : kick > 76 ? C_WHITE : C_HI);
+                if (!m)
+                    cv_text(120 - text_w(&FONT_T, "ARP: K4 BREAK") / 2, 72, &FONT_T, "ARP: K4 BREAK", C_AMB);
+            }
             break;
         }
         for (k = 0; k < 2; k++) {
