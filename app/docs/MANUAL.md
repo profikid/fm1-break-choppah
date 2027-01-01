@@ -514,6 +514,12 @@ and the fader.
 ![SCRATCH: the record under your hand, ALGORITHM moving it](img/pad-scratch.png "SCRATCH")
 
 ![ROLL held: the caught slice repeating, each copy quieter, RATE / DECAY / PITCH on K1-K3](img/pad-roll8.png "ROLL held")
+**CHOKE** (TAPE STOP's third MODE) mutes the break and plays a one-shot into the gap. Choose its shots on ARP: show a
+shot and turn K4 BREAK to CHOKE, on as many as you like. Each press plays one of them at random, never the same one
+twice running. While you hold it, turn ALGORITHM right for another shot, left for the same one again, or set K2 REPEAT
+(1/4, 1/8, 1/16) to hit on the grid. K3 NEW SHOT: HIT draws a new shot for every repeat, PRESS keeps the one the press
+drew. With no shot at CHOKE the pad only mutes the break. A take keeps the shots that sounded.
+
 ![TAPE STOP held: two reels slowing down](img/pad-stop.png "TAPE STOP held") ![DUB held: echoes marching out](img/pad-dub.png "DUB held")
 
 ## 5. Patterns and the sequencer
@@ -887,8 +893,8 @@ empty key has nothing to turn.
 | --- | --- |
 | Loop: K1–K4 | LEVEL · FILTER (LP / HP) · QUANT (NOW, BEAT, BAR, LOOP: where a tap starts and stops it) · AUTO (on at PLAY) |
 | Loop, ARP again (MORE): K1–K3 | BARS (its window) · FROM (the window's first bar) · **GROUP** (A–D: two loops of a group never sound together; latch one and the other of its group stops at the same point, like a clip launcher's column. At first each loop its own) |
-| Shot: K1–K4 | LEVEL · PITCH · DECAY · BREAK (OVER it, or CUT it while the shot sounds) |
-| Shot, ARP again (MORE): K1–K3 | MODE (ONE, GATE, LOOP) · CHOKE (0–4: a shot of the group cuts another) · QUANT |
+| Shot: K1–K4 | LEVEL · PITCH · DECAY · BREAK (OVER it, or CHOKE: the break is silent while the shot sounds, and the CHOKE pad plays it) |
+| Shot, ARP again (MORE): K1–K3 | MODE (ONE, GATE, LOOP) · GROUP (OFF, 1–4: a shot of the group cuts another) · QUANT |
 | **SEL + a knob** | That setting back to the pack's value |
 | **SEL + PRESETS** | Which of the pack's loops (or shots) this key plays: a key can play another of them, or the same as another key (the settings are the loop's or shot's own, whichever key plays it). Back on its own: the pack's again |
 | **SEL + a loop's key** | The loop restarts from its bar 1 at the next bar (a drop) and stays on |

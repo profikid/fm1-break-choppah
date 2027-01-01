@@ -339,15 +339,16 @@ The following registry is the current as-built baseline, not a claim that every 
 | Held black key / DOUBLE | MODE | RATE | STYLE | PITCH | HALF SPEED in DOUBLE mode |
 | Held black key / STRETCH | MODE | RATE (x2.0–x32.0) | GRAIN (10–80 ms) | TIME (OFF, 1/16–4 BARS) | HALF SPEED in STRETCH mode; GRAIN also sets KEEP LENGTH's; SEL + K4 = RELEASE (OFF, 1/16–4 BARS), the picture staying on. Let go, the picture stays until it is back, the knobs already the page's |
 | Held black key / S950 | MODE | RATIO (25–2000 %) | D-TIME (20–2000 samples) | AUTO-D (OFF / ON) | HALF SPEED in S950 mode; SEL + K4 = TYPE (MONO / POLY), the picture staying on; turning D-TIME takes AUTO-D off |
-| Held black key / TAPE STOP | MODE | STOP | SPIN UP | inactive | MODE selects TAPE / SCRATCH |
+| Held black key / TAPE STOP | MODE | STOP | SPIN UP | inactive | MODE selects TAPE / SCRATCH / CHOKE |
+| Held black key / CHOKE | MODE | REPEAT (OFF, 1/4, 1/8, 1/16) | NEW SHOT (HIT / PRESS) | inactive | TAPE STOP in CHOKE mode; ALGORITHM hits again: right another shot, left the same one |
 | Held black key / GATE | RATE | LENGTH | inactive | inactive | |
 | Held black key / RANDOM | MODE | AMOUNT | PITCH | mode-dependent | K4 inactive in SHUFFLE, RANGE in DRIFT, TWIST in TWIST |
 | Held black key / FILTER | TARGET | RESO | SPEED | inactive | |
 | Held black key / DUB | PRESET | FEEDBACK | TONE | MIX | The pad's own DUB (its own settings, line and tail); K1 picks one of the 12 presets (`*`: edited); never edits a chain slot. A time longer than its share of the delay pool shows `TIME n MS` |
 | ARP / LOOP MAIN | LEVEL | FILTER | QUANT | AUTO | |
 | ARP / LOOP MORE | BARS | FROM | GROUP | inactive | |
-| ARP / SHOT MAIN | LEVEL | PITCH | DECAY | BREAK | If chromatic mode is on: ATTACK / DECAY / SUSTAIN / RELEASE |
-| ARP / SHOT MORE | MODE | CHOKE | QUANT | CHROMA | |
+| ARP / SHOT MAIN | LEVEL | PITCH | DECAY | BREAK (OVER / CHOKE) | If chromatic mode is on: ATTACK / DECAY / SUSTAIN / RELEASE |
+| ARP / SHOT MORE | MODE | GROUP (OFF, 1–4) | QUANT | CHROMA | |
 | ARP / PACK | ACTIVE | THEME | AUTO | inactive | Section-dependent; other sections inherit their object's map |
 
 

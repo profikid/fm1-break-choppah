@@ -62,6 +62,22 @@ static int glt_chromatic_pitch(uint32_t key)
 }
 static const char *const GLT_KIND_TAG[BRK_GK] = {"", "STUT", "BUZZ", "CRSH", "DOWN", "UP", "REV"};
 static int scratching(void) { return set.pads.stop_mode == STOP_SCRATCH; }   /* TAPE STOP is the record */
+static int choking(void) { return set.pads.stop_mode == STOP_CHOKE; }         /* TAPE STOP mutes the break and plays CHOKE's shots */
+/* CHOKE as it is held (rec.c plays it, the pad's view shows it) */
+#define CHO_LEAD 3500u                   /* samples: a press this close before a step has it already */
+#define CHO_LEAD_MAX 3000u               /* a repeat goes to the engine this long before its step: over a frame's drawing */
+static struct {
+    uint32_t rng, hit_ms;
+    int32_t sent, due;                   /* the step of the last hit; the tick of one that waits to be recorded (0 none) */
+    int8_t shot;                         /* the last one drawn, -1 none */
+    uint8_t held, down, due_shot;        /* the pad; the shot's key; the shot that waits */
+#ifdef PLAT_HOST
+    uint32_t hits, seen;
+#endif
+} cho = {.shot = -1};
+static uint32_t cho_pool(void);          /* (rec.c) */
+static const char *const CHO_KNOB[4] = {"MODE", "REPEAT", "NEW SHOT", 0};
+static const char *const CHO_REP[4] = {"OFF", "1/4", "1/8", "1/16"};
 static int doubling(void) { return set.half_mode == 1u; }                    /* HALF SPEED is DOUBLE */
 static int stretching(void) { return set.half_mode == 2u; }                   /* HALF SPEED is STRETCH */
 static int cycling(void) { return set.half_mode == 3u; }        /* HALF SPEED is S950 */
@@ -78,6 +94,8 @@ static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEE
         return k == 1 ? "ROOT" : k == 2 ? "SCALE" : "OCTAVE";
     if (pad == PAD_RANDOM && k == 3)
         return RND_K4[set.rnd_mode % BRK_RND_MODES];
+    if (pad == PAD_TAPESTOP && choking())
+        return CHO_KNOB[k];
     if (pad == PAD_HALF) {
         if (stretching()) return k == 3 && stretch_sel() ? "RELEASE" : STR_KNOB[k];
         if (doubling()) return DBL_KNOB[k];
@@ -162,6 +180,10 @@ static void pad_knob_value(int pad, int k, char *t)
     case PAD_TAPESTOP:
         if (k == 0) {
             text_cat(t, STOP_MODE_NAME[p->stop_mode % BRK_STOP_MODES]);
+            break;
+        }
+        if (choking()) {
+            text_cat(t, k == 1 ? CHO_REP[set.cho_rep & 3u] : set.cho_same ? "PRESS" : "HIT");
             break;
         }
         if (k == 1)
@@ -290,6 +312,10 @@ static void pad_knob_turn(int pad, int k, int32_t d)
         break;
     case PAD_TAPESTOP:                   /* (MODE: the next press is the new mode's) */
         if (k == 0) p->stop_mode = (uint8_t)clamp((int32_t)(p->stop_mode % BRK_STOP_MODES) + d, 0, BRK_STOP_MODES - 1);
+        else if (choking()) {
+            if (k == 1) set.cho_rep = (uint8_t)clamp((int32_t)(set.cho_rep & 3u) + d, 0, 3);
+            else set.cho_same = (uint8_t)(d < 0);   /* NEW SHOT: each PRESS, each HIT */
+        }
         else if (k == 1) p->stop_beats = knob_f(p->stop_beats, d, 0.25f, 0.25f, 4.0f);
         else p->spin_steps = knob_f(p->spin_steps, d, 0.25f, 0.25f, 8.0f);
         break;
@@ -1120,7 +1146,7 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
     cv_strip(pv_num == 256 ? FX_BAND : top < 100 ? 50u : 48u);
     cv_oy = -top;                        /* (this band's rows of the picture) */
     t[0] = 0;
-    text_cat(t, pad == PAD_TAPESTOP && scratching() ? "SCRATCH" : pad == PAD_HALF && doubling() ? "DOUBLE"
+    text_cat(t, pad == PAD_TAPESTOP && scratching() ? "SCRATCH" : pad == PAD_TAPESTOP && choking() ? "CHOKE" : pad == PAD_HALF && doubling() ? "DOUBLE"
                 : pad == PAD_HALF && set.half_mode >= 2u ? HALF_MODE_NAME[set.half_mode & 3u] : pad == PAD_GLITCH && set.glt_mode ? "CHROMATIC" : PAD_TITLE[pad]);
     if (pad <= PAD_ROLL32) {
         text_cat(t, " ");
@@ -1215,19 +1241,21 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
             draw_scratch(st, held);
             break;
         }
-        if (p->stop_mode == STOP_CHOKE) {
-            static const char *const CHOKE_MSG = "BREAK MUTED  /  LAYERS LIVE";
-            uint32_t f = set.transition_fill;
-            const char *shot = f < BRK_LY_SHOTS && lyS[f].d && mq.sset[f].mode == SHM_ONE ? lyS[f].name : "OFF";
-            int32_t y = pv_y(FX_MID + 2);
-            cv_text(120 - text_w(&FONT_XS, CHOKE_MSG) / 2, y - 10, &FONT_XS, CHOKE_MSG, C_WHITE);
-            cv_rect(8, y + 5, 224, 2, C_LINE);
-            cv_rect(8, y + 5, 224, 2, C_HI);
+        if (choking()) {                 /* the shot that plays, a bar that empties after each hit, how many there are */
+            uint32_t m = cho_pool(), since = plat_ms() - cho.hit_ms, n = 0u;
+            int32_t y = pv_y(FX_MID + 2), w = m && since < 400u ? 224 - (int32_t)(since * 224u / 400u) : 0;
+            const char *a = m ? cho.shot >= 0 && m >> cho.shot & 1u ? lyS[cho.shot].name : "READY" : "BREAK MUTED";
+            const char *b = m ? "ALGORITHM: HIT AGAIN" : "ARP: SET SHOTS' BREAK TO CHOKE";
+            for (; m; m &= m - 1u)
+                n++;
+            cv_text(120 - text_w(&FONT_B, a) / 2, y - 26, &FONT_B, a, C_WHITE);
+            cv_rect(8, y - 3, 224, 4, C_LINE);
+            cv_rect(120 - w / 2, y - 3, w, 4, C_HI);
             t[0] = 0;
-            text_cat(t, "SHOT: ");
-            text_cat(t, shot);
-            cv_text(120 - text_w(&FONT_XS, t) / 2, y + 15, &FONT_XS, t, C_WHITE);
-            cv_text(120 - text_w(&FONT_XS, "HOLD TO CHOKE" ) / 2, y + 29, &FONT_XS, "HOLD TO CHOKE", C_AMB);
+            int_text((int32_t)n, t);
+            text_cat(t, n == 1u ? " CHOKE SHOT" : " CHOKE SHOTS");
+            cv_text(120 - text_w(&FONT_T, t) / 2, y + 6, &FONT_T, t, C_GRAY);
+            cv_text(120 - text_w(&FONT_T, b) / 2, y + 20, &FONT_T, b, C_AMB);
             break;
         }
         for (k = 0; k < 2; k++) {

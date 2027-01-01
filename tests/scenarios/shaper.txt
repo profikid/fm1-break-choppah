@@ -27,3 +27,41 @@ turn K2 50 10
 turn K3 15 10
 wait 1500
 shot sh_soft.png
+# ROUTE names the slots on each bus by their short names (a type without one crashed the FM-1: 1 Jan 2027)
+tap LFO
+wait 300
+turn SELECT 1 10
+wait 500
+expect mpage 1
+shot sh_route.png
+# ARP names its black keys by them too: SHAPER on a key, seen and played
+tap ARP
+wait 200
+expect page 9
+press SEL
+turn PRESET 20 10
+release SEL
+wait 300
+expect pfx_type 15
+shot sh_arp.png
+key b0 down
+wait 800
+shot sh_arp_held.png
+key b0 up
+wait 200
+# every page drawn with SHAPER in the chain and on a key
+tap HOME
+wait 300
+tap EDIT
+wait 300
+tap SEQ
+wait 300
+tap GLO
+wait 300
+tap LFO
+wait 300
+turn SELECT 6 10
+wait 300
+tap FX
+wait 500
+expect fx_type 15
