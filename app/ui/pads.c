@@ -64,19 +64,17 @@ static const char *const GLT_KIND_TAG[BRK_GK] = {"", "STUT", "BUZZ", "CRSH", "DO
 static int scratching(void) { return set.pads.stop_mode == STOP_SCRATCH; }   /* TAPE STOP is the record */
 static int choking(void) { return set.pads.stop_mode == STOP_CHOKE; }         /* TAPE STOP mutes the break and plays CHOKE's shots */
 /* CHOKE as it is held (rec.c plays it, the pad's view shows it) */
-#define CHO_LEAD 3500u                   /* samples: a press this close before a step has it already */
-#define CHO_LEAD_MAX 3000u               /* a repeat goes to the engine this long before its step: over a frame's drawing */
 static struct {
     uint32_t rng, hit_ms;
-    int32_t sent, due;                   /* the step of the last hit; the tick of one that waits to be recorded (0 none) */
-    int8_t shot;                         /* the last one drawn, -1 none */
-    uint8_t held, down, due_shot;        /* the pad; the shot's key; the shot that waits */
+    int32_t sent, due;                   /* the step of the last hit; the tick of a repeat the engine waits with (0 none) */
+    int8_t shot, key;                    /* the last one drawn; the one whose key is down: -1 none */
+    uint8_t held, due_shot;              /* the pad; the repeat's shot */
 #ifdef PLAT_HOST
     uint32_t hits, seen;
 #endif
-} cho = {.shot = -1};
+} cho = {.shot = -1, .key = -1};
 static uint32_t cho_pool(void);          /* (rec.c) */
-static const char *const CHO_KNOB[4] = {"MODE", "REPEAT", "NEW SHOT", 0};
+static const char *const CHO_KNOB[4] = {"MODE", "REPEAT", "NEW SHOT", "SHIFT"};
 static const char *const CHO_REP[4] = {"OFF", "1/4", "1/8", "1/16"};
 static int doubling(void) { return set.half_mode == 1u; }                    /* HALF SPEED is DOUBLE */
 static int stretching(void) { return set.half_mode == 2u; }                   /* HALF SPEED is STRETCH */
@@ -95,7 +93,7 @@ static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEE
     if (pad == PAD_RANDOM && k == 3)
         return RND_K4[set.rnd_mode % BRK_RND_MODES];
     if (pad == PAD_TAPESTOP && choking())
-        return CHO_KNOB[k];
+        return k == 3 && !set.cho_rep ? 0 : CHO_KNOB[k];   /* (SHIFT moves the repeats: none, nothing to move) */
     if (pad == PAD_HALF) {
         if (stretching()) return k == 3 && stretch_sel() ? "RELEASE" : STR_KNOB[k];
         if (doubling()) return DBL_KNOB[k];
@@ -183,7 +181,11 @@ static void pad_knob_value(int pad, int k, char *t)
             break;
         }
         if (choking()) {
-            text_cat(t, k == 1 ? CHO_REP[set.cho_rep & 3u] : set.cho_same ? "PRESS" : "HIT");
+            if (k == 3) {
+                int_text(set.cho_shift, t);
+                text_cat(t, "%");
+            } else
+                text_cat(t, k == 1 ? CHO_REP[set.cho_rep & 3u] : set.cho_same ? "PRESS" : "HIT");
             break;
         }
         if (k == 1)
@@ -314,6 +316,7 @@ static void pad_knob_turn(int pad, int k, int32_t d)
         if (k == 0) p->stop_mode = (uint8_t)clamp((int32_t)(p->stop_mode % BRK_STOP_MODES) + d, 0, BRK_STOP_MODES - 1);
         else if (choking()) {
             if (k == 1) set.cho_rep = (uint8_t)clamp((int32_t)(set.cho_rep & 3u) + d, 0, 3);
+            else if (k == 3) set.cho_shift = (int8_t)clamp((int32_t)set.cho_shift + d * 5, -50, 50);
             else set.cho_same = (uint8_t)(d < 0);   /* NEW SHOT: each PRESS, each HIT */
         }
         else if (k == 1) p->stop_beats = knob_f(p->stop_beats, d, 0.25f, 0.25f, 4.0f);

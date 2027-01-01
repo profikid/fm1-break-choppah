@@ -346,7 +346,8 @@ typedef struct {
     /* (appended 1 Jan 2027: CHOKE's shots, PRD PD-003a; older saves: no repeat, another shot each hit) */
     uint8_t cho_rep;                      /* CHO_REP's index: OFF, 1/4, 1/8, 1/16: held, it hits again */
     uint8_t cho_same;                     /* 1: a press's repeats all play the shot it drew */
-    uint8_t cho_rsv[2];
+    int8_t cho_shift;                     /* its repeats early (-) or late, -50..50 % of a 16th */
+    uint8_t cho_rsv;
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 enum { SV_ROADS, SV_TORN, SV_CLASSIC, SV_N };   /* INTERCHANGE, SPLIT, CLASSIC */
@@ -2844,8 +2845,8 @@ static void store_load(void)
         set.brk = 0u;
     if (set.transition_fill >= BRK_LY_SHOTS)
         set.transition_fill = 0xFFu;
-    if (set.cho_rep > 3u || set.cho_same > 1u)
-        set.cho_rep = set.cho_same = 0u;
+    if (set.cho_rep > 3u || set.cho_same > 1u || set.cho_shift < -50 || set.cho_shift > 50)
+        set.cho_rep = set.cho_same = 0u, set.cho_shift = 0;
     if (set.half_mode > 3u) { set.half_mode = 0u; set_dirty = 1u; }
     if (set.pitch_keep < 1u || set.pitch_keep > 3u) { set.pitch_keep = 1u; set_dirty = 1u; }
     if (set.play_mode > PM_PLAY)

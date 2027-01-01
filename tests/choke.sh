@@ -3,7 +3,7 @@
 # CHOKE's shots (PRD PD-003a) in the host simulator: a pack with four one-shots, three of them at BREAK: CHOKE (a pack's
 # cut). TAPE STOP at MODE CHOKE: each press plays one of the three, never the fourth and never the same twice running;
 # ALGORITHM hits again while it is held (right: another, left: the same one) and doesn't change the break; REPEAT hits on
-# the grid, at 1/8 eight times a bar; ARP's K4 puts a shot in and takes it out; a take plays the same shots back, and
+# the grid, at 1/8 eight times a bar, SHIFT early or late of it; ARP's K4 puts a shot in and takes it out; a take plays the same shots back, and
 # without any the pad only mutes the break. Needs ./build.sh --host first.
 #   tests/choke.sh
 set -e
@@ -125,6 +125,42 @@ choke_count 0 0
 expect rp_on 1
 tap PLAY
 wait 300
+# SHIFT: the repeats a quarter of a 16th late (30 ticks of 120), recorded there
+tap REC
+wait 100
+key b6 down
+turn K4 5
+key b6 up
+wait 300
+choke_count 0 99
+tap PLAY
+wait 200
+key b6 down
+wait 1900
+key b6 up
+wait 1000
+tap PLAY
+wait 300
+choke_count 9 12
+choke_count 9 11 2 30
+# and early
+key b6 down
+turn K4 -10
+shot ck_shift.png
+key b6 up
+wait 300
+tap REC
+wait 100
+tap PLAY
+wait 200
+key b6 down
+wait 1900
+key b6 up
+wait 1000
+tap PLAY
+wait 300
+choke_count 9 13 2 -30
+choke_count 0 99
 # stopped, the pad plays one too, and repeats at the tempo
 key b6 down
 wait 1000

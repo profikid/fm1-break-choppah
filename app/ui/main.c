@@ -1490,7 +1490,7 @@ static void input(void)
             rc_jog(d);                   /* SCRATCH: ALGORITHM is the hand on the record */
         else if (k == EN_ALGO && cho.held) {
             cho_hit(d < 0, -1);          /* CHOKE: ALGORITHM hits again, right another shot, left the same one */
-            if (cho.down)
+            if (cho.key >= 0)
                 app_say("CHOKE", lyS[cho.shot].name);
         }
         else if (k == EN_ALGO && ui.page == PG_FX) {
@@ -3620,14 +3620,14 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         bars.n = (uint32_t)atoi(a);
         return 1;
     }
-    if (!strcmp(cmd, "choke_count")) {   /* choke_count LO HI: CHOKE's hits since the last choke_count; choke_count LO HI N:
-                                          * the shots recorded in the pattern N 16ths or a multiple of it in, exactly */
+    if (!strcmp(cmd, "choke_count")) {   /* choke_count LO HI: CHOKE's hits since the last choke_count; choke_count LO HI N T:
+                                          * the shots recorded in the pattern T ticks off a multiple of N 16ths, exactly */
         static uint32_t last;
         uint32_t n = cho.hits - last, lo = (uint32_t)atoi(a), hi = (uint32_t)atoi(b), g = (uint32_t)atoi(c) * RC_TPS;
         const pat_t *q = &pats.p[set.pattern % NPAT];
         if (g)
             for (uint32_t i = n = 0u; i < q->n; i += rc_len(&rc_ev[q->first + i]))
-                n += (rc_ev[q->first + i].op & (uint8_t)~RC_FRESH) == RC_SHOT_DN && !(rc_ev[q->first + i].t % g);
+                n += (rc_ev[q->first + i].op & (uint8_t)~RC_FRESH) == RC_SHOT_DN && (rc_ev[q->first + i].t + 2u * g - (uint32_t)atoi(d)) % g == 0u;
         else
             last = cho.hits;
         host_fails += n < lo || n > hi;
