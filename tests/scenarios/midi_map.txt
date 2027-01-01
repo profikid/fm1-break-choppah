@@ -1,0 +1,213 @@
+# CHOPPAH: GLOBAL > MAP (PRD M-015..M-017). MIDI learn: a place, what it does, the knob moved; the learnt CC instead of
+# the map's own, two places on one knob, a button that steps once; the pitch wheel on the break and the bass, the mod
+# wheel; a drum note's velocity; a pattern's notes out while it plays (slices, a pad, the bass), none left on at STOP
+#   app/build/host/choppah_host tests/scenarios/midi_map.txt app/build/scenarios
+wait 2600
+tap GLO
+wait 100
+spin K1 1
+wait 100
+turn SELECT 2 10
+wait 150
+expect gpage 5
+expect ly_ch 0
+expect seq_out 0
+expect learn_to 0
+shot map_empty.png
+# nothing to do: a CC isn't taken, the map's own goes on
+midi USB B0 46 00
+wait 60
+expect brk_level 0
+midi USB B0 46 7F
+wait 60
+expect learn_from 0
+# slot 1: FX (CC 77 in the map), learnt from CC 14
+turn K4 1 10
+wait 60
+expect learn_to 70
+turn K4 7 10
+wait 60
+expect learn_to 77
+wait 1500
+shot map_wait.png
+midi USB B0 0E 20
+wait 60
+expect learn_from 14
+midi USB B0 0E 40
+wait 60
+expect fx_wet 50
+# slot 2, the same knob: BREAK's level too. The bass notes and CC of other knobs are left alone
+turn K3 1 10
+wait 60
+expect learn_to 0
+turn K4 1 10
+wait 60
+expect learn_to 70
+midi USB B0 0E 10
+wait 60
+expect learn_from 14
+midi USB B0 0E 7F
+wait 60
+expect fx_wet 100
+expect brk_level 100
+midi USB B0 0E 00
+wait 60
+expect fx_wet 0
+expect brk_level 0
+midi USB B0 0E 7F
+# slot 3: NEXT BREAK from a button, its press alone; a CC the map has (CC 72, SHOTS) does the learnt thing instead
+turn K3 1 10
+wait 60
+turn K4 23 10
+wait 60
+expect learn_to 42
+midi USB B0 48 7F
+wait 60
+expect learn_from 72
+expect shot_level 100
+midi USB B0 48 00
+wait 60
+expect brk 0
+midi USB B0 48 7F
+wait 60
+expect brk 1
+midi USB B0 48 00
+wait 60
+expect brk 1
+expect shot_level 100
+wait 1500
+shot map_full.png
+# SEL + K4: learnt again from another knob
+press SEL
+wait 60
+turn K4 1 10
+wait 60
+release SEL
+wait 60
+expect learn_from 0
+midi USB B0 0F 7F
+wait 60
+expect learn_from 15
+midi USB B0 48 00
+wait 60
+expect shot_level 0
+midi USB B0 48 7F
+# kept by SAVE; off the page nothing is learnt
+tap SAVE
+wait 800
+reboot
+wait 2600
+midi USB B0 0F 00
+midi USB B0 0F 7F
+wait 60
+expect brk 2
+midi USB B0 0F 00
+# the wheels: an octave on the break, 2 semitones of bass, the DJ filter closing
+midi USB E0 7F 7F
+wait 60
+expect bend_x10 119
+midi USB E0 00 00
+wait 60
+expect bend_x10 -120
+midi USB E0 00 40
+wait 60
+expect bend_x10 0
+midi USB B0 01 7F
+wait 60
+expect dj_x100 <-97
+midi USB B0 01 00
+wait 60
+expect dj_x100 0
+tap HOME
+wait 60
+tap GLO
+wait 100
+expect gpage 0
+turn SELECT 1 10
+wait 100
+expect gpage 2
+press SEL
+wait 60
+turn K1 2 10
+wait 60
+release SEL
+wait 60
+expect bass_ch 2
+midi USB B1 01 7F
+wait 60
+expect bass_depth 100
+midi USB B1 01 00
+wait 60
+expect bass_depth 0
+expect dj_x100 0
+midi USB E1 00 7F
+wait 60
+expect bend_x10 0
+midi USB E1 00 40
+# a take from MIDI: a slice at half velocity, a pad, a snare softly, a bass note
+tap HOME
+wait 60
+tap REC
+wait 60
+tap PLAY
+wait 300
+midi USB 90 31 40
+wait 100
+midi USB 80 31 00
+wait 100
+midi USB 90 41 64
+wait 100
+midi USB 80 41 00
+wait 50
+midi USB 90 26 40
+wait 100
+midi USB 91 2D 7F
+wait 200
+midi USB 81 2D 00
+wait 100
+tap REC
+wait 100
+expect rec_on 0
+tap PLAY
+wait 200
+# SEQ OUT off: it plays, nothing goes out
+out
+tap PLAY
+wait 1700
+tap PLAY
+wait 200
+expect_no_out USB 90 31 47
+# on: each at its velocity, its off after it
+tap GLO
+wait 100
+spin K1 1
+turn SELECT 2 10
+wait 100
+expect gpage 5
+turn K2 1 10
+wait 60
+expect seq_out 1
+out
+tap PLAY
+wait 1700
+expect_out USB 90 31 47
+expect_out USB 80 31 00
+expect_out USB 90 41 64
+expect_out USB 80 41 00
+expect_out USB 90 26 47
+expect_out USB 80 26 00
+expect_out USB 91 2D 6E
+expect_out USB 81 2D 00
+tap PLAY
+wait 200
+expect oq_n 0
+expect out_held 0
+# STOP in the middle of a note: its off goes out, and nothing waits in the queue
+out
+tap PLAY
+wait 60
+wait 260
+tap PLAY
+wait 100
+expect oq_n 0
+expect out_held 0

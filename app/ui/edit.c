@@ -74,7 +74,7 @@ static uint32_t ed_focus_mask(void)    /* REC's FOCUS follows the visible track;
            ed.focus == EF_PADS ? (1u << RL_PADS) | (1u << RL_MOVES) :
            ed.focus == EF_LAYER ? (1u << RL_LAYER) | (1u << RL_MOVES) : 1u << RL_MOVES;
 }
-static uint32_t ed_vel(const rc_ev_t *e) { return (e->op & (uint8_t)~RC_FRESH) == RC_KEY_DN ? 16u - (e->a >> 4) : 16u; }
+static uint32_t ed_vel(const rc_ev_t *e) { uint32_t op = e->op & (uint8_t)~RC_FRESH; return op == RC_KEY_DN || op == RC_SHOT_DN || op == RC_ROLE ? 16u - (e->a >> 4) : 16u; }
 
 #define ED_BAR_T (16u * RC_TPS)          /* a bar's ticks */
 static rc_ev_t *ed_at(uint32_t p, uint32_t i) { return &rc_ev[pats.p[p].first + i]; }
@@ -532,7 +532,7 @@ static void ed_name(uint32_t p, char *t, const rc_ev_t *e)   /* an event in word
         text_cat(t, n);
         break;
     }
-    case RC_ROLE: text_cat(t, "ROLE "); int_text(e->a, t + 5); break;
+    case RC_ROLE: text_cat(t, "ROLE "); int_text(e->a & 15, t + 5); break;
     default:
         if (op >= RC_SET8) {
             uint32_t o = ed_setting_off(e), v = ed_setting_value(p, (uint32_t)(e - ed_at(p, 0u)));
@@ -1089,7 +1089,7 @@ static void ed_hear(const rc_ev_t *e)    /* stopped: the hit picked or put in so
 {
     uint32_t op = e->op & (uint8_t)~RC_FRESH;
     if (op == RC_SHOT_DN && !playing_now()) {
-        brk_ly_hit_ctx(ch_engine, e->a & 15u, 1);
+        brk_ly_hit_vel_ctx(ch_engine, e->a & 15u, 1, ed_vel(e));
         brk_ly_hit_ctx(ch_engine, e->a & 15u, 0);
     }
     if (op == RC_BASS_DN && !playing_now()) {   /* (a short note: its release rings) */

@@ -750,6 +750,10 @@ BRK_COLD static void draw_guide(void)
             a = "Set MIDI channel and output routing.";
             b = "K2-K4 send. SEL: BASS CH, NOTES, CC, PC IN.";
             break;
+        case GP_MAP:
+            a = "Give your controller's knobs a job.";
+            b = "K3 a slot, K4 its job, then move the knob.";
+            break;
         case GP_VOICES:
             a = "Limit simultaneous loops and shots.";
             b = "Set voice counts and loop-key hold time.";
@@ -1555,7 +1559,7 @@ static void input(void)
         ui.redraw |= RG_FOOT;            /* (STRETCH held: K4 is its RELEASE with SEL) */
     if ((ui.page == PG_SPLIT || ui.page == PG_FX || ui.page == PG_MIX) && (btn ^ ui.btn) & 1u << B_SEL)
         ui.redraw |= RG_FOOT | (ui.page == PG_SPLIT ? RG_BLOCKS : 0);            /* (the foot names SEL's knobs while it is held) */
-    if (ui.page == PG_GLOBAL && (ui.gpage == GP_SYS || ui.gpage == GP_MIDI || chan_page()) && (btn ^ ui.btn) & 1u << B_SEL)
+    if (ui.page == PG_GLOBAL && (ui.gpage == GP_SYS || ui.gpage == GP_MIDI || ui.gpage == GP_MAP || chan_page()) && (btn ^ ui.btn) & 1u << B_SEL)
         ui.redraw |= RG_FOOT;            /* (SEL: K3 is USB AUDIO; CHANNEL: what comes in) */
     ui.keys = keys;
     ui.btn = btn;
@@ -2204,6 +2208,7 @@ static const char *foot_knob(uint32_t i, char *t)
                        : ui.page == PG_GLOBAL && ui.gpage == GP_VOICES ? KN_LAYER[i]
                        : i == 2u && ui.page == PG_GLOBAL && ui.gpage == GP_MIDI && midi_host() ? "USB HOST"
                        : ui.page == PG_GLOBAL && ui.gpage == GP_CHAN ? CHAN_KNOB(i)
+                       : ui.page == PG_GLOBAL && ui.gpage == GP_MAP ? map_knob((int)i)
                        : ui.page == PG_GLOBAL && ui.gpage == GP_PITCH ? KN_PITCH[i] : ui.page == PG_MIX && mix_routed()
                        ? rt_knob((int)i) : KN[ui.page][i];
     t[0] = 0;
@@ -3730,8 +3735,17 @@ int app_expect(const char *what, int *got)
                                     "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look",
                                     "kb_open", "kb_lanes", "kb_h", "kb_marks", "kb_read",
                                     "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes", "hw_gems", "hw_bursts", "midi_in_off", "clk_x2",
-                                    "cho_pool", "cho_hits", "cho_seen", "cho_rep", "bass_ch", "brk_level", "shot_level", "pads_level", "dj_x100"};
-    int v[285];
+                                    "cho_pool", "cho_hits", "cho_seen", "cho_rep", "bass_ch", "brk_level", "shot_level", "pads_level", "dj_x100", "ly_ch", "seq_out", "learn_from", "learn_to", "bend_x10", "ly_midi", "oq_n", "out_held", "fx_wet"};
+    int v[294];
+    v[285] = set.ly_ch;
+    v[286] = set.seq_out;
+    v[287] = set.learn[map_slot].from;
+    v[288] = set.learn[map_slot].to;
+    v[289] = (int)(bend_st * 10.0f);
+    v[290] = (int)ly_midi_shots | lm_n << 16;   /* (the shots and, times 65536, the chromatic notes MIDI holds) */
+    v[291] = oq_n;
+    v[292] = out_hn;
+    v[293] = (int)(set.fx.wet * 100.0f + 0.5f);
     v[280] = set.bass_ch;                /* the bass's MIDI channel (M-011); what CC 70..76 set (M-012) */
     v[281] = set.brk_level;
     v[282] = set.shot_level;

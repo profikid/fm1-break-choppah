@@ -106,9 +106,11 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   `draw_global`; since 23 Dec 2026 drawn as tabs, H-009a: `glo_tabs` from draw_tabs, `glo_parts`; test `glo_tabs.txt`): sections CONNECT (MIDI, CHANNEL), PLAY (PITCH, VOICES), SYSTEM (RESET ALL), and PACK. The first
   three use the whole content area (no waveform: `nowave`); PACK uses it for the pack accordion. `ui.gpage` keeps the parts' old numbers (`GP_*`: GROOVE's 4 is SYSTEM's; the swing is
   the MIXER's GROOVE); SELECT walks `G_ORDER` (`global_walk`, stopping at the ends), GLO again the next section
-  (`global_button`). The open part's body is a live picture, never the knobs' values again (they are the foot's).
+  (`global_button`). MAP (2 Jan 2027, M-014..M-017, `GP_MAP`, LINK's old number): LAYER CH (`layer_midi`, ui/arp.c), SEQ OUT (`rp_out` in rec.c puts a pattern's
+  notes `RC_AHEAD_MS` ahead into `oq`, `app_tick` sends each on its ms; `out_release` lets all go), MIDI learn (`set.learn`, `learn_cc` before
+  the map's own; a new CC in the map needs its name in `cc_name` and its place in `learn_turn`'s `SEG`). Tests: `midi_map.txt`, `tests/midi_layer.sh`. The open part's body is a live picture, never the knobs' values again (they are the foot's).
   **LINK is gone** (29 Dec 2026, Laurens's call, for S950's room: 12.5 KB): no pairing over Bluetooth, no `ble_central`;
-  settings `link_auto` / `link_name` are reserved bytes, `GP_RSV` its old number. USB HOST moved to MIDI's SEL + K3.
+  settings `link_auto` / `link_name` are reserved bytes. USB HOST moved to MIDI's SEL + K3.
 - Flash: the app slot is 581,564 B (`APP_SLOT` 0x8DFBC in base/tools/fm1pkg_make.py: not 581 KiB); 549,084 B used on
   21 Nov 2026 (the split, Bluetooth audio out): **~32 KB left**; by 30 Nov 2026 the layer had taken it to 580,584 B
   (980 B left), and HOT PANTS came out of the built-in bank (45 KB) for 1.9's pack pages; 2 Dec 2026 (six FX slots,
@@ -118,7 +120,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   16 Dec 2026: 496 B left, then `font_trim` (fm1.toml: each glyph stored as its lit box, the same pixels) gave 11.5 KB back.
   Code of ours that reads a font's bitmaps itself (`cv_textn`, the big text) must read that format; fm1-base's `cv_text` does.
   CI's image is up to ~100 B bigger than a local one (its version label).
-  With CHOPPERS (~11 KB with its lives and rules): image 581,012 B with the bar counter, ~550 B left; with SEQ's old page out and SHOTS / LOOPS in, image 579,796 B (~1.7 KB left). `font_pack` is on too since (no more to get there). 24 Dec 2026: 581,288 B, 276 B left; 29 Dec 2026, LINK out and S950 in: ~570.6 KB, ~11 KB left; `int_cat(t, s, v)` (a label, then a number) instead of `text_cat` + `int_text`.
+  With CHOPPERS (~11 KB with its lives and rules): image 581,012 B with the bar counter, ~550 B left; with SEQ's old page out and SHOTS / LOOPS in, image 579,796 B (~1.7 KB left). `font_pack` is on too since (no more to get there). 24 Dec 2026: 581,288 B, 276 B left; 29 Dec 2026, LINK out and S950 in: ~570.6 KB, ~11 KB left; 2 Jan 2027 (the MIDI map, M-011..M-017): 580,516 B, **1,048 B left**; `int_cat(t, s, v)` (a label, then a number) instead of `text_cat` + `int_text`.
   Block-rate engine code is `BRK_COLD` (built for size) and calls the shared maths (`brk_exp2f_c` and the like,
   brk_math.c; the UI too) instead of an inline copy; the FX chain's per-sample loop (`fx_samples`) is `BRK_RAM`:
   .ram_text on the FM-1 (fast, packed in flash), so nothing it reaches may be a call (`BRK_INL` in brk_fx.c forces

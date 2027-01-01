@@ -671,7 +671,7 @@ static void hw_events(int what)
                 hw_bass(bar, end, e->a & 127u);
             else
             if (key || e->a < BRK_NPADS)
-                hw_item(key, bar, end, key ? e->a & 15u : e->a, ed_vel(e));
+                hw_item(key, bar, end, e->a & 15u, ed_vel(e));
         }
 }
 static void hw_pieces(void)

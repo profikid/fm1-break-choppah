@@ -17,6 +17,7 @@ GLO	global
 GLO MIDI	global, MIDI part
 GLO PITCH	global, pitch part
 GLO CHANNEL	global, channel part
+GLO MAP	global, map part
 LFO LEVELS	mixer, levels
 LFO GROOVE	mixer, groove
 SEQ	sequencer
@@ -72,6 +73,10 @@ SPIN UP # ST	spin up # steps
 UP # ST	up # steps
 # knobs
 CMPLX	complexity
+LV	level
+NEXT BRK	next break
+BASS DRV	bass drive
+BASS GLD	bass glide
 FEEDBK	feedback
 THRESH	threshold
 RESO	resonance

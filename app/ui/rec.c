@@ -52,7 +52,9 @@ static struct {
     uint16_t dub_k;                      /* an overdub: where its last event went (a setting's value slots follow) */
     int16_t bass;                        /* the bass note recorded down, not yet up (-1 none) */
     uint8_t dub_bass;                    /* an overdub's pattern had bass notes when it began (the split's stays quiet) */
-} rc = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, RC_SELF, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, -1, 0u};
+    uint8_t chrom_shot;                  /* the chromatic notes MIDI holds in the take (bit k: k over the root), their shot */
+    uint16_t chrom;
+} rc = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, RC_SELF, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, -1, 0u, 0u, 0u};
 static int pat_has_bass(uint32_t p);
 static uint16_t rc_chroma_keys;
 static uint8_t rc_chroma_shot[16], rc_chroma_note[16];
@@ -77,6 +79,7 @@ static struct {
     uint32_t join;                       /* SONG picked while playing: the bar line its pattern starts on, 0 none */
     uint16_t ka;                         /* an exact pattern (PF_EXACT): its keys before this tick were sent ahead
                                           * (rp_ahead) */
+    uint16_t oa;                         /* its notes out before this tick are in the queue (rp_out) */
     uint8_t look;                        /* rp_look_ahead's fold: the break and the split only */
     uint32_t looked;                     /* the start it last looked ahead to */
 } rp;
@@ -113,7 +116,7 @@ static int rc_musical(uint32_t o)
         {RC_OFF(play_mode), RC_OFF(play_rsv) + 3u},
         {RC_OFF(bass_engine), RC_OFF(sbass_under) + 1u},
         {RC_OFF(seq_launch), RC_OFF(seq_chain) + 16u}, {RC_OFF(split_look), RC_OFF(split_look) + 1u},
-        {RC_OFF(usb_audio_fixed), RC_OFF(usb_audio_rsv) + 3u}, {RC_OFF(cho_rep), RC_OFF(cho_rsv) + 1u}};   /* (REC's item: how you record, not the
+        {RC_OFF(usb_audio_fixed), RC_OFF(usb_audio_rsv) + 3u}, {RC_OFF(cho_rep), (uint16_t)sizeof(settings_t)}};   /* (REC's item: how you record, not the
                                           * sound; the bass: played by hand, not recorded, PRD_BASS 7) */
     uint32_t k;
     for (k = 0; k < sizeof X / sizeof X[0]; k++)
@@ -334,7 +337,9 @@ static int rp_key_at(const rc_ev_t *e, uint32_t at)   /* a pattern's key at tran
 static void rp_key_flush(void)           /* the keys sent ahead and not yet sounding: dropped (a seek, a stop, a launch) */
 {
     (void)brk_key_at_ctx(ch_engine, -1, 0, 0u, 0u);
-    rp.ka = 0u;
+    rp.ka = rp.oa = 0u;
+    if (set.seq_out)
+        oq_flush();
 }
 #define RC_AHEAD_MS 24u                  /* how far ahead a pattern's keys go (a frame drawn, a block) */
 #define RC_HURRY_MS 150u                 /* and while a break change is on its way: over its decoding and its listening, which
@@ -489,7 +494,7 @@ static void rc_begin(uint32_t p)         /* a take from pattern p's start (the t
     rc.full = 0u;
     rc.dub = 0u;
     rc.lanes = (uint8_t)rc_lanes_now();
-    rc.keys = rc.pads = rc.shots = rc.pfx = 0u;
+    rc.keys = rc.pads = rc.shots = rc.pfx = rc.chrom = 0u;
     rc.bass = -1;
     rp.on = rp.aside = 0u;               /* (what plays now is what the take keeps) */
     rp.take = (uint8_t)p;
@@ -526,6 +531,8 @@ static void rc_let_go(uint32_t t)        /* what the take holds down, let go (it
         if (rc_chroma_keys >> i & 1u) { rc_put_at(t, RC_CHROM_UP, (rc_chroma_shot[i] & 15u) | (i << 4)); brk_ly_note_ctx(ch_engine, rc_chroma_shot[i], rc_chroma_note[i], 0); rc_chroma_keys &= (uint16_t)~(1u << i); }
         if (rc.shots >> i & 1u)
             rc_put_at(t, RC_SHOT_UP, i);
+        if (rc.chrom >> i & 1u)
+            rc_put_at(t, RC_CHROM_UP, (rc.chrom_shot & 15u) | i << 4);
     }
     for (i = 0; i < NPFX; i++) {
         if (rc.pads >> i & 1u)
@@ -533,7 +540,7 @@ static void rc_let_go(uint32_t t)        /* what the take holds down, let go (it
         if (rc.pfx >> i & 1u)
             rc_put_at(t, RC_PFX, i | (uint32_t)(pfx_latched >> i & 1u) << 5);
     }
-    rc.keys = rc.pads = rc.shots = rc.pfx = 0u;
+    rc.keys = rc.pads = rc.shots = rc.pfx = rc.chrom = 0u;
     if (rc.bass >= 0)
         rc_put_at(t, RC_BASS_UP, (uint32_t)rc.bass & 127u);
     rc.bass = -1;
@@ -781,14 +788,23 @@ static void rc_pad(int i, int down)
         rc.pads = (uint16_t)(down ? rc.pads | 1u << i : rc.pads & ~(1u << i));
     }
 }
-static void rc_ly_hit(uint32_t i, int down)
+static void rc_chrom(uint32_t shot, uint32_t k, int down)   /* a chromatic note from MIDI, k semitones over its root, into the
+                                          * take (the sound: ly_chrom_note) */
 {
-    brk_ly_hit_ctx(ch_engine, i, down);
+    if (down ? rc_wants(RC_CHROM_DN) : rc.on && rc.chrom >> k & 1u)
+        rc_put(down ? RC_CHROM_DN : RC_CHROM_UP, (shot & 15u) | k << 4);
+    rc.chrom = (uint16_t)(down && rc_wants(RC_CHROM_DN) ? rc.chrom | 1u << k : rc.chrom & ~(1u << k));
+    rc.chrom_shot = (uint8_t)shot;
+}
+static void rc_ly_hit_vel(uint32_t i, int down, uint32_t vel)   /* (a down's a: the shot, and 16 - vel above it, as a key's) */
+{
+    brk_ly_hit_vel_ctx(ch_engine, i, down, vel);
     if (rc.on && i < 16u && (down ? rc_wants(RC_SHOT_DN) != 0 : (rc.shots >> i & 1u) != 0u)) {
-        rc_put_at(rc_t_now(), down ? RC_SHOT_DN : RC_SHOT_UP, i);
+        rc_put_at(rc_t_now(), down ? RC_SHOT_DN : RC_SHOT_UP, i | (down ? (16u - vel) << 4 : 0u));
         rc.shots = (uint16_t)(down ? rc.shots | 1u << i : rc.shots & ~(1u << i));
     }
 }
+static void rc_ly_hit(uint32_t i, int down) { rc_ly_hit_vel(i, down, 16u); }
 static void rc_ly_want(uint32_t i, int on, uint32_t q)
 {
     brk_ly_want_ctx(ch_engine, i, on, q);
@@ -796,7 +812,7 @@ static void rc_ly_want(uint32_t i, int on, uint32_t q)
 }
 static void rc_half(int h) { brk_half_ctx(ch_engine, h); rc_put(RC_HALF, (uint32_t)(h + 1)); }
 static void rc_jog(int32_t d) { brk_jog_ctx(ch_engine, d); rc_put(RC_JOG, (uint32_t)(uint8_t)(int8_t)clamp(d, -127, 127)); }
-static void rc_role(uint32_t r) { brk_role_hit_ctx(ch_engine, r); rc_put(RC_ROLE, r); }
+static void rc_role(uint32_t r, uint32_t vel) { brk_role_hit_vel_ctx(ch_engine, r, vel); rc_put(RC_ROLE, r | (16u - vel) << 4); }
 /* the bass (PRD_BASS 11.2): mono, so a note is its down and the up before the next (marked legato: the playback
  * doesn't let go between them); EDIT's at the press (the playback snaps it again, as a key), the split's at its tick,
  * exact */
@@ -854,6 +870,102 @@ static void rp_loops_off(void)           /* the offs waiting, done */
         }
     rp.loff = 0u;
 }
+/* what a pattern plays, out as notes (M-015): the slices 48-63 at their velocity, the black keys 64-74 and the drum notes on
+ * the MIDI channel, the bass on its own, the pack's loops, shots and chromatic notes on the layer's (either OFF: not sent) */
+#define OUT_HELD 24u
+static struct { uint8_t ch, note; } out_h[OUT_HELD];   /* on, as the far end has them */
+static uint8_t out_hn;
+static void out_note(uint32_t ch, uint32_t note, uint32_t vel, uint32_t due)
+{
+    uint32_t i;
+    if (!ch || note > 127u)
+        return;
+    for (i = 0; i < out_hn; i++)
+        if (out_h[i].ch == ch && out_h[i].note == note)
+            break;
+    if (i < out_hn) {                    /* (held: its off, before the same again too) */
+        oq_put(ch, note, 0u, due);
+        out_h[i] = out_h[--out_hn];
+    }
+    if (!vel || out_hn == OUT_HELD)
+        return;
+    oq_put(ch, note, vel, due);
+    out_h[out_hn].ch = (uint8_t)ch;
+    out_h[out_hn++].note = (uint8_t)note;
+}
+static void out_release(void)            /* no note left on: STOP, a seek, another take, OUT off */
+{
+    oq_flush();
+    while (out_hn)
+        out_note(out_h[0].ch, out_h[0].note, 0u, plat_ms());
+}
+static void out_ev(const rc_ev_t *e, uint32_t due)
+{
+    static const uint8_t DRUM[4] = {36u, 38u, 42u, 39u};   /* (by role: kick, snare, hat, perc) */
+    uint32_t op = e->op, a = e->a, ch = set.midi_ch ? set.midi_ch : 1u, v = (16u - (a >> 4)) * 127u / 16u, i;
+    switch (op) {
+    case RC_KEY_DN: case RC_KEY_UP: out_note(ch, MIDI_SLICE0 + (a & 15u), op == RC_KEY_DN ? v : 0u, due); break;
+    case RC_PAD_DN: case RC_PAD_UP: out_note(ch, MIDI_PAD0 + a, op == RC_PAD_DN ? 100u : 0u, due); break;
+    case RC_ROLE: out_note(ch, DRUM[a & 3u], v, due); out_note(ch, DRUM[a & 3u], 0u, due + 30u); break;
+    case RC_SHOT_DN: case RC_SHOT_UP: out_note(set.ly_ch, LY_SHOT0 + (a & 15u), op == RC_SHOT_DN ? v : 0u, due); break;
+    case RC_LOOP: out_note(set.ly_ch, LY_LOOP0 + (a & 3u), a & 4u ? 100u : 0u, due); break;
+    case RC_CHROM_DN: case RC_CHROM_UP:
+        i = (uint32_t)ly_shex[a & 15u].root + (a >> 4);
+        if (i >= LY_CHROM0)
+            out_note(set.ly_ch, i, op == RC_CHROM_DN ? 100u : 0u, due);
+        break;
+    case RC_BASS_DN: case RC_BASS_UP:    /* mono: the new one on, then the old one off (a glide at the far end too) */
+        if (op == RC_BASS_UP && a & RC_BASS_EXACT)
+            break;                       /* (legato: the next takes over) */
+        {
+            uint32_t was = 128u;
+            for (i = 0; i < out_hn; i++)
+                if (out_h[i].ch == set.bass_ch)
+                    was = out_h[i].note;
+            if (op == RC_BASS_DN)
+                out_note(set.bass_ch, a & 127u, 110u, due);
+            if (was < 128u && (op == RC_BASS_UP || was != (a & 127u)))
+                out_note(set.bass_ch, was, 0u, due);
+        }
+        break;
+    default: break;
+    }
+}
+static int rc_hit_slot(uint32_t op, uint32_t a);
+static int16_t out_dq[16 + NPFX + 16 + 1] PLAT_POOL;   /* the QUANT's shift of each one's last down sent */
+static int rc_out_dn(uint32_t op) { return op == RC_KEY_DN || op == RC_PAD_DN || op == RC_SHOT_DN || op == RC_CHROM_DN || op == RC_BASS_DN; }
+static void rp_out(const pat_t *q, int32_t now)   /* the notes of the next RC_AHEAD_MS, into the tick's queue */
+{
+    uint32_t i, sl = brk_step_len_samples_ctx(ch_engine), t0 = plat_ms();
+    uint8_t later[16 + NPFX + 16 + 1] = {0};   /* (a down past the window: its up with it) */
+    int32_t at = now - (int32_t)rp.t0, h = at + (int32_t)(sl ? RC_AHEAD_MS * (BRK_SR / 1000u) * RC_TPS / sl : 0u),
+            end = (int32_t)pat_ticks(set.pattern);
+    if (h > end)
+        h = end;
+    if (h <= (int32_t)rp.oa)
+        return;
+    for (i = 0; i < q->n; i += rc_len(&rc_ev[q->first + i])) {
+        const rc_ev_t *e = &rc_ev[q->first + i];
+        int32_t f;
+        int k;
+        if ((int32_t)e->t >= h + (int32_t)RC_TPS / 2)
+            break;
+        if (e->op >= RC_NOPS)
+            continue;                    /* (a setting; an overdub's own, sent as it was played) */
+        k = rc_hit_slot(e->op, e->a);
+        f = k >= 0 && !rc_out_dn(e->op) && q->quant ? (int32_t)e->t + out_dq[k] : rc_eff(q, e, 0);
+        if (k >= 0 && (f >= h || later[k])) {
+            later[k] = (uint8_t)(later[k] || rc_out_dn(e->op));
+            continue;
+        }
+        if (f < (int32_t)rp.oa || f >= h || rc_replacing(set.pattern % NPAT, e))
+            continue;
+        if (k >= 0 && rc_out_dn(e->op))
+            out_dq[k] = (int16_t)(f - (int32_t)e->t);   /* (its up follows its shift) */
+        out_ev(e, t0 + (f > at ? (uint32_t)(f - at) * sl / RC_TPS * 10u / 441u : 0u));
+    }
+    rp.oa = (uint16_t)h;
+}
 static void rp_release(void)             /* what the playback holds, let go */
 {
     uint32_t i;
@@ -870,6 +982,7 @@ static void rp_release(void)             /* what the playback holds, let go */
         if (rp.pads >> i & 1u)
             brk_pad_ctx(ch_engine, (int)i, 0);
     rp.keys = rp.pads = rp.shots = rp.chromatic = 0u;
+    out_release();
     if (rp.bass)
         bass_command_note(0u, 0u);
     rp.bass = 0u;
@@ -998,7 +1111,7 @@ static void rp_fire(const rc_ev_t *e)
         break;
     case RC_PAD_DN: if (a < NPFX && !gm_shut(set.pattern % NPAT, e)) { brk_pad_ctx(ch_engine, (int)a, 1); rp.pads |= (uint16_t)b; } break;
     case RC_PAD_UP: if (a < NPFX) { brk_pad_ctx(ch_engine, (int)a, 0); rp.pads &= (uint16_t)~b; } break;
-    case RC_SHOT_DN: brk_ly_hit_ctx(ch_engine, a & 15u, 1); rp.shots |= (uint16_t)b; break;
+    case RC_SHOT_DN: brk_ly_hit_vel_ctx(ch_engine, a & 15u, 1, 16u - (a >> 4)); rp.shots |= (uint16_t)b; break;
     case RC_SHOT_UP: brk_ly_hit_ctx(ch_engine, a & 15u, 0); rp.shots &= (uint16_t)~b; break;
     case RC_CHROM_DN: { uint32_t sh = a & 15u, k = a >> 4 & 15u; uint8_t note = (uint8_t)((ly_shex[sh].root + k) & 127u); brk_ly_note_ctx(ch_engine, sh, note, 1); rp.chromatic_shot[k] = (uint8_t)sh; rp.chromatic_note[k] = note; rp.chromatic |= (uint16_t)(1u << k); break; }
     case RC_CHROM_UP: { uint32_t k = a >> 4 & 15u; if (rp.chromatic & (uint16_t)(1u << k)) brk_ly_note_ctx(ch_engine, rp.chromatic_shot[k], rp.chromatic_note[k], 0); rp.chromatic &= (uint16_t)~(1u << k); break; }
@@ -1017,7 +1130,7 @@ static void rp_fire(const rc_ev_t *e)
     case RC_HALF: brk_half_ctx(ch_engine, (int)a - 1); break;
     case RC_JOG: brk_jog_ctx(ch_engine, (int8_t)a); break;
     case RC_MC1: case RC_MC2: break;     /* (MATHCORE's launches until 6 Dec 2026: old takes play on without them) */
-    case RC_ROLE: brk_role_hit_ctx(ch_engine, a); break;
+    case RC_ROLE: brk_role_hit_vel_ctx(ch_engine, a & 15u, 16u - (a >> 4)); break;
     case RC_BASS_DN:
         bass_command_note_snap((uint8_t)(a & 127u), 110u, (uint8_t)!(a & RC_BASS_EXACT));
         rp.bass = (uint8_t)(1u | (a & RC_BASS_EXACT ? 2u : 0u));
@@ -1183,6 +1296,7 @@ static void rp_seek(uint32_t p, uint32_t t)
             rp_fire(e);
         rp.i = (uint16_t)(rp.i + rc_len(e));
     }
+    rp.oa = (uint16_t)t;
     rp.ka = (uint16_t)t;                 /* (an exact pattern's keys from here, sent ahead again) */
     rp_settle();
 }
@@ -1196,7 +1310,7 @@ static void rp_resync(uint32_t p)        /* pattern p's events moved while it pl
     t = rc_tick(&st) - (int32_t)rp.t0;
     rp_key_flush();
     rp.i = (uint16_t)rc_slot_for(p % NPAT, t < 0 ? 0u : (uint32_t)t);
-    rp.ka = (uint16_t)(t < 0 ? 0 : t + 1);
+    rp.ka = rp.oa = (uint16_t)(t < 0 ? 0 : t + 1);
 }
 /* PLAY pressed (stopped): the pattern's take's state in place before the transport runs, so the break it was played
  * on is loaded at once (stopped, a break comes in at once; playing, at the bar's end) */
@@ -1436,6 +1550,8 @@ static void rc_poll(void)
         }
     if (rp.on && (!rc.on || rc.dub) && pat_exact(set.pattern))
         rp_ahead(q, now);
+    if (set.seq_out && rp.on && (!rc.on || rc.dub))
+        rp_out(q, now);
     rp_settle();
     if (rp.loff && (uint32_t)(now - rp.loff_at) > 3u && ++rp.loff_n > 3u)
         rp_loops_off();
