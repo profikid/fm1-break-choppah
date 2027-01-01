@@ -113,7 +113,7 @@ static int rc_musical(uint32_t o)
         {RC_OFF(play_mode), RC_OFF(play_rsv) + 3u},
         {RC_OFF(bass_engine), RC_OFF(sbass_under) + 1u},
         {RC_OFF(seq_launch), RC_OFF(seq_chain) + 16u}, {RC_OFF(split_look), RC_OFF(split_look) + 1u},
-        {RC_OFF(usb_audio_fixed), RC_OFF(usb_audio_rsv) + 3u}};   /* (REC's item: how you record, not the
+        {RC_OFF(usb_audio_fixed), RC_OFF(usb_audio_rsv) + 3u}, {RC_OFF(cho_rep), RC_OFF(cho_rsv)}};   /* (REC's item: how you record, not the
                                           * sound; the bass: played by hand, not recorded, PRD_BASS 7) */
     uint32_t k;
     for (k = 0; k < sizeof X / sizeof X[0]; k++)
@@ -647,16 +647,122 @@ static void rc_key_vel(int s, int down, uint32_t vel)   /* vel: 1..16, 16 full (
         rc.keys = (uint16_t)(down ? rc.keys | 1u << s : rc.keys & ~(1u << s));
     }
 }
+/* CHOKE's shots (PRD PD-003a): the one-shots ARP has at BREAK: CHOKE. A press plays one of them, drawn at random and
+ * never the last one again; ALGORITHM hits again while the pad is held (right: another, left: the same one), REPEAT does on
+ * the grid. A take keeps the shots that sounded, not the draw, so it plays back as it was */
+static uint32_t cho_pool(void)           /* a bit for each of them */
+{
+    uint32_t i, m = 0u;
+    for (i = 0; i < BRK_LY_SHOTS; i++)
+        m |= (uint32_t)(lyS[i].d && mq.sset[i].cut) << i;
+    return m;
+}
+static uint32_t cho_draw(uint32_t m)     /* one of m's, which has some */
+{
+    uint32_t n = 0u, i;
+    if (cho.shot >= 0 && m & (m - 1u))
+        m &= ~(1u << cho.shot);
+    for (i = m; i; i &= i - 1u)
+        n++;
+    cho.rng = (cho.rng ^ plat_ms()) * 1664525u + 1013904223u;
+    for (n = (cho.rng >> 16) % n; n; n--)
+        m &= m - 1u;
+    for (i = 0; !(m >> i & 1u); i++) {}
+    return i;
+}
+static void cho_hit(int same, int32_t at)   /* at: the transport's step it is for (the next one), -1 now, by its QUANT */
+{
+    uint32_t m = cho_pool(), s, c;
+    if (!m)
+        return;
+    s = same && cho.shot >= 0 && m >> cho.shot & 1u ? (uint32_t)cho.shot : cho_draw(m);
+    if (cho.down)
+        rc_ly_hit((uint32_t)cho.shot, 0);
+    c = ly_scfg(s);
+    if (at >= 0)                         /* (a little ahead: the engine starts it on the step itself) */
+        c = (c & ~(3u << 23)) | (uint32_t)SHQ_16 << 23;
+    brk_ly_shot_cfg_ctx(ch_engine, s, c);
+    cho.shot = (int8_t)s;
+    cho.down = 1u;
+    cho.hit_ms = plat_ms();
+#ifdef PLAT_HOST
+    cho.hits++;
+    cho.seen |= 1u << s;
+#endif
+    if (at < 0)
+        rc_ly_hit(s, 1);
+    else {
+        brk_ly_hit_ctx(ch_engine, s, 1);
+        cho.due_shot = (uint8_t)s;
+        cho.due = at * (int32_t)RC_TPS;  /* (and into the take once it sounds) */
+    }
+}
+static void cho_press(int down)
+{
+    brk_status_t st;
+    int32_t now;
+    cho.held = (uint8_t)down;
+    if (!down) {
+        if (cho.down) {
+            rc_ly_hit((uint32_t)cho.shot, 0);
+            brk_ly_shot_cfg_ctx(ch_engine, (uint32_t)cho.shot, ly_scfg((uint32_t)cho.shot));
+        }
+        cho.down = 0u;
+        return;
+    }
+    cho_hit(0, -1);
+    brk_status_ctx(ch_engine, &st);
+    now = rc_tick(&st);
+    cho.sent = now < 0 ? 0 : now / (int32_t)RC_TPS;   /* the step this hit is on, so that no repeat doubles it */
+    if (now >= 0 && cho.down) {
+        uint32_t q = mq.sset[cho.shot].quant;
+        if (q == SHQ_BEAT)
+            cho.sent = (cho.sent / 4 + 1) * 4;
+        else if (q == SHQ_16 || st.to_next < CHO_LEAD)
+            cho.sent++;
+    }
+}
+static void cho_poll(void)
+{
+    static const uint8_t STEPS[4] = {0u, 4u, 2u, 1u};
+    uint32_t n = STEPS[set.cho_rep & 3u];
+    brk_status_t st;
+    int32_t now, next;
+    if (!cho.held && !cho.due)
+        return;
+    brk_status_ctx(ch_engine, &st);
+    now = rc_tick(&st);
+    if (cho.due && (now < 0 || now >= cho.due)) {
+        int32_t t = cho.due - (int32_t)rp.t0;
+        cho.due = 0;
+        if (now >= 0 && t >= 0 && t < (int32_t)pat_ticks(set.pattern) && rc_wants(RC_SHOT_DN)) {
+            uint32_t k = cho.due_shot, up = !cho.down || (uint32_t)cho.shot != k;   /* (let go before it: its up too) */
+            rc_put_at((uint32_t)t, RC_SHOT_DN, k);
+            if (up)
+                rc_put_at((uint32_t)t, RC_SHOT_UP, k);
+            rc.shots = (uint16_t)(up ? rc.shots & ~(1u << k) : rc.shots | 1u << k);
+        }
+    }
+    if (!cho.held || !n)
+        return;
+    if (now < 0) {                       /* stopped: at the tempo */
+        if (plat_ms() - cho.hit_ms >= n * 150000u / set.tempo_x10)
+            cho_hit(set.cho_same, -1);
+        return;
+    }
+    next = now / (int32_t)RC_TPS + 1;
+    if (cho.sent > next + 4)             /* (the transport went back to its top) */
+        cho.sent = 0;
+    if (next > cho.sent && !((uint32_t)next % n) && st.to_next < CHO_LEAD_MAX) {
+        cho.sent = next;
+        cho_hit(set.cho_same, next);
+    }
+}
 static void rc_pad(int i, int down)
 {
     brk_pad_ctx(ch_engine, i, down);
-    /* CHOKE can fire the selected transition-fill one-shot into its gap. It is an ordinary ONE shot,
-     * so it plays out independently while the break bus is choked. Record both edges like a played shot. */
-    if (i == PAD_TAPESTOP && set.pads.stop_mode == STOP_CHOKE) {
-        uint32_t f = set.transition_fill;
-        if (f < BRK_LY_SHOTS && lyS[f].d && mq.sset[f].mode == SHM_ONE)
-            rc_ly_hit(f, down);
-    }
+    if (i == PAD_TAPESTOP && (down ? set.pads.stop_mode == STOP_CHOKE : cho.held != 0u))
+        cho_press(down);
     if (rc.on && i >= 0 && i < (int)NPFX && (down ? rc_wants(RC_PAD_DN) != 0 : (rc.pads >> i & 1u) != 0u)) {
         rc_put_at(rc_t_now(), down ? RC_PAD_DN : RC_PAD_UP, (uint32_t)i);
         rc.pads = (uint16_t)(down ? rc.pads | 1u << i : rc.pads & ~(1u << i));

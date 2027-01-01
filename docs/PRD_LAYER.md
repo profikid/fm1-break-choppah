@@ -63,7 +63,7 @@ figures there are the current build's. The table below is how the layer's contro
 | As built | |
 | --- | --- |
 | Loop knobs | MAIN: K1 LEVEL, K2 FILTER (LP ← 0 → HP), K3 QUANT (NOW / BEAT / BAR / LOOP), K4 AUTO. MORE: K1 BARS (the window), K2 FROM (its start bar) |
-| Shot knobs | MAIN: K1 LEVEL, K2 PITCH (±24), K3 DECAY (OFF … 30 ms), K4 BREAK (OVER / CUT). MORE: K1 MODE (ONE / GATE / LOOP), K2 CHOKE (0–4), K3 QUANT (NOW / 1/16 / BEAT) |
+| Shot knobs | MAIN: K1 LEVEL, K2 PITCH (±24), K3 DECAY (OFF … 30 ms), K4 BREAK (OVER / CHOKE: CUT until 1 Jan 2027, PRD PD-003a). MORE: K1 MODE (ONE / GATE / LOOP), K2 GROUP (0–4, CHOKE until then), K3 QUANT (NOW / 1/16 / BEAT) |
 | Levels | MIXER K2 LOOPS (the old OVERLAY fader, `lane_level`), K3 SHOTS (`set.shot_level`) |
 | Keys | (1.8) black 1–4 (L1–L4) and the white keys (S1–S16) on ARP; since 1.9 the key map (§3.7): the white keys the slices, every black key what the pack sets; SEL + a loop key: off at once; hold ARP on any page: ARP's black keys while held |
 | Kept per pack | `OBJ_MQ` grown (1.7's 728-byte saves load into its front): the loops' and shots' settings and the pack's pads, by pack id |

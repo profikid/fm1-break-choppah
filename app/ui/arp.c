@@ -491,7 +491,7 @@ static const char *ly_knob_name(uint32_t i)
     if (arp_kind == AK_OFF)              /* (nothing to turn) */
         return "";
     static const char *const N[4][4] = {{"LEVEL", "FILTER", "QUANT", "AUTO"}, {"BARS", "FROM", "GROUP", ""},
-                                        {"LEVEL", "PITCH", "DECAY", "BREAK"}, {"MODE", "CHOKE", "QUANT", "CHROMA"}};
+                                        {"LEVEL", "PITCH", "DECAY", "BREAK"}, {"MODE", "GROUP", "QUANT", "CHROMA"}};
     if (arp_kind == AK_SHOT && !ly_part && ly_shex[arp_si % BRK_LY_SHOTS].chromatic) {
         static const char *const E[4] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"};
         return E[i & 3u];
@@ -579,7 +579,7 @@ static void ly_value(uint32_t i, char *t)
             else
                 text_cat(t, "OFF");
         } else
-            text_cat(t, h->cut ? "CUT" : "OVER");
+            text_cat(t, h->cut ? "CHOKE" : "OVER");
     }
 }
 static void arp_pack_knob_value(uint32_t i, char *t)
@@ -1035,7 +1035,7 @@ BRK_COLD static void pk_body(uint32_t s, int32_t top, int32_t ch, const brk_ly_s
                 const ly_sset_t *h = &mq.sset[i % BRK_LY_SHOTS];
                 cv_text(100, y - 1, &FONT_T, SHM_NAME[h->mode % SHM_N], C_DIM);
                 if (h->cut)
-                    cv_text(140, y - 1, &FONT_T, "CUT", C_AMB);
+                    cv_text(140, y - 1, &FONT_T, "CHOKE", C_AMB);
                 pct_text((float)h->level * 0.01f, t);
                 pk_rtext(y - 1, t, here ? C_WHITE : C_GRAY);
             }

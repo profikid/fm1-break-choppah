@@ -788,7 +788,7 @@ BRK_COLD static void draw_guide(void)
             case PS_SHOTS:
                 if (ly_part) {
                     a = "Set this shot's trigger behavior.";
-                    b = "K1 mode; K2 choke; K3 quant; K4 chroma.";
+                    b = "K1 mode; K2 group; K3 quant; K4 chroma.";
                 } else {
                     a = "Tune this pack one-shot.";
                     b = "K1 level; K2 pitch; K3 decay; K4 break.";
@@ -913,7 +913,7 @@ BRK_COLD static void draw_guide(void)
             text_cat(title, ly_part ? " MORE" : " MAIN");
             if (ly_part) {
                 a = "Set this shot's trigger behavior.";
-                b = "K1-K4 set mode, choke, quant, chroma.";
+                b = "K1-K4 set mode, group, quant, chroma.";
             } else {
                 a = "Tune this pack one-shot.";
                 b = "K1-K4 set level, pitch, decay, break.";
@@ -1488,6 +1488,11 @@ static void input(void)
             ed_zoom_turn(d);             /* SEQ repurposes ALGORITHM as the horizontal timeline zoom */
         else if (k == EN_ALGO && ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
             rc_jog(d);                   /* SCRATCH: ALGORITHM is the hand on the record */
+        else if (k == EN_ALGO && cho.held) {
+            cho_hit(d < 0, -1);          /* CHOKE: ALGORITHM hits again, right another shot, left the same one */
+            if (cho.down)
+                app_say("CHOKE", lyS[cho.shot].name);
+        }
         else if (k == EN_ALGO && ui.page == PG_FX) {
             fx_algo(d, 1u);               /* FX: move the focused slot up or down the chain */
         } else if (k == EN_ALGO) {
@@ -2081,6 +2086,8 @@ BRK_COLD static void draw_help(void)
         right[1] = "HOME PART";
     if (ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH)
         right[0] = "JOG THE RECORD";
+    else if (cho.held)
+        right[0] = "HIT A CHOKE SHOT";
     if (ui.page == PG_SEQ) {
         right[0] = ed.road > 1u ? "BACK TO HIGHWAY" : ed.road ? "BACK TO SESSION" : "ZOOM TIMELINE";
         right[3] = ed.road > 1u ? "NOT HERE" : "PUNCH SELECTED ITEM";
@@ -2376,7 +2383,7 @@ static void screen_text(int all)         /* into sp_buf: the screen's name, its 
         }
         sp_cat(". ALGORITHM: ");
         sp_cat(ui.page == PG_SEQ ? ed.road > 1u ? "HIGHWAY" : ed.road ? "SESSION" : "ZOOMS TIMELINE" : ui.pad_focus == PAD_TAPESTOP && set.pads.stop_mode == STOP_SCRATCH
-                ? "JOGS THE RECORD" : "BREAK");
+                ? "JOGS THE RECORD" : cho.held ? "HITS A CHOKE SHOT" : "BREAK");
         sp_cat(". SELECT ");
         if (ui.page == PG_SEQ)
             sp_cat(ed.road > 1u ? gm_panel() ? "LIVES" : "ZOOMS" : ed.road ? "MOVES BARS" : "CHANGES TRACK");
@@ -3613,6 +3620,20 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         bars.n = (uint32_t)atoi(a);
         return 1;
     }
+    if (!strcmp(cmd, "choke_count")) {   /* choke_count LO HI: CHOKE's hits since the last choke_count; choke_count LO HI N:
+                                          * the shots recorded in the pattern N 16ths or a multiple of it in, exactly */
+        static uint32_t last;
+        uint32_t n = cho.hits - last, lo = (uint32_t)atoi(a), hi = (uint32_t)atoi(b), g = (uint32_t)atoi(c) * RC_TPS;
+        const pat_t *q = &pats.p[set.pattern % NPAT];
+        if (g)
+            for (uint32_t i = n = 0u; i < q->n; i += rc_len(&rc_ev[q->first + i]))
+                n += (rc_ev[q->first + i].op & (uint8_t)~RC_FRESH) == RC_SHOT_DN && !(rc_ev[q->first + i].t % g);
+        else
+            last = cho.hits;
+        host_fails += n < lo || n > hi;
+        printf("%s choke hits%s %u (%u..%u)\n", n < lo || n > hi ? "FAIL" : "  ok", g ? " recorded on the grid" : "", n, lo, hi);
+        return 1;
+    }
     if (!strcmp(cmd, "rec_room")) {      /* rec_room N: pattern 16's last events away until N slots are free (CLR PAT's undo) */
         while (RC_SLOTS - pats.nev < (uint32_t)atoi(a))
             for (uint32_t p = NPAT; p-- > 0u;)
@@ -3707,8 +3728,13 @@ int app_expect(const char *what, int *got)
                                     "seq_route", "seq_launch", "seq_hold", "seq_chain", "ed_hold", "brk_shift",
                                     "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look",
                                     "kb_open", "kb_lanes", "kb_h", "kb_marks", "kb_read",
-                                    "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes", "hw_gems", "hw_bursts", "midi_in_off", "clk_x2"};
-    int v[276];
+                                    "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes", "hw_gems", "hw_bursts", "midi_in_off", "clk_x2",
+                                    "cho_pool", "cho_hits", "cho_seen", "cho_rep"};
+    int v[280];
+    v[276] = (int)cho_pool();            /* CHOKE's shots, a bit each; its hits so far, which ones they were (PD-003a) */
+    v[277] = (int)cho.hits;
+    v[278] = (int)cho.seen;
+    v[279] = set.cho_rep;
     v[257] = (int)sv_look();             /* SV_*: the split's view (S-044) */
     uint8_t rl[BRK_MAX_SLICES];
     uint32_t i;

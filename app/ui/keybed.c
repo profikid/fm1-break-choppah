@@ -443,7 +443,7 @@ BRK_COLD static void kb_head(void)
     } else if (k == BKK_SHOT) {
         on = ls.shots >> x & 1u;
         n = lyS[x].name;
-        s = !on ? "" : mq.sset[x].cut ? "CUT" : "ON";
+        s = !on ? "" : mq.sset[x].cut ? "CHOKE" : "ON";
     } else if (k == BKK_OFF)
         on = 0u;
     else {

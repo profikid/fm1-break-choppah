@@ -238,7 +238,7 @@ typedef struct {
     int8_t split_pitch;                  /* B's pitch, -12..12 semitones */
     int8_t split_gain;                   /* B's level, -12..6 dB; SPG_AUTO: matched to A's */
     uint8_t split_rsv[3];
-    uint8_t transition_fill;             /* selected CUT one-shot for break transitions; 0xFF: no fill */
+    uint8_t transition_fill;             /* the one-shot shown on ARP: set to CHOKE, it bridges a break change; 0xFF: none */
     /* (appended 1 Dec 2026 for 2.0's fills, removed 6 Dec 2026: their bytes kept, as they were laid out, so older
      * saves still load) */
     uint32_t rsv_fill_id;
@@ -343,6 +343,10 @@ typedef struct {
     uint8_t cyc_auto;                     /* AUTO-D: D-TIME from the break */
     uint8_t cyc_poly;                     /* TYPE: 0 MONO (a hard splice), 1 POLY (a wide one) */
     uint8_t cyc_rsv[2];
+    /* (appended 1 Jan 2027: CHOKE's shots, PRD PD-003a; older saves: no repeat, another shot each hit) */
+    uint8_t cho_rep;                      /* CHO_REP's index: OFF, 1/4, 1/8, 1/16: held, it hits again */
+    uint8_t cho_same;                     /* 1: a press's repeats all play the shot it drew */
+    uint8_t cho_rsv[2];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
 enum { SV_ROADS, SV_TORN, SV_CLASSIC, SV_N };   /* INTERCHANGE, SPLIT, CLASSIC */
@@ -2840,6 +2844,8 @@ static void store_load(void)
         set.brk = 0u;
     if (set.transition_fill >= BRK_LY_SHOTS)
         set.transition_fill = 0xFFu;
+    if (set.cho_rep > 3u || set.cho_same > 1u)
+        set.cho_rep = set.cho_same = 0u;
     if (set.half_mode > 3u) { set.half_mode = 0u; set_dirty = 1u; }
     if (set.pitch_keep < 1u || set.pitch_keep > 3u) { set.pitch_keep = 1u; set_dirty = 1u; }
     if (set.play_mode > PM_PLAY)
@@ -3079,6 +3085,8 @@ static void transport(int on, int restart)
 
 int app_ble_at_boot(void) { return !set.ble_off; }
 static void rc_poll(void);               /* (ui/rec.c: the recorder, every pass) */
+static void cho_poll(void);              /* (ui/rec.c: CHOKE held, its repeats) */
+static void cho_poll(void);              /* (ui/rec.c: CHOKE held, its repeats) */
 static void rc_bass(int32_t note, uint32_t exact);   /* (ui/rec.c: a bass note into the take, -1 its off) */
 static uint32_t ed_session_ticks(uint32_t p);
 static int ed_session_next(uint32_t current, uint32_t *next);
@@ -3304,6 +3312,7 @@ void app_loop(void)
     }
     rc_from_midi = 0u;
     rc_poll();
+    cho_poll();
 }
 
 /* seq.c is included later in this unity translation unit. */
