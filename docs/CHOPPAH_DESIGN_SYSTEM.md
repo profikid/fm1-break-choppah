@@ -372,8 +372,11 @@ The selected effect's metadata defines the labels. Current MAIN assignments:
 | MB COMP | LOW | MID | HIGH | MIX |
 | CLIP | DRIVE | KNEE | CEILING | MIX |
 | BAND GATE | THRESH / PATTERN / ROLE | KEY | GATES | MIX |
+| SHAPER | ATTACK | SUSTAIN | LENGTH | MIX |
 
 BAND GATE keeps threshold, key, gates and mix on MAIN; K1 changes to PATTERN or ROLE for STEP and SLICE. MORE maps RANGE, ATTACK, RELEASE and TRIGGER to K1–K4. Its focused view has two columns of three compact slots above the full detail, with a keyed-band response, live input/threshold meter (or pattern / role for STEP / SLICE), gate-scope map and release contour down to RANGE. New slots start at −40 dB.
+
+SHAPER's ATTACK and SUSTAIN go either way about 0 % in the middle. Its picture is two hits' levels: what comes in dotted, what comes out filled.
 
 A chain DELAY is DUB: PRESETS cycles its effect like any other FX slot, SEL + PRESETS picks the pattern, and SELECT walks PRESET, CORE, COLOR, MOTION and UTILITY. A DUB open under the cursor keeps its own view, as an MB COMP does: the six slots fold into two columns of short lines and the DUB's own view takes the rest. PRESET is first; its body is the live echo visual over that whole view, with the selected sound's name on it (its `*` once edited) and the visual in that sound's own colours; K1 selects a sound, and K1's value shows its full name, left under the knob's name. CORE's TIME turns from 1/16 into stepped 0.1–80 ms choices at its short end; if a tempo division is capped by the delay pool, K1 shows the time it plays. The echo taps orbit with short trails; wet level kicks radial bursts, and turning a knob briefly shifts the colours. In COLOR, K3 selects FILTER mode and K4 sweeps CUTOFF; the cutoff peak is drawn on the orbit, and the feedback filter has linked, fixed resonance. The chain DUB's K4 MIX is a send (the sound untouched, the echoes at full). The chain plays one DUB: a second DELAY passes the sound on and shows `OFF: ONE DUB` (in the folded strip too, where it stands where the slot's mix would be); PRESETS can change it. Trying to add DELAY in another slot while a DUB is active skips over DELAY (`ONE DUB IN THE CHAIN`). A black key's DELAY is a send (K4 SEND) into the DUB: the chain's when it plays, else the DUB pad's. EQ's K4 is the mid-band frequency. An empty effect or an effect parameter with no label must expose no active control.
 
@@ -401,6 +404,7 @@ MORE is not a generic fourth knob page. Each effect supplies up to four addition
 | MB COMP | — | — | — | — |
 | CLIP | BIAS | OUTPUT | inactive | MIX |
 | BAND GATE | RANGE | ATTACK | RELEASE | TRIGGER |
+| SHAPER | SC HPF | OUTPUT | CLIP (OFF / SOFT) | MIX |
 
 An em dash means there is no MORE page for that effect; MB COMP has its own six-page detail map below. A missing K1–K3 parameter position is inactive; K4 remains MIX unless a fourth MORE parameter exists.
 

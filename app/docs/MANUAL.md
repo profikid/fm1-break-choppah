@@ -838,7 +838,7 @@ are full. MIDI out of a session playing back is the next step (docs/PRD_TAKE_EDI
 
 **ARP** turns the eleven black keys into effect pads. The white keys keep playing slices, as on HOME, so one hand
 chops while the other throws effects. Each black key holds an effect of the FX library (FILTER, CRUNCH, DRIVE, PUNCH,
-FLANGER, RING MOD, TREMOLO, REVERB, DELAY, EQ, CLIP, BAND GATE; MB COMP stays the chain's), over everything that plays (the
+FLANGER, RING MOD, TREMOLO, REVERB, DELAY, EQ, CLIP, BAND GATE, SHAPER; MB COMP stays the chain's), over everything that plays (the
 break, the FX chain and its tails) before the limiter. Hold a key and its effect comes in (a 5 ms fade,
 no click), let go and it goes; REVERB and DELAY stop taking sound in, so their tails ring out.
 
@@ -997,6 +997,7 @@ A pack's own effects come in on bus A, all six in a line, with every source that
 | MB COMP | Low amount | Mid amount | High amount (five more parts of its own: below) |
 | CLIP | Drive (0 – +24 dB into it) | Knee (soft … hard) | Ceiling (0 – −12 dB) |
 | BAND GATE | Threshold (−60 – 0 dB; STEP: the PATTERN, SLICE: the ROLE) | Key (the band it listens to, 40 Hz – 16 kHz) | Gates: ALL · BAND · BELOW · ABOVE |
+| SHAPER | Attack (each hit's front, −100 … +100 %) | Sustain (what rings after it, −100 … +100 %) | Length (how long the front lasts, 2 – 60 ms) |
 
 **EQ**'s bands go −12 … +12 dB, flat in the middle; its K4 is not a mix but the **mid's frequency**.
 
@@ -1015,6 +1016,13 @@ pattern / role for STEP / SLICE), which frequency region GATES, and the envelope
 stays on MORE with ATTACK, RELEASE and TRIGGER.
 STEP also shows its pattern; SLICE shows its role. Gate the hats' band on OFFBEAT for a chopped shuffle, choke the
 kick's low end on SLICE KICK+SNR, or put MOD's ENV on its threshold.
+
+**SHAPER** is a transient shaper made for breaks. ATTACK turns each hit's front up or down, SUSTAIN what rings after it,
+LENGTH says how long the front lasts. It has no threshold: it goes by how fast the level moves, so a ghost note is
+shaped as the snare is. It comes in tightening a break: ATTACK +40 %, SUSTAIN −30 %, 12 ms. SUSTAIN far down makes a dry,
+chopped break; SUSTAIN up brings out the room and the ghosts; ATTACK down puts a break behind a lead. A long LENGTH
+(30 ms on) adds body, a short one only click. CLIP SOFT, on MORE, rounds the new peaks off under full scale. Put it
+before DRIVE, CRUNCH or MB COMP, not after them.
 
 ![BAND GATE on MASTER: full detail view, keyed band, live threshold meter, gate scope and release contour](img/screen-bandgate.png "BAND GATE")
 ![BAND GATE MORE: RANGE, ATTACK, RELEASE and TRIGGER](img/screen-bandgate-more.png "BAND GATE MORE")
@@ -1069,7 +1077,8 @@ The picture above follows the sound as you turn:
 - **FILTER, FLANGER:** the response from 20 Hz to 20 kHz (the cutoff and resonance; the flanger's comb sweeping as
   it plays). **EQ:** its three bands, ±12 dB about the middle line.
 - **DRIVE, CLIP, CRUNCH:** a tone through it, the clean tone grey behind: rounded, squared, folded, stepped.
-  **PUNCH:** two hits, their peaks held down. **RING MOD:** the tone times its carrier. **TREMOLO:** a tone under two
+  **PUNCH:** two hits, their peaks held down. **SHAPER:** two hits' levels, as they
+  came dotted. **RING MOD:** the tone times its carrier. **TREMOLO:** a tone under two
   of its cycles.
 - **REVERB:** its decay over 3 s (0 to −60 dB), the pre-delay a gap. **DELAY:** its echoes, left up and right down,
   each quieter by the feedback.
@@ -1095,6 +1104,7 @@ beside the picture, the effect's level in and out.
 | EQ | Low shelf's frequency (40 – 400 Hz) | Mid's Q (0.3 – 4) | High shelf's frequency (2 – 16 kHz) | Level (±12 dB) |
 | CLIP | Bias (lopsided) | Output (−12 … 0 dB) | | |
 | BAND GATE | Range (0 – −60 dB) | Attack (0.1 – 30 ms) | Release (5 – 1000 ms) | Trigger: LEVEL · DUCK · STEP · SLICE |
+| SHAPER | SC HPF (what it listens to starts here: OFF … 300 Hz) | Output (−12 … +12 dB) | Clip: OFF · SOFT | |
 
 Every MORE knob starts where the effect always was, so a saved sound plays as it did.
 

@@ -656,17 +656,17 @@ export function readShotExtChunk(bytes, shotCount) {
 }
 /* the effect pads (PRD_LAYER 3.6): each {type, on, target, p: [3], mix, x: [8]} as the FM-1's brk_fxslot_t and
    brk_fxx_t (app/sdk/include/choppah/engine/brk_fx.h), floats little-endian. FX_TYPES: the FM-1's effect library (MB COMP: not a pad) */
-export const FX_TYPES = ["EMPTY", "FILTER", "CRUNCH", "DRIVE", "PUNCH", "FLANGER", "RING MOD", "TREMOLO", "REVERB", "DELAY", "EQ", "TAPE", "MB COMP", "CLIP", "BAND GATE"];
+export const FX_TYPES = ["EMPTY", "FILTER", "CRUNCH", "DRIVE", "PUNCH", "FLANGER", "RING MOD", "TREMOLO", "REVERB", "DELAY", "EQ", "TAPE", "MB COMP", "CLIP", "BAND GATE", "SHAPER"];
 /* the effects a page may offer (by number; a chain slot also MB COMP, 12): not TAPE (11), whose number the SDK keeps but
    always bypasses; a pack that has it still reads */
 export const FX_OFFERED = FX_TYPES.map((_, i) => i).filter((i) => i !== 11 && i !== 12);
 export const PAD_TARGETS = ["mix", "layer", "break"];
 const FX_D = [[0, 0, 0, 1], [0.55, 0.3, 0, 1], [0.57, 0.4, 0.2, 1], [0.35, 0.6, 0.7, 1], [0.5, 0.3, 0.3, 1], [0.4, 0.6, 0.75, 0.5],
   [0.35, 0, 0, 0.5], [0.6, 0.7, 0, 1], [0.6, 0.4, 0.25, 0.3], [2 / 7, 0.5, 0.5, 0.35], [0.5, 0.5, 0.5, 0.5], [0.4, 0.5, 0.15, 1],
-  [0.5, 0.35, 0.45, 1], [0.4, 0.5, 0.06, 1], [0.6, 0.2508, 2 / 3, 1]];   /* brk_fx_slot_defaults */
+  [0.5, 0.35, 0.45, 1], [0.4, 0.5, 0.06, 1], [0.6, 0.2508, 2 / 3, 1], [0.7, 0.35, 0.53, 1]];   /* brk_fx_slot_defaults */
 const FXX_D = [[0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 0, 0], [3 / 7, 0, 0, 0], [0, 0.5, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0],
   [1, 0, 1, 1], [1, 0, 0, 0], [0.47712, 0.42413, 2 / 3, 0.5], [0.1, 0.50117, 0, 0], [0, 0, 0, 0], [0, 1, 0, 0],
-  [0.2822, 0.6, 0, 1 / 3]];   /* brk_fxx_defaults */
+  [0.2822, 0.6, 0, 1 / 3], [0.6, 0.5, 1, 0]];   /* brk_fxx_defaults */
 export function padDefaults(type) {
   const t = type >= 0 && type < FX_TYPES.length ? type : 0;
   return { type: t, on: 1, target: "mix", p: FX_D[t].slice(0, 3), mix: FX_D[t][3], x: [...FXX_D[t], 2 / 8, 0.5, 0, 0] };

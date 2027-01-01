@@ -34,7 +34,7 @@ static const char *const FXP_NAME[BRK_NFXT][3] = {
     {"", "", ""}, {"CUTOFF", "RESO", "MODE"}, {"BITS", "RATE", "DRIVE"}, {"GAIN", "TONE", "LEVEL"},
     {"AMOUNT", "ATTACK", "RELEASE"}, {"RATE", "DEPTH", "FEEDBK"}, {"FREQ", "SPREAD", ""}, {"RATE", "DEPTH", "PAN"},
     {"SIZE", "TONE", "PRE"}, {"TIME", "FEEDBK", "TONE"}, {"LOW", "MID", "HIGH"}, {"DRIVE", "WARMTH", "WOW"},
-    {"LOW", "MID", "HIGH"}, {"DRIVE", "KNEE", "CEILING"}, {"THRESH", "KEY", "GATES"}};
+    {"LOW", "MID", "HIGH"}, {"DRIVE", "KNEE", "CEILING"}, {"THRESH", "KEY", "GATES"}, {"ATTACK", "SUSTAIN", "LENGTH"}};
 enum { DUB_PRESET_PAGE, DUB_CORE, DUB_COLOR, DUB_MOTION, DUB_UTILITY, DUB_NPAGES };
 static const char *const DUB_PAGE_NAME[DUB_NPAGES] = {"PRESET", "CORE", "COLOR", "MOTION", "UTILITY"};
 static const char *const DUB_FILTER_NAME[3] = {"OFF", "LOW-PASS", "HIGH-PASS"};
@@ -283,6 +283,7 @@ static const char *const CH_TAPE[4] = {"VINTAGE", "WARM", "CRUNCH", "DUST"};
 static const char *const CH_TSHAPE[4] = {"SINE", "TRI", "SQUARE", "SAW"};
 static const char *const CH_BGTRIG[BG_TRIGS] = {"LEVEL", "DUCK", "STEP", "SLICE"};
 static const char *const CH_BGSCOPE[BG_SCOPES] = {"ALL", "BAND", "BELOW", "ABOVE"};
+static const char *const CH_SHPCLIP[2] = {"OFF", "SOFT"};
 static const xk_t XK[] = {
     {"DRIVE", XU_PCT, 0, 0, {{0}}},
     {"SLOPE", XU_CH, 2, 0, {.ch = CH_SLOPE}},
@@ -323,8 +324,11 @@ static const xk_t XK[] = {
     {"ATTACK", XU_MSL, 0, 0, {.r = {0.1f, 30.0f}}},
     {"RELEASE", XU_MSL, 0, 0, {.r = {5.0f, 1000.0f}}},
     {"TRIGGER", XU_CH, BG_TRIGS, 0, {.ch = CH_BGTRIG}},
+    {"SC HPF", XU_HZ, 0, 1, {.r = {20.0f, 300.0f}}},
+    {"OUTPUT", XU_DB, 0, 0, {.r = {-12.0f, 12.0f}}},
+    {"CLIP", XU_CH, 2, 0, {.ch = CH_SHPCLIP}},
 };
-static const uint8_t XK_AT[BRK_NFXT + 1] = {0, 0, 3, 5, 8, 11, 14, 16, 18, 22, 25, 29, 33, 33, 35, 39};
+static const uint8_t XK_AT[BRK_NFXT + 1] = {0, 0, 3, 5, 8, 11, 14, 16, 18, 22, 25, 29, 33, 33, 35, 39, 42};
 static const xk_t *xk(uint32_t ty, int i)   /* effect ty's MORE knob i, 0 for none */
 {
     uint32_t a = XK_AT[ty % BRK_NFXT] + (uint32_t)(i & 3);
@@ -713,8 +717,11 @@ static void fx_value(uint32_t slot, int i, char *t)
     case FXT_PUNCH * 4 + 1: tenths_text((int32_t)((0.1f + 29.9f * v * v) * 10.0f + 0.5f), t); text_cat(t, "MS"); return;
     case FXT_PUNCH * 4 + 2: int_text((int32_t)(20.0f + 480.0f * v + 0.5f), t); text_cat(t, "MS"); return;
     case FXT_FLANGER * 4 + 0: hundredths_text(0.02f * brk_exp2f(v * 9.0f), t); text_cat(t, "HZ"); return;
+    case FXT_SHAPER * 4 + 2: ms_text(brk_shp_len_ms(v), t); return;
+    case FXT_SHAPER * 4 + 0:             /* (either way about the middle, as the feedback) */
+    case FXT_SHAPER * 4 + 1:
     case FXT_FLANGER * 4 + 2: {
-        int32_t x = (int32_t)((2.0f * v - 1.0f) * 90.0f + (v < 0.5f ? -0.5f : 0.5f));
+        int32_t x = (int32_t)((2.0f * v - 1.0f) * (sl->type == FXT_SHAPER ? 100.0f : 90.0f) + (v < 0.5f ? -0.5f : 0.5f));
         t[0] = x > 0 ? '+' : x < 0 ? '-' : 0;
         t[1] = 0;
         int_text(x < 0 ? -x : x, t + (x != 0));
@@ -1215,7 +1222,7 @@ static void draw_mbcomp(uint32_t now)
 
 /* the focused effect's picture (PRD A-49b), column x of 240: what comes out (-1..1, up), *in what went in (a test tone,
  * dim; below -1.5: none), *base where the fill starts. p: its settings as modulated now, xx its extras. The shapers
- * (DRIVE CLIP TAPE CRUNCH PUNCH) and RING / TREMOLO show a tone through them; FILTER FLANGER their response, 20 Hz ..
+ * (DRIVE CLIP TAPE CRUNCH PUNCH) and RING / TREMOLO show a tone through them, SHAPER two hits' levels; FILTER FLANGER their response, 20 Hz ..
  * 20 kHz, +12 .. -36 dB (EQ +-12 dB about the middle); REVERB its decay over 3 s; DELAY its echoes (left up, right
  * down, each its feedback quieter) */
 static float x_plot(uint32_t t, int32_t x, const float *p, const float *xx, uint32_t now, float *in, float *base)
@@ -1319,6 +1326,17 @@ static float x_plot(uint32_t t, int32_t x, const float *p, const float *xx, uint
         *in = e * brk_sin_turns(6.0f * u);
         g = BRK_PUNCH_RATIO[brk_idx(xx[0], BRK_PUNCH_RATIOS)];
         return *in * (e > th ? (th + (e - th) / g) / e : 1.0f) / (th + (1.0f - th) / g) * 0.7f;
+    }
+    case FXT_SHAPER: {                   /* two hits' levels, 240 ms each: the front as it holds and lets go, then the
+                                          * tail; as they came dotted */
+        float ms = 2.0f * (float)(x % 120), e = 1.0f - ms * (1.0f / 240.0f);
+        float up = -2.0f * brk_log2f(1.001f - brk_exp2f(-ms * 2.061f / brk_shp_len_ms(p[2]))) - 1.0f;
+        e = e * e * e;
+        *in = e - 1.0f;                  /* (half the height: room for the front) */
+        *base = -1.0f;
+        g = up > 0.0f ? 0.0f : ms * (1.0f / 50.0f);
+        return e * brk_exp2f((2.0f * p[0] - 1.0f) * brk_clampf(up, 0.0f, BRK_SHP_ATT_OCT) + (2.0f * p[1] - 1.0f) *
+                             brk_clampf(g, 0.0f, p[1] > 0.5f ? BRK_SHP_UP_OCT : BRK_SHP_DOWN_OCT)) - 1.0f;
     }
     default:
         return 0.0f;
