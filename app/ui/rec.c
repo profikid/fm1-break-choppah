@@ -113,7 +113,7 @@ static int rc_musical(uint32_t o)
         {RC_OFF(play_mode), RC_OFF(play_rsv) + 3u},
         {RC_OFF(bass_engine), RC_OFF(sbass_under) + 1u},
         {RC_OFF(seq_launch), RC_OFF(seq_chain) + 16u}, {RC_OFF(split_look), RC_OFF(split_look) + 1u},
-        {RC_OFF(usb_audio_fixed), RC_OFF(usb_audio_rsv) + 3u}, {RC_OFF(cho_rep), RC_OFF(cho_rsv)}};   /* (REC's item: how you record, not the
+        {RC_OFF(usb_audio_fixed), RC_OFF(usb_audio_rsv) + 3u}, {RC_OFF(cho_rep), RC_OFF(cho_rsv) + 1u}};   /* (REC's item: how you record, not the
                                           * sound; the bass: played by hand, not recorded, PRD_BASS 7) */
     uint32_t k;
     for (k = 0; k < sizeof X / sizeof X[0]; k++)
@@ -670,92 +670,105 @@ static uint32_t cho_draw(uint32_t m)     /* one of m's, which has some */
     for (i = 0; !(m >> i & 1u); i++) {}
     return i;
 }
-static void cho_hit(int same, int32_t at)   /* at: the transport's step it is for (the next one), -1 now, by its QUANT */
+static void cho_heard(uint32_t s)        /* shot s sounds now: for the picture (and the tests) */
 {
-    uint32_t m = cho_pool(), s, c;
-    if (!m)
-        return;
-    s = same && cho.shot >= 0 && m >> cho.shot & 1u ? (uint32_t)cho.shot : cho_draw(m);
-    if (cho.down)
-        rc_ly_hit((uint32_t)cho.shot, 0);
-    c = ly_scfg(s);
-    if (at >= 0)                         /* (a little ahead: the engine starts it on the step itself) */
-        c = (c & ~(3u << 23)) | (uint32_t)SHQ_16 << 23;
-    brk_ly_shot_cfg_ctx(ch_engine, s, c);
-    cho.shot = (int8_t)s;
-    cho.down = 1u;
+    cho.key = (int8_t)s;
     cho.hit_ms = plat_ms();
 #ifdef PLAT_HOST
     cho.hits++;
     cho.seen |= 1u << s;
 #endif
-    if (at < 0)
-        rc_ly_hit(s, 1);
-    else {
-        brk_ly_hit_ctx(ch_engine, s, 1);
-        cho.due_shot = (uint8_t)s;
-        cho.due = at * (int32_t)RC_TPS;  /* (and into the take once it sounds) */
-    }
 }
+static void cho_up(void)
+{
+    if (cho.key >= 0)
+        rc_ly_hit((uint32_t)cho.key, 0);
+    cho.key = -1;
+}
+static void cho_hit(int same, int32_t at)   /* at: the transport's tick it is for, -1 now (by its own QUANT) */
+{
+    uint32_t m = cho_pool(), s;
+    if (!m)
+        return;
+    s = same && cho.shot >= 0 && m >> cho.shot & 1u ? (uint32_t)cho.shot : cho_draw(m);
+    cho.shot = (int8_t)s;
+    if (at >= 0) {                       /* (a little ahead: the engine starts it on its sample; cho_poll does the rest then) */
+        brk_ly_hit_at_ctx(ch_engine, s, (uint32_t)at);
+        cho.due_shot = (uint8_t)s;
+        cho.due = at;
+        return;
+    }
+    cho_up();
+    rc_ly_hit(s, 1);
+    cho_heard(s);
+}
+static int32_t cho_ticks(uint32_t ms) { return (int32_t)(ms * RC_TPS * set.tempo_x10 / 150000u); }
+static int32_t cho_off(void) { return (int32_t)set.cho_shift * (int32_t)RC_TPS / 100; }   /* SHIFT, ticks */
 static void cho_press(int down)
 {
     brk_status_t st;
     int32_t now;
     cho.held = (uint8_t)down;
     if (!down) {
-        if (cho.down) {
-            rc_ly_hit((uint32_t)cho.shot, 0);
-            brk_ly_shot_cfg_ctx(ch_engine, (uint32_t)cho.shot, ly_scfg((uint32_t)cho.shot));
-        }
-        cho.down = 0u;
+        if (cho.due)                     /* (a repeat still waiting: not played) */
+            brk_ly_hit_at_ctx(ch_engine, BRK_LY_SHOTS, 0u);
+        cho.due = 0;
+        cho_up();
         return;
     }
     cho_hit(0, -1);
     brk_status_ctx(ch_engine, &st);
     now = rc_tick(&st);
-    cho.sent = now < 0 ? 0 : now / (int32_t)RC_TPS;   /* the step this hit is on, so that no repeat doubles it */
-    if (now >= 0 && cho.down) {
-        uint32_t q = mq.sset[cho.shot].quant;
-        if (q == SHQ_BEAT)
-            cho.sent = (cho.sent / 4 + 1) * 4;
-        else if (q == SHQ_16 || st.to_next < CHO_LEAD)
-            cho.sent++;
+    cho.sent = 0;
+    if (now >= 0 && cho.key >= 0) {      /* the step this hit has: one its QUANT waits for, or so near that a repeat there
+                                          * would double it */
+        uint32_t q = mq.sset[cho.key].quant;
+        cho.sent = q == SHQ_BEAT ? (now / (4 * (int32_t)RC_TPS) + 1) * 4 : q == SHQ_16 ? now / (int32_t)RC_TPS + 1
+                   : (now + cho_ticks(80u) - cho_off() + (int32_t)RC_TPS) / (int32_t)RC_TPS - 1;
     }
 }
 static void cho_poll(void)
 {
     static const uint8_t STEPS[4] = {0u, 4u, 2u, 1u};
-    uint32_t n = STEPS[set.cho_rep & 3u];
+    int32_t n = STEPS[set.cho_rep & 3u], now, next, at;
     brk_status_t st;
-    int32_t now, next;
-    if (!cho.held && !cho.due)
+    if (!cho.held)
         return;
     brk_status_ctx(ch_engine, &st);
     now = rc_tick(&st);
-    if (cho.due && (now < 0 || now >= cho.due)) {
+    if (cho.due && (now < 0 || now >= cho.due || cho.due - now > 32 * (int32_t)RC_TPS)) {   /* it sounds: the last one's key up, into the take at its tick */
         int32_t t = cho.due - (int32_t)rp.t0;
+        uint32_t k = cho.due_shot;
         cho.due = 0;
-        if (now >= 0 && t >= 0 && t < (int32_t)pat_ticks(set.pattern) && rc_wants(RC_SHOT_DN)) {
-            uint32_t k = cho.due_shot, up = !cho.down || (uint32_t)cho.shot != k;   /* (let go before it: its up too) */
-            rc_put_at((uint32_t)t, RC_SHOT_DN, k);
-            if (up)
-                rc_put_at((uint32_t)t, RC_SHOT_UP, k);
-            rc.shots = (uint16_t)(up ? rc.shots & ~(1u << k) : rc.shots | 1u << k);
+        if (now >= 0) {
+            if (cho.key != (int8_t)k)
+                cho_up();
+            if (rc_wants(RC_SHOT_DN) && t < (int32_t)pat_ticks(set.pattern)) {
+                t = t < 0 ? 0 : t;
+                if (rc.shots >> k & 1u)
+                    rc_put_at((uint32_t)t, RC_SHOT_UP, k);
+                rc_put_at((uint32_t)t, RC_SHOT_DN, k);
+                rc.shots |= (uint16_t)(1u << k);
+            }
+            cho_heard(k);
         }
     }
-    if (!cho.held || !n)
+    if (!n || cho.due)
         return;
     if (now < 0) {                       /* stopped: at the tempo */
-        if (plat_ms() - cho.hit_ms >= n * 150000u / set.tempo_x10)
+        if (plat_ms() - cho.hit_ms >= (uint32_t)n * 150000u / set.tempo_x10)
             cho_hit(set.cho_same, -1);
         return;
     }
-    next = now / (int32_t)RC_TPS + 1;
+    next = (now - cho_off() + (int32_t)RC_TPS) / (int32_t)RC_TPS;   /* the first step whose hit is still to come */
     if (cho.sent > next + 4)             /* (the transport went back to its top) */
         cho.sent = 0;
-    if (next > cho.sent && !((uint32_t)next % n) && st.to_next < CHO_LEAD_MAX) {
+    next = next > cho.sent ? next : cho.sent + 1;
+    next = (next + n - 1) / n * n;
+    at = next * (int32_t)RC_TPS + cho_off();
+    if (at > now && at - now < cho_ticks(70u)) {   /* (over a frame's drawing) */
         cho.sent = next;
-        cho_hit(set.cho_same, next);
+        cho_hit(set.cho_same, at);
     }
 }
 static void rc_pad(int i, int down)

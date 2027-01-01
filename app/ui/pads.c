@@ -64,19 +64,17 @@ static const char *const GLT_KIND_TAG[BRK_GK] = {"", "STUT", "BUZZ", "CRSH", "DO
 static int scratching(void) { return set.pads.stop_mode == STOP_SCRATCH; }   /* TAPE STOP is the record */
 static int choking(void) { return set.pads.stop_mode == STOP_CHOKE; }         /* TAPE STOP mutes the break and plays CHOKE's shots */
 /* CHOKE as it is held (rec.c plays it, the pad's view shows it) */
-#define CHO_LEAD 3500u                   /* samples: a press this close before a step has it already */
-#define CHO_LEAD_MAX 3000u               /* a repeat goes to the engine this long before its step: over a frame's drawing */
 static struct {
     uint32_t rng, hit_ms;
-    int32_t sent, due;                   /* the step of the last hit; the tick of one that waits to be recorded (0 none) */
-    int8_t shot;                         /* the last one drawn, -1 none */
-    uint8_t held, down, due_shot;        /* the pad; the shot's key; the shot that waits */
+    int32_t sent, due;                   /* the step of the last hit; the tick of a repeat the engine waits with (0 none) */
+    int8_t shot, key;                    /* the last one drawn; the one whose key is down: -1 none */
+    uint8_t held, due_shot;              /* the pad; the repeat's shot */
 #ifdef PLAT_HOST
     uint32_t hits, seen;
 #endif
-} cho = {.shot = -1};
+} cho = {.shot = -1, .key = -1};
 static uint32_t cho_pool(void);          /* (rec.c) */
-static const char *const CHO_KNOB[4] = {"MODE", "REPEAT", "NEW SHOT", 0};
+static const char *const CHO_KNOB[4] = {"MODE", "REPEAT", "NEW SHOT", "SHIFT"};
 static const char *const CHO_REP[4] = {"OFF", "1/4", "1/8", "1/16"};
 static int doubling(void) { return set.half_mode == 1u; }                    /* HALF SPEED is DOUBLE */
 static int stretching(void) { return set.half_mode == 2u; }                   /* HALF SPEED is STRETCH */
@@ -95,7 +93,7 @@ static const char *pad_knob_name(int pad, int k)   /* what K1-K4 tune (HALF SPEE
     if (pad == PAD_RANDOM && k == 3)
         return RND_K4[set.rnd_mode % BRK_RND_MODES];
     if (pad == PAD_TAPESTOP && choking())
-        return CHO_KNOB[k];
+        return k == 3 && !set.cho_rep ? 0 : CHO_KNOB[k];   /* (SHIFT moves the repeats: none, nothing to move) */
     if (pad == PAD_HALF) {
         if (stretching()) return k == 3 && stretch_sel() ? "RELEASE" : STR_KNOB[k];
         if (doubling()) return DBL_KNOB[k];
@@ -183,7 +181,11 @@ static void pad_knob_value(int pad, int k, char *t)
             break;
         }
         if (choking()) {
-            text_cat(t, k == 1 ? CHO_REP[set.cho_rep & 3u] : set.cho_same ? "PRESS" : "HIT");
+            if (k == 3) {
+                int_text(set.cho_shift, t);
+                text_cat(t, "%");
+            } else
+                text_cat(t, k == 1 ? CHO_REP[set.cho_rep & 3u] : set.cho_same ? "PRESS" : "HIT");
             break;
         }
         if (k == 1)
@@ -314,6 +316,7 @@ static void pad_knob_turn(int pad, int k, int32_t d)
         if (k == 0) p->stop_mode = (uint8_t)clamp((int32_t)(p->stop_mode % BRK_STOP_MODES) + d, 0, BRK_STOP_MODES - 1);
         else if (choking()) {
             if (k == 1) set.cho_rep = (uint8_t)clamp((int32_t)(set.cho_rep & 3u) + d, 0, 3);
+            else if (k == 3) set.cho_shift = (int8_t)clamp((int32_t)set.cho_shift + d * 5, -50, 50);
             else set.cho_same = (uint8_t)(d < 0);   /* NEW SHOT: each PRESS, each HIT */
         }
         else if (k == 1) p->stop_beats = knob_f(p->stop_beats, d, 0.25f, 0.25f, 4.0f);
@@ -1241,21 +1244,36 @@ static void draw_fx_band(int pad, const brk_status_t *st, uint32_t now, int32_t 
             draw_scratch(st, held);
             break;
         }
-        if (choking()) {                 /* the shot that plays, a bar that empties after each hit, how many there are */
-            uint32_t m = cho_pool(), since = plat_ms() - cho.hit_ms, n = 0u;
-            int32_t y = pv_y(FX_MID + 2), w = m && since < 400u ? 224 - (int32_t)(since * 224u / 400u) : 0;
-            const char *a = m ? cho.shot >= 0 && m >> cho.shot & 1u ? lyS[cho.shot].name : "READY" : "BREAK MUTED";
-            const char *b = m ? "ALGORITHM: HIT AGAIN" : "ARP: SET SHOTS' BREAK TO CHOKE";
-            for (; m; m &= m - 1u)
-                n++;
-            cv_text(120 - text_w(&FONT_B, a) / 2, y - 26, &FONT_B, a, C_WHITE);
-            cv_rect(8, y - 3, 224, 4, C_LINE);
-            cv_rect(120 - w / 2, y - 3, w, 4, C_HI);
-            t[0] = 0;
-            int_text((int32_t)n, t);
-            text_cat(t, n == 1u ? " CHOKE SHOT" : " CHOKE SHOTS");
-            cv_text(120 - text_w(&FONT_T, t) / 2, y + 6, &FONT_T, t, C_GRAY);
-            cv_text(120 - text_w(&FONT_T, b) / 2, y + 20, &FONT_T, b, C_AMB);
+        if (choking()) {                 /* the clamp: two jaws shut on the break and hold it flat, each hit kicks them open */
+            const brk_break_t *bk = brk_get_break_ctx(ch_engine);
+            uint32_t m = cho_pool();
+            int32_t since = (int32_t)(now - cho.hit_ms), shut = clamp((int32_t)held * 256 / 110, 0, 256);
+            int32_t kick = m ? clamp(256 - since * 256 / 220, 0, 256) : 0, gap, x, at;
+            const char *a = !m ? "NO CHOKE SHOTS" : cho.key >= 0 ? lyS[cho.key].name : "";   /* (the one that sounds, not a repeat on its way) */
+            gap = text_w(&FONT_B, a) / 2 + 8;
+            gap = gap < 46 ? 46 : gap;   /* (shut: as wide as the name) */
+            kick = kick * kick / 256;
+            gap = 120 - (120 - gap - 34 * kick / 256) * shut / 256;
+            gap = gap > 120 ? 120 : gap;
+            at = bk && bk->len ? (int32_t)(st->pos * 240.0f / (float)bk->len) : 0;
+            for (x = -gap + 2; x < gap; x += 4) {   /* the break going by, under what plays */
+                int32_t h = (int32_t)wave_px[(uint32_t)(at + x + 480) % 240u] * 3 * (256 - shut) / 512;
+                cv_rect(120 + x, 58 - h, 2, 2 * h + 1, C_GRAY);
+            }
+            for (k = 0; k < 2; k++) {
+                int32_t e = k ? 120 + gap : 120 - gap, j;
+                cv_rect(k ? e : 0, 22, 120 - gap, 72, kick > 128 ? C_WHITE : C_HI);
+                if (gap < 115)
+                    for (j = 0; j < 6; j++)   /* its teeth */
+                        cv_rect(k ? e : e - 5, 26 + j * 12, 5, 5, C_BLACK);
+            }
+            if (shut > 128) {
+                int32_t w = text_w(&FONT_B, a);
+                cv_rect(116 - w / 2, 22, w + 8, 72, C_BLACK);
+                cv_text(120 - w / 2, 58 - FONT_B.h / 2, &FONT_B, a, !m ? C_GRAY : kick > 76 ? C_WHITE : C_HI);
+                if (!m)
+                    cv_text(120 - text_w(&FONT_T, "ARP: K4 BREAK") / 2, 72, &FONT_T, "ARP: K4 BREAK", C_AMB);
+            }
             break;
         }
         for (k = 0; k < 2; k++) {
