@@ -51,7 +51,7 @@ static void midi_seen(uint32_t st, uint32_t a, uint32_t v)
 {
     uint32_t k = st >> 4, i;
     int held = mi_on() && mi_t0 && plat_ms() - mi_t0 < 3000u;
-    if (k == 9u ? !v : k != 0xBu || a >= CC_SOUND_OFF)   /* (notes as they start, and CCs) */
+    if (k == 9u ? !v : k != 0xBu || !a || a >= CC_SOUND_OFF)   /* (notes as they start, and CCs: not the bank's, 0) */
         return;
     for (i = 0; i < mi_n && (mi[i].st != st || mi[i].a != a); i++)
         ;

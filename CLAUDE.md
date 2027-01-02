@@ -127,7 +127,7 @@ down's `a` high 4 bits (16 - velocity: 0 full), `brk_key_vel` (the lane's `vel`,
   With CHOPPERS (~11 KB with its lives and rules): image 581,012 B with the bar counter, ~550 B left; with SEQ's old page out and SHOTS / LOOPS in, image 579,796 B (~1.7 KB left). `font_pack` is on too since (no more to get there). 24 Dec 2026: 581,288 B, 276 B left; 29 Dec 2026, LINK out and S950 in: ~570.6 KB, ~11 KB left; 2 Jan 2027 (the MIDI map, M-011..M-017): 580,516 B, **1,048 B left**; `int_cat(t, s, v)` (a label, then a number) instead of `text_cat` + `int_text`.
   The guide's texts (`GUIDES`, ui/main.c) are `PACKED_TEXT` since then: in .data, so LZMA-packed in the flash (~1.7 KB less), walked by
   `guide_line`; the RAM for it: app_render's buses (`bus`) are in `PLAT_SPARE` (NOINIT's spare room, ~13 KB, zeroed at boot; 11 KB left). With
-  MIDI IN: 580,520 B, 1,044 B left; RAM .data+.bss 96,828 B. Long texts of the UI can go the same way.
+  MIDI IN: 580,536 B, 1,028 B left; RAM .data+.bss 96,828 B. Long texts of the UI can go the same way.
   Block-rate engine code is `BRK_COLD` (built for size) and calls the shared maths (`brk_exp2f_c` and the like,
   brk_math.c; the UI too) instead of an inline copy; the FX chain's per-sample loop (`fx_samples`) is `BRK_RAM`:
   .ram_text on the FM-1 (fast, packed in flash), so nothing it reaches may be a call (`BRK_INL` in brk_fx.c forces

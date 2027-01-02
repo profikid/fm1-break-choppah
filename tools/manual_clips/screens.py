@@ -46,8 +46,9 @@ WIRED = ("tap FX\nturn PRESET 9 10\npress SEL\nturn K2 2 60\nrelease SEL\ntap FX
          "tap LFO\nwait 100\ntap LFO\nwait 200\nturn SELECT 1 10\nturn K2 1 60\nturn PRESET 3 60\nturn K3 25 10")
 SETS["mixer"] = (1, [("lfo-levels", PLAY + "\ntap LFO"), ("lfo-route", WIRED), ("lfo-route-bus", "turn SELECT 5 10"), ("lfo-route-master", "turn SELECT 9 10\nturn SELECT -1 10"), ("lfo-groove", "turn SELECT 9 10")])
 SETS["env"] = (0, [("env-tap", PLAY + "\ntap ENV\nwait 300\ntapkey w3\nwait 270\ntapkey w3\nwait 270\ntapkey w3")])
-SETS["glo"] = (0, [("glo-midi", PLAY + "\ntap GLO\nturn K2 1 10"), ("glo-channel", "turn SELECT 1 10\nturn K1 2 10\nturn K2 1 10"), ("glo-channel-in", "press SEL\nwait 200\nturn K1 3 10\nwait 300"),
-                   ("glo-map", "release SEL\nwait 200\nturn SELECT 1 10\nturn K1 4 10\nturn K2 1 10\nturn K4 7 10\nmidi USB B0 15 40\nturn K3 1 10\nturn K4 4 10\nmidi USB B0 16 50\nwait 1700"),
+SETS["glo"] = (0, [("glo-midi", PLAY + "\ntap GLO\nturn K2 1 10"), ("glo-channel", "turn SELECT 1 10\nturn K2 2 10\nturn K3 3 10\nturn K4 1 10"), ("glo-channel-in", "press SEL\nwait 200\nturn K1 1 10\nwait 300"),
+                   ("glo-in-note", "release SEL\nwait 200\nturn SELECT 1 10\nmidi USB 91 30 64\nmidi USB 81 30 00\nwait 1700"),
+                   ("glo-in-knob", "midi USB B0 0E 20\nwait 100\nturn K1 8 10\nmidi USB B0 0E 30\nwait 1700"),
                    ("glo-pitch", "turn SELECT 1 10\ntap OCT+\ntap OCT+\ntap OCT+"), ("glo-voices", "turn SELECT 1 10"), ("glo-system", "turn SELECT 1 10")])
 SETS["pack"] = (1, [("home-loop", PLAY + "\nturn SELECT 9 10\nturn K1 1 10\nwait 1500"), ("glo-pack", "tap GLO\ntap GLO\ntap GLO\ntap GLO"), ("glo-pack-themes", "turn SELECT 1 10"),
                     ("glo-pack-loops", "turn SELECT 3 10"), ("glo-pack-shots", "turn SELECT 2 10"), ("glo-pack-pads", "turn SELECT 4 10"), ("glo-pack-slices", "turn SELECT 11 10"),

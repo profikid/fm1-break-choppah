@@ -81,6 +81,12 @@ midi USB B0 15 41
 midi USB B0 15 42
 wait 60
 expect mi_n 3
+# the bank (CC 0), a program change and All Notes Off are none of it
+midi USB B0 00 01
+midi USB C0 01 00
+midi USB B0 7B 00
+wait 60
+expect mi_n 3
 # never more than four
 midi USB B0 16 41
 midi USB B0 17 41

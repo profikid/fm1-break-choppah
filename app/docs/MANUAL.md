@@ -1309,7 +1309,7 @@ what it does. When it does nothing, it says why. Under it are the last four diff
 **To give a knob a job:** move it, then turn K1. It works at once, on every page. Eight knobs can have a job of their own; the
 ninth says so: give one of the eight its first job back, and there is room. For three seconds after you turn K1–K4 the page
 stays on what it shows, so a stray note or knob can't take its place. NEXT BRK and NEXT PAT step once each press of a button.
-SAVE keeps the jobs; RESET ALL clears them. (CC 120–127 can't have one.) CC 20–23 are K1–K4 on every other page; here they are
+SAVE keeps the jobs; RESET ALL clears them. (CC 0 and 120–127 can't have one.) CC 20–23 are K1–K4 on every other page; here they are
 only shown.
 
 **TAKEOVER: nothing jumps.** A knob you gave a job waits until it reaches the value it sets, and only then moves it. Until
