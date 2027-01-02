@@ -183,6 +183,13 @@ static uint32_t text_len(const char *t)
     return n;
 }
 
+/* long texts nobody waits for: in RAM, so that the flash has them LZMA-packed with the rest of .data (boot_pack): about
+ * half their size. The RAM for them: app_render's buses are in PLAT_SPARE */
+#ifdef PLAT_HOST
+#define PACKED_TEXT static const char
+#else
+#define PACKED_TEXT static char __attribute__((section(".data.text"), used))
+#endif
 static void int_text(int32_t v, char *b)
 {
     char t[12];

@@ -18,9 +18,7 @@ wait 50
 expect_no_out USB 90 30 64
 # channel 2, everything out
 spin K1 2
-spin K2 1
-spin K3 1
-spin K4 1
+turn K4 7 10
 wait 150
 expect midi_ch 2
 expect midi_out 7

@@ -17,7 +17,7 @@ GLO	global
 GLO MIDI	global, MIDI part
 GLO PITCH	global, pitch part
 GLO CHANNEL	global, channel part
-GLO MAP	global, map part
+GLO MIDI IN	global, MIDI in part
 LFO LEVELS	mixer, levels
 LFO GROOVE	mixer, groove
 SEQ	sequencer

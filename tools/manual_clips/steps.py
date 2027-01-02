@@ -65,6 +65,8 @@ def play(script, shot=None):
                 out += shot; done = True
         elif a == "wait":
             out.append(f"wait {p[1]}")
+        elif a == "midi":                       # what your gear sends
+            out += [f"midi USB {p[1]} {p[2]} {p[3]}", "wait 120"]
         elif a == "tap":
             out += [down(p[1]), "wait 140", up(p[1]), "wait 120"]
         elif a == "hold":

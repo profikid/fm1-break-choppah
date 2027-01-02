@@ -86,7 +86,7 @@ midi USB FC 00 00
 wait 200
 expect playing 0
 # what goes out is its own: NOTES OUT on, a key sends its note
-spin K2 1
+spin K4 1
 wait 60
 expect midi_out 1
 expect midi_in_off 7

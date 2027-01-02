@@ -154,9 +154,10 @@ static void rt_in_at(int32_t d)          /* ROUTE: PRESETS, where the row's sour
  * up; the sound at once (REC takes it as a move), said and drawn at the next frame */
 static const char *const MIX_CC[16] = {"BREAK LV", "LOOPS LV", "SHOTS LV", "BASS LV", "PADS LV", "GATE", "DJ FILTER", "FX",
                                        "CMPLX", "SWING", "BASS T1", "BASS T2", "BASS T3", "BASS DRV", "BASS LFO", "BASS GLD"};
-static uint8_t *mix_bass(uint32_t i)
+static uint8_t *mix_pct(uint32_t i)      /* what CC 70 + i sets, where that is a byte 0..100: the faders, the bass's */
 {
-    return i < 14u ? bass_val(BSEC_TONE, i - 10u) : i == 14u ? bass_val(BSEC_MOD, 1u) : bass_val(BSEC_ENGINE, 3u);
+    return i < RT_NV ? rt_level(RT_VIS[i]) : i == 4u ? &set.pads_level : i < 10u ? 0 : i < 14u ? bass_val(BSEC_TONE, i - 10u)
+           : i == 14u ? bass_val(BSEC_MOD, 1u) : bass_val(BSEC_ENGINE, 3u);
 }
 static const char *cc_name(uint32_t c, char *t)
 {
@@ -183,8 +184,9 @@ static const char *cc_name(uint32_t c, char *t)
 static uint8_t mix_cc_at;                /* 1 + the last one come in (0: none since the frame) */
 static void midi_mix_cc(uint32_t i, uint32_t v)
 {
-    if (i < 5u)
-        *(i < RT_NV ? rt_level(RT_VIS[i]) : &set.pads_level) = (uint8_t)((v * 100u + 63u) / 127u);
+    uint8_t *p = mix_pct(i);
+    if (p)
+        *p = (uint8_t)((v * 100u + 63u) / 127u);
     else if (i == 5u) {                  /* (the knob's steps of 5 %) */
         uint32_t g = (v * 20u + 63u) / 127u * 5u;
         set.gate = (uint8_t)(g ? g : GATE_SHUT);
@@ -194,31 +196,74 @@ static void midi_mix_cc(uint32_t i, uint32_t v)
         set.gen.complexity = (float)v * (1.0f / 127.0f);
     else if (i == 9u)
         set.swing = (uint8_t)(50u + (v * 25u + 63u) / 127u);
-    else if (i >= 10u)                   /* (the bass's, of the engine picked: a byte 0..100) */
-        *mix_bass(i) = (uint8_t)((v * 100u + 63u) / 127u);
     else                                 /* 64: off; left of it low-pass, right high-pass */
         set.fx.dj = ((float)v - 64.0f) * (v > 64u ? 1.0f / 63.0f : 1.0f / 64.0f);
     mix_cc_at = (uint8_t)(i + 1u);
+}
+/* TAKEOVER (M-019): a knob's CC waits until it reaches the value, so nothing jumps. cc_now: what CC c sets, as it is
+ * (0..127; -1: nothing to reach, a button or a pick) */
+static int32_t cc_now(uint32_t c)
+{
+    uint32_t i = c >= CC_FX4 ? 16u + c - CC_FX4 : c - CC_FX0, k = i % 4u;
+    const uint8_t *p;
+    float f;
+    if ((c >= CC_FX0 && c < CC_FX0 + 16u) || (c >= CC_FX4 && c < CC_FX4 + 8u)) {
+        const brk_fxslot_t *sl = chs(i / 4u);
+        if (sl->type == FXT_EMPTY)
+            return -1;
+        f = k == 3u ? sl->mix : sl->type == FXT_BGATE && k == 2u ? chx(i / 4u)->x[3] : sl->p[k];
+    } else if (c >= CC_MIX && c < CC_MIX + CC_MIX_N) {
+        i = c - CC_MIX;
+        p = mix_pct(i);
+        if (p || i == 5u || i == 9u)
+            return ((p ? *p : i == 5u ? gate_pct() : set.swing * 4 - 200) * 127 + 50) / 100;
+        f = i == 6u ? 0.504f + set.fx.dj * 0.496f : i == 7u ? set.fx.wet : set.gen.complexity;
+    } else
+        return -1;
+    return (int32_t)(f * 127.0f + 0.5f);
+}
+static uint8_t cc_wait;                  /* the job waiting, to be said at the next frame (128: its knob turns the other way) */
+static int cc_waits(uint32_t c)          /* job c isn't its knob's yet */
+{
+    int32_t now = cc_now(c);
+    return now >= 0 && cw_put[c - CC_FX0] != now + 1;
+}
+static void cc_go(uint32_t c, uint32_t v, int soft, int32_t lo, int32_t hi)   /* (lo, hi: its range, lo over hi: the other way round) */
+{
+    int32_t now = cc_now(c), to = lo < hi ? clamp(now, lo, hi) : clamp(now, hi, lo), was;
+    if (now >= 0) {
+        was = cw_was[c - CC_FX0] - 1;
+        cw_was[c - CC_FX0] = (uint8_t)(v + 1u);
+        if (soft && cc_waits(c) && (uint32_t)((int32_t)v - to + 2) > 4u
+            && (was < 0 || (was < to) == ((int32_t)v < to))) {   /* (neither there nor past it) */
+            cc_wait = (uint8_t)(c | (lo > hi ? 128u : 0u));
+            return;
+        }
+    }
+    midi_cc(c, v);
+    if (now >= 0)
+        cw_put[c - CC_FX0] = (uint8_t)(cc_now(c) + 1);
 }
 static void mix_cc_frame(void)           /* (input, each frame) */
 {
     char t[16];
     uint32_t i = mix_cc_at - 1u;
+    if (cc_wait) {
+        uint32_t c = cc_wait & 127u;
+        if (cc_name(c, t))
+            app_say(t, (cw_was[c - CC_FX0] <= cc_now(c)) != cc_wait >> 7 ? "TURN UP" : "TURN DOWN");
+        cc_wait = 0u;
+    }
     if (!mix_cc_at)
         return;
     mix_cc_at = 0u;
-    if (i < 5u)
-        pct_int(i < RT_NV ? *rt_level(RT_VIS[i]) : set.pads_level, t);
-    else if (i == 5u && gate_pct() == 100) {
+    if (i == 5u && gate_pct() == 100) {
         t[0] = 0;
         text_cat(t, "OFF");
-    } else if (i == 5u)
-        pct_int((uint32_t)gate_pct(), t);
-    else if (i == 6u)
+    } else if (i == 6u)
         dj_text(set.fx.dj, t);
     else
-        pct_int(i == 7u ? (uint32_t)(set.fx.wet * 100.0f + 0.5f) : i == 8u ? (uint32_t)(set.gen.complexity * 100.0f + 0.5f)
-                : i == 9u ? set.swing : *mix_bass(i), t);
+        pct_int(i == 9u ? set.swing : ((uint32_t)cc_now(CC_MIX + i) * 100u + 63u) / 127u, t);
     app_say(i < RT_NV ? RT_NAME[RT_VIS[i]] : i == 4u ? "PADS" : MIX_CC[i], t);
     redraw_bf();
     changed();

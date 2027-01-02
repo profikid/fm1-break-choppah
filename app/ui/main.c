@@ -640,17 +640,75 @@ static void ab_toggle(void)
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
 }
 
-static void guide_dub(const char **a, const char **b)   /* DUB's parts: an FX slot's, a pack pad's */
+/* the guide's two lines for every page and part, one after another in one text (an address and a place for each
+ * took the flash more than the words): GD_* counts them */
+#define GUIDES(X) \
+    X(GD_BASS, "SUBWAY: white keys play the bass in its scale.", "SELECT / EDIT: sections; PRESETS: the engine.") \
+    X(GD_HOME, "White keys play break slices.", "Hold to loop; black keys trigger pads.") \
+    X(GD_GEN, "Reorder slices into a live pattern.", "K1-K4 set complexity, anchor, roll, fill.") \
+    X(GD_FX_BUS, "All six effects are on other buses.", "SELECT picks a bus.") \
+    X(GD_FX_EMPTY, "Load an effect into this empty slot.", "Turn PRESETS to load; SELECT picks slots.") \
+    X(GD_DUB, "Choose one of twelve DUB starting sounds.", "K1 selects; PRESETS picks the FX slot.") \
+    X(GD_DUB1, "Set echo time, feedback, tone and mix.", "K1-K4 control the DUB core.") \
+    X(GD_DUB2, "Shape echo drive, width and filter.", "K1-K4 set colour and cutoff.") \
+    X(GD_DUB3, "Add movement and stereo feedback.", "K1-K3 shape motion; K4 freezes.") \
+    X(GD_DUB4, "Balance DUB input, output and ducking.", "K1 safety; K4 sets the ducking.") \
+    X(GD_MB_AMOUNT, "Set compression for the three bands.", "K1-K3 set bands; K4 sets overall mix.") \
+    X(GD_MB_BAND, "Shape this band's compressor.", "K1-K4 set threshold, ratio, attack, release.") \
+    X(GD_MB_GAIN, "Set each band's output level.", "K1-K3 set gain; K4 solos a band.") \
+    X(GD_MB_XOVER, "Set crossover frequencies, knee and output.", "K1-K4 control the crossover.") \
+    X(GD_FX_MAIN, "Tune this effect's core controls.", "SELECT changes parts; SEL+FX bypasses.") \
+    X(GD_FX_MORE, "Adjust this effect's extra parameters.", "SELECT changes parts; SEL+FX bypasses.") \
+    X(GD_FX_MOD, "Set the effect's modulation shape.", "K1-K4 edit; SEL+FX bypasses this slot.") \
+    X(GD_MIDI, "Set MIDI and clock connections.", "K1-K4 change the labeled options.") \
+    X(GD_PITCH, "Set pitch, grain size and slice snap.", "Choose repitch or keep-length mode.") \
+    X(GD_CHAN, "Give break, bass and pack a channel.", "K4 what goes out. SEL: SEQ OUT, what comes in.") \
+    X(GD_MIDI_IN, "Play your gear: see what it does.", "K1 changes it. K4 back. SEL + K4: TAKEOVER.") \
+    X(GD_VOICES, "Limit simultaneous loops and shots.", "Set voice counts and loop-key hold time.") \
+    X(GD_PACK, "Enable a pack and review its contents.", "SELECT moves through pack sections.") \
+    X(GD_THEME, "Preview and apply a pack colour theme.", "SELECT chooses; K1 applies the theme.") \
+    X(GD_LOOP_MORE, "Set this loop's window and group.", "K1 bars; K2 start; K3 group.") \
+    X(GD_LOOP, "Tune this pack loop's playback.", "K1 level; K2 filter; K3 quant; K4 auto.") \
+    X(GD_SHOT_MORE, "Set this shot's trigger behavior.", "K1 mode; K2 group; K3 quant; K4 chroma.") \
+    X(GD_SHOT, "Tune this pack one-shot.", "K1 level; K2 pitch; K3 decay; K4 break.") \
+    X(GD_PAD_EMPTY, "This black key has no effect loaded.", "SEL+PRESETS loads one; hold to hear.") \
+    X(GD_PADS, "Tune this black key's effect.", "K1-K4 edit; ARP auditions the pad.") \
+    X(GD_SLICE, "Tune the selected break slice.", "K1-K4 edit its loop or slice effect.") \
+    X(GD_PATS, "Choose the patterns supplied by this pack.", "SELECT moves through the patterns.") \
+    X(GD_TRACKS, "Set the pack's MIDI track mapping.", "SELECT moves through the track options.") \
+    X(GD_SESSION, "Browse sessions, patterns and takes.", "Hold a white key: its part loops.") \
+    X(GD_PATTERN, "Arrange the selected pattern.", "SELECT and knobs edit its fields.") \
+    X(GD_ED_BAR, "Edit events inside the selected bar.", "White keys pick its 16ths.") \
+    X(GD_EVENT, "K1-K4 change this event.", "White keys add, pick or remove slices.") \
+    X(GD_ED_LAYER, "Place the pack's one-shots and loops.", "Black keys play and pick; white keys place.") \
+    X(GD_MASTER, "Set the final FX and pad levels.", "K1 FX; K2 pads; K3 click; K4 output.") \
+    X(GD_BUS, "A bus of effects: set them on FX.", "K1 level; K2 wet; K3 where it goes.") \
+    X(GD_SOURCE, "Put this source on a bus of effects.", "K1 level; K2 bus; K3 send; K4 filter.") \
+    X(GD_GROOVE, "Add swing to the pattern's timing.", "Turn K1 to set the swing amount.") \
+    X(GD_LEVELS, "Balance sources and the master output.", "K1-K3 set the visible source levels.") \
+    X(GD_LOOP_PART, "Shape loop length, start, pitch and gain.", "K1 length; K2 start; K3 pitch; K4 gain.") \
+    X(GD_TAP, "Tap ENV or any white key for tempo.", "K1 tempo; K2 fine; K3 half/x2; K4 click.") \
+    X(GD_KEY_OFF, "This black key has no mapped sound.", "Set pack key maps under GLO / PACK.") \
+    X(GD_ARP, "Tune this black key's effect.", "K1-K4 edit; hold the key to hear it.") \
+    X(GD_SP_BASS, "The bass plays under the break you pick.", "K1 follow; K2 plays; K3 note; K4 under.") \
+    X(GD_SP_B, "Tune break B to fit the selected mode.", "SEL+K2-K4 set tempo, pitch and level.") \
+    X(GD_SPLIT, "Combine two breaks in one pattern.", "K1 mode; K2 break B; K3-K4 set bars.") \
+    X(GD_OTHER, "Use the labeled controls on this page.", "The guide follows each page and section.") \
+    X(GD_SYS, "Review version and device identity.", "SEL + K3: USB AUDIO. K4 twice: RESET ALL.") \
+    X(GD_SYS_VIEW, "Review version and device identity.", "K3: split view. SEL + K3: USB AUDIO.") \
+    X(GD_RIDE, "Catch slices, miss the walls.", "SELECT zooms; SEQ goes back.") \
+    X(GD_ROAD, "The whole session as a road.", "SELECT zooms; SEQ goes back.")
+#define GUIDE_ID(id, a, b) id,
+#define GUIDE_TEXT(id, a, b) a "\0" b "\0"
+enum { GUIDES(GUIDE_ID) GD_N };
+PACKED_TEXT GUIDE[] = GUIDES(GUIDE_TEXT);
+static const char *guide_line(uint32_t n)
 {
-    static const char *const T[DUB_NPAGES][2] = {
-        {"Choose one of twelve DUB starting sounds.", "K1 selects; PRESETS picks the FX slot."},
-        {"Set echo time, feedback, tone and mix.", "K1-K4 control the DUB core."},
-        {"Shape echo drive, width and filter.", "K1-K4 set colour and cutoff."},
-        {"Add movement and stereo feedback.", "K1-K3 shape motion; K4 freezes."},
-        {"Balance DUB input, output and ducking.", "K1 safety; K4 sets the ducking."}};
-    uint32_t i = FXPG < DUB_UTILITY ? FXPG : DUB_UTILITY;   /* (DUB_PRESET_PAGE ..) */
-    *a = T[i][0];
-    *b = T[i][1];
+    const char *p = GUIDE;
+    while (n--)
+        while (*p++)
+            ;
+    return p;
 }
 static void guide_fx(char *title, uint32_t type)   /* the effect's name, its part's */
 {
@@ -666,71 +724,58 @@ BRK_COLD static void draw_guide(void)
                                                     "MIXER", "", "LOOP", "TAP TEMPO", "ARP / KEY MAP",
                                                     "SPLIT", "BASS"};
     char title[40] = "";
-    const char *a = "", *b = "";
+    const char *a, *b;
+    uint32_t g = GD_OTHER, h = 0u, dub = FXPG < DUB_UTILITY ? FXPG : DUB_UTILITY;   /* (h: another's second line; DUB_PRESET_PAGE ..) */
     uint32_t page = ui.page % NPAGES;
     text_cat(title, PAGE_TITLE[page]);
 
     switch (page) {
     case PG_BASS:
-        a = "SUBWAY: white keys play the bass in its scale.";
-        b = "SELECT / EDIT: sections; PRESETS: the engine.";
+        g = GD_BASS;
         break;
     case PG_HOME:
-        a = "White keys play break slices.";
-        b = "Hold to loop; black keys trigger pads.";
+        g = GD_HOME;
         break;
     case PG_GEN:
-        a = "Reorder slices into a live pattern.";
-        b = "K1-K4 set complexity, anchor, roll, fill.";
+        g = GD_GEN;
         break;
     case PG_FX:
         if (ui.fx_chain) {
             text_cat(title, " / BUS");
-            a = "All six effects are on other buses.";
-            b = "SELECT picks a bus.";
+            g = GD_FX_BUS;
         } else if ((*chs(ui.fx_focus)).type == FXT_EMPTY) {
             int_cat(title, " / SLOT ", (int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1);
-            a = "Load an effect into this empty slot.";
-            b = "Turn PRESETS to load; SELECT picks slots.";
+            g = GD_FX_EMPTY;
         } else {
             uint32_t type = (*chs(ui.fx_focus)).type;
             int_cat(title, " / SLOT ", (int32_t)(ui.fx_focus % BRK_FX_SLOTS) + 1);
             text_cat(title, " ");
             guide_fx(title, type);
             if (type == FXT_DELAY) {
-                guide_dub(&a, &b);
-                if (FXPG == DUB_PRESET_PAGE)
-                    b = "K1 selects a sound; PRESETS picks a slot.";
+                g = GD_DUB + dub;
             } else if (type == FXT_MBCOMP) {
                 switch (FXPG) {
                 case MBP_AMOUNT:
-                    a = "Set compression for the three bands.";
-                    b = "K1-K3 set bands; K4 sets overall mix.";
+                    g = GD_MB_AMOUNT;
                     break;
                 case MBP_LOW:
                 case MBP_MID:
                 case MBP_HIGH:
-                    a = "Shape this band's compressor.";
-                    b = "K1-K4 set threshold, ratio, attack, release.";
+                    g = GD_MB_BAND;
                     break;
                 case MBP_GAIN:
-                    a = "Set each band's output level.";
-                    b = "K1-K3 set gain; K4 solos a band.";
+                    g = GD_MB_GAIN;
                     break;
                 default:
-                    a = "Set crossover frequencies, knee and output.";
-                    b = "K1-K4 control the crossover.";
+                    g = GD_MB_XOVER;
                     break;
                 }
             } else if (!FXPG) {
-                a = "Tune this effect's core controls.";
-                b = "SELECT changes parts; SEL+FX bypasses.";
+                g = GD_FX_MAIN;
             } else if (FXPG == XP_MORE) {
-                a = "Adjust this effect's extra parameters.";
-                b = "SELECT changes parts; SEL+FX bypasses.";
+                g = GD_FX_MORE;
             } else {
-                a = "Set the effect's modulation shape.";
-                b = "K1-K4 edit; SEL+FX bypasses this slot.";
+                g = GD_FX_MOD;
             }
         }
         break;
@@ -739,28 +784,22 @@ BRK_COLD static void draw_guide(void)
         text_cat(title, GPART[ui.gpage % GPARTS]);
         switch (ui.gpage % GPARTS) {
         case GP_MIDI:
-            a = "Set MIDI and clock connections.";
-            b = "K1-K4 change the labeled options.";
+            g = GD_MIDI;
             break;
         case GP_PITCH:
-            a = "Set pitch, grain size and slice snap.";
-            b = "Choose repitch or keep-length mode.";
+            g = GD_PITCH;
             break;
         case GP_CHAN:
-            a = "Set MIDI channel and output routing.";
-            b = "K2-K4 send. SEL: BASS CH, NOTES, CC, PC IN.";
+            g = GD_CHAN;
             break;
         case GP_MAP:
-            a = "Give your controller's knobs a job.";
-            b = "K3 a slot, K4 its job, then move the knob.";
+            g = GD_MIDI_IN;
             break;
         case GP_VOICES:
-            a = "Limit simultaneous loops and shots.";
-            b = "Set voice counts and loop-key hold time.";
+            g = GD_VOICES;
             break;
         case GP_SYS:
-            a = "Review version and device identity.";
-            b = sv_choice() ? "K3: split view. SEL + K3: USB AUDIO." : "SEL + K3: USB AUDIO. K4 twice: RESET ALL.";
+            g = sv_choice() ? GD_SYS_VIEW : GD_SYS;
             break;
         default: /* PACK's open section has its own sections and items. */
             text_cat(title, " / ");
@@ -773,59 +812,46 @@ BRK_COLD static void draw_guide(void)
             }
             switch (pk_section % PS_N) {
             case PS_PACK:
-                a = "Enable a pack and review its contents.";
-                b = "SELECT moves through pack sections.";
+                g = GD_PACK;
                 break;
             case PS_THEME:
-                a = "Preview and apply a pack colour theme.";
-                b = "SELECT chooses; K1 applies the theme.";
+                g = GD_THEME;
                 break;
             case PS_LOOPS:
                 if (ly_part) {
-                    a = "Set this loop's window and group.";
-                    b = "K1 bars; K2 start; K3 group.";
+                    g = GD_LOOP_MORE;
                 } else {
-                    a = "Tune this pack loop's playback.";
-                    b = "K1 level; K2 filter; K3 quant; K4 auto.";
+                    g = GD_LOOP;
                 }
                 break;
             case PS_SHOTS:
                 if (ly_part) {
-                    a = "Set this shot's trigger behavior.";
-                    b = "K1 mode; K2 group; K3 quant; K4 chroma.";
+                    g = GD_SHOT_MORE;
                 } else {
-                    a = "Tune this pack one-shot.";
-                    b = "K1 level; K2 pitch; K3 decay; K4 break.";
+                    g = GD_SHOT;
                 }
                 break;
             case PS_PADS:
                 if (pfx_at(pfx_sel)->type == FXT_EMPTY) {
-                    a = "This black key has no effect loaded.";
-                    b = "SEL+PRESETS loads one; hold to hear.";
+                    g = GD_PAD_EMPTY;
                 } else if (pfx_at(pfx_sel)->type == FXT_DELAY) {
-                    guide_dub(&a, &b);
+                    g = GD_DUB + dub;
                 } else if (FXPG == XP_MORE) {
-                    a = "Adjust this pad effect's extra settings.";
-                    b = "K1-K4 edit; ARP auditions the pad.";
+                    g = GD_FX_MORE, h = GD_PADS;
                 } else if (FXPG == XP_MOD) {
-                    a = "Set the pad effect's modulation shape.";
-                    b = "K1-K4 edit; ARP auditions the pad.";
+                    g = GD_FX_MOD, h = GD_PADS;
                 } else {
-                    a = "Tune this black key's effect.";
-                    b = "K1-K4 edit; ARP auditions the pad.";
+                    g = GD_PADS;
                 }
                 break;
             case PS_SLICES:
-                a = "Tune the selected break slice.";
-                b = "K1-K4 edit its loop or slice effect.";
+                g = GD_SLICE;
                 break;
             case PS_PATS:
-                a = "Choose the patterns supplied by this pack.";
-                b = "SELECT moves through the patterns.";
+                g = GD_PATS;
                 break;
             default:
-                a = "Set the pack's MIDI track mapping.";
-                b = "SELECT moves through the track options.";
+                g = GD_TRACKS;
                 break;
             }
             break;
@@ -835,31 +861,25 @@ BRK_COLD static void draw_guide(void)
         text_cat(title, " / ");
         text_cat(title, ed.road ? ed_road_name() : ED_LVL[ed.lvl % ED_NLVL]);
         if (ed.road) {
-            a = ed.road > 1u ? "Catch slices, miss the walls." : "The whole session as a road.";
-            b = "SELECT zooms; SEQ goes back.";
+            g = ed.road > 1u ? GD_RIDE : GD_ROAD;
             break;
         }
         switch (ed.lvl % ED_NLVL) {
         case ED_SESSION:
-            a = "Browse sessions, patterns and takes.";
-            b = "Hold a white key: its part loops.";
+            g = GD_SESSION;
             break;
         case ED_PATTERN:
-            a = "Arrange the selected pattern.";
-            b = "SELECT and knobs edit its fields.";
+            g = GD_PATTERN;
             break;
         case ED_BAR:
-            a = "Edit events inside the selected bar.";
-            b = "White keys pick its 16ths.";
+            g = GD_ED_BAR;
             break;
         default:
-            a = "K1-K4 change this event.";
-            b = "White keys add, pick or remove slices.";
+            g = GD_EVENT;
             break;
         }
         if (ed.focus == EF_LAYER) {
-            a = "Place the pack's one-shots and loops.";
-            b = "Black keys play and pick; white keys place.";
+            g = GD_ED_LAYER;
         }
         break;
     case PG_MIX:
@@ -867,82 +887,66 @@ BRK_COLD static void draw_guide(void)
             text_cat(title, " / ROUTE / ");
             text_cat(title, rt_name(ui.rt_row));
             if (ui.rt_row == RT_MASTER) {
-                a = "Set the final FX and pad levels.";
-                b = "K1 FX; K2 pads; K3 click; K4 output.";
+                g = GD_MASTER;
             }
             else if (ui.rt_row >= RT_BUS) {
-                a = "A bus of effects: set them on FX.";
-                b = "K1 level; K2 wet; K3 where it goes.";
+                g = GD_BUS;
             }
             else {
-                a = "Put this source on a bus of effects.";
-                b = "K1 level; K2 bus; K3 send; K4 filter.";
+                g = GD_SOURCE;
             }
         } else if (ui.mpage == 2u) {
             text_cat(title, " / GROOVE");
-            a = "Add swing to the pattern's timing.";
-            b = "Turn K1 to set the swing amount.";
+            g = GD_GROOVE;
         } else {
             text_cat(title, " / LEVELS");
-            a = "Balance sources and the master output.";
-            b = "K1-K3 set the visible source levels.";
+            g = GD_LEVELS;
         }
         break;
     case PG_LOOP:
-        a = "Shape loop length, start, pitch and gain.";
-        b = "K1 length; K2 start; K3 pitch; K4 gain.";
+        g = GD_LOOP_PART;
         break;
     case PG_TAP:
-        a = "Tap ENV or any white key for tempo.";
-        b = "K1 tempo; K2 fine; K3 half/x2; K4 click.";
+        g = GD_TAP;
         break;
     case PG_ARP:
         text_cat(title, " / ");
         if (arp_kind == AK_OFF) {
             int_cat(title, "KEY ", (int32_t)arp_key + 1);
-            a = "This black key has no mapped sound.";
-            b = "Set pack key maps under GLO / PACK.";
+            g = GD_KEY_OFF;
         } else if (arp_kind == AK_LOOP) {
             int_cat(title, "LOOP ", (int32_t)arp_li + 1);
             text_cat(title, ly_part ? " MORE" : " MAIN");
             if (ly_part) {
-                a = "Set the loop window and group.";
-                b = "K1-K3 set bars, start and group.";
+                g = GD_LOOP_MORE;
             } else {
-                a = "Tune this pack loop's playback.";
-                b = "K1-K4 set level, filter, quant, auto.";
+                g = GD_LOOP;
             }
         } else if (arp_kind == AK_SHOT) {
             int_cat(title, "SHOT ", (int32_t)arp_si + 1);
             text_cat(title, ly_part ? " MORE" : " MAIN");
             if (ly_part) {
-                a = "Set this shot's trigger behavior.";
-                b = "K1-K4 set mode, group, quant, chroma.";
+                g = GD_SHOT_MORE;
             } else {
-                a = "Tune this pack one-shot.";
-                b = "K1-K4 set level, pitch, decay, break.";
+                g = GD_SHOT;
             }
         } else {
             int_cat(title, "PAD ", (int32_t)pfx_sel + 1);
             text_cat(title, " ");
             if (pfx_at(pfx_sel)->type == FXT_EMPTY) {
                 text_cat(title, "EMPTY");
-                a = "This black key has no effect loaded.";
-                b = "SEL+PRESETS loads one; hold to hear.";
+                g = GD_PAD_EMPTY;
             } else {
                 uint32_t type = pfx_at(pfx_sel)->type;
                 guide_fx(title, type);
                 if (type == FXT_DELAY) {
-                    guide_dub(&a, &b);
+                    g = GD_DUB + dub;
                 } else if (FXPG == XP_MORE) {
-                    a = "Adjust this pad effect's extra settings.";
-                    b = "K1-K4 edit; hold the key to hear it.";
+                    g = GD_FX_MORE, h = GD_ARP;
                 } else if (FXPG == XP_MOD) {
-                    a = "Set the pad effect's modulation shape.";
-                    b = "K1-K4 edit; hold the key to hear it.";
+                    g = GD_FX_MOD, h = GD_ARP;
                 } else {
-                    a = "Tune this black key's effect.";
-                    b = "K1-K4 edit; hold the key to hear it.";
+                    g = GD_ARP;
                 }
             }
         }
@@ -950,21 +954,18 @@ BRK_COLD static void draw_guide(void)
     case PG_SPLIT:
         text_cat(title, sp_part == 2u ? " / BASS" : sp_part ? " / B" : " / MAIN");
         if (sp_part == 2u) {
-            a = "The bass plays under the break you pick.";
-            b = "K1 follow; K2 plays; K3 note; K4 under.";
+            g = GD_SP_BASS;
         } else if (sp_part) {
-            a = "Tune break B to fit the selected mode.";
-            b = "SEL+K2-K4 set tempo, pitch and level.";
+            g = GD_SP_B;
         } else {
-            a = "Combine two breaks in one pattern.";
-            b = "K1 mode; K2 break B; K3-K4 set bars.";
+            g = GD_SPLIT;
         }
         break;
     default:
-        a = "Use the labeled controls on this page.";
-        b = "The guide follows each page and section.";
         break;
     }
+    a = guide_line(g * 2u);
+    b = guide_line((h ? h : g) * 2u + 1u);
 
     cv_strip(44);
     cv_rect(0, 0, 240, 44, C_BLOCK);
@@ -1475,7 +1476,8 @@ static void input(void)
     for (k = 0; k < NE; k++) {
         int32_t dp = plat_enc(k), d = dp;   /* the panel's turn, and CC 20..23's (K1..K4) with it */
         if (k >= EN_K1 && k < EN_K1 + 4) {
-            d += midi_enc[k - EN_K1];
+            if (!mi_on())                /* (MIDI IN shows a knob on CC 20..23: turned by it, it would change its own job) */
+                d += midi_enc[k - EN_K1];
             midi_enc[k - EN_K1] = 0;
         }
         if (!d)
@@ -2197,8 +2199,7 @@ static const char *foot_knob(uint32_t i, char *t)
     static const char *const KN_PITCH[4] = {"PITCH", "", "SNAP", ""}   /* (the grains: STRETCH's GRAIN) */;
     static const char *const KN_SYS[4] = {"PITCH RANGE", "DEBUG", "SPLIT VIEW", "RESET ALL"};
     static const char *const KN_MIX_GROOVE[4] = {"SWING", "", "", ""};
-    static const char *const KN_CHAN[4] = {"CHANNEL", "NOTES OUT", "CC OUT", "PC OUT"};
-#define CHAN_KNOB(i) (chan_in() ? MI_NAME[i] : KN_CHAN[i])   /* SEL: what comes in */
+#define CHAN_KNOB(i) (chan_in() ? MI_NAME[i] : KN_CHAN[i])   /* SEL: SEQ OUT, what comes in */
     static const char *const KN_LAYER[4] = {"LOOPS", "SHOTS", "HOLD", ""};
     if (ui.page == PG_BASS)
         return bass_ui_knob(i, t);      /* EDIT: the bass's section */
@@ -3735,12 +3736,21 @@ int app_expect(const char *what, int *got)
                                     "str_rel", "shown", "str_x10", "split_road", "ul_on", "ul_ask", "night_ride", "gm_bikes", "split_look",
                                     "kb_open", "kb_lanes", "kb_h", "kb_marks", "kb_read",
                                     "fx_bus", "fx_slot_bus", "fx_to", "fx_dry", "rt_bus", "rt_into", "rt_to", "ov_snds", "ov_notes", "hw_gems", "hw_bursts", "midi_in_off", "clk_x2",
-                                    "cho_pool", "cho_hits", "cho_seen", "cho_rep", "bass_ch", "brk_level", "shot_level", "pads_level", "dj_x100", "ly_ch", "seq_out", "learn_from", "learn_to", "bend_x10", "ly_midi", "oq_n", "out_held", "fx_wet"};
-    int v[294];
+                                    "cho_pool", "cho_hits", "cho_seen", "cho_rep", "bass_ch", "brk_level", "shot_level", "pads_level", "dj_x100", "ly_ch", "seq_out", "learn_from", "learn_to", "bend_x10", "ly_midi", "oq_n", "out_held", "fx_wet", "mi_n", "mi_at", "mi_lane", "learn_used", "cc_catch", "cc_waits", "ch_lost"};
+    int v[301];
     v[285] = set.ly_ch;
     v[286] = set.seq_out;
-    v[287] = set.learn[map_slot].from;
-    v[288] = set.learn[map_slot].to;
+    v[287] = mi_kind() == 0xBu ? mi[mi_at].a : 0;   /* (the CC shown on MIDI IN, and its job) */
+    v[288] = mi_kind() == 0xBu ? (int32_t)cc_job(mi[mi_at].a) : 0;
+    v[294] = mi_n;                       /* GLOBAL > MIDI IN (M-018): the messages kept, the one shown, who plays its channel */
+    v[295] = mi_at;
+    v[296] = mi_n ? (int)mi_lane(&mi[mi_at]) : -1;
+    v[297] = 0;
+    for (int n = 0; n < (int)LEARNS; n++)
+        v[297] += set.learn[n].from && set.learn[n].to;
+    v[298] = set.cc_catch;               /* TAKEOVER (M-019); the shown CC's job not its knob's yet */
+    v[299] = v[288] && cc_waits((uint32_t)v[288]);
+    v[300] = (int)(ch_lost(0u) | ch_lost(2u) << 4);
     v[289] = (int)(bend_st * 10.0f);
     v[290] = (int)ly_midi_shots | lm_n << 16;   /* (the shots and, times 65536, the chromatic notes MIDI holds) */
     v[291] = oq_n;

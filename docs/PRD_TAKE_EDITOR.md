@@ -261,7 +261,7 @@ SOURCE decides whether MIDI, the panel or both are recorded. GLO's MIDI channel 
 
 ### 6.2 Out
 
-Since 2 Jan 2027: GLOBAL > MAP's SEQ OUT (PRD.md M-015) does MO-01, MO-03 and MO-04. MO-02 and MO-05 are open.
+Since 2 Jan 2027: GLOBAL > CHANNEL's SEQ OUT (SEL + K1) (PRD.md M-015) does MO-01, MO-03 and MO-04. MO-02 and MO-05 are open.
 
 | ID | Requirement | P |
 | --- | --- | --- |
@@ -345,7 +345,7 @@ Flash and RAM come back (the release notes say how much); the editor is paid for
 
 ### 10.3 Chromatic shots on a MIDI channel
 
-Since 2 Jan 2027: LAYER CH (PRD.md M-014), OFF by default, the whole layer on one channel: loops 32–35, shots 36–51, the chromatic shot from 52.
+Since 2 Jan 2027: PACK CH (PRD.md M-014), OFF by default, the whole layer on one channel: loops 32–35, shots 36–51, the chromatic shot from 52.
 
 | ID | Requirement | P |
 | --- | --- | --- |

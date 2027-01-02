@@ -5,10 +5,12 @@
 static void reset_all(void);             /* (below, with the break's change) */
 static uint32_t pitch_range_limit(void);
 static void pitch_range_text(char *t);
+static void pct_int(uint32_t v, char *t);   /* (ui/mixer.c) */
+static int ly_chrom(void);               /* (ui/arp.c) */
 /* the GLOBAL page's parts (ui.gpage; their numbers kept from before the accordion: GROOVE's place is SYSTEM's) and
  * its sections (the accordion, below with draw_global) */
 #define GPARTS 7u
-#define GSECS 4u                         /* CONNECT (MIDI, CHANNEL, MAP), PLAY (PITCH, VOICES), SYSTEM, PACK */
+#define GSECS 4u                         /* CONNECT (MIDI, CHANNEL, MIDI IN), PLAY (PITCH, VOICES), SYSTEM, PACK */
 static const char *const MO_NAME[3] = {"NOTES", "CC", "PC"};
 /* the GLOBAL page's knobs: clock in, clock out, Bluetooth, where MIDI goes */
 static const char *const MIDI_TO_NAME[3] = {"USB+BT", "USB", "BT"};
@@ -21,78 +23,194 @@ static void text_cpy(char *d, const char *s, uint32_t n)   /* at most n - 1 char
 }
 static int midi_host(void) { return !!(ui.btn & 1u << B_SEL); }   /* MIDI's SEL + K3: USB HOST (K3: BLUETOOTH) */
 static int sys_usb(void) { return !!(ui.btn & 1u << B_SEL); }   /* SYSTEM's SEL + K3: USB AUDIO (K3: SPLIT VIEW) */
-static int chan_in(void) { return !!(ui.btn & 1u << B_SEL); }   /* CHANNEL's SEL: the bass's channel, what comes in */
-static const char *const MI_NAME[4] = {"BASS CH", "NOTES IN", "CC IN", "PC IN"};
-/* CONNECT > MAP (PRD M-014, M-015, M-017): the layer's channel, a take's notes out, and eight places for a controller's own
- * CCs, each doing what one of the MIDI map's does. A place with something to do and no CC waits for one while it is picked
- * here: the next knob moved is its */
-static uint8_t map_slot;
+static int chan_in(void) { return !!(ui.btn & 1u << B_SEL); }   /* CHANNEL's SEL: SEQ OUT, what comes in; MIDI IN's: TAKEOVER */
+static const char *const MI_NAME[4] = {"SEQ OUT", "NOTES IN", "CC IN", "PC IN"};
+static const char *const KN_CHAN[4] = {"BREAK CH", "BASS CH", "PACK CH", "SEND"};
+static uint8_t *ch_lane(uint32_t i) { return i == 1u ? &set.bass_ch : i == 2u ? &set.ly_ch : &set.midi_ch; }
+static uint32_t ch_lost(uint32_t i)      /* who has lane i's channel, so that it is silent: 0 nobody, 1 the bass, 2 the pack */
+{
+    uint32_t c = *ch_lane(i);
+    return !c || i == 1u ? 0u : c == set.bass_ch ? 1u : !i && c == set.ly_ch ? 2u : 0u;
+}
+/* CONNECT > MIDI IN (PRD M-018): the last four different things that came in, the newest first, what each does, and K1 to
+ * change it: a note's channel plays the BREAK, the BASS or the PACK, a knob's CC does any of the MIDI map's jobs. Three
+ * seconds after a turn the page keeps to what it shows: what comes in meanwhile doesn't take its place */
+#define MI_N 4u
+typedef struct { uint8_t st, a, v; } mi_t;
+static mi_t mi[MI_N];
+static uint8_t mi_n, mi_at, mi_kept, mi_was[3];   /* (mi_was: the three channels before K1 was turned, while mi_kept) */
+static uint32_t mi_t0;                   /* the last turn (ms; 0 none) */
 static const char *cc_name(uint32_t c, char *t);   /* (ui/mixer.c) what the map's CC c does, 0 nothing */
-static int learn_wait(void) { return ui.page == PG_GLOBAL && ui.gpage == GP_MAP && set.learn[map_slot].to && !set.learn[map_slot].from; }
-static int map_learn(void) { return !!(ui.btn & 1u << B_SEL); }   /* SEL + K4: its CC */
+static int32_t cc_now(uint32_t c);
+static int cc_waits(uint32_t c);
+#define CW_N (CC_FX4 + 8u - CC_FX0)
+static uint8_t cw_was[CW_N], cw_put[CW_N];   /* (TAKEOVER) 1 + a job's last CC value, and what it left */
+static int mi_on(void) { return ui.page == PG_GLOBAL && ui.gpage == GP_MAP; }
+static uint32_t mi_kind(void) { return mi_n ? mi[mi_at].st >> 4 : 0u; }
+static void midi_seen(uint32_t st, uint32_t a, uint32_t v)
+{
+    uint32_t k = st >> 4, i;
+    int held = mi_on() && mi_t0 && plat_ms() - mi_t0 < 3000u;
+    if (k == 9u ? !v : k != 0xBu || !a || a >= CC_SOUND_OFF)   /* (notes as they start, and CCs: not the bank's, 0) */
+        return;
+    for (i = 0; i < mi_n && (mi[i].st != st || mi[i].a != a); i++)
+        ;
+    if (held && i != mi_at)
+        return;
+    if (!held) {
+        if (i | mi_at)
+            mi_kept = 0u;
+        if (i == mi_n && mi_n < MI_N)
+            mi_n++;
+        for (i = i < MI_N ? i : MI_N - 1u; i; i--)
+            mi[i] = mi[i - 1u];
+        mi_at = 0u;
+    }
+    mi[i].st = (uint8_t)st;
+    mi[i].a = (uint8_t)a;
+    mi[i].v = (uint8_t)v;
+    if (mi_on())
+        ui.redraw |= RG_BLOCKS | RG_FOOT;
+}
+static uint32_t mi_lane(const mi_t *m)   /* who plays the notes on its channel: 0 nobody, 1 BREAK, 2 BASS, 3 PACK */
+{
+    uint32_t c = (m->st & 15u) + 1u;
+    return c == set.bass_ch ? 2u : c == set.ly_ch ? 3u : !set.midi_ch || c == set.midi_ch;
+}
+static const char *const MI_LANE[4] = {"NOTHING", "BREAK", "BASS", "PACK"};
+static int learn_at(uint32_t c)          /* the place CC c has among the eight, -1 none (0: a free one) */
+{
+    int i;
+    for (i = 0; i < (int)LEARNS; i++)
+        if (c ? set.learn[i].from == c && set.learn[i].to : !set.learn[i].from || !set.learn[i].to)
+            return i;
+    return -1;
+}
+static uint32_t cc_own(uint32_t c)       /* what CC c does by itself: a CC of the map, CC_NONE nothing */
+{
+    char t[16];
+    return c == CC_WHEEL ? CC_MIX + 6u : cc_name(c, t) ? c : CC_NONE;
+}
+static uint32_t cc_job(uint32_t c)
+{
+    int i = learn_at(c);
+    return i < 0 ? cc_own(c) : set.learn[i].to;
+}
+static int32_t learn_end(int i, int hi)  /* an end of a learnt knob's range, 0..127 */
+{
+    return (i < 0 ? hi * 100 : hi ? 100 - set.learn_r[i].cut : set.learn_r[i].lo) * 127 / 100;
+}
 static int learn_cc(uint32_t c, uint32_t v)
 {
     static uint8_t was[LEARNS];
-    uint32_t i;
-    int took = 0;
-    char t[8] = "";
-    if (!c || c >= CC_SOUND_OFF)
+    int i = learn_at(c);
+    uint32_t to;
+    int32_t a, b, n;
+    if (!c || i < 0)
         return 0;
-    if (learn_wait()) {
-        set.learn[map_slot].from = (uint8_t)c;
-        was[map_slot] = 127u;
-        int_cat(t, "CC ", (int32_t)c);
-        app_say("LEARN", t);
-        ui.redraw |= RG_BLOCKS;
-        changed();
-        return 1;
-    }
-    for (i = 0; i < LEARNS; i++) {
-        uint32_t to = set.learn[i].to;
-        if (set.learn[i].from != c || !to)
-            continue;
-        if (!took)
-            rc_midi_moves(0);            /* (into a take as moves, as the map's own) */
-        took = 1;
-        if (to == CC_X2)
-            clock_x2(v);
-        else if ((to != CC_BRK_STEP && to != CC_PAT_STEP) || (v >= 64u && was[i] < 64u))   /* (a button: the press alone) */
-            midi_cc(to, v);
-        was[i] = (uint8_t)v;
-    }
-    if (took)
-        rc_midi_moves(1);
-    return took;
+    to = set.learn[i].to;
+    a = learn_end(i, 0);
+    b = learn_end(i, 1);
+    n = (b - a) * (int32_t)v;
+    v = (uint32_t)(a + (n + (n < 0 ? -63 : 63)) / 127);
+    rc_midi_moves(0);                    /* (into a take as moves, as the map's own) */
+    if (to == CC_X2)
+        clock_x2(v);
+    else if ((to != CC_BRK_STEP && to != CC_PAT_STEP) || (v >= 64u && was[i] < 64u))   /* (a button: the press alone) */
+        cc_go(to, v, set.cc_catch != CATCH_OFF, a, b);
+    was[i] = (uint8_t)v;
+    rc_midi_moves(1);
+    return 1;
 }
-static void learn_turn(int32_t d)        /* K4: what a CC can do, OFF first, then the mixer, K1-K4, PLAY and the like, pads, FX */
+static uint32_t job_turn(uint32_t c, int32_t d)   /* the next job: NOTHING first, then the mixer, K1-K4, PLAY and the like, pads, FX */
 {
     static const uint8_t SEG[6][2] = {{CC_MIX, CC_MIX_N}, {CC_K1, 4u}, {CC_BRK, 6u}, {CC_PAD0, 11u}, {CC_FX0, 16u}, {CC_FX4, 8u}};
-    int32_t c = set.learn[map_slot].to, at = 0, n = 0, i;
+    int32_t at = 0, n = 0, i;
     for (i = 0; i < 6; n += SEG[i++][1])
-        if (c >= SEG[i][0] && c < SEG[i][0] + SEG[i][1])
-            at = n + c - SEG[i][0] + 1;
+        if (c - SEG[i][0] < SEG[i][1])
+            at = n + (int32_t)c - SEG[i][0] + 1;
     at = clamp(at + d, 0, n);
     for (i = 0; at > SEG[i][1]; i++)
         at -= SEG[i][1];
-    set.learn[map_slot].to = (uint8_t)(at ? SEG[i][0] + at - 1 : 0);
+    return at ? (uint32_t)(SEG[i][0] + at - 1) : CC_NONE;
+}
+static int mi_turn(int i, int32_t d)     /* (0: nothing turned) */
+{
+    const mi_t *m = &mi[mi_at];
+    uint32_t c = m->a, k = mi_kind();
+    if (i == 3 && chan_in())
+        set.cc_catch = (uint8_t)clamp((int32_t)set.cc_catch + (d > 0 ? 1 : -1), 0, CATCH_N - 1);
+    else if (i == 3) {
+        mi_at = (uint8_t)clamp((int32_t)mi_at + (d > 0 ? 1 : -1), 0, mi_n ? mi_n - 1 : 0);
+        mi_kept = 0u;
+    } else if (k == 9u && !i) {          /* who plays this channel; the other channels as they were before the first turn */
+        uint32_t ch = (m->st & 15u) + 1u, l = mi_lane(m), j;
+        for (j = 0; j < 3u; j++) {
+            if (!mi_kept)
+                mi_was[j] = *ch_lane(j);
+            *ch_lane(j) = j && mi_was[j] == ch ? 0u : mi_was[j];
+        }
+        mi_kept = 1u;
+        l = (uint32_t)clamp((int32_t)l + (d > 0 ? 1 : -1), mi_lane(m) ? 1 : 0, 3);
+        if (l > 1u || (l && set.midi_ch))
+            *ch_lane(l - 1u) = (uint8_t)ch;
+        midi_all_off();
+        out_release();
+    } else if (k == 0xBu) {
+        int p = learn_at(c);
+        if (p < 0) {
+            p = learn_at(0u);
+            if (p < 0) {
+                app_warn("8 KNOBS SET", "FREE ONE FIRST");
+                return 0;
+            }
+            set.learn[p].from = (uint8_t)c;
+            set.learn[p].to = (uint8_t)cc_own(c);
+            set.learn_r[p].lo = set.learn_r[p].cut = 0u;
+        }
+        if (!i)
+            set.learn[p].to = (uint8_t)job_turn(set.learn[p].to, d);
+        else {
+            uint8_t *r = i == 1 ? &set.learn_r[p].lo : &set.learn_r[p].cut;
+            *r = (uint8_t)clamp((int32_t)*r + (i == 1 ? d : -d) * 5, 0, 100);
+        }
+        c = set.learn[p].to;
+        if (cc_now(c) >= 0)              /* (another knob's job now: it waits) */
+            cw_was[c - CC_FX0] = cw_put[c - CC_FX0] = 0u;
+        if (c == cc_own(m->a) && !(set.learn_r[p].lo | set.learn_r[p].cut))
+            set.learn[p].from = 0u;      /* as the map has it: its place is free */
+    } else
+        return 0;
+    mi_t0 = plat_ms() | 1u;
+    return 1;
+}
+static const char *map_knob(int i)
+{
+    static const char *const K[4] = {"DOES", "FROM", "TO", "BACK"};
+    uint32_t k = mi_kind();
+    return i == 3 ? (chan_in() ? "TAKEOVER" : "BACK") : k == 0xBu ? K[i & 3] : k == 9u && !i ? "PLAYS" : "";
+}
+static void map_value(int i, char *t)
+{
+    static const char *const C[CATCH_N] = {"LEARNT", "ALL", "OFF"};
+    uint32_t k = mi_kind();
+    if (i == 3 && chan_in())
+        text_cat(t, C[set.cc_catch % CATCH_N]);
+    else if (i == 3)
+        int_text(mi_at, t);
+    else if (k == 9u && !i)
+        text_cat(t, MI_LANE[mi_lane(&mi[mi_at])]);
+    else if (k == 0xBu && i) {
+        int p = learn_at(mi[mi_at].a);
+        pct_int((uint32_t)(p < 0 ? (i - 1) * 100 : i == 1 ? set.learn_r[p].lo : 100 - set.learn_r[p].cut), t);
+    } else if (k == 0xBu && !cc_name(cc_job(mi[mi_at].a), t))
+        text_cat(t, MI_LANE[0]);
 }
 static void global_value(int i, char *t)
 {
     t[0] = 0;
     if (ui.gpage == GP_MAP) {
-        uint32_t to = set.learn[map_slot].to, from = set.learn[map_slot].from;
-        if (i == 0 && set.ly_ch)
-            int_text(set.ly_ch, t);
-        else if (i < 2)
-            text_cat(t, i && set.seq_out ? "ON" : "OFF");
-        else if (i == 2)
-            int_text(map_slot + 1, t);
-        else if (map_learn() && from)
-            int_cat(t, "CC ", (int32_t)from);
-        else if (map_learn())
-            text_cat(t, to ? "MOVE IT" : "NONE");
-        else if (!cc_name(to, t))
-            text_cat(t, "OFF");
+        map_value(i, t);
         return;
     }
     if (ui.gpage == GP_PACK) {
@@ -123,15 +241,16 @@ static void global_value(int i, char *t)
         }
         return;
     }
-    if (ui.gpage == GP_CHAN) {           /* CHANNEL: in (and out), and what goes out */
-        if (i == 0) {
-            uint32_t c = chan_in() ? set.bass_ch : set.midi_ch;
-            if (c)
-                int_text((int32_t)c, t);
-            else
-                text_cat(t, chan_in() ? "OFF" : "OMNI");
-        } else
-            text_cat(t, (chan_in() ? ~(uint32_t)set.midi_in_off : set.midi_out) >> (i - 1) & 1u ? "ON" : "OFF");
+    if (ui.gpage == GP_CHAN) {           /* CHANNEL: each lane's, what goes out; SEL: SEQ OUT, what comes in */
+        static const char *const SEND[8] = {"OFF", "NOTES", "CC", "NOTES+CC", "PC", "NOTES+PC", "CC+PC", "ALL"};
+        if (chan_in())
+            text_cat(t, (i ? ~(uint32_t)set.midi_in_off >> (i - 1) : set.seq_out) & 1u ? "ON" : "OFF");
+        else if (i == 3)
+            text_cat(t, SEND[set.midi_out & 7u]);
+        else if (*ch_lane((uint32_t)i))
+            int_text(*ch_lane((uint32_t)i), t);
+        else
+            text_cat(t, i ? "OFF" : "OMNI");
         return;
     }
     if (ui.gpage == GP_PITCH) {          /* the pitch: speed, keep length or resample, the grains, the snap */
@@ -146,11 +265,6 @@ static void global_value(int i, char *t)
                 : i == 2 ? (set.ble_off ? "OFF" : "ON") : MIDI_TO_NAME[set.midi_to % 3u]);
 }
 
-static const char *map_knob(int i)
-{
-    static const char *const K[4] = {"LAYER CH", "SEQ OUT", "SLOT", "DOES"};
-    return i == 3 && map_learn() ? "LEARN" : K[i & 3];
-}
 static void global_turn(int i, int32_t d)
 {
     static const char *const NAME[4] = {"CLOCK IN", "CLOCK OUT", "BLUETOOTH", "MIDI TO"};
@@ -219,40 +333,26 @@ static void global_turn(int i, int32_t d)
         changed();
         return;
     }
-    if (ui.gpage == GP_MAP) {            /* K1 LAYER CH, K2 SEQ OUT, K3 the place, K4 what it does (SEL: its CC, learnt again) */
-        if (i == 0) {
-            set.ly_ch = (uint8_t)clamp((int32_t)set.ly_ch + d, 0, 16);
-            midi_all_off();
-            out_release();
-        } else if (i == 1) {
-            set.seq_out = (uint8_t)(d > 0);
-            out_release();
-        } else if (i == 2)
-            map_slot = (uint8_t)clamp((int32_t)map_slot + (d > 0 ? 1 : -1), 0, (int32_t)LEARNS - 1);
-        else if (map_learn())
-            set.learn[map_slot].from = 0u;
-        else
-            learn_turn(d);
-        global_value(i, t);
-        app_say(map_knob(i), t);
-        ui.redraw |= RG_BLOCKS;
-        changed();
-        return;
-    }
-    if (ui.gpage == GP_CHAN) {           /* K1 the channel (OMNI, 1..16), K2..K4 notes, CC, program changes out (SEL: the bass's channel, in) */
-        if (i && chan_in())
+    if (ui.gpage == GP_MAP || ui.gpage == GP_CHAN) {
+        int in = ui.gpage == GP_MAP;
+        if (in) {
+            if (!mi_turn(i, d))
+                return;
+        } else if (chan_in() && i)
             midi_in_set(1u << (i - 1), d > 0);
-        else if (i == 0) {               /* (SEL: the bass's own; what the old channel held is let go) */
-            uint8_t *c = chan_in() ? &set.bass_ch : &set.midi_ch;
-            *c = (uint8_t)clamp((int32_t)*c + d, 0, 16);
-            midi_all_off();
+        else {                           /* (what the old channel held is let go) */
+            if (chan_in())
+                set.seq_out = (uint8_t)(d > 0);
+            else if (i == 3)
+                set.midi_out = (uint8_t)clamp((int32_t)(set.midi_out & 7u) + (d > 0 ? 1 : -1), 0, 7);
+            else {
+                *ch_lane((uint32_t)i) = (uint8_t)clamp((int32_t)*ch_lane((uint32_t)i) + d, 0, 16);
+                midi_all_off();
+            }
+            out_release();
         }
-        else if (d > 0)
-            set.midi_out |= (uint8_t)(1u << (i - 1));
-        else
-            set.midi_out &= (uint8_t)~(1u << (i - 1));
         global_value(i, t);
-        app_say(chan_in() ? MI_NAME[i] : !i ? "CHANNEL" : MO_NAME[i - 1], t);
+        app_say(in ? map_knob(i) : chan_in() ? MI_NAME[i] : KN_CHAN[i], t);
         ui.redraw |= RG_BLOCKS;
         changed();
         return;
@@ -360,7 +460,7 @@ static void midi_time_text(uint32_t ms, char *out)
 #define GS_H 15                          /* a section's line */
 #define GS_BODY 103                      /* the open section's body: 148 - three lines */
 static void version_text(char *t);      /* (ui/screen.c) */
-static const char *const GPART[GPARTS] = {"MIDI", "PITCH", "CHANNEL", "VOICES", "SYSTEM", "MAP", "PACK"};
+static const char *const GPART[GPARTS] = {"MIDI", "PITCH", "CHANNEL", "VOICES", "SYSTEM", "MIDI IN", "PACK"};
 static const char *const GSEC_NAME[GSECS] = {"CONNECT", "PLAY", "SYSTEM", "PACK"};
 static const uint8_t G_ORDER[GPARTS] = {GP_MIDI, GP_CHAN, GP_MAP, GP_PITCH, GP_VOICES, GP_SYS, GP_PACK};
 static const uint8_t G_SEC_AT[GSECS + 1u] = {0u, 3u, 5u, 6u, 7u}; /* each section's first place in G_ORDER */
@@ -515,82 +615,101 @@ static void glo_midi(const brk_status_t *st, int32_t y)
     }
 }
 
-/* CONNECT > CHANNEL: the MIDI map, a row a kind (lit: K2..K4 send it out), dim when it is ignored coming in
- * (SEL + K2..K4) */
-static void glo_map(int32_t x, int32_t y, const char *num, const char *what, int in)
-{
-    x = cv_text(x, y, &FONT_T, num, in ? C_WHITE : C_LINE);
-    cv_text(x + 4, y, &FONT_T, what, in ? C_GRAY : C_LINE);
-}
+/* CONNECT > CHANNEL: who has which channel. Three lanes of the sixteen, a lane without one to itself in the warning's
+ * colour, saying who has it */
 static void glo_chan(int32_t y)
 {
-    uint32_t k;
-    char t[8];
-    uint32_t in = ~(uint32_t)set.midi_in_off & 7u, lit = set.midi_out;
-    int n = (int)(in & MO_NOTES), c = (int)(in & MO_CC), p = (int)(in & MO_PC);
-    for (k = 0; k < 3u; k++) {
-        static const int32_t YK[3] = {4, 49, 81};
-        int32_t yk = y + YK[k];
-        int on = lit >> k & 1u;
-        if (on)
-            cv_rect(6, yk, 44, 13, C_HI);
-        else
-            cv_frame(6, yk, 44, 13, C_LINE);
-        cv_text(6 + (44 - text_w(&FONT_T, MO_NAME[k])) / 2, yk, &FONT_T, MO_NAME[k], on ? C_BLACK : C_GRAY);
+    static const char *const WHAT[3] = {"SLICES, PADS, DRUMS", "EVERY NOTE", "32 LOOPS  36 SHOTS  52 CHROMA"};
+    uint32_t i, k;
+    for (i = 0; i < 3u; i++, y += 35) {
+        uint32_t c = *ch_lane(i), lost = ch_lost(i);
+        cv_text(6, y + 2, &FONT_T, MI_LANE[i + 1u], c || !i ? C_WHITE : C_GRAY);
+        glo_right(y + 2, lost == 1u ? "SILENT: THE BASS HAS IT" : lost ? "SILENT: THE PACK HAS IT" : WHAT[i], lost ? th_warn : C_GRAY);
+        for (k = 1; k <= 16u; k++) {
+            int32_t x = (int32_t)k * 14 - 3;
+            int on = c ? c == k : !i && k != set.bass_ch && k != set.ly_ch;
+            char t[4];
+            cv_rect(x - 5, y + 17, 13, 13, on ? (lost ? th_warn : c ? C_HI : C_GRAY) : C_BLOCK);
+            int_text((int32_t)k, t);
+            cv_text(x + 2 - text_w(&FONT_XS, t) / 2, y + 17, &FONT_XS, t, on ? C_BLACK : C_GRAY);
+        }
     }
-    glo_map(60, y + 4, "48-63", "SLICES", n);
-    glo_map(148, y + 4, "64-74", "PADS", n);
-    glo_map(60, y + 17, "24-35", "BREAKS", n);
-    glo_map(148, y + 17, "36 38 42 39", "K S H P", n);
-    if (set.bass_ch) {
-        t[0] = 0;
-        int_cat(t, "CH ", set.bass_ch);
-        glo_map(60, y + 30, t, "ALL NOTES: BASS", n);
-    } else
-        cv_text(60, y + 30, &FONT_T, "SEL + K1: A CHANNEL FOR THE BASS", C_DIM);
-    glo_map(60, y + 49, "20-23", "K1-K4", c);
-    glo_map(148, y + 49, "24-39", "FX SLOTS", c);
-    glo_map(60, y + 62, "70-74", "LEVELS", c);
-    glo_map(148, y + 62, "75 76", "GATE DJ", c);
-    glo_map(60, y + 81, "0-15", "PATTERN", p);
-    glo_map(148, y + 81, "16-31", "BREAK", p);
-    cv_rect(6, y + 100, 228, 1, C_LINE);
-    cv_text(6, y + 108, &FONT_T, !in ? (set.clk_in ? "SYNC ONLY: CLOCK, START, STOP" : "NOTHING IN: CLOCK IN IS OFF") : set.midi_ch ? (set.bass_ch ? "ON THIS CHANNEL, THE BASS ON ITS OWN" : "IN AND OUT ON THIS CHANNEL ONLY")
-            : "OMNI: IN ON ANY CHANNEL, OUT ON 1", in ? C_DIM : C_WHITE);
-    if (!set.midi_ch || !set.bass_ch)    /* (its line has no room for it) */
-        cv_text(234 - text_w(&FONT_T, "SEL: IN"), y + 108, &FONT_T, "SEL: IN", C_GRAY);
+    cv_text(6, y + 7, &FONT_T, "SEL: SEQ OUT, WHAT COMES IN", C_GRAY);
 }
 
-/* CONNECT > MAP: the eight places, two abreast, the picked one framed; the layer's notes under them */
-static void glo_learn(int32_t y)
+/* CONNECT > MIDI IN: what came in, big, what it does, why it does nothing; the last four under it */
+static void mi_text(const mi_t *m, char *t)
 {
-    uint32_t i;
-    char t[16];
-    for (i = 0; i < LEARNS; i++) {
-        int32_t x = 6 + (int32_t)(i & 1u) * 116, yi = y + 4 + (int32_t)(i >> 1) * 18;
-        uint32_t to = set.learn[i].to, from = set.learn[i].from;
-        cv_rect(x, yi, 112, 15, C_BLOCK);
-        if (i == map_slot)
-            cv_frame(x, yi, 112, 15, C_HI);
-        t[0] = 0;
-        if (from)
-            int_text((int32_t)from, t);
-        else
-            text_cat(t, to ? "?" : "-");
-        cv_text(x + 5, yi + 1, &FONT_T, t, to && from ? C_WHITE : to ? C_HI : C_DIM);
-        t[0] = 0;
-        if (cc_name(to, t))
-            cv_text(x + 30, yi + 1, &FONT_T, t, from ? C_WHITE : C_GRAY);
-    }
-    cv_rect(6, y + 79, 228, 1, C_LINE);
-    glo_map(6, y + 83, "32-35", "LOOPS", set.ly_ch != 0u);
-    glo_map(84, y + 83, "36-51", "SHOTS", set.ly_ch != 0u);
-    glo_map(162, y + 83, "52 UP", "CHROMA", set.ly_ch != 0u);
-    cv_rect(6, y + 100, 228, 1, C_LINE);
-    if (learn_wait())
-        cv_text(6, y + 108, &FONT_T, "MOVE A KNOB ON YOUR CONTROLLER", C_HI);
+    t[0] = 0;
+    if (m->st < 0xB0u)
+        note_text(m->a, t);
     else
-        cv_text(6, y + 108, &FONT_T, set.learn[map_slot].from ? "SEL + K4: LEARN ANOTHER KNOB" : "K4: PICK WHAT A KNOB DOES", C_DIM);
+        int_cat(t, "CC ", m->a);
+}
+/* what m does into t; a line about it: why it does nothing (warn), that it waits for its knob, or none */
+static const char *mi_does(const mi_t *m, char *t, int *warn)
+{
+    uint32_t cc = m->st >= 0xB0u, a = m->a, l = mi_lane(m), job = cc ? cc_job(a) : 0u;
+    if (!cc || !cc_name(job, t)) {
+        t[0] = 0;
+        text_cat(t, MI_LANE[cc ? 0u : l]);
+    }
+    *warn = 1;
+    if (set.midi_in_off >> cc & 1u)
+        return "IGNORED: SEL ON CHANNEL";
+    if (cc ? set.midi_ch && set.midi_ch != (m->st & 15u) + 1u : !l)
+        return "NOTHING ON THIS CHANNEL";
+    if (cc ? job == CC_NONE
+        : l == 3u ? !pack_on() || a < LY_LOOP0 || (a < LY_SHOT0 ? !lyL[a - LY_LOOP0].d : a < LY_CHROM0 ? !lyS[a - LY_SHOT0].d : ly_chrom() < 0)
+        : l == 1u && (a < MIDI_BRK0 || a >= MIDI_PAD0 + 11u || a == 47u))
+        return cc ? "TURN K1 TO GIVE IT A JOB" : pack_on() || l == 1u ? "NO SOUND ON THIS NOTE" : "NO PACK ON";
+    *warn = 0;
+    return cc && cc_waits(job) && set.cc_catch != CATCH_OFF && (learn_at(a) >= 0 || set.cc_catch == CATCH_ALL)
+           ? "WAITS UNTIL YOUR KNOB REACHES IT" : "";
+}
+static void glo_in(int32_t y)
+{
+    const mi_t *m = &mi[mi_at];
+    char t[20];
+    uint32_t i;
+    int warn, p = learn_at(m->a);
+    int32_t a = 0, b = 127, now = -1;
+    const char *why;
+    if (!mi_n) {
+        glo_mid(0, 240, y + 52, "PLAY A KEY OR TURN A KNOB ON YOUR GEAR", C_WHITE);
+        return;
+    }
+    t[0] = 0;
+    int_cat(t, "CHANNEL ", (m->st & 15) + 1);
+    cv_text(6, y + 2, &FONT_T, t, C_GRAY);
+    glo_right(y + 2, map_knob(0), C_GRAY);
+    mi_text(m, t);
+    cv_text(6, y + 14, &FONT_B, t, C_WHITE);
+    why = mi_does(m, t, &warn);
+    cv_text(234 - text_w(&FONT_B, t), y + 14, &FONT_B, t, warn ? th_warn : C_HI);
+    if (m->st >= 0xB0u) {                /* where the value is (white), where the knob is, in its range */
+        a = learn_end(p, 0);
+        b = learn_end(p, 1);
+        now = cc_now(cc_job(m->a));
+    }
+    cv_rect(6, y + 40, 228, 6, C_BLOCK);
+    if (now >= 0)
+        cv_rect(6 + now * 7 / 4, y + 37, 3, 12, C_WHITE);
+    cv_rect(6 + (a + (b - a) * m->v / 127) * 7 / 4, y + 37, 3, 12, C_HI);
+    cv_text(6, y + 54, &FONT_T, why, warn ? th_warn : C_GRAY);
+    cv_rect(6, y + 72, 228, 1, C_LINE);
+    for (i = 0; i < mi_n; i++) {
+        uint16_t c = i == mi_at ? C_WHITE : C_GRAY;
+        m = &mi[i];
+        y += 13;
+        t[0] = 0;
+        int_cat(t, "CH ", (m->st & 15) + 1);
+        cv_text(6, y + 63, &FONT_T, t, c);
+        mi_text(m, t);
+        cv_text(52, y + 63, &FONT_T, t, c);
+        mi_does(m, t, &warn);
+        cv_text(120, y + 63, &FONT_T, t, warn ? th_warn : c);
+    }
 }
 
 /* PLAY > PITCH: the pitch now, a slice as it plays against as it was (SPEED: shorter or longer; KEEP LENGTH and
@@ -779,7 +898,7 @@ static void glo_view(const brk_status_t *st)
     switch (ui.gpage) {
     case GP_MIDI: glo_midi(st, y); break;
     case GP_CHAN: glo_chan(y); break;
-    case GP_MAP: glo_learn(y); break;
+    case GP_MAP: glo_in(y); break;
     case GP_PITCH: glo_pitch(y); break;
     case GP_VOICES: glo_voices(y); break;
     default: glo_system(st); break;

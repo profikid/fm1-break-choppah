@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
 # The pack's layer on a MIDI channel of its own (PRD M-014), in the host simulator: a pack with two loops and four
-# one-shots, the last chromatic; GLOBAL > MAP's LAYER CH; a shot at its velocity (half as played: -12 dB), a loop latched
+# one-shots, the last chromatic; GLOBAL > CHANNEL's PACK CH; a shot at its velocity (half as played: -12 dB), a loop latched
 # by a short note and held by a long one, the chromatic shot at the notes' pitch, two at once; all let go by All Notes
 # Off; recorded with its velocity and out again as notes with SEQ OUT on. Needs node, and ./build.sh --host first.
 #   tests/midi_layer.sh
@@ -44,7 +44,7 @@ expect ly_ns 4
 wait 2700
 tap HOME
 wait 100
-# LAYER CH OFF: channel 3 plays the FM-1's own map
+# PACK CH OFF: channel 3 plays the FM-1's own map
 midi USB 92 30 64
 wait 60
 expect key 0
@@ -53,10 +53,10 @@ wait 60
 tap GLO
 wait 100
 spin K1 1
-turn SELECT 2 10
+turn SELECT 1 10
 wait 100
-expect gpage 5
-turn K1 3 10
+expect gpage 2
+turn K3 3 10
 wait 100
 expect ly_ch 3
 shot mlayer.png
@@ -160,11 +160,16 @@ tap PLAY
 wait 200
 tap GLO
 wait 100
-turn SELECT 2 10
+turn SELECT 1 10
 wait 100
-expect gpage 5
-turn K2 1 10
+expect gpage 2
+press SEL
 wait 60
+turn K1 1 10
+wait 60
+release SEL
+wait 60
+expect seq_out 1
 out
 tap PLAY
 wait 1900

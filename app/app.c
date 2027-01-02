@@ -353,9 +353,14 @@ typedef struct {
     uint8_t ly_ch;                        /* the pack layer's own channel in (and a take's out): 0 OFF, 1..16 */
     uint8_t seq_out;                      /* 1: what a pattern plays goes out as notes */
     uint8_t map_rsv[2];
-    struct { uint8_t from, to; } learn[8];   /* a controller's CC (0: waiting for one) and the map's CC it does (0: OFF) */
+    struct { uint8_t from, to; } learn[8];   /* a controller's CC and the map's CC it does (CC_NONE: nothing); a 0: free */
+    /* (appended 2 Jan 2027: GLOBAL > MIDI IN, PRD M-018, M-019; older saves: the whole range, the learnt knobs wait) */
+    struct { uint8_t lo, cut; } learn_r[8];  /* its range, %: FROM, and what TO is short of 100 */
+    uint8_t cc_catch;                     /* TAKEOVER: CATCH_* */
+    uint8_t mi_rsv[3];
 } settings_t;
 enum { PM_SONG, PM_PLAY };
+enum { CATCH_LEARNT, CATCH_ALL, CATCH_OFF, CATCH_N };   /* whose knobs wait until they reach the value */
 enum { SV_ROADS, SV_TORN, SV_CLASSIC, SV_N };   /* INTERCHANGE, SPLIT, CLASSIC */
 enum { SBF_OFF, SBF_B, SBF_A, SBF_N };     /* the split's bass (PRD_BASS 10): the break it follows */
 enum { SBP_KICKS, SBP_HITS, SBP_HOLD, SBP_LINE, SBP_N };   /* what it plays there */
@@ -2904,6 +2909,7 @@ static uint32_t fx_cc_num(uint32_t slot, uint32_t i)   /* chain slot's setting i
 #define CC_MIX_N 16u                     /* (77 FX, 78 COMPLEXITY, 79 SWING, 80..85 the bass's TONE 1-3, DRIVE, DEPTH, GLIDE) */
 #define CC_WHEEL 1u                      /* the mod wheel: the DJ filter closing; on the bass's channel its LFO's DEPTH */
 #define LEARNS 8u
+#define CC_NONE 127u                     /* a learnt CC that does nothing (the map's own job taken off it) */
 #define LY_LOOP0 32u                     /* on the layer's channel (M-014): G#1..B1 its loops, C2..D#3 its shots, */
 #define LY_SHOT0 36u
 #define LY_CHROM0 52u                    /* E3 and up the chromatic shot */
@@ -2929,7 +2935,9 @@ static void bass_midi(uint32_t note, uint32_t vel);   /* (ui/bass.c) a note on t
 static void bass_midi_off(void);
 static void layer_midi(uint32_t note, uint32_t vel);   /* (ui/arp.c) the same for the layer's */
 static void layer_midi_off(void);
-static int learn_cc(uint32_t c, uint32_t v);   /* (ui/global.c) a learnt CC, or one being learnt: 1 taken */
+static int learn_cc(uint32_t c, uint32_t v);   /* (ui/global.c) a CC given a job: 1 taken */
+static void cc_go(uint32_t c, uint32_t v, int soft, int32_t lo, int32_t hi);   /* (ui/mixer.c) a CC in, waiting for its value */
+static void midi_seen(uint32_t st, uint32_t a, uint32_t v);   /* (ui/global.c) for GLOBAL > MIDI IN */
 
 static int midi_ch_ok(uint32_t st) { return !set.midi_ch || (st & 15u) + 1u == set.midi_ch; }
 static uint32_t midi_dest(void);
@@ -3215,6 +3223,7 @@ void app_loop(void)
         if (st >= 0x80u && st < 0xF0u) {
             int off = (st & 0xF0u) == 0xB0u && (d1 == CC_SOUND_OFF || d1 == CC_NOTES_OFF);
             midi_from |= (uint8_t)(1u << port);
+            midi_seen(st, d1, d2);
             if (set.bass_ch == (st & 15u) + 1u && (off || st < 0xA0u)) {   /* the bass's channel: its notes are the
                                           * bass's alone (M-011); CCs and program changes go on as on any channel */
                 if (off)
@@ -3273,7 +3282,7 @@ void app_loop(void)
         if ((st & 0xF0u) == 0xB0u || (st & 0xF0u) == 0xC0u) {
             rc_midi_moves(0);
             if ((st & 0xF0u) == 0xB0u)
-                midi_cc(d1, d2);
+                cc_go(d1, d2, set.cc_catch == CATCH_ALL, 0, 127);
             else
                 midi_pc(d1);
             rc_midi_moves(1);
@@ -3743,7 +3752,8 @@ static float rt_throw(uint32_t s)        /* ROUTE's SEND of source s when it goe
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    static float mono[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK];
+    static struct { float mono[APP_BLOCK], r[APP_BLOCK], echo[APP_BLOCK], verb[APP_BLOCK], ovl[APP_BLOCK]; } bus PLAT_SPARE;
+    float *const mono = bus.mono, *const r = bus.r, *const echo = bus.echo, *const verb = bus.verb, *const ovl = bus.ovl;
 
     if (!ch_engine || !ch_fx) {
         memset(lr, 0, (size_t)n * 2u * sizeof(*lr));
