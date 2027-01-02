@@ -34,10 +34,14 @@ for t in range(14):
         here(steps=20)
         c("tap FX")
     c("tap HOME", "wait 100", "tap FX")
-# GLOBAL's accordion, SELECT's order: CONNECT's MIDI, CHANNEL, PLAY's PITCH, VOICES,
+# GLOBAL's accordion, SELECT's order: CONNECT's MIDI, CHANNEL, MIDI IN (a note and a knob come in), PLAY's PITCH, VOICES,
 # SYSTEM (not RESET ALL)
 c("tap GLO")
-for knobs in [(1, 2, 3, 4), (1, 2, 3, 4), (1, 2, 3), (1, 2, 3), ()]:
+for at, knobs in enumerate([(1, 2, 3, 4), (1, 2, 3, 4), (1, 2, 3, 4), (1, 2, 3), (1, 2, 3), ()]):
+    if at == 2:
+        c("midi USB 90 3C 64", "midi USB 80 3C 00", "wait 400")
+        here((1,), 4)
+        c("wait 3100", "midi USB B0 0E 40", "wait 400")
     here(knobs, 20)
     c("turn SELECT 1 10")
 c("tap HOME")

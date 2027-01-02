@@ -1,4 +1,4 @@
-# CHOPPAH: the bass on a MIDI channel of its own (PRD M-011: GLOBAL > CHANNEL, SEL + K1 BASS CH), the levels, GATE and
+# CHOPPAH: the bass on a MIDI channel of its own (PRD M-011: GLOBAL > CHANNEL, K2 BASS CH), the levels, GATE and
 # DJ FILTER by CC 70..76 on any page (M-012), and what MIDI holds let go: All Notes Off, All Sound Off, a link gone,
 # another channel (M-013)
 #   app/build/host/choppah_host tests/scenarios/midi_bass.txt app/build/scenarios
@@ -20,12 +20,9 @@ midi USB 81 30 00
 wait 60
 expect key -1
 shot mbass_off.png
-press SEL
-wait 60
-turn K1 2 10
+turn K2 2 10
 wait 100
 shot mbass_sel.png
-release SEL
 wait 1500
 expect bass_ch 2
 expect midi_ch 0
@@ -208,12 +205,12 @@ expect gpage 2
 midi USB 91 30 64
 wait 60
 expect bass_note 48
-press SEL
-wait 60
-turn K1 1 10
+turn K2 1 10
 wait 60
 expect bass_ch 3
 expect bass_note -1
+press SEL
+wait 60
 spin K2 -1
 wait 60
 release SEL

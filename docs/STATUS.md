@@ -301,13 +301,15 @@ Packs carrying sessions are the next step.
 | M-008 | P2 | CLOCK IN x2: K1 CLOCK IN's third step (FOLLOW X2) on GLOBAL's MIDI part, the outside clock's tempo doubled and its ticks counted twice for the PLL (`clk_x2`, appended to the settings) | HOST | `clock_x2.txt` (in `tests/midi_clock.sh`), 7 Dec 2026: an 80.6 BPM clock followed at 161.3, the playhead on the doubled clock's step; back to 80.6 with x2 off. On the FM-1: works (7 Dec 2026, an 80 BPM clock played at 160) |
 | M-009 | P1 | NOTES IN, CC IN, PC IN: SEL + K2..K4 on GLOBAL's CHANNEL (`midi_in_off`, a reserved settings byte) | HOST | `midi_in.txt`, `link_midi_in.txt` (in `tests/midi_clock.sh`), 29 Dec 2026. Not yet tried on an FM-1 |
 | M-010 | P1 | FOLLOW X2 by CC 45, on the clock's bar (`x2_go`, `ext.off`, `clock_x2`) | HOST | `x2_cc.txt`, `link_midi_in.txt` (in `tests/midi_clock.sh`), 29 Dec 2026. Not yet tried on an FM-1 |
-| M-011 | P1 | BASS CH: the bass on a MIDI channel of its own, SEL + K1 on GLOBAL's CHANNEL (`bass_ch`, a reserved settings byte) | HOST | `midi_bass.txt` (in `tests/midi_clock.sh`), 1 Jan 2027. Not yet tried on an FM-1 |
+| M-011 | P1 | BASS CH: the bass on a MIDI channel of its own, K2 on GLOBAL's CHANNEL (`bass_ch`, a reserved settings byte) | HOST | `midi_bass.txt` (in `tests/midi_clock.sh`), 1 Jan 2027. Not yet tried on an FM-1 |
 | M-012 | P1 | CC 70–76: the levels, GATE and DJ FILTER from any page (`midi_mix_cc`) | HOST | `midi_bass.txt` (in `tests/midi_clock.sh`), 1 Jan 2027. Not yet tried on an FM-1 |
 | M-013 | P0 | CC 120 / 123, a lost link and a changed channel let go what MIDI holds (`midi_all_off`, `midi_gone_poll`) | HOST | `midi_bass.txt` (in `tests/midi_clock.sh`), 1 Jan 2027. Not yet tried on an FM-1 |
-| M-014 | P1 | LAYER CH: the pack's loops, shots and chromatic shot from notes (`ly_ch`, `layer_midi`) | HOST | `tests/midi_layer.sh`, 2 Jan 2027. Not yet tried on an FM-1 |
+| M-014 | P1 | PACK CH: the pack's loops, shots and chromatic shot from notes (`ly_ch`, `layer_midi`) | HOST | `tests/midi_layer.sh`, 2 Jan 2027. Not yet tried on an FM-1 |
 | M-015 | P1 | SEQ OUT: a pattern's notes out (`seq_out`, `rp_out`, `oq_*`) | HOST | `midi_map.txt`, `tests/midi_layer.sh`, 2 Jan 2027. Not yet tried on an FM-1 |
 | M-016 | P2 | The wheels, drum velocity (`bend_st`, `bass_set_bend`, `brk_role_hit_vel_ctx`) | HOST | `midi_map.txt`, 2 Jan 2027. Not yet tried on an FM-1 |
 | M-017 | P1 | MIDI learn, CC 77–85 (`learn`, `learn_cc`, `cc_name`) | HOST | `midi_map.txt`, 2 Jan 2027. Not yet tried on an FM-1 |
+| M-018 | P1 | MIDI IN: what came in, what it does, K1 changes it; CHANNEL's three lanes (`midi_seen`, `mi_does`, `mi_turn`, `glo_in`, `glo_chan`) | HOST | `midi_play.txt` (in `tests/midi_clock.sh`), 2 Jan 2027. Not yet tried on an FM-1 |
+| M-019 | P1 | TAKEOVER: a knob waits until it reaches the value (`cc_go`, `cc_now`, `cc_waits`, `cc_catch`) | HOST | `midi_play.txt` (in `tests/midi_clock.sh`), 2 Jan 2027. Not yet tried on an FM-1 |
 | LS-001 | P0 | LINK SESSION protocol: numeric BPM metadata, per-peer latency compensation and session revisions | DEF | LINK was removed 29 Dec 2026 (Laurens, for S950's room) |
 | LS-002 | P1 | Lead browses follower-owned breaks and requests quantized remote selection | DEF | LINK was removed 29 Dec 2026 (Laurens, for S950's room) |
 | LS-003 | P1 | Follower-owned layers can be assigned to owner-labelled remote pads and triggered remotely; breaks can be explicitly installed as local copies | DEF | LINK was removed 29 Dec 2026 (Laurens, for S950's room) |
@@ -415,7 +417,7 @@ no-pop check on the device; LY-053 (the render's cost on the device) is open. HO
 | LY-022 | P1 | SEL + a knob: back to the pack's value (as LOOP's settings, PE-005) | HOST | every loop and shot knob, MAIN and MORE (`ly_lset_of` / `ly_sset_of`); `tests/layer_controls.sh`, 1 Dec 2026 |
 | LY-023 | P0 | SEL + ARP stays randomize (B-42's undo with it) | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-024 | P0 | Hold ARP on any page and the keys are ARP's keys while it is held | HOST | `tests/layer.sh` |
-| LY-025 | P1 | MIDI | HOST | as M-014, on LAYER CH: 32–35 loops, 36–51 shots, 52 up chromatic; 2 Jan 2027. Notes 64–74 still press the black keys |
+| LY-025 | P1 | MIDI | HOST | as M-014, on PACK CH: 32–35 loops, 36–51 shots, 52 up chromatic; 2 Jan 2027. Notes 64–74 still press the black keys |
 | LY-030 | P0 | The page as drawn above; the screen reader speaks the shown key (L1 BASS LATCHED, S3 … | HOST | speech prefixes; `tools/sr_audit.sh` clean in CI; the device's reader: #7 |
 | LY-110 | – | GLO opens PACK when a pack is in; SELECT walks pack sections/items; ARP SELECT walks black keys 1–11 … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |
 | LY-111 | – | When a new pack comes in, the FM-1 shows GLO > PACK once PACK LOADED goes (a key … | HOST | host tests (`tests/layer.sh`, `tests/pack_v2.sh`, engine `test_layer`) |

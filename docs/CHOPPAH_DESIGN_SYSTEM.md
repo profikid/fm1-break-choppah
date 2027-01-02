@@ -203,15 +203,16 @@ Tabs (24 Dec 2026): **LEVELS → ROUTE (BREAK / LOOPS / SHOTS / BASS / A–D / M
 
 Purpose: configure connectivity and playback/system behaviour, not mix or perform.
 
-Tabs (23 Dec 2026): **CONNECT (MIDI / CHANNEL / MAP) → PLAY (PITCH / VOICES) → SYSTEM (PITCH RANGE, RESET ALL, the bars played) → PACK**. SELECT walks the first three sections' items; GLO advances sections. PACK uses the full content area for pack pages and settings.
+Tabs (23 Dec 2026): **CONNECT (MIDI / CHANNEL / MIDI IN) → PLAY (PITCH / VOICES) → SYSTEM (PITCH RANGE, RESET ALL, the bars played) → PACK**. SELECT walks the first three sections' items; GLO advances sections. PACK uses the full content area for pack pages and settings.
 
 The four sections are equal tabs in the row under the header, the open one filled; its parts are a second line, the open one underlined: two levels, two treatments. The break's name is not repeated there. SYSTEM leads with one large thing (BARS PLAYED and its waveform); a label and its value never share a row's pixels. RESET ALL lives in the foot, and its question takes the whole body in `th_warn`.
 
 | Context | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|
 | MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH (SEL: USB HOST) | MIDI TO |
-| CHANNEL | MIDI CHANNEL (SEL: BASS CH) | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) |
-| MAP | LAYER CH | SEQ OUT | SLOT | DOES (SEL: LEARN) |
+| CHANNEL | BREAK CH (SEL: SEQ OUT) | BASS CH (SEL: NOTES IN) | PACK CH (SEL: CC IN) | SEND (SEL: PC IN) |
+| MIDI IN, a note | PLAYS | inactive | inactive | BACK (SEL: TAKEOVER) |
+| MIDI IN, a knob | DOES | FROM | TO | BACK (SEL: TAKEOVER) |
 | PITCH | PITCH MODE (KEEP LENGTH / SPEED / RESAMPLE) | inactive | SNAP | inactive |
 | VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive |
 | SYSTEM | PITCH RANGE (±12 / 24 / 36 / 48 semitones) | DEBUG | SPLIT VIEW (CLASSIC / SPLIT / INTERCHANGE), once INTERCHANGE is unlocked; inactive until then. SEL + K3: USB AUDIO, FOLLOW MASTER (the foot: MASTER) / FIXED | RESET ALL confirmation |
@@ -305,8 +306,8 @@ The following registry is the current as-built baseline, not a claim that every 
 | MIXER / ROUTE MASTER | FX | PADS | CLICK | OUT | Master after FX chain |
 | MIXER / GROOVE | SWING | inactive | inactive | inactive | K1 only |
 | GLOBAL / MIDI | CLOCK IN | CLOCK OUT | BLUETOOTH | MIDI TO | CLOCK IN: OFF / FOLLOW / FOLLOW X2 (M-008; CC 45, M-010). The header's tempo label: BPM, EXT, EXT X2, TO X2 / TO X1 while CC 45 waits for the bar |
-| GLOBAL / CHANNEL | MIDI CHANNEL (SEL: BASS CH) | NOTES OUT (SEL: NOTES IN) | CC OUT (SEL: CC IN) | PROGRAM CHANGE OUT (SEL: PC IN) | IN: PRD M-009; a kind ignored coming in is dim in the map |
-| GLOBAL / MAP | LAYER CH | SEQ OUT | SLOT | DOES (SEL: LEARN) | PRD M-014, M-015, M-017. A slot with a job and no CC waits, in amber, for the next knob moved on the controller |
+| GLOBAL / CHANNEL | BREAK CH (SEL: SEQ OUT) | BASS CH (SEL: NOTES IN) | PACK CH (SEL: CC IN) | SEND (SEL: PC IN) | PRD M-018, M-009, M-015. A lane whose channel another has: in `th_warn`, saying who has it |
+| GLOBAL / MIDI IN | PLAYS (a note) / DOES (a knob) | FROM (a knob) | TO (a knob) | BACK (SEL: TAKEOVER) | PRD M-018, M-019. The message shown is the object the knobs edit; nothing come in yet: only K4 |
 | GLOBAL / PITCH | PITCH MODE | inactive | SNAP | inactive | GRAIN is the STRETCH pad's |
 | GLOBAL / VOICES | LOOP VOICES | SHOT VOICES | LOOP HOLD | inactive | |
 | GLOBAL / SYSTEM | PITCH RANGE | DEBUG | SPLIT VIEW (once unlocked, PRD S-044); SEL + K3 USB AUDIO | RESET ALL | K4 requires two-turn confirmation |

@@ -1,0 +1,311 @@
+# CHOPPAH: GLOBAL > MIDI IN (PRD M-018, M-019): what came in, what it does, K1 changes it there and then. The last four
+# different messages, a turn holding the page on the one shown; a note's channel to the BREAK, the BASS or the PACK, the
+# other channels as they were; a knob's job, its range, the eight places; TAKEOVER: nothing jumps until the knob is there
+#   app/build/host/choppah_host tests/scenarios/midi_play.txt app/build/scenarios
+wait 2600
+# it is kept from any page: the last thing played is there when the page opens
+midi USB 94 3C 64
+midi USB 84 3C 00
+wait 60
+tap GLO
+wait 100
+spin K1 1
+wait 60
+turn SELECT 2 10
+wait 150
+expect gpage 5
+expect mi_n 1
+expect mi_lane 1
+shot mplay_note.png
+# K1: channel 5 to the bass, then the pack (the bass's channel OFF again), and back
+turn K1 1 10
+wait 60
+expect bass_ch 5
+expect mi_lane 2
+turn K1 1 10
+wait 60
+expect ly_ch 5
+expect bass_ch 0
+expect mi_lane 3
+shot mplay_pack.png
+turn K1 -2 10
+wait 60
+expect ly_ch 0
+expect bass_ch 0
+expect midi_ch 0
+# the bass had channel 2: passing it on the way to PACK leaves it there
+wait 3100
+midi USB 91 30 64
+midi USB 81 30 00
+wait 60
+turn K1 1 10
+wait 60
+expect bass_ch 2
+wait 3100
+midi USB 94 3C 64
+midi USB 84 3C 00
+wait 60
+expect mi_n 2
+turn K1 1 10
+wait 60
+expect bass_ch 5
+turn K1 1 10
+wait 60
+expect bass_ch 2
+expect ly_ch 5
+# K1 turned: what comes in now plays, but doesn't take the page
+midi USB B0 15 40
+midi USB 91 32 64
+wait 60
+expect bass_note 50
+expect mi_n 2
+expect mi_lane 3
+midi USB 81 32 00
+# three seconds on it does
+wait 3100
+midi USB B0 15 40
+wait 60
+expect mi_n 3
+expect learn_from 21
+expect learn_to 21
+# BACK: to the note and back; the same message again is not another one
+turn K4 1 10
+wait 60
+expect mi_at 1
+expect mi_lane 3
+turn K4 -1 10
+wait 60
+expect mi_at 0
+wait 3100
+midi USB B0 15 41
+midi USB B0 15 42
+wait 60
+expect mi_n 3
+# never more than four
+midi USB B0 16 41
+midi USB B0 17 41
+midi USB B0 18 41
+wait 60
+expect mi_n 4
+# a break on one channel: nothing on the others, and K1 gives them something
+tap HOME
+wait 60
+tap GLO
+wait 100
+turn SELECT 1 10
+wait 100
+expect gpage 2
+turn K1 1 10
+turn K2 -2 10
+wait 60
+expect midi_ch 1
+expect bass_ch 0
+midi USB 97 30 64
+wait 60
+expect key -1
+turn SELECT 1 10
+wait 100
+expect gpage 5
+expect mi_lane 0
+shot mplay_nothing.png
+turn K1 1 10
+wait 60
+expect midi_ch 8
+expect mi_lane 1
+turn K1 -1 10
+wait 60
+expect midi_ch 1
+expect mi_lane 0
+turn SELECT -1 10
+wait 60
+turn K1 -1 10
+turn K3 -5 10
+wait 60
+expect midi_ch 0
+# two on one channel: the page says who is silent (the pack: 1 the bass has it; the break: 1 the bass)
+turn K2 3 10
+turn K3 3 10
+wait 60
+expect ch_lost 16
+turn K1 3 10
+wait 60
+expect ch_lost 17
+shot mplay_lost.png
+turn K1 -3 10
+turn K2 -3 10
+turn K3 -3 10
+wait 60
+expect ch_lost 0
+turn SELECT 1 10
+wait 60
+# TAKEOVER: CC 14 to BREAK's level at 100 %: it waits, a little under it too, and has it once it is there
+wait 3100
+midi USB B0 0E 10
+wait 60
+turn K1 -16 10
+wait 60
+expect learn_to 127
+turn K1 1 10
+wait 60
+expect learn_to 70
+expect cc_waits 1
+expect brk_level 100
+midi USB B0 0E 40
+wait 60
+expect brk_level 100
+expect cc_waits 1
+shot mplay_wait.png
+midi USB B0 0E 7F
+wait 60
+expect cc_waits 0
+midi USB B0 0E 40
+wait 60
+expect brk_level 50
+midi USB B0 0E 00
+wait 60
+expect brk_level 0
+# the value turned away from the knob on the panel: it waits again, and passing it takes it
+tap LFO
+wait 100
+turn K1 20 10
+wait 60
+expect brk_level 40
+midi USB B0 0E 10
+wait 60
+expect brk_level 40
+midi USB B0 0E 48
+wait 60
+expect brk_level 57
+# its range, 50 to 100 %, then the other way round
+tap GLO
+wait 100
+turn SELECT 2 10
+wait 100
+expect gpage 5
+expect learn_from 14
+turn K2 10 10
+wait 60
+midi USB B0 0E 00
+wait 60
+midi USB B0 0E 7F
+wait 60
+expect brk_level 100
+midi USB B0 0E 00
+wait 60
+expect brk_level 50
+turn K2 10 10
+turn K3 -20 10
+wait 60
+midi USB B0 0E 00
+wait 60
+midi USB B0 0E 7F
+wait 60
+expect brk_level 0
+midi USB B0 0E 00
+wait 60
+expect brk_level 100
+# the map's own jump, as a DAW sends them; TAKEOVER ALL: they wait too; OFF: nothing waits
+midi USB B0 47 7F
+midi USB B0 46 20
+wait 60
+expect brk_level 25
+expect cc_catch 0
+press SEL
+wait 60
+turn K4 1 10
+wait 60
+release SEL
+wait 60
+expect cc_catch 1
+wait 3100
+midi USB B0 48 00
+wait 60
+midi USB B0 48 20
+wait 60
+expect shot_level 100
+midi USB B0 48 7F
+wait 60
+midi USB B0 48 20
+wait 60
+expect shot_level 25
+press SEL
+wait 60
+turn K4 1 10
+wait 60
+release SEL
+wait 60
+expect cc_catch 2
+midi USB B0 4A 05
+wait 60
+expect pads_level 4
+# eight places: the ninth knob has none; given its own job again, one is free
+wait 3100
+midi USB B0 03 10
+wait 60
+turn K1 1 10
+wait 60
+expect learn_used 2
+wait 3100
+midi USB B0 04 10
+wait 60
+turn K1 1 10
+wait 60
+expect learn_used 3
+wait 3100
+midi USB B0 05 10
+wait 60
+turn K1 1 10
+wait 60
+expect learn_used 4
+wait 3100
+midi USB B0 06 10
+wait 60
+turn K1 1 10
+wait 60
+expect learn_used 5
+wait 3100
+midi USB B0 07 10
+wait 60
+turn K1 1 10
+wait 60
+expect learn_used 6
+wait 3100
+midi USB B0 08 10
+wait 60
+turn K1 1 10
+wait 60
+expect learn_used 7
+wait 3100
+midi USB B0 09 10
+wait 60
+turn K1 1 10
+wait 60
+expect learn_used 8
+wait 3100
+midi USB B0 0A 10
+wait 60
+turn K1 1 10
+wait 60
+expect learn_used 8
+expect learn_to 127
+turn K1 1 10
+shot mplay_full.png
+turn K4 1 10
+wait 60
+expect learn_from 9
+turn K1 -1 10
+wait 60
+expect learn_used 7
+turn K4 -1 10
+wait 60
+turn K1 1 10
+wait 60
+expect learn_to 70
+expect learn_used 8
+# kept by SAVE
+tap SAVE
+wait 800
+reboot
+wait 2600
+expect learn_used 8
+expect cc_catch 2
